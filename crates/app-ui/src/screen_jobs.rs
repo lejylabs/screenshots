@@ -106,6 +106,9 @@ impl CaptureWorkspace {
                 .background_spawn(async move {
                     ready()?;
                     let started = std::time::Instant::now();
+                    // The frozen display is no longer needed while the area scrolls.
+                    let mut source = source;
+                    source.pixels = Arc::default();
                     let (pixels, end) =
                         app_core::capture_scrolling_area(area, &|| cancel.check().is_err())
                             .map_err(|error| format!("{error:#}"))?;

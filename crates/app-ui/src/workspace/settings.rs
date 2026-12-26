@@ -518,6 +518,7 @@ impl CaptureWorkspace {
             )
     }
 
+    #[cfg(target_os = "windows")]
     fn render_capture_pointer(&self, cx: &mut Context<Self>) -> gpui::Div {
         self.preference(
             "capture-pointer",
@@ -566,6 +567,7 @@ impl CaptureWorkspace {
         )
     }
 
+    #[cfg(target_os = "windows")]
     fn render_text_language(&self, cx: &mut Context<Self>) -> gpui::Div {
         let found = self.text_languages.clone().unwrap_or_default();
         let mut labels: Vec<gpui::SharedString> = vec!["Automatic".into()];

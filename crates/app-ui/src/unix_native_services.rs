@@ -137,6 +137,16 @@ impl CaptureWorkspace {
             A::Tray(T::ActiveDisplay) => {
                 self.start_delayed_capture(DelayedCapture::ActiveDisplay, cx)
             }
+            A::Tray(T::ScreenText) => self.start_screen_tool(tools::ScreenTool::Text, cx),
+            A::Tray(T::ScreenColor) => self.start_screen_tool(tools::ScreenTool::Color, cx),
+            A::Tray(T::OpenFolder) => {
+                if let Some(folder) = &self.output_directory {
+                    cx.open_with_system(folder);
+                }
+            }
+            A::Tray(T::UploadLatest) => self.upload_latest_from_tray(cx),
+            // Windows only; the services here never offer them.
+            A::Capture(C::Custom(_)) | A::Tray(T::Scroll | T::RecordVideo | T::RecordGif) => {}
         }
     }
     pub(super) fn close_unix_control(&mut self, window: &mut Window, cx: &mut Context<Self>) {

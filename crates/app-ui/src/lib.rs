@@ -802,6 +802,8 @@ impl CaptureWorkspace {
                         } else {
                             tracing::warn!(?result, "could not detach graphics");
                         }
+                        #[cfg(target_os = "windows")]
+                        this.show_waiting_message(cx);
                         this.finish_quit_if_idle(cx);
                     })
                     .ok();
@@ -3492,6 +3494,7 @@ impl CaptureWorkspace {
 
     fn replace_last_render(&mut self, render: Arc<gpui::RenderImage>, cx: &mut Context<Self>) {
         if self.resident && self.control.is_none() {
+            self.keep_message_picture(render);
             return;
         }
         if let Some(previous) = self.last_render.replace(render) {
@@ -6252,7 +6255,6 @@ impl CaptureWorkspace {
     }
 
     /// The tray has no status line, so a refusal opens the window that explains it.
-    #[cfg(target_os = "windows")]
     fn upload_latest_from_tray(&mut self, cx: &mut Context<Self>) {
         if self.upload_destination.is_none() {
             self.upload_status = "Not uploaded · Set up a destination first".into();

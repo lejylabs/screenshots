@@ -5647,7 +5647,19 @@ fn frozen_display(cx: &App, folder: &std::path::Path) -> CapturedImage {
             height,
             scale_factor: 1.,
             rotation: 0.,
-            mac_coordinates: None,
+            mac_coordinates: {
+                #[cfg(target_os = "macos")]
+                {
+                    // A Mac display is only valid with coordinates for its own ID.
+                    let mut mac = mac_geometry_fixture(width, height, 0, 0, 1.);
+                    mac.display_id = u64::from(cx.primary_display().unwrap().id()) as u32;
+                    Some(mac)
+                }
+                #[cfg(not(target_os = "macos"))]
+                {
+                    None
+                }
+            },
         }),
     }
 }

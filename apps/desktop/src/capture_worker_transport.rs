@@ -393,9 +393,11 @@ impl Transport {
             ))
         }
     }
-    fn wait(&self, writing: bool, deadline: Instant) -> std::io::Result<()> {
+    /// `waits` counts the waits before this one without any progress.
+    fn wait(&self, writing: bool, deadline: Instant, waits: u32) -> std::io::Result<()> {
         #[cfg(unix)]
         {
+            let _ = waits;
             use std::os::fd::AsRawFd;
             let mut event = libc::pollfd {
                 fd: self.stream.as_raw_fd(),
@@ -416,10 +418,16 @@ impl Transport {
         #[cfg(target_os = "windows")]
         {
             let _ = writing;
+            // An image needs hundreds of small pipe transfers, so the first 100 ms wait briefly.
+            let pause = if waits < 200 {
+                Duration::from_micros(500)
+            } else {
+                Duration::from_millis(5)
+            };
             std::thread::sleep(
                 deadline
                     .saturating_duration_since(Instant::now())
-                    .min(Duration::from_millis(5)),
+                    .min(pause),
             );
         }
         Ok(())
@@ -531,11 +539,13 @@ impl ActiveIo<'_> {
 }
 impl Read for ActiveIo<'_> {
     fn read(&mut self, bytes: &mut [u8]) -> std::io::Result<usize> {
+        let mut waits = 0;
         loop {
             self.check()?;
             match self.transport.read(bytes) {
                 Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
-                    self.transport.wait(false, self.deadline)?
+                    self.transport.wait(false, self.deadline, waits)?;
+                    waits = waits.saturating_add(1);
                 }
                 value => return value,
             }
@@ -544,11 +554,13 @@ impl Read for ActiveIo<'_> {
 }
 impl Write for ActiveIo<'_> {
     fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+        let mut waits = 0;
         loop {
             self.check()?;
             match self.transport.write(&bytes[..bytes.len().min(CHUNK)]) {
                 Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
-                    self.transport.wait(true, self.deadline)?
+                    self.transport.wait(true, self.deadline, waits)?;
+                    waits = waits.saturating_add(1);
                 }
                 value => return value,
             }

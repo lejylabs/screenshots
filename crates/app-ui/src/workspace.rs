@@ -7,7 +7,7 @@ mod settings;
 mod shortcuts;
 mod storage_form;
 pub(crate) use storage_form::StorageForm;
-#[cfg(test)]
+#[cfg(all(test, target_os = "windows"))]
 pub(crate) use storage_form::StorageKind;
 mod sources;
 mod updates;

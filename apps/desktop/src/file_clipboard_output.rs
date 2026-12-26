@@ -249,8 +249,9 @@ fn encode_png_data(
     encoder.set_color(png::ColorType::Rgba);
     encoder.set_depth(png::BitDepth::Eight);
     encoder.set_source_srgb(png::SrgbRenderingIntent::Perceptual);
-    // Balanced avoids fdeflate's writer-error panic; the latch also covers PNG Drop flushes.
-    encoder.set_compression(png::Compression::Balanced);
+    // A flate2 level avoids fdeflate's writer-error panic; the latch also covers PNG Drop flushes.
+    // Level 1 is about eight times faster than Balanced for a somewhat larger clipboard PNG.
+    encoder.set_deflate_compression(png::DeflateCompression::Level(1));
     encoder.set_filter(png::Filter::Adaptive);
     let mut writer = encoder.write_header()?;
     {

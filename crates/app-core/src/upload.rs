@@ -2316,6 +2316,27 @@ pub fn upload_text(
     )
 }
 
+/// On Linux and macOS the credential store runs in a worker that a canceled upload also ends.
+fn stored_credential(
+    target: &str,
+    authentication: UploadAuthentication,
+    cancel: &UploadCancellation,
+) -> Result<reqwest::header::HeaderValue> {
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    return crate::upload_credentials::read_header_with_check(target, authentication, &|| {
+        if cancel.is_canceled() {
+            Err(crate::CaptureError::NativeCanceled)
+        } else {
+            Ok(())
+        }
+    });
+    #[cfg(not(any(target_os = "linux", target_os = "macos")))]
+    {
+        let _ = cancel;
+        crate::upload_credentials::read_header(target, authentication)
+    }
+}
+
 /// Storage transfers read a file; pixels that were never saved get a private temporary one.
 fn run_storage_upload(
     destination: &UploadDestination,
@@ -2358,9 +2379,10 @@ fn run_storage_upload(
         let login = destination
             .credential_target()
             .map(|target| {
-                crate::upload_credentials::read_header(
+                stored_credential(
                     &target,
                     destination.authentication.unwrap_or_default(),
+                    &cancel,
                 )
             })
             .transpose()?;
@@ -2627,17 +2649,7 @@ async fn transfer(
     }
     if let Some(target) = destination.credential_target() {
         let authentication = destination.authentication.unwrap_or_default();
-        #[cfg(any(target_os = "linux", target_os = "macos"))]
-        let credential =
-            crate::upload_credentials::read_header_with_check(&target, authentication, &|| {
-                if cancel.is_canceled() {
-                    Err(crate::CaptureError::NativeCanceled)
-                } else {
-                    Ok(())
-                }
-            })?;
-        #[cfg(not(any(target_os = "linux", target_os = "macos")))]
-        let credential = crate::upload_credentials::read_header(&target, authentication)?;
+        let credential = stored_credential(&target, authentication, &cancel)?;
         cancel.check()?;
         request = request.header(authentication.header_name(), credential);
     }

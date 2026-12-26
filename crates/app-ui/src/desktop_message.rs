@@ -45,6 +45,8 @@ pub(super) struct Messages {
     /// Set by a finished capture; taken when its outputs are done.
     follow_up: Option<FollowUp>,
     pending: Option<Content>,
+    /// Thumbnail of a capture made from the tray, only until its message takes it.
+    picture: Option<Arc<gpui::RenderImage>>,
     open: Option<WindowHandle<DesktopMessage>>,
     /// Hidden before a capture so it never appears in the picture; removed afterwards.
     hidden: Option<WindowHandle<DesktopMessage>>,
@@ -82,6 +84,7 @@ impl Messages {
     pub(super) fn drain(&mut self) -> impl Iterator<Item = AnyWindowHandle> {
         self.timer = None;
         self.pending = None;
+        self.picture = None;
         self.open
             .take()
             .into_iter()
@@ -149,10 +152,28 @@ impl CaptureWorkspace {
         }
     }
 
+    /// Without an app window nothing else would show or release the thumbnail.
+    pub(super) fn keep_message_picture(&mut self, render: Arc<gpui::RenderImage>) {
+        if cfg!(target_os = "windows") && self.preferences.desktop_message {
+            self.messages.picture = Some(render);
+        }
+    }
+
+    /// Shows a message that became ready while the graphics were being detached.
+    #[cfg(target_os = "windows")]
+    pub(super) fn show_waiting_message(&mut self, cx: &mut Context<Self>) {
+        if self.quitting {
+            self.messages.pending = None;
+        } else if let Some(content) = self.messages.pending.take() {
+            self.present(content, cx);
+        }
+    }
+
     fn show_message(&mut self, title: &'static str, upload: bool, cx: &mut Context<Self>) {
+        let picture = self.messages.picture.take().or_else(|| self.last_render.clone());
         if !self.preferences.desktop_message
             || self.control.is_some()
-            || self.switching_graphics
+            || (self.switching_graphics && cfg!(not(target_os = "windows")))
             || self.capturing
             || self.preview_active
             || self.editor.is_some()
@@ -162,7 +183,7 @@ impl CaptureWorkspace {
         let content = Content {
             title,
             upload,
-            picture: self.last_render.clone().filter(|_| !upload || !self.upload_other),
+            picture: picture.filter(|_| !upload || !self.upload_other),
             file: None,
         };
         if cfg!(not(target_os = "windows")) {
@@ -181,6 +202,10 @@ impl CaptureWorkspace {
 
     fn present(&mut self, content: Content, cx: &mut Context<Self>) {
         self.messages.pending = Some(content);
+        if self.switching_graphics {
+            // `retire_ui` shows it as soon as the graphics are detached.
+            return;
+        }
         if self.graphics {
             self.open_message(cx);
         } else {
@@ -621,6 +646,29 @@ mod tests {
                 assert!(this.upload_cancel.is_none());
                 // The open app window already shows the result.
                 assert!(this.messages.idle());
+            })
+            .unwrap();
+    }
+
+    #[cfg(target_os = "windows")]
+    #[gpui::test]
+    fn a_tray_capture_keeps_its_preview_while_the_graphics_detach(cx: &mut TestAppContext) {
+        let handle = crate::ui_tests::open_workspace(cx);
+        handle
+            .update(cx, |this, _, cx| {
+                let control = this.control.take();
+                this.resident = true;
+                this.switching_graphics = true;
+                let picture = thumbnail_render_image(image::RgbaImage::new(40, 30));
+                this.replace_last_render(picture, cx);
+                assert!(this.last_render.is_none());
+                this.show_message("Copied", false, cx);
+                assert!(this.messages.picture.is_none());
+                let waiting = this.messages.pending.take().expect("shown after the detach");
+                assert_eq!(waiting.picture_pixels(), Some([40, 30]));
+                this.resident = false;
+                this.switching_graphics = false;
+                this.control = control;
             })
             .unwrap();
     }

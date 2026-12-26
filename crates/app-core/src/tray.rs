@@ -55,10 +55,16 @@ impl SpikeTray {
             &active_window,
             &active_display,
             &repeat_region,
+        ])?;
+        // Only Windows can scroll and record an area so far.
+        #[cfg(target_os = "windows")]
+        menu.append_items(&[
             &scroll,
             &PredefinedMenuItem::separator(),
             &record_video,
             &record_gif,
+        ])?;
+        menu.append_items(&[
             &PredefinedMenuItem::separator(),
             &screen_text,
             &screen_color,

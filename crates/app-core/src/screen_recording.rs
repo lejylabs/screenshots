@@ -161,9 +161,24 @@ fn record(
     let mut take = |started: Instant, picture: &mut dyn FnMut(&[u8], Duration) -> Result<()>| -> Result<Duration> {
         let step = Duration::from_secs(1) / format.frames_per_second();
         let mut next = step;
+        let (mut recorded, mut unreadable) = (false, false);
         loop {
             let at = started.elapsed();
-            picture(grabber.grab(true)?, at)?;
+            match grabber.grab(true) {
+                Ok(pixels) => {
+                    picture(pixels, at)?;
+                    (recorded, unreadable) = (true, false);
+                }
+                // The lock screen or an elevation prompt must not cost the whole recording;
+                // the last picture stays visible until the screen can be read again.
+                Err(error) if recorded => {
+                    if !unreadable {
+                        tracing::warn!(%error, "the recording continues without a new picture");
+                    }
+                    unreadable = true;
+                }
+                Err(error) => return Err(error),
+            }
             pump();
             if control.ended() || at >= format.longest() {
                 return Ok(started.elapsed());
@@ -279,7 +294,12 @@ impl VideoFile {
                 kind.SetUINT32(&MF_MT_INTERLACE_MODE, MFVideoInterlace_Progressive.0 as u32)?;
                 Ok(kind)
             };
-            let writer = MFCreateSinkWriterFromURL(&HSTRING::from(path), None, None)?;
+            // Without it the encoder looks ahead and keeps about 70 full pictures in memory.
+            let mut options = None;
+            MFCreateAttributes(&mut options, 1)?;
+            let options = options.context("Windows cannot prepare the video")?;
+            options.SetUINT32(&MF_LOW_LATENCY, 1)?;
+            let writer = MFCreateSinkWriterFromURL(&HSTRING::from(path), None, &options)?;
             let target = kind(&MFVideoFormat_H264)?;
             // Sharp text needs more than camera video of the same size.
             let bits = u64::from(width) * u64::from(height) * u64::from(rate) * 15 / 100;
