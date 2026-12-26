@@ -182,6 +182,8 @@ fn event_flood_while_waiting_for_reply_has_a_packet_bound() {
                 break;
             }
         }
+        // Hanging up now could end the client before it has read every packet.
+        let _ = peer.read(&mut [0u8; 1]);
     });
     let stream =
         NativeStream::from_socket(socket, None, Arc::new(|| false), Duration::from_secs(2))

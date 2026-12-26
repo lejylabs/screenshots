@@ -26,6 +26,11 @@ pub fn upload_progress_channel() -> (UploadProgressReporter, UploadProgressRecei
         UploadProgressReceiver(receiver),
     )
 }
+impl UploadProgressReporter {
+    pub(crate) fn report(&self, prepared: u64, total: u64) {
+        self.0.send_replace(UploadProgress { prepared, total });
+    }
+}
 impl UploadProgressReceiver {
     pub async fn next(&mut self) -> Option<UploadProgress> {
         self.0.changed().await.ok()?;

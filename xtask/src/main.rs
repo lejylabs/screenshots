@@ -8,6 +8,8 @@ mod native_tests;
 mod package;
 mod package_app;
 mod policy_controls;
+#[cfg(windows)]
+mod release;
 mod run;
 mod sign;
 
@@ -19,6 +21,8 @@ const USAGE: &str = "usage: cargo xtask <command>
   vendored-advisory-view verify-selection <before> <after>
   dependency-policy-controls --tool .. --evidence .. --policy .. --advisory-db-root ..
   measure-idle [--seconds <10..600>] [--mode normal|empty|headless|resident|resident-after-ui]  (Windows)
+  update-key  (Windows, once: creates the update signing key)
+  update-release [--binary <screenshots.exe>]  (Windows, signs the files for a GitHub release)
   native-tests uploads|x11  (Linux, private keyring or X server)";
 
 fn main() {
@@ -31,6 +35,10 @@ fn main() {
         Some("dependency-policy-controls") => policy_controls::main(&args[1..]),
         #[cfg(windows)]
         Some("measure-idle") => measure_idle::main(&args[1..]),
+        #[cfg(windows)]
+        Some("update-key") => release::key_main(&args[1..]),
+        #[cfg(windows)]
+        Some("update-release") => release::main(&args[1..]),
         #[cfg(target_os = "linux")]
         Some("native-tests") => native_tests::main(&args[1..]),
         Some("ci") => ci::main(&args[1..]),

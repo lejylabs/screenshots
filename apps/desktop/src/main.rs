@@ -99,6 +99,9 @@ fn main() {
     let result = launch(
         arguments,
         |arguments| {
+            if app_core::try_finish_update(arguments)? {
+                return Ok(true);
+            }
             #[cfg(target_os = "linux")]
             if desktop_services_process::try_child(arguments)? {
                 return Ok(true);

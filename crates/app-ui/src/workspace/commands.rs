@@ -37,6 +37,7 @@ pub(in crate::workspace) enum Cmd {
     ImportShareX,
     Images,
     OpenFolder,
+    CheckUpdates,
     Settings(SettingsSection),
     Quit,
 }
@@ -76,6 +77,7 @@ impl Cmd {
     const APP: &'static [Self] = &[
         Self::Images,
         Self::OpenFolder,
+        Self::CheckUpdates,
         Self::Settings(SettingsSection::General),
         Self::Settings(SettingsSection::Capture),
         Self::Settings(SettingsSection::Files),
@@ -115,6 +117,7 @@ impl Cmd {
             Self::ImportShareX => "Import ShareX uploader…".into(),
             Self::Images => "Images".into(),
             Self::OpenFolder => "Open screenshots folder".into(),
+            Self::CheckUpdates => "Check for updates".into(),
             Self::Settings(section) => format!("Settings: {}", section.title()).into(),
             Self::Quit => "Quit screenshots".into(),
         }
@@ -141,6 +144,7 @@ impl Cmd {
             Self::AddDestination | Self::ImportShareX => "add-destination",
             Self::Images => "nav-library",
             Self::OpenFolder => "sidebar-folder",
+            Self::CheckUpdates => "check-updates",
             Self::Settings(_) => "nav-settings",
             Self::Quit => "sidebar-quit",
         }
@@ -166,6 +170,7 @@ impl Cmd {
             Self::AddImages => &["import"],
             Self::AddDestination => &["host", "server", "uploader"],
             Self::ImportShareX => &["sxcu"],
+            Self::CheckUpdates => &["version", "upgrade"],
             Self::Settings(section) => section.keywords(),
             Self::Quit => &["exit", "close"],
             _ => &[],
@@ -235,7 +240,11 @@ impl Cmd {
             Self::UploadFile => ready && uploads && app.upload_destination.is_some(),
             Self::AddDestination | Self::ImportShareX => uploads && !app.quitting,
             Self::OpenFolder => app.output_directory.is_some(),
-            Self::UploadHistory | Self::Images | Self::Settings(_) | Self::Quit => true,
+            Self::UploadHistory
+            | Self::Images
+            | Self::CheckUpdates
+            | Self::Settings(_)
+            | Self::Quit => true,
         }
     }
 
@@ -285,6 +294,10 @@ impl Cmd {
                 }
             }
             Self::Settings(section) => app.show_settings(section, cx),
+            Self::CheckUpdates => {
+                app.show_settings(SettingsSection::General, cx);
+                app.check_for_updates(true, cx);
+            }
             Self::Quit => cx.defer(close_application),
         }
     }

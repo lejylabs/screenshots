@@ -35,7 +35,7 @@ impl SettingsSection {
 
     pub(super) fn keywords(self) -> &'static [&'static str] {
         match self {
-            Self::General => &["theme", "appearance", "startup", "backup", "diagnostics"],
+            Self::General => &["theme", "appearance", "startup", "updates", "backup", "diagnostics"],
             Self::Capture => &["delay", "after capture", "copy", "save"],
             Self::Files => &["folder", "names", "jpeg", "quality", "format"],
             Self::Shortcuts => &["hotkeys", "keyboard", "keys"],
@@ -55,7 +55,7 @@ impl SettingsSection {
 }
 
 /// Name and short explanation on the left, the control on the right.
-fn row(cx: &App, title: &'static str, note: impl Into<gpui::SharedString>) -> gpui::Div {
+pub(super) fn row(cx: &App, title: &'static str, note: impl Into<gpui::SharedString>) -> gpui::Div {
     let note = note.into();
     div()
         .flex()
@@ -552,6 +552,22 @@ fn section_groups(
                 .item(item(owner, &["quit", "exit"], |this, _, cx| {
                     this.render_quit(cx)
                 })),
+            group("Updates")
+                .item(item(
+                    owner,
+                    &["update", "version", "check for updates"],
+                    |this, _, cx| this.render_update_status(cx),
+                ))
+                .item(item(
+                    owner,
+                    &["automatic updates", "github"],
+                    |this, _, cx| this.render_update_automatic(cx),
+                ))
+                .item(item(
+                    owner,
+                    &["preview versions", "alpha", "beta", "nightly"],
+                    |this, _, cx| this.render_update_previews(cx),
+                )),
             group("Backup").item(item(
                 owner,
                 &["backup", "export settings", "import settings"],

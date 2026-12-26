@@ -5,3 +5,4 @@
 .vscode/
 *.pdb
 __pycache__/
+/release-keys/

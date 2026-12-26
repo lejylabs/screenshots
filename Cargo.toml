@@ -46,6 +46,8 @@ shared = { path = "crates/shared" }
 gpui-kit = "=0.9.1" # Kit pins a matching GPUI family; optional JS, speech and syntax engines stay disabled.
 anyhow = "1.0.104"
 base64 = "0.23.1"
+# The TLS stack already contains it; here it checks update signatures.
+aws-lc-rs = { version = "=1.19.0", default-features = false, features = ["aws-lc-sys", "prebuilt-nasm"] }
 arboard = "3.7.0"
 jiff = { version = "1.0.1", default-features = false, features = ["std", "js"] }
 directories = "6.0.0"

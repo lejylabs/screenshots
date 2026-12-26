@@ -315,6 +315,7 @@ pub struct CaptureWorkspace {
     history_filter: app_core::HistoryFilter,
     history_query: String,
     flyouts: workspace::Flyouts,
+    updates: workspace::Updates,
     history_search_input: Option<gpui::Entity<gpui::component::input::InputState>>,
     history_search_subscription: Option<gpui::Subscription>,
     history_revision: u64,
@@ -930,6 +931,9 @@ impl CaptureWorkspace {
             history_filter: app_core::HistoryFilter::All,
             history_query: String::new(),
             flyouts: Default::default(),
+            updates: workspace::Updates::new(
+                native_services && !cfg!(any(test, screenshots_native_drop_acceptance)),
+            ),
             history_search_input: None,
             history_search_subscription: None,
             history_revision: 0,

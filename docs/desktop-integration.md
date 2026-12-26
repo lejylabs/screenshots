@@ -181,8 +181,8 @@ auto-download/apply an unauthenticated artifact. The final release owner must
 provide the public signing identity and publish properly signed manifests.
 
 The user-installer can apply a separately verified local package and retain
-rollback. Online automatic update checking must be explicit/on-demand or use
-native events, with no periodic idle polling. No periodic checker is installed.
+rollback. The portable program checks this project's GitHub releases when a window opens,
+at most once a day, and never from a timer; see [releases](releasing.md).
 Signing, notarization and actual
 official feed publication are concrete external release inputs, not reasons
 to leave registration, notifications or local upgrade logic unimplemented.

@@ -266,7 +266,7 @@ impl CaptureWorkspace {
         }
     }
 
-    #[cfg(test)]
+    #[cfg(all(test, target_os = "windows"))]
     pub(crate) fn shortcut_test_state(&self) -> (Option<usize>, Option<(usize, Option<String>)>) {
         (
             self.shortcuts.recording.as_ref().map(|open| open.task),

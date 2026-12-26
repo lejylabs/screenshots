@@ -565,7 +565,7 @@ fn every_appearance_keeps_title_navigation_and_status(cx: &mut TestAppContext) {
     .unwrap();
 }
 
-fn open_workspace(cx: &mut TestAppContext) -> WindowHandle<CaptureWorkspace> {
+pub(crate) fn open_workspace(cx: &mut TestAppContext) -> WindowHandle<CaptureWorkspace> {
     cx.update(|cx| {
         cx.open_kit_window(
             WindowOptions {
@@ -4094,6 +4094,12 @@ fn settings_backup_export_writes_a_chosen_file_without_importing(cx: &mut TestAp
         })
         .unwrap();
     cx.update_window(handle.into(), |_, window, cx| {
+        window.render_frame(cx);
+        window.scroll(
+            "update-check",
+            gpui::ScrollDelta::Pixels(point(px(0.), px(-300.))),
+            cx,
+        );
         window.render_frame(cx);
         window.click("export-settings", cx);
         window.click("import-settings", cx);

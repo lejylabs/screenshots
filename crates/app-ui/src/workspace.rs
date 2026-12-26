@@ -6,12 +6,14 @@ mod nav;
 mod settings;
 mod shortcuts;
 mod sources;
+mod updates;
 mod uploads;
 
 pub(super) use commands::PaletteMode;
 pub(super) use flyout::Flyouts;
 pub(super) use settings::SettingsSection;
 pub(super) use shortcuts::ShortcutFields;
+pub(super) use updates::Updates;
 
 use super::*;
 use commands::{Cmd, commands};
@@ -166,6 +168,7 @@ pub(super) fn exact_region_request(
 
 impl Render for CaptureWorkspace {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.updates_on_screen(window, cx);
         if self.page == ControlPage::Settings && self.upload_form_open {
             if self.upload_form_inputs.is_none() {
                 self.upload_form_inputs = Some(std::array::from_fn(|index| {
@@ -503,7 +506,7 @@ impl CaptureWorkspace {
                 .gap_2()
                 .text_sm()
         };
-        let mut banners = Vec::new();
+        let mut banners = self.render_update_banners(banner, cx);
         if self.capture_delay.is_some() {
             banners.push(
                 banner()
@@ -708,6 +711,7 @@ pub(super) fn ui_icon(cx: &App, id: &'static str, edge: f32) -> Icon {
         "tool-redact" => Glyph::Shield,
         "tool-pixelate" => Glyph::Grid2x2,
         "tool-blur" => Glyph::Droplet,
+        "check-updates" => Glyph::RefreshCw,
         _ => Glyph::Image,
     };
     Icon::new(glyph)

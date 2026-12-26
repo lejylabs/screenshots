@@ -59,7 +59,7 @@ to the selected version. For managed user installation, invoke the archive's
 rollback/uninstall commands are described in [desktop integration](desktop-integration.md).
 To remove a manual install, remove its own symlink/launcher and version folder;
 retain user settings, history and exported images. Autostart and authenticated
-updates require explicit commands; no periodic updater is started.
+updates of managed installations require explicit commands. The portable Windows program updates itself; see [releases](releasing.md).
 
 Windows portable executables are unsigned. Windows may display a SmartScreen
 warning; no reputation or code-signing acceptance is claimed. The macOS portable archive retains the executable and installer together.
