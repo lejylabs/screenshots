@@ -10,3 +10,8 @@ alias is accepted. The desktop private D-Bus/PipeWire capture fixture sends the
 standard hyphenated key independently of ashpd's serializer.
 
 Specification: https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.ScreenCast.html
+
+## Lint policy
+
+`Cargo.toml` allows `dead_code`: unselected upstream features leave unused items, and
+path dependencies are not lint-capped like registry crates. No source changes.

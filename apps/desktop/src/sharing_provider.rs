@@ -745,10 +745,6 @@ pub(crate) fn upload_profile(profile: &Path, path: &Path) -> Result<serde_json::
     PreparedUpload::read(profile)?.upload_file(path)
 }
 
-pub(crate) fn validate_profile(path: &Path) -> Result<()> {
-    Profile::load(path).map(|_| ())
-}
-
 pub(crate) fn upload(args: &[OsString]) -> Result<()> {
     ensure!(
         args.len() == 2,

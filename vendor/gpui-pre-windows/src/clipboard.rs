@@ -26,7 +26,8 @@ use gpui::{
 
 #[path = "file_drop.rs"]
 mod file_drop;
-pub(crate) use file_drop::{DropRegistration, FileDropState};
+#[cfg(test)]
+pub(crate) use file_drop::FileDropState;
 use file_drop::{
     MAX_DROP_BYTES, MAX_DROP_FILES, MAX_PATH_BYTES, MAX_PATH_CAPACITY_BYTES,
     MAX_PATHS_CAPACITY_BYTES, validate_drop_files,

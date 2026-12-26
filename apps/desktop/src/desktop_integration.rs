@@ -5,6 +5,7 @@ use std::{ffi::OsString, io::Write, path::Path, time::Duration};
 #[cfg(not(target_os = "windows"))]
 use std::{process::Command, time::Instant};
 
+#[cfg(not(target_os = "macos"))]
 const ID: &str = "me.lejy.screenshots";
 const MAX_ENTRY: u64 = 16 * 1024;
 

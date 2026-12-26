@@ -9,6 +9,7 @@ use std::{
 use zeroize::Zeroizing;
 #[cfg(target_os = "windows")]
 #[path = "capture_schedule_private_windows.rs"]
+#[allow(dead_code)] // Scheduling includes this same source.
 mod private;
 #[derive(Clone)]
 pub(super) struct Ca(Arc<Zeroizing<Vec<u8>>>);

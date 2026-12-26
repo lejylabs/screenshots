@@ -1,4 +1,6 @@
 //! Bounded, field-free desktop diagnostics. Headless commands never initialize it.
+#[cfg(test)]
+use std::sync::mpsc::SyncSender;
 use std::{
     fmt::{self, Write as _},
     fs::{File, OpenOptions},
@@ -7,7 +9,7 @@ use std::{
     sync::{
         Arc,
         atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering},
-        mpsc::{self, Receiver, SyncSender},
+        mpsc::{self, Receiver},
     },
     time::{Duration, Instant, UNIX_EPOCH},
 };

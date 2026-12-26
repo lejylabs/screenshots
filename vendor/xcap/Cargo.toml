@@ -247,3 +247,7 @@ features = [
 [target.'cfg(target_os="windows")'.dev-dependencies.windows]
 version = "0.62"
 features = ["Win32_UI_HiDpi"]
+
+# Local: unchanged upstream code; path dependencies are not lint-capped like registry crates.
+[lints.rust]
+deprecated = "allow"

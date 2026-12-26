@@ -9,14 +9,7 @@ struct Fixture(PathBuf);
 
 impl Fixture {
     fn new() -> Self {
-        let root = std::env::temp_dir().join(format!(
-            "screenshots-ocr-{}-{}",
-            std::process::id(),
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .unwrap()
-                .as_nanos()
-        ));
+        let root = std::env::temp_dir().join(format!("screenshots-ocr-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir(&root).unwrap();
         Self(root)
     }

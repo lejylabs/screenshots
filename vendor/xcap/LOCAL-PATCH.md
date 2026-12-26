@@ -77,3 +77,8 @@ The upstream archive/version identity stays unchanged. Native exact-pixel and
 optimized comparative evidence is recorded with the integration checks; these
 software fixtures do not establish physical HDR/profile or reference-hardware
 resource acceptance.
+
+## Lint policy
+
+`Cargo.toml` allows `deprecated` for the upstream macOS calls, because path dependencies
+are not lint-capped like registry crates.

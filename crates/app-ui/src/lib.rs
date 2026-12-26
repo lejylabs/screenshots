@@ -7826,6 +7826,7 @@ fn run_image_window(
                     });
                     #[cfg(any(target_os = "linux", target_os = "macos"))]
                     let close_owner = owner.downgrade();
+                    #[cfg_attr(windows, allow(unused_variables))]
                     window.on_window_should_close(cx, move |window, cx| {
                         #[cfg(any(target_os = "linux", target_os = "macos"))]
                         {
@@ -8116,6 +8117,7 @@ fn run_resident() {
 }
 
 /// Explicit diagnostic mode, never enabled by an ordinary application launch.
+#[cfg(not(target_os = "macos"))]
 fn run_resource_probe(mode: &str, platform: Option<std::rc::Rc<dyn gpui::Platform>>) {
     assert!(
         matches!(mode, "headless" | "empty"),
@@ -8689,6 +8691,8 @@ mod tests {
                     error => panic!("Synthetic upload accept failed: {error:?}"),
                 }
             };
+            // Windows and BSD sockets inherit O_NONBLOCK from the listener.
+            stream.set_nonblocking(false).unwrap();
             stream
                 .set_read_timeout(Some(std::time::Duration::from_secs(3)))
                 .unwrap();

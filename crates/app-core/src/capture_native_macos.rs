@@ -1,6 +1,4 @@
-use crate::{
-    CaptureCursor, CaptureMonitorBinding, CaptureMonitorIdentity, CaptureOptions, DisplayInfo,
-};
+use crate::{CaptureMonitorBinding, CaptureMonitorIdentity, CaptureOptions, DisplayInfo};
 use anyhow::{Context, Result, bail, ensure};
 use core_foundation::{
     base::TCFType,

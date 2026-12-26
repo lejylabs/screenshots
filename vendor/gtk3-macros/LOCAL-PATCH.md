@@ -20,3 +20,8 @@ cache or idle work. It removes one unmaintained transitive helper but does not
 make the GTK 3 stack maintained. `proc-macro-error2` is also unmaintained and is
 not used. Remove this override when the application moves to a maintained parent
 toolkit stack.
+
+## Lint policy
+
+`Cargo.toml` allows `dead_code` for unchanged upstream fields, because path dependencies
+are not lint-capped like registry crates.

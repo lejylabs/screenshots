@@ -31,7 +31,7 @@ use futures::channel::oneshot;
 use gpui_apple::display_link::MetalFrameSource;
 use gpui_util::ResultExt;
 use objc2::{
-    AnyThread, MainThreadMarker, Message, class, msg_send,
+    AnyThread, MainThreadMarker, class, msg_send,
     rc::{Retained, autoreleasepool},
     runtime::{AnyClass, AnyObject, AnyProtocol, Bool, ClassBuilder, ProtocolObject, Sel},
     sel,
@@ -59,7 +59,6 @@ use std::{
     mem,
     ops::Range,
     os::unix::ffi::OsStrExt,
-    path::PathBuf,
     ptr::{self, NonNull},
     rc::{Rc, Weak},
     sync::{
@@ -4099,7 +4098,7 @@ mod tests {
 
     #[test]
     fn native_outgoing_paths_are_bounded_all_or_nothing_and_keep_non_utf8_bytes() {
-        use std::{ffi::OsString, os::unix::ffi::OsStringExt};
+        use std::{ffi::OsString, os::unix::ffi::OsStringExt, path::PathBuf};
         assert!(valid_native_drag_paths(&gpui::FileDragPaths::new([(
             PathBuf::from(OsString::from_vec(b"/private/fixture-\xff.png".to_vec())),
             false

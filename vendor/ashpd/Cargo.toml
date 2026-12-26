@@ -314,3 +314,7 @@ features = [
     "rt-multi-thread",
     "macros",
 ]
+
+# Local: unchanged upstream code; path dependencies are not lint-capped like registry crates.
+[lints.rust]
+dead_code = "allow"

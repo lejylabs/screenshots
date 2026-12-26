@@ -16,3 +16,8 @@ patch retains released 0.8.1 rather than adopting unrelated development changes.
 This build-time macro substitution adds no application runtime, worker, timer,
 cache or idle activity. No encoder performance change is claimed. Remove the
 override when a compatible upstream release uses a maintained helper.
+
+## Lint policy
+
+`Cargo.toml` allows `deprecated` and `mismatched_lifetime_syntaxes` for unchanged upstream
+code, because path dependencies are not lint-capped like registry crates.

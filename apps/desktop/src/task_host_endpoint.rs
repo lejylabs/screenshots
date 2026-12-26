@@ -1,16 +1,15 @@
 //! Private endpoint publication; bearer tokens never use argv or logs.
-use super::{EndpointInfo, json_object};
-use anyhow::{Context, Result, ensure};
-use std::{
-    fs::File,
-    io::{Read, Write},
-    path::Path,
-};
-use zeroize::Zeroizing;
+#[cfg(not(any(unix, target_os = "windows")))]
+use super::EndpointInfo;
+#[cfg(not(any(unix, target_os = "windows")))]
+use anyhow::Result;
+#[cfg(not(any(unix, target_os = "windows")))]
+use std::path::Path;
 
 #[cfg(unix)]
 mod unix {
-    use super::*;
+    use super::super::{EndpointInfo, json_object};
+    use anyhow::{Context, Result, ensure};
     use std::{
         ffi::CString,
         os::{
@@ -21,6 +20,12 @@ mod unix {
             },
         },
     };
+    use std::{
+        fs::File,
+        io::{Read, Write},
+        path::Path,
+    };
+    use zeroize::Zeroizing;
 
     fn parent(path: &Path) -> Result<(File, CString)> {
         let path = std::path::absolute(path)?;

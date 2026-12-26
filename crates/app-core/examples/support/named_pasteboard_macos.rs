@@ -9,12 +9,12 @@ unsafe extern "C" {
 }
 #[link(name = "ApplicationServices", kind = "framework")]
 unsafe extern "C" {
-    fn PasteboardCreate(name: Cf, board: *mut Cf) -> i32;
+    fn PasteboardCreate(name: Cf, board: *mut *mut c_void) -> i32;
 }
 unsafe extern "C" {
     fn pthread_main_np() -> i32;
 }
-pub struct Retained(Cf);
+pub struct Retained(*mut c_void);
 impl Retained {
     pub fn new(name: &str) -> anyhow::Result<Self> {
         let suffix = name
@@ -30,7 +30,7 @@ impl Retained {
         let name =
             unsafe { CFStringCreateWithCString(std::ptr::null(), bytes.as_ptr(), 0x08000100) };
         ensure!(!name.is_null(), "Private board name allocation failed");
-        let mut board = Self(std::ptr::null());
+        let mut board = Self(std::ptr::null_mut());
         let status = unsafe { PasteboardCreate(name, &mut board.0) };
         unsafe {
             CFRelease(name);

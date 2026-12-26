@@ -149,6 +149,7 @@ impl Budget {
                 .ok_or_else(|| anyhow::anyhow!("Clipboard output memory bound overflow"))?,
         )
     }
+    #[allow(dead_code)] // The desktop output helper includes this same guard source.
     pub fn decoding(&mut self) -> Result<()> {
         self.limit(DECODE_GROWTH)
     }

@@ -1224,7 +1224,13 @@ mod tests {
         let root =
             std::env::temp_dir().join(format!("file-clipboard-source-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir(&root)?;
-        let path = root.join(std::ffi::OsStr::from_bytes(b"space #?%\n-nonutf8-\xff"));
+        // APFS refuses names that are not valid UTF-8.
+        let name: &[u8] = if cfg!(target_os = "macos") {
+            "space #?%\n-utf8-\u{e9}".as_bytes()
+        } else {
+            b"space #?%\n-nonutf8-\xff"
+        };
+        let path = root.join(std::ffi::OsStr::from_bytes(name));
         std::fs::write(&path, b"unchanged source")?;
         let link = root.join("link");
         symlink(&path, &link)?;

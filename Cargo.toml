@@ -54,7 +54,6 @@ image = "0.25.10"
 regex = "1.13.2"
 reqwest = { version = "0.13.5", features = ["json", "multipart", "stream"] }
 roxmltree = "0.21.2"
-rfd = "0.18.0"
 rusqlite = { version = "0.41.1", features = ["bundled", "uuid", "hooks", "backup", "functions"] }
 rusqlite_migration = "2.7.0"
 serde = { version = "1.0.229", features = ["derive"] }

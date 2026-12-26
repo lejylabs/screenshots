@@ -29,7 +29,10 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     steps:
+      # The vendored cosmic-text fonts are Git LFS objects.
       - uses: actions/checkout@v4
+        with:
+          lfs: true
       - name: Install Linux native build dependencies
         if: runner.os == 'Linux'
         run: |
@@ -55,7 +58,16 @@ jobs:
           restore-keys: ${{ runner.os }}-cargo-
       # The pinned SSH-enabled libcurl is a packaging input and is not built here.
       - name: Run workspace tests
-        run: cargo test --locked --workspace --profile release-fast --no-fail-fast -- --skip linked_provider_library_has_sftp_support
+        run: cargo test --locked --workspace --exclude screenshots-install --profile release-fast --no-fail-fast -- --skip linked_provider_library_has_sftp_support
+      # The installer's failpoints and test certificate root exist only with debug assertions.
+      - name: Run installer tests
+        if: ${{ !cancelled() }}
+        run: |
+          # The system LibreSSL cannot sign Ed25519 manifests.
+          if [ "$RUNNER_OS" = macOS ]; then
+            PATH="$(brew --prefix openssl@3)/bin:$PATH"
+          fi
+          cargo test --locked -p screenshots-install --no-fail-fast
       - name: Print to a private loopback IPP server
         if: ${{ !cancelled() && runner.os != 'Windows' }}
         run: cargo test --locked --profile release-fast -p screenshots --test print_image_ipp -- --ignored

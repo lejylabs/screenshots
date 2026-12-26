@@ -1092,6 +1092,7 @@ mod tests {
         assert!(validate_remote(&socket).is_err());
     }
     #[test]
+    #[allow(unused_assignments)] // The native structures are read through raw pointers.
     fn native_buffer_descriptors_and_transform_are_bounded_before_reading_pixels() {
         let mut pixels = [0u8; 16];
         let mut chunk: spa::sys::spa_chunk = unsafe { std::mem::zeroed() };

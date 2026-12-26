@@ -6,7 +6,7 @@ use ::windows::{
     UI::Notifications::{ToastNotification, ToastNotificationManager},
     core::{HSTRING, h},
 };
-use std::{os::windows::ffi::OsStrExt, ptr};
+use std::ptr;
 use windows_sys::Win32::{
     Foundation::{ERROR_FILE_NOT_FOUND, ERROR_MORE_DATA, ERROR_PATH_NOT_FOUND, ERROR_SUCCESS},
     System::Registry::{

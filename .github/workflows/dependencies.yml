@@ -25,6 +25,8 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
+          # Vendored fonts are Git LFS objects and part of the source fingerprint.
+          lfs: true
           persist-credentials: false
       - name: Scope policy tools outside the application workspace
         shell: bash

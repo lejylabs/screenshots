@@ -1,6 +1,8 @@
 //! Group identity stays reserved by the unreaped leader until signaling is finished.
+#[cfg(target_os = "linux")]
+use std::io::Read;
 use std::{
-    io::{self, Read},
+    io,
     os::fd::{AsRawFd, FromRawFd, OwnedFd},
     time::{Duration, Instant},
 };
@@ -175,6 +177,7 @@ pub(super) fn live_members(group: i32) -> io::Result<Vec<i32>> {
 
 #[cfg(all(test, target_os = "macos"))]
 #[derive(Debug)]
+#[allow(dead_code)] // Some fields are only read by failure messages.
 pub(super) struct ProcessState {
     pub requested: i32,
     pub count: i32,

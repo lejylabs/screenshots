@@ -1,6 +1,6 @@
 //! Explicit saved task profiles: one source and ordered, bounded output actions.
 use anyhow::{Context, Result, bail, ensure};
-use app_core::{CaptureBackend, CapturedImage, ImageExportFormat, UploadOutcome, XcapBackend};
+use app_core::{CapturedImage, ImageExportFormat, UploadOutcome, XcapBackend};
 use serde::{Deserialize, Serialize};
 use std::{
     ffi::OsString,

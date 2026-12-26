@@ -59,6 +59,7 @@ impl UnixShortcutReport {
             outcome: outcome.map_err(|error| bounded_status(&format!("{error:#}"))),
         }
     }
+    #[cfg(target_os = "linux")]
     fn unavailable(message: &str) -> Self {
         Self {
             status: bounded_status(message),

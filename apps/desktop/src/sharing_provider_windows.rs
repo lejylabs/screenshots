@@ -302,7 +302,7 @@ mod tests {
         let name = pipe.name.clone();
         let expected = b"synthetic-config\nuser = \"synthetic:NOT_A_REAL_SECRET\"\n";
         let reader = std::thread::spawn(move || {
-            let mut file = File::open(name).unwrap();
+            let file = File::open(name).unwrap();
             let mut bytes = Vec::new();
             file.take(8193).read_to_end(&mut bytes).unwrap();
             bytes
@@ -326,7 +326,7 @@ mod tests {
         let mut pipe = ConfigPipe::new().unwrap();
         let name = pipe.name.clone();
         let reader = std::thread::spawn(move || {
-            let mut file = File::open(name).unwrap();
+            let file = File::open(name).unwrap();
             let mut bytes = Vec::new();
             file.take(8193).read_to_end(&mut bytes).unwrap();
             bytes

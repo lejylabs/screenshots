@@ -74,3 +74,6 @@ does not claim to harden those unrelated upstream state-machine paths.
 The root `.gitattributes` preserves this vendored tree's published line endings,
 including CRLF generated tables, and treats carriage returns as line endings for
 whitespace checks. Source/provenance hashes refer to those retained bytes.
+
+A legacy-kern budget failure returns normally after recording the unsuccessful status:
+`None` is reserved for index errors, which assert in debug builds.

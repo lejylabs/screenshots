@@ -1,9 +1,9 @@
 //! Explicit finite native scroll capture; no resident work or GPUI startup.
 
 use anyhow::{Context, Result, bail, ensure};
-use app_core::{
-    CaptureBackend, PixelRegion, ScrollAppend, ScrollAssembler, ScrollMatchOptions, XcapBackend,
-};
+#[cfg(any(target_os = "linux", target_os = "windows"))]
+use app_core::{CaptureBackend, ScrollAppend, ScrollAssembler, XcapBackend};
+use app_core::{PixelRegion, ScrollMatchOptions};
 use std::{
     ffi::OsString,
     io::Write,
@@ -24,6 +24,7 @@ mod platform;
 
 type Region = PixelRegion;
 
+#[cfg(any(target_os = "linux", target_os = "windows"))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct Geometry {
     x: i32,

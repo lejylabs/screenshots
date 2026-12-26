@@ -1,5 +1,6 @@
+#[cfg(unix)]
+use std::ffi::OsString;
 use std::{
-    ffi::OsString,
     path::{Path, PathBuf},
     process::{Command, Output, Stdio},
     time::{Duration, Instant},

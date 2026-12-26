@@ -41,7 +41,7 @@ unsafe extern "C" {
         allocator: *const c_void,
         text: *const i8,
         encoding: u32,
-    ) -> Object;
+    ) -> *const c_void;
     fn CFRelease(object: *const c_void);
 }
 #[link(name = "IOKit", kind = "framework")]
@@ -194,7 +194,7 @@ fn string(value: &str) -> Result<Cf> {
     let value = CString::new(value)?;
     let raw = unsafe { CFStringCreateWithCString(std::ptr::null(), value.as_ptr(), 0x08000100) };
     ensure!(!raw.is_null(), "Could not allocate owned wake string");
-    Ok(Cf(raw))
+    Ok(Cf(raw.cast_mut()))
 }
 pub(super) fn power(wake: &super::store::Wake, cancel: bool) -> Result<()> {
     let date =

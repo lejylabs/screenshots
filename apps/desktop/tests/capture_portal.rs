@@ -2279,7 +2279,7 @@ fn portal_video_freshness_fixture_child() -> Result<()> {
         "Freshness child requires its owned native server"
     );
     let mode = std::env::var("SCREENSHOTS_PORTAL_FRESHNESS_MODE")?;
-    let (sink, mut reader) = std::os::unix::net::UnixStream::pair()?;
+    let (sink, reader) = std::os::unix::net::UnixStream::pair()?;
     sink.set_nonblocking(true)?;
     reader.set_read_timeout(Some(Duration::from_secs(12)))?;
     let receiver = std::thread::spawn(move || -> Result<Vec<u8>> {

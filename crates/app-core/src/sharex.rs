@@ -2966,6 +2966,8 @@ mod tests {
                                 error => panic!("Private SXCU accept failed: {error:?}"),
                             }
                         };
+                        // Windows and BSD sockets inherit O_NONBLOCK from the listener.
+                        stream.set_nonblocking(false).unwrap();
                         stream
                             .set_read_timeout(Some(Duration::from_secs(3)))
                             .unwrap();
@@ -3091,6 +3093,8 @@ mod tests {
                             error => panic!("Private multipart accept failed: {error:?}"),
                         }
                     };
+                    // Windows and BSD sockets inherit O_NONBLOCK from the listener.
+                    stream.set_nonblocking(false).unwrap();
                     stream
                         .set_read_timeout(Some(Duration::from_secs(3)))
                         .unwrap();

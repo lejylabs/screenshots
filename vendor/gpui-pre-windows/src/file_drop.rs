@@ -1,8 +1,9 @@
 //! Shared admission for OLE and legacy clipboard file metadata.
+#[cfg(test)]
 use std::cell::Cell;
+#[cfg(test)]
 #[path = "drop_registration.rs"]
 mod drop_registration;
-pub(crate) use drop_registration::DropRegistration;
 
 pub(super) const MAX_DROP_BYTES: usize = 64 * 1024;
 pub(super) const MAX_DROP_FILES: usize = 32;
@@ -51,6 +52,7 @@ pub(super) fn validate_drop_files(bytes: &[u8]) -> Option<usize> {
     None
 }
 
+#[cfg(test)]
 #[derive(Clone, Copy, Default, Eq, PartialEq)]
 enum Phase {
     #[default]
@@ -60,6 +62,7 @@ enum Phase {
 }
 
 /// No borrow is held across source/helper COM calls, which can pump native events.
+#[cfg(test)]
 pub(crate) struct FileDropState {
     generation: Cell<Option<u64>>,
     phase: Cell<Phase>,
@@ -67,6 +70,7 @@ pub(crate) struct FileDropState {
     closed: Cell<bool>,
 }
 
+#[cfg(test)]
 impl Default for FileDropState {
     fn default() -> Self {
         Self {
@@ -78,6 +82,7 @@ impl Default for FileDropState {
     }
 }
 
+#[cfg(test)]
 impl FileDropState {
     pub(crate) fn begin(&self) -> Option<u64> {
         if self.closed.get() {

@@ -183,3 +183,8 @@ v2_78 = [
     "ffi/v2_78",
     "gobject_ffi/v2_78",
 ]
+
+# Local: unchanged upstream code; path dependencies are not lint-capped like registry crates.
+[lints.rust]
+mismatched_lifetime_syntaxes = "allow"
+unused_parens = "allow"

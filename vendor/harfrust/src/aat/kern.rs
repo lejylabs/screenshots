@@ -421,7 +421,8 @@ fn apply_state_machine_kerning(
                 }
                 c.buffer.max_ops -= 1;
                 if c.buffer.max_ops < 0 && c.buffer.fail_runtime_budget() {
-                    return None;
+                    // The failure is recorded; `None` means an index error.
+                    return Some(());
                 }
                 c.buffer.next_glyph();
 
@@ -513,7 +514,7 @@ fn apply_state_machine_kerning(
         if (c.buffer.max_ops < 0 || (c.buffer.max_ops == 0 && !entry.has_advance()))
             && c.buffer.fail_runtime_budget()
         {
-            return None;
+            return Some(());
         }
         if entry.has_advance() || c.buffer.max_ops <= 0 {
             c.buffer.next_glyph();

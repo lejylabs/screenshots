@@ -14,6 +14,7 @@ mod native;
 mod native;
 #[cfg(target_os = "windows")]
 #[path = "capture_schedule_private_windows.rs"]
+#[allow(dead_code)] // The provider CA staging includes this same source.
 mod private_file;
 #[path = "capture_schedule_store.rs"]
 mod store;

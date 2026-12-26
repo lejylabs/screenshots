@@ -35,6 +35,7 @@ impl Plan {
     pub fn stage_width(self) -> u32 {
         self.stage_width
     }
+    #[cfg(target_os = "windows")]
     pub fn stage_height(self) -> u32 {
         self.stage_height
     }

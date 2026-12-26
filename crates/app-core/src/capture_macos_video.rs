@@ -217,13 +217,12 @@ define_class!(
                 let buffer = unsafe { sample.image_buffer() }
                     .context("Native sample has no image buffer")?;
                 ensure!(
-                    !unsafe { CVPixelBufferIsPlanar(&buffer) }
-                        && unsafe { CVPixelBufferGetPixelFormatType(&buffer) }
-                            == kCVPixelFormatType_32BGRA,
+                    !CVPixelBufferIsPlanar(&buffer)
+                        && CVPixelBufferGetPixelFormatType(&buffer) == kCVPixelFormatType_32BGRA,
                     "Native video is not packed BGRA8"
                 );
-                let width = unsafe { CVPixelBufferGetWidth(&buffer) };
-                let height = unsafe { CVPixelBufferGetHeight(&buffer) };
+                let width = CVPixelBufferGetWidth(&buffer);
+                let height = CVPixelBufferGetHeight(&buffer);
                 ensure!(
                     (width, height)
                         == (
@@ -250,9 +249,9 @@ define_class!(
                     }
                 }
                 let _unlock = Unlock(&buffer);
-                let base = unsafe { CVPixelBufferGetBaseAddress(&buffer) };
-                let length = unsafe { CVPixelBufferGetDataSize(&buffer) };
-                let stride = unsafe { CVPixelBufferGetBytesPerRow(&buffer) };
+                let base = CVPixelBufferGetBaseAddress(&buffer);
+                let length = CVPixelBufferGetDataSize(&buffer);
+                let stride = CVPixelBufferGetBytesPerRow(&buffer);
                 ensure!(
                     !base.is_null()
                         && length > 0

@@ -15,8 +15,11 @@ const META_MAX: usize = 1024 * 1024;
 const CHUNK: usize = 64 * 1024;
 pub(super) const HELLO: u32 = 1;
 pub(super) const ACK: u32 = 2;
+#[cfg(any(unix, test))]
 pub(super) const VIDEO_READY: u32 = 8;
+#[cfg(unix)]
 pub(super) const VIDEO_START: u32 = 9;
+#[cfg(unix)]
 pub(super) const VIDEO_FINISH: u32 = 10;
 const REQUEST: u32 = 3;
 const META: u32 = 4;

@@ -2,6 +2,8 @@
 
 use anyhow::{Context, Result, bail, ensure};
 use serde::{Deserialize, Serialize};
+#[cfg(unix)]
+use std::thread::JoinHandle;
 use std::{
     collections::HashSet,
     ffi::OsString,
@@ -13,7 +15,6 @@ use std::{
         atomic::{AtomicBool, Ordering},
         mpsc::{self, SyncSender},
     },
-    thread::JoinHandle,
     time::{Duration, Instant},
 };
 use zeroize::{Zeroize, Zeroizing};

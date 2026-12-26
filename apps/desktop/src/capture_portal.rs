@@ -1,7 +1,11 @@
 //! Explicit portal capture; all output and recipe admission precedes permission selection.
 use anyhow::{Context, Result, bail, ensure};
-use app_core::{ExportSize, ImageExportFormat, PortalCaptureCursor, PortalCaptureSource};
-use std::{ffi::OsString, io::Write, path::Path, sync::Arc, time::Duration};
+#[cfg(target_os = "linux")]
+use app_core::ExportSize;
+use app_core::{ImageExportFormat, PortalCaptureCursor, PortalCaptureSource};
+use std::{ffi::OsString, path::Path, time::Duration};
+#[cfg(target_os = "linux")]
+use std::{io::Write, sync::Arc};
 fn new_output(path: &Path) -> Result<()> {
     ensure!(
         !path.as_os_str().is_empty() && path.as_os_str().as_encoded_bytes().len() <= 4096,
@@ -58,26 +62,32 @@ pub(crate) fn run(args: &[OsString]) -> Result<()> {
         }
     }
     #[cfg(not(target_os = "linux"))]
-    bail!("Portal capture requires Linux");
-    if let Some(delay) = delay {
-        std::thread::sleep(delay);
+    {
+        let _ = (source, format, cursor, delay, recipe);
+        bail!("Portal capture requires Linux");
     }
-    new_output(output)?;
-    let mut frame =
-        app_core::capture_portal_with_cancel(source, cursor.unwrap_or_default(), &|| Ok(()))?;
-    if let Some(recipe) = recipe {
-        let pixels = Arc::try_unwrap(frame.pixels).unwrap_or_else(|pixels| (*pixels).clone());
-        frame.pixels = Arc::new(recipe.apply(pixels)?);
-        frame.width = frame.pixels.width();
-        frame.height = frame.pixels.height();
-        frame.display_geometry = None;
-        frame.desktop_layout = None;
-    }
-    frame.save_image_as(output, app_core::DEFAULT_JPEG_QUALITY, ExportSize::Original)?;
-    let mut stdout = std::io::stdout().lock();
-    writeln!(stdout,"{}",serde_json::json!({"published":true,"width":frame.width,"height":frame.height,"format":format.extension(),"source":source,"cursor":cursor.unwrap_or_default(),"capture_elapsed_ms":frame.elapsed_ms}))
+    #[cfg(target_os = "linux")]
+    {
+        if let Some(delay) = delay {
+            std::thread::sleep(delay);
+        }
+        new_output(output)?;
+        let mut frame =
+            app_core::capture_portal_with_cancel(source, cursor.unwrap_or_default(), &|| Ok(()))?;
+        if let Some(recipe) = recipe {
+            let pixels = Arc::try_unwrap(frame.pixels).unwrap_or_else(|pixels| (*pixels).clone());
+            frame.pixels = Arc::new(recipe.apply(pixels)?);
+            frame.width = frame.pixels.width();
+            frame.height = frame.pixels.height();
+            frame.display_geometry = None;
+            frame.desktop_layout = None;
+        }
+        frame.save_image_as(output, app_core::DEFAULT_JPEG_QUALITY, ExportSize::Original)?;
+        let mut stdout = std::io::stdout().lock();
+        writeln!(stdout,"{}",serde_json::json!({"published":true,"width":frame.width,"height":frame.height,"format":format.extension(),"source":source,"cursor":cursor.unwrap_or_default(),"capture_elapsed_ms":frame.elapsed_ms}))
         .and_then(|_|stdout.flush()).context("Portal capture output was saved, but its result could not be written")?;
-    Ok(())
+        Ok(())
+    }
 }
 
 /// A finite manual-scroll source; it grants capture only and never requests pointer authority.

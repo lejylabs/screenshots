@@ -621,6 +621,8 @@ fn callback(
     deadline: Instant,
     check: &dyn Fn() -> Result<()>,
 ) -> Result<Zeroizing<String>> {
+    // Windows and BSD sockets inherit O_NONBLOCK from the listener, which would spin below.
+    stream.set_nonblocking(false)?;
     stream.set_read_timeout(Some(Duration::from_millis(250)))?;
     let local_deadline = deadline.min(Instant::now() + Duration::from_secs(2));
     let mut bytes = Zeroizing::new(Vec::with_capacity(8192));
@@ -1481,6 +1483,8 @@ mod tests {
                         Err(error) => panic!("Synthetic identity listener: {error}"),
                     }
                 };
+                // Windows and BSD sockets inherit O_NONBLOCK from the listener.
+                stream.set_nonblocking(false).unwrap();
                 stream
                     .set_read_timeout(Some(Duration::from_secs(5)))
                     .unwrap();

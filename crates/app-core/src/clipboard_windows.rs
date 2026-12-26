@@ -31,21 +31,6 @@ impl Drop for OpenClipboardGuard {
     }
 }
 
-/// Call only in response to an explicit user action, off the foreground executor.
-pub fn read_clipboard_image() -> Result<image::RgbaImage> {
-    let (bytes, png) = read_payload()?;
-    if png {
-        crate::decode_editor_image_bytes_with_backing_and_cancel(&bytes, bytes.capacity(), &|| {
-            false
-        })
-    } else {
-        decode_payload(&bytes, false)
-    }
-}
-
-pub(crate) fn read_payload() -> Result<(Vec<u8>, bool)> {
-    read_payload_with_budget(&mut |_, _| Ok(()))
-}
 pub(crate) fn read_payload_with_budget(
     before_copy: &mut dyn FnMut(bool, usize) -> Result<()>,
 ) -> Result<(Vec<u8>, bool)> {

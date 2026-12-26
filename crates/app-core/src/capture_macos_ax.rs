@@ -117,11 +117,6 @@ impl Cf {
         ensure!(!value.is_null(), "Native macOS value is unavailable");
         Ok(Self(value))
     }
-    unsafe fn borrowed(value: CFTypeRef) -> Result<Self> {
-        ensure!(!value.is_null(), "Native macOS value is unavailable");
-        unsafe { CFRetain(value) };
-        Ok(Self(value))
-    }
 }
 impl Drop for Cf {
     fn drop(&mut self) {

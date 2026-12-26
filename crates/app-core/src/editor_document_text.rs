@@ -623,11 +623,11 @@ fn glyph_ink(
         ("ital", if style.italic { 1.0 } else { 0.0 }),
         ("slnt", if style.italic { -14.0 } else { 0.0 }),
     ]);
-    let bold = (!asset.admission.variable_weight && style.weight > asset.admission.weight)
-        .then_some(
+    let bold =
+        (!asset.admission.variable_weight && style.weight > asset.admission.weight).then(|| {
             ((style.weight - asset.admission.weight) as f64 / 500.0 * f64::from(style.size) * 0.04)
-                .min(f64::from(style.size) * 0.08),
-        );
+                .min(f64::from(style.size) * 0.08)
+        });
     let mut decorations = Vec::with_capacity(2);
     let metrics = font.metrics(Size::new(style.size), &location);
     if glyph.advance > 0.0 {

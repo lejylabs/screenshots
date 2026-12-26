@@ -459,6 +459,7 @@ impl CaptureSettings {
         self.export_at_with_formats(path, Some(formats))
     }
 
+    #[cfg(test)]
     fn export_at(&self, path: &Path) -> Result<()> {
         self.export_at_with_formats(path, None)
     }

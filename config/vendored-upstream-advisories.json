@@ -62,9 +62,9 @@
       "published_manifest_sha256": "43cdfcbf90b17e53f9ff67247a962d29cd75bb712aa6b5a7dcd83fde53495b94",
       "published_checksum_api": "https://crates.io/api/v1/crates/ashpd/0.14.0",
       "local_source": {
-        "sha256": "ade2454bf5be193f95b1d8bfc33e78092119e53cf8c87bd52fb18cb62f5d9479",
+        "sha256": "b7e6abcb1dff9012a07b885914639ed6de7b9bb3d746fc699669797a3e137f13",
         "files": 86,
-        "bytes": 732489
+        "bytes": 732799
       }
     },
     {
@@ -140,9 +140,9 @@
       "published_manifest_sha256": "bcd52d812b4c111864ae8e88ba6c0a8311eb0cf781b5e81634950b4619592132",
       "published_checksum_api": "https://crates.io/api/v1/crates/glib/0.18.5",
       "local_source": {
-        "sha256": "a4b48ff0497e67cdb425dfc9fea5c95e7808fa0638e81e4b32767be7b531e1c8",
+        "sha256": "fc1ff42703c2b6bfa3090349e22361548a42b4dcb7fd8bfbf5a77609266edabd",
         "files": 121,
-        "bytes": 1716429
+        "bytes": 1716785
       }
     },
     {
@@ -218,9 +218,9 @@
       "published_manifest_sha256": "4d7f4ced0337111de27421f163469dcdcd3a4f71831dec6757fbe3798e5fe622",
       "published_checksum_api": "https://crates.io/api/v1/crates/gpui-pre-linux/0.3.12",
       "local_source": {
-        "sha256": "b5eaf57da109490670d4a205dc67c7fea0b6821163b4313d998845b9829fce63",
+        "sha256": "83220060df487594386e58f69cd836240631f3be6dcfa3f9841af59f5c93b879",
         "files": 40,
-        "bytes": 780713
+        "bytes": 780684
       }
     },
     {
@@ -231,9 +231,9 @@
       "published_manifest_sha256": "7f721b65b56f64af2e61931d1680db535c91843ece93fee3cc1ec23fbe9ca98a",
       "published_checksum_api": "https://crates.io/api/v1/crates/gpui-pre-macos/0.3.12",
       "local_source": {
-        "sha256": "68429cd4f93b33021eebcbbae652f58f0d3e116eb7cd4fcf644f1fe1b700ff62",
+        "sha256": "50369f962d36e98082a10473f8a7d153d56ec4866c22fbb1268b757f02c805cd",
         "files": 17,
-        "bytes": 536629
+        "bytes": 536616
       }
     },
     {
@@ -283,9 +283,9 @@
       "published_manifest_sha256": "487f6fb8650782588e18ea6ca3f5dd704fc9e7d54a6a4e0cce19ca4d40769d66",
       "published_checksum_api": "https://crates.io/api/v1/crates/gpui-pre-windows/0.3.12",
       "local_source": {
-        "sha256": "f18254d9e91b405f7500413df1d08d1a3fcec7ca62050e5f9c7d3c2d7fd83ed9",
+        "sha256": "7c2d11a25361bc48afece256720f127e5c67d50e6311a2c53d10db5e2829a56e",
         "files": 43,
-        "bytes": 789673
+        "bytes": 789622
       }
     },
     {
@@ -296,9 +296,9 @@
       "published_manifest_sha256": "1f16acd147741cfc2edbe4475fccd34ee4d7da7428d1aa4f995786ead7bdcb04",
       "published_checksum_api": "https://crates.io/api/v1/crates/gtk3-macros/0.18.2",
       "local_source": {
-        "sha256": "85dbf45016b76df92924f6f5b5c9e06870b3a039e8158e858c5be839024cfca3",
+        "sha256": "c14cffd9789fb541ef0871e1cb5ad2a7d76018a6faac6e0d1e8aace02bfae391",
         "files": 8,
-        "bytes": 16677
+        "bytes": 16953
       }
     },
     {
@@ -309,9 +309,9 @@
       "published_manifest_sha256": "c8089cc5b2758651a22eb6ad1d359b7f0c8ad1d6971ecbcd2ceba46835c628f0",
       "published_checksum_api": "https://crates.io/api/v1/crates/harfrust/0.15.0",
       "local_source": {
-        "sha256": "1d8897ab85871a698eb878606d02fa69fe2b42c71b8374f4fc14a4867022164e",
+        "sha256": "df8d5f461ea6304f31fa390a6e250e8b9844ae9996e9cf00d3d0fb67e8c956a0",
         "files": 84,
-        "bytes": 1799828
+        "bytes": 1800068
       }
     },
     {
@@ -335,9 +335,9 @@
       "published_manifest_sha256": "31addb537f320450c199e4e4154c785ad563fe31ebd4c475228dc11743b6dd60",
       "published_checksum_api": "https://crates.io/api/v1/crates/rav1e/0.8.1",
       "local_source": {
-        "sha256": "f19346c6c46d9da26da077a0c01d6c17279c3949965ad9275e2ba31538832f2f",
+        "sha256": "baae5c8dad8bd5b9237ca2cf467ff4d23221085ec530f447decf4110e2cb6b5d",
         "files": 220,
-        "bytes": 9880101
+        "bytes": 9880451
       }
     },
     {
@@ -348,9 +348,9 @@
       "published_manifest_sha256": "49295b4ad89d023118c8edba630ea0df45c7c7c4ff5903cfad8a8198fe651ec1",
       "published_checksum_api": "https://crates.io/api/v1/crates/xcap/0.9.10",
       "local_source": {
-        "sha256": "543724471f2951c6f4a4328635b94e2d37485c3aa98cafb768145b655861da6c",
+        "sha256": "1de11b57d7b18ea22af134497cb3d0ea1509767039162a0e510c54b40c9c3ca8",
         "files": 69,
-        "bytes": 365998
+        "bytes": 366275
       }
     },
     {

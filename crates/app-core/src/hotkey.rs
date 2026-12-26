@@ -97,6 +97,7 @@ impl ShortcutManager for GlobalHotKeyManager {
 }
 
 impl<M: ShortcutManager> CaptureHotkey<M> {
+    #[cfg(any(target_os = "linux", test))]
     pub(crate) fn with_manager(manager: M) -> Self {
         Self {
             manager,
@@ -109,6 +110,7 @@ impl<M: ShortcutManager> CaptureHotkey<M> {
             _native_thread: std::marker::PhantomData,
         }
     }
+    #[cfg(target_os = "linux")]
     pub(crate) fn manager(&self) -> &M {
         &self.manager
     }
@@ -252,12 +254,14 @@ impl<M: ShortcutManager> CaptureHotkey<M> {
         &self.status
     }
 
+    #[cfg(any(not(target_os = "linux"), test))]
     pub fn is_registered(&self, shortcut: &str, command: CaptureCommand) -> bool {
         shortcut
             .parse::<HotKey>()
             .is_ok_and(|key| self.keys.contains(&(key, command)))
     }
 
+    #[cfg(not(target_os = "linux"))]
     pub fn take_commands(&self) -> Vec<CaptureCommand> {
         GlobalHotKeyEvent::receiver()
             .try_iter()

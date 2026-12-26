@@ -1,5 +1,7 @@
 //! One operation-owned native process; cancellation never forgets a live owner.
-use anyhow::{Context, Result, ensure};
+#[cfg(any(unix, test))]
+use anyhow::Context;
+use anyhow::{Result, ensure};
 use app_core::{CaptureError, NativeCaptureCall, NativeCaptureCheck, NativeCaptureReply};
 use std::{
     ffi::OsString,
@@ -93,6 +95,7 @@ static RELEASED: Condvar = Condvar::new();
 static HANDOFF: AtomicBool = AtomicBool::new(false);
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd)]
 enum AdmissionPriority {
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
     OptionalCredentials,
     CaptureEnumeration,
     Capture,
@@ -699,7 +702,7 @@ fn coordinate(
     deadline: Instant,
     cancel: Arc<AtomicBool>,
     owned: SharedJob,
-    mut operation: Operation,
+    #[cfg_attr(windows, allow(unused_mut))] mut operation: Operation,
 ) -> Result<NativeCaptureReply, CaptureError> {
     let error = |_: anyhow::Error| {
         CaptureError::Backend("Native capture helper failed or returned invalid data".into())
@@ -1480,6 +1483,7 @@ mod tests {
         let Ok(mode) = std::env::var(MODE) else {
             return Ok(());
         };
+        #[cfg_attr(windows, allow(unused_variables))]
         let (transport, nonce, parent) = transport::Transport::inherited()?;
         let mut io = transport::ActiveIo {
             transport,
@@ -1488,6 +1492,7 @@ mod tests {
         };
         protocol::expect_handshake(&mut io, protocol::HELLO, &nonce)?;
         protocol::handshake(&mut io, protocol::ACK, &nonce)?;
+        #[cfg_attr(windows, allow(unused_variables))]
         let fixture_call = protocol::read_request(&mut io)?;
         #[cfg(target_os = "macos")]
         let _lifeline = transport::Lifeline::new(parent)?;

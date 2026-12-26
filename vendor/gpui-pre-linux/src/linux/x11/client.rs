@@ -30,7 +30,7 @@ use x11rb::{
     protocol::xinput::ConnectionExt,
     protocol::xkb::ConnectionExt as _,
     protocol::xproto::{
-        AtomEnum, ChangeWindowAttributesAux, ClientMessageData, ClientMessageEvent,
+        AtomEnum, ChangeWindowAttributesAux, ClientMessageEvent,
         ConnectionExt as _, EventMask, Visibility,
     },
     protocol::{Event, dri3, randr, render, xinput, xkb, xproto},
@@ -967,7 +967,7 @@ impl X11Client {
                     return Some(());
                 }
                 let window = self.get_window(event.window)?;
-                let [atom, arg1, arg2, arg3, arg4] = event.data.as_data32();
+                let [atom, _, arg2, arg3, _] = event.data.as_data32();
                 let delete_window_atom = self.0.borrow().atoms.WM_DELETE_WINDOW;
 
                 if atom == delete_window_atom {
@@ -979,7 +979,7 @@ impl X11Client {
                     return Some(());
                 }
 
-                let mut state = self.0.borrow_mut();
+                let state = self.0.borrow_mut();
                 if atom == state.atoms._NET_WM_SYNC_REQUEST {
                     window.state.borrow_mut().last_sync_counter =
                         Some(x11rb::protocol::sync::Int64 {

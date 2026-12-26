@@ -3,6 +3,8 @@ name = "screenshots"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+authors.workspace = true
+homepage.workspace = true
 repository.workspace = true
 rust-version.workspace = true
 publish.workspace = true
@@ -22,7 +24,6 @@ app-core.workspace = true
 app-ui.workspace = true
 png = "=0.18.1"
 global-hotkey.workspace = true
-rfd.workspace = true
 shared.workspace = true
 tracing.workspace = true
 tracing-subscriber.workspace = true

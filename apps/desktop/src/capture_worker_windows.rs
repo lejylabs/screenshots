@@ -63,6 +63,7 @@ pub(super) fn spawn(
     Ok(Process { child })
 }
 #[cfg(test)]
+#[allow(dead_code)] // The clipboard fixtures include this same source.
 pub(super) fn spawn_fixture_diagnostic(
     command: &Command,
     container: &Container,
@@ -86,6 +87,7 @@ pub(super) fn spawn_fixture_diagnostic(
 }
 impl Process {
     #[cfg(test)]
+    #[allow(dead_code)] // The clipboard fixtures include this same source.
     pub(super) fn fixture_status(&mut self) -> Result<Option<std::process::ExitStatus>> {
         Ok(self.child.try_wait()?)
     }

@@ -288,12 +288,13 @@ mod native {
         fn semaphore_destroy(task: u32, semaphore: u32) -> i32;
         fn semaphore_signal(semaphore: u32) -> i32;
         fn semaphore_wait(semaphore: u32) -> i32;
+        static mach_task_self_: u32;
     }
     pub(super) struct Event(u32);
     impl Event {
         pub(super) fn new() -> io::Result<Self> {
             let mut semaphore = 0;
-            let status = unsafe { semaphore_create(libc::mach_task_self(), &mut semaphore, 0, 0) };
+            let status = unsafe { semaphore_create(mach_task_self_, &mut semaphore, 0, 0) };
             if status != libc::KERN_SUCCESS {
                 return Err(io::ErrorKind::Other.into());
             }
@@ -314,7 +315,7 @@ mod native {
     }
     impl Drop for Event {
         fn drop(&mut self) {
-            let _ = unsafe { semaphore_destroy(libc::mach_task_self(), self.0) };
+            let _ = unsafe { semaphore_destroy(mach_task_self_, self.0) };
         }
     }
 }

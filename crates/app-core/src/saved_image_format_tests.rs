@@ -482,7 +482,7 @@ fn invalid_inputs_byte_limits_changed_sources_and_cancel_keep_output_unpublished
     let mut bytes = Vec::new();
     assert!(copy_saved_image_to(&mut file, &admitted, info, &mut bytes, &|| true).is_err());
     assert!(bytes.is_empty());
-    let mut changed = std::fs::OpenOptions::new().write(true).open(&path)?;
+    let changed = std::fs::OpenOptions::new().write(true).open(&path)?;
     changed.set_len(info.encoded_bytes + 1)?;
     assert!(copy_saved_image_to(&mut file, &admitted, info, &mut bytes, &|| false).is_err());
     assert!(bytes.is_empty());

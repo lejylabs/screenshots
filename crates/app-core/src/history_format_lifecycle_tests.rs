@@ -12,6 +12,8 @@ impl Fixture {
             uuid::Uuid::new_v4()
         ));
         std::fs::create_dir(&root).unwrap();
+        // Results name canonical paths; temporary roots may be short names or links.
+        let root = root.canonicalize().unwrap();
         Self {
             database: root.join("history.sqlite3"),
             root,

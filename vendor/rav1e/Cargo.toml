@@ -384,3 +384,8 @@ inherits = "release"
 [profile.release-strip]
 inherits = "release"
 strip = "symbols"
+
+# Local: unchanged upstream code; path dependencies are not lint-capped like registry crates.
+[lints.rust]
+deprecated = "allow"
+mismatched_lifetime_syntaxes = "allow"

@@ -14,3 +14,8 @@ This local backport does not pretend to be glib 0.20 or suppress a version-based
 advisory. Replace the override when the GTK3/GPUI dependency family can use a
 maintained release containing the fix. Optimized upstream `variant_iter::tests`
 are the targeted regression checks; normal workspace tests cover integration.
+
+## Lint policy
+
+`Cargo.toml` allows `mismatched_lifetime_syntaxes` and `unused_parens` for unchanged upstream
+code, because path dependencies are not lint-capped like registry crates.

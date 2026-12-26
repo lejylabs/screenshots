@@ -73,6 +73,7 @@ fn wait(mut child: std::process::Child) -> Output {
     }
     child.wait_with_output().unwrap()
 }
+#[cfg(target_os = "linux")]
 fn success(output: Output) -> serde_json::Value {
     assert!(
         output.status.success(),

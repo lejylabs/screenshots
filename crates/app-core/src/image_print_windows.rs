@@ -185,12 +185,10 @@ fn validated_mode(printer: &Printer<'_>, name: &[u16], paper: PrintPaper) -> Res
     settings.dmFields &= !(DM_PAPERLENGTH | DM_PAPERWIDTH | DM_FORMNAME | DM_NUP);
     settings.dmFields |=
         DM_ORIENTATION | DM_PAPERSIZE | DM_SCALE | DM_COPIES | DM_DUPLEX | DM_COLLATE;
-    unsafe {
-        settings.Anonymous1.Anonymous1.dmOrientation = DMORIENT_PORTRAIT as i16;
-        settings.Anonymous1.Anonymous1.dmPaperSize = paper_code(paper);
-        settings.Anonymous1.Anonymous1.dmScale = 100;
-        settings.Anonymous1.Anonymous1.dmCopies = 1;
-    }
+    settings.Anonymous1.Anonymous1.dmOrientation = DMORIENT_PORTRAIT as i16;
+    settings.Anonymous1.Anonymous1.dmPaperSize = paper_code(paper);
+    settings.Anonymous1.Anonymous1.dmScale = 100;
+    settings.Anonymous1.Anonymous1.dmCopies = 1;
     settings.dmDuplex = DMDUP_SIMPLEX as i16;
     settings.dmCollate = DMCOLLATE_FALSE as i16;
     ensure!(

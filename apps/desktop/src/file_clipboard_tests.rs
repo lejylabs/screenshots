@@ -381,6 +381,8 @@ fn delayed_cleanup_controller() -> Result<()> {
             );
             std::thread::park_timeout(Duration::from_millis(1));
         };
+        // BSD sockets inherit O_NONBLOCK from the listener.
+        stream.set_nonblocking(false)?;
         stream.set_read_timeout(Some(Duration::from_secs(15)))?;
         stream.set_write_timeout(Some(Duration::from_secs(5)))?;
         let mut started = None;

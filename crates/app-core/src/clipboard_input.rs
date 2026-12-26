@@ -13,6 +13,7 @@ pub const CLIPBOARD_TEXT_BYTES: usize = 64 * 1024;
 pub const CLIPBOARD_FILE_COUNT: usize = 32;
 pub const CLIPBOARD_FILE_BYTES: usize = 4096;
 pub const CLIPBOARD_FILES_BYTES: usize = 64 * 1024;
+#[cfg(unix)]
 pub const CLIPBOARD_ENCODED_BYTES: usize = 32 * 1024 * 1024;
 #[derive(Clone, Copy, Debug, Default, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
@@ -49,6 +50,7 @@ impl std::fmt::Debug for ClipboardFileReference {
     }
 }
 impl ClipboardFileReference {
+    #[cfg(any(unix, test))]
     pub(crate) fn from_path(path: &std::path::Path) -> Result<Self> {
         #[cfg(unix)]
         {
@@ -195,6 +197,7 @@ impl ClipboardSnapshot {
         Ok(())
     }
 }
+#[cfg(any(unix, test))]
 pub(crate) fn uri_files(bytes: &[u8]) -> Result<ClipboardSnapshot> {
     ensure!(
         bytes.len() <= CLIPBOARD_FILES_BYTES,

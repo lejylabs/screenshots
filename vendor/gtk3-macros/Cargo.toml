@@ -69,3 +69,7 @@ features = ["full"]
 
 [dev-dependencies.gtk]
 version = "0.18"
+
+# Local: unchanged upstream code; path dependencies are not lint-capped like registry crates.
+[lints.rust]
+dead_code = "allow"

@@ -1,11 +1,11 @@
 use super::*;
-use std::alloc::GlobalAlloc as _;
 use std::{fs, sync::atomic::AtomicUsize};
 
 struct Temp(PathBuf);
 impl Temp {
     fn new() -> Self {
         let path = std::env::temp_dir().join(format!("screenshots-log-{}", uuid::Uuid::new_v4()));
+        #[cfg_attr(windows, allow(unused_mut))]
         let mut builder = fs::DirBuilder::new();
         #[cfg(unix)]
         {

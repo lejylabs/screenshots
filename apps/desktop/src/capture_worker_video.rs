@@ -115,7 +115,7 @@ impl Plan {
     pub fn after_launch(&mut self) {
         self.writer.take();
     }
-    pub fn exchange(
+    pub(super) fn exchange(
         mut self,
         io: &mut transport::ActiveIo<'_>,
         nonce: &[u8; 16],

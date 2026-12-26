@@ -2,7 +2,9 @@
 //! cleanup of the whole process family (POSIX process group / Windows job object).
 #[cfg(unix)]
 use anyhow::Context;
-use anyhow::{Result, bail, ensure};
+#[cfg(windows)]
+use anyhow::bail;
+use anyhow::{Result, ensure};
 use std::{
     io::Read,
     path::Path,
