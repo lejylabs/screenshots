@@ -20,13 +20,13 @@ const WATCHER: &str = "org.kde.StatusNotifierWatcher";
 const SNI: &str = "org.kde.StatusNotifierItem";
 const DBUSMENU: &str = "com.canonical.dbusmenu";
 const ROWS: [&str; 8] = [
-    "Capture and annotate",
-    "Select region",
-    "Capture primary",
-    "Active window (configured delay)…",
-    "Active display (configured delay)…",
-    "Repeat last region (current session)",
-    "Show control window",
+    "New screenshot",
+    "Region",
+    "Primary display",
+    "Active window, delayed",
+    "Active display, delayed",
+    "Last region again",
+    "Open screenshots",
     "Quit",
 ];
 fn value(value: impl RefArg + 'static) -> Variant<Box<dyn RefArg>> {
@@ -457,7 +457,7 @@ mod tests {
         let leaf = layout(2, false, -1, &["label".into()]);
         assert!(leaf.2.is_empty());
         assert_eq!(leaf.1.len(), 1);
-        assert_eq!(leaf.1["label"].0.as_str(), Some("Select region"));
+        assert_eq!(leaf.1["label"].0.as_str(), Some("Region"));
     }
     #[test]
     fn repeat_cannot_be_invoked_until_the_controller_has_a_region() {

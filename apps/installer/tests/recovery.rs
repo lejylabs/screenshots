@@ -570,6 +570,26 @@ impl Drop for Server {
     }
 }
 
+/// A one-day authority and the loopback server certificate it signs. Verifiers may refuse one
+/// self-signed certificate in both roles.
+fn server_certificate(directory: &Path) -> (PathBuf, PathBuf, PathBuf) {
+    let file = |name: &str| directory.join(name);
+    let (authority, authority_key) = (file("authority.pem"), file("authority-key.pem"));
+    let (certificate, key, request) = (file("localhost.pem"), file("localhost-key.pem"), file("localhost.csr"));
+    let config = file("openssl.cnf");
+    fs::write(&config, "[req]\ndistinguished_name=name\nprompt=no\n[name]\nCN=Synthetic update test\n\
+        [authority]\nbasicConstraints=critical,CA:TRUE\nkeyUsage=critical,keyCertSign\nsubjectKeyIdentifier=hash\n\
+        [server]\nbasicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature\nextendedKeyUsage=serverAuth\n\
+        subjectAltName=IP:127.0.0.1\nsubjectKeyIdentifier=hash\nauthorityKeyIdentifier=keyid\n").unwrap();
+    assert!(openssl(&[&"req", &"-x509", &"-newkey", &"rsa:2048", &"-nodes", &"-config", &config, &"-extensions", &"authority",
+        &"-keyout", &authority_key, &"-out", &authority, &"-days", &"1"]));
+    assert!(openssl(&[&"req", &"-new", &"-newkey", &"rsa:2048", &"-nodes", &"-config", &config, &"-subj", &"/CN=127.0.0.1",
+        &"-keyout", &key, &"-out", &request]));
+    assert!(openssl(&[&"x509", &"-req", &"-in", &request, &"-CA", &authority, &"-CAkey", &authority_key, &"-set_serial", &"2",
+        &"-days", &"1", &"-extfile", &config, &"-extensions", &"server", &"-out", &certificate]));
+    (authority, certificate, key)
+}
+
 #[test]
 fn online_https_update_authenticates_before_artifact_download() {
     let env = Env::new();
@@ -580,9 +600,7 @@ fn online_https_update_authenticates_before_artifact_download() {
     let second = env.package("0.2.0");
     install::install(&env.package("0.1.0"), &env.root).unwrap();
     install::pin_key(&env.root, &public).unwrap();
-    let (certificate, key) = (env.directory.join("localhost.pem"), env.directory.join("localhost-key.pem"));
-    assert!(openssl(&[&"req", &"-x509", &"-newkey", &"rsa:2048", &"-nodes", &"-keyout", &key, &"-out", &certificate, &"-days", &"1",
-        &"-subj", &"/CN=127.0.0.1", &"-addext", &"subjectAltName=IP:127.0.0.1"]));
+    let (authority, certificate, key) = server_certificate(&env.directory);
     let server = Server::start(&certificate, &key);
     let address = format!("https://127.0.0.1:{}", server.port);
     let (manifest, signature) = signed_manifest(&env.directory, &private, &second, &format!("{address}/artifact.tar.gz"));
@@ -592,14 +610,16 @@ fn online_https_update_authenticates_before_artifact_download() {
     let run = |args: &[&dyn AsRef<std::ffi::OsStr>]| {
         Command::new(env!("CARGO_BIN_EXE_screenshots-install"))
             .args(args.iter().map(|a| a.as_ref()))
-            .env("SCREENSHOTS_INSTALL_TEST_ROOT_CERT", &certificate)
+            .env("SCREENSHOTS_INSTALL_TEST_ROOT_CERT", &authority)
             .env("SCREENSHOTS_INSTALL_DEBUG_ERRORS", "1")
             .output()
             .unwrap()
     };
     let url = format!("{address}/release.json");
-    assert!(!run(&[&"update", &env.root, &url]).status.success());
-    assert_eq!(server.take_requests(), ["/release.json", "/release.json.sig"], "artifact is never requested before authentication");
+    let refused = run(&[&"update", &env.root, &url]);
+    assert!(!refused.status.success());
+    assert_eq!(server.take_requests(), ["/release.json", "/release.json.sig"], "artifact is never requested before authentication: {}",
+        String::from_utf8_lossy(&refused.stderr));
     assert_eq!(version(&env.root), "0.1.0");
     server.serve("/release.json.sig", fs::read(&signature).unwrap());
     let accepted = run(&[&"update", &env.root, &url]);

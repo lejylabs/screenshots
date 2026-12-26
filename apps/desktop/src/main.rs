@@ -119,6 +119,7 @@ fn main() {
             #[cfg(target_os = "linux")]
             desktop_services_process::install()?;
             capture_worker::install()?;
+            app_ui::install_image_tools(image_tools())?;
             file_clipboard::install()?;
             #[cfg(any(target_os = "linux", target_os = "macos"))]
             app_ui::install_unix_native_drop_reader()?;
@@ -145,6 +146,28 @@ fn main() {
     if let Err(error) = result {
         eprintln!("screenshots: {error:#}");
         std::process::exit(1);
+    }
+}
+
+/// The same bounded implementations as the command line, for the app window.
+fn image_tools() -> app_ui::ImageTools {
+    app_ui::ImageTools {
+        text: |pixels| {
+            let found = ocr::recognize_pixels(pixels, "eng")?;
+            Ok(found["text"].as_str().unwrap_or_default().to_owned())
+        },
+        qr: |pixels| {
+            let found = qr::scan_pixels(pixels)?;
+            Ok(found["codes"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|code| code["text"].as_str())
+                .collect::<Vec<_>>()
+                .join("\n"))
+        },
+        sha256: |path| Ok(hash_file::digest(path)?.0),
+        autostart: autostart::state,
     }
 }
 

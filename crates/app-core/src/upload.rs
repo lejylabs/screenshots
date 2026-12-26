@@ -124,7 +124,7 @@ const RESERVED_REQUEST_HEADERS: &[&str] = &[
     "proxy-authenticate",
 ];
 
-#[derive(Clone, Deserialize, Serialize)]
+#[derive(Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct UploadDestination {
     url: String,

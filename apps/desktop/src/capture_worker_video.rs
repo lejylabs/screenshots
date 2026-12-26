@@ -36,6 +36,7 @@ pub(crate) struct Plan {
     writer: Option<UnixStream>,
 }
 impl Plan {
+    #[cfg(any(test, target_os = "macos"))]
     pub fn new(request: MacVideoRequest, peers: Peers) -> Result<Self, CaptureError> {
         request
             .validate()
@@ -197,6 +198,7 @@ fn receive<T>(
         }
     }
 }
+#[cfg(target_os = "macos")]
 pub(crate) fn execute(
     plan: Plan,
     check: &app_core::NativeCaptureCheck<'_>,

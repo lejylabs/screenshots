@@ -2993,6 +2993,9 @@ mod tests {
                         assert!(remaining < 512 * 1024);
                         // Native metadata/version changes occur after admission and before the 200.
                         if mutation != 0 {
+                            // A same-length change is seen only through the file time, which
+                            // Windows advances in steps of up to 16 ms.
+                            std::thread::sleep(Duration::from_millis(50));
                             let mut source = std::fs::OpenOptions::new()
                                 .write(true)
                                 .open(changed)

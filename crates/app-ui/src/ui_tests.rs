@@ -530,42 +530,37 @@ fn classic_appearance_projects_one_dark_onto_kit_and_does_not_stick_to_dark(
 }
 
 #[gpui::test]
-fn classic_workbench_lays_out_title_tabs_and_status(cx: &mut TestAppContext) {
+fn every_appearance_keeps_title_navigation_and_status(cx: &mut TestAppContext) {
     let handle = open_workspace(cx);
     let window: AnyWindowHandle = handle.into();
     cx.update_window(window, |_, window, cx| {
-        window.render_frame(cx);
-        window.find("title-bar");
-        assert!(window.try_find("workbench-tab-bar").is_none());
-        #[cfg(target_os = "windows")]
-        {
-            window.find("window-controls");
-            window.find("close");
-        }
         theme::init(cx);
-        theme::apply(app_core::UiTheme::Classic, cx);
-        window.render_frame(cx);
-        window.find("title-bar");
-        window.find("workbench-tab-bar");
-        window.find("workbench-status-bar");
-        assert_eq!(
-            window.find("workspace-heading").label(),
-            Some("Recent capture")
-        );
-        assert_eq!(
-            window.find("workbench-status-page").label(),
-            Some("Recent capture")
-        );
-        window.find("workbench-status-message");
-        window.find("workbench-status-folder");
-        theme::apply(app_core::UiTheme::Default, cx);
-        window.render_frame(cx);
-        window.find("title-bar");
-        assert!(window.try_find("workbench-tab-bar").is_none());
-        assert_eq!(
-            window.find("workspace-heading").label(),
-            Some("Recent capture")
-        );
+        for appearance in theme::APPEARANCES {
+            theme::apply(appearance, cx);
+            window.render_frame(cx);
+            window.find("title-bar");
+            #[cfg(target_os = "windows")]
+            {
+                window.find("window-controls");
+                window.find("close");
+            }
+            assert_eq!(window.find("workspace-heading").label(), Some("Images"));
+            for id in [
+                "new-capture",
+                "nav-capture",
+                "nav-upload",
+                "nav-tools",
+                "nav-after-capture",
+                "nav-destination",
+                "nav-settings",
+                "search-commands",
+                "status-bar",
+                "status-message",
+                "status-folder",
+            ] {
+                window.find(id);
+            }
+        }
     })
     .unwrap();
 }
@@ -593,6 +588,44 @@ fn open_workspace(cx: &mut TestAppContext) -> WindowHandle<CaptureWorkspace> {
         )
         .unwrap()
     })
+}
+
+/// Picks an entry of a dropdown the way a person does.
+fn pick(id: impl Into<gpui::ElementId>, label: &str, window: &mut Window, cx: &mut App) {
+    use gpui::test::TestEventExt;
+    window.click(id, cx);
+    let target = window.find_by_label(label).bounds().center();
+    window.pointer_down(target, gpui::MouseButton::Left, cx);
+    window.pointer_up(target, gpui::MouseButton::Left, cx);
+    window.render_frame(cx);
+}
+
+/// Settings lay out only what is near the visible part, so far rows need several turns.
+fn scroll_settings_to(id: &'static str, window: &mut Window, cx: &mut App) {
+    for from in [
+        "setup-upload-destination",
+        "save-upload-credential",
+        "strip-upload-metadata",
+        "upload-task-defaults",
+    ] {
+        window.render_frame(cx);
+        if window.try_find(from).is_some() && window.try_find(id).is_none() {
+            let delta = point(px(0.), px(-300.));
+            window.scroll(from, gpui::ScrollDelta::Pixels(delta), cx);
+        }
+    }
+    window.render_frame(cx);
+}
+
+/// Opens one settings page before the window is touched.
+fn show_settings(
+    handle: WindowHandle<CaptureWorkspace>,
+    section: workspace::SettingsSection,
+    cx: &mut TestAppContext,
+) {
+    handle
+        .update(cx, |this, _, cx| this.show_settings(section, cx))
+        .unwrap();
 }
 
 #[gpui::test]
@@ -707,6 +740,8 @@ fn copy_file_failure_is_reported_without_changing_clipboard_or_capture(cx: &mut 
     cx.run_until_parked();
     handle
         .update(cx, |this, _, cx| {
+            // Leaves only the library entry's own command.
+            this.last_saved = None;
             this.history_entries = vec![app_core::HistoryEntry {
                 id: 42,
                 path: missing,
@@ -780,12 +815,16 @@ fn custom_export_dimensions_validate_snapshot_and_release_input(cx: &mut TestApp
             .unwrap();
         cx.update_window(handle.into(), |_, window, cx| {
             window.render_frame(cx);
-            window
-                .within("save-as-size")
-                .click(if index == 3 { 4usize } else { 3usize }, cx);
+            let labels = ["", "", "", "Set width", "Set height", "Exact size"];
+            let other = labels[if index == 3 { 4 } else { 3 }];
+            pick(("save-as-size", 0usize), other, window, cx);
+        })
+        .unwrap();
+        cx.run_until_parked();
+        cx.update_window(handle.into(), |_, window, cx| {
             window.render_frame(cx);
-            window.within("save-as-size").click(index, cx);
-            window.render_frame(cx);
+            let labels = ["", "", "", "Set width", "Set height", "Exact size"];
+            pick(("save-as-size", 0usize), labels[index], window, cx);
         })
         .unwrap();
         handle
@@ -896,7 +935,7 @@ fn scaled_save_as_snapshots_size_and_keeps_finalized_source_and_history(cx: &mut
         .unwrap();
     cx.update_window(handle.into(), |_, window, cx| {
         window.render_frame(cx);
-        window.within("save-as-size").click(1usize, cx);
+        pick(("save-as-size", 0usize), "50%", window, cx);
         window.click("save-capture-as", cx);
     })
     .unwrap();
@@ -1060,14 +1099,8 @@ fn default_export_format_failure_retains_active_choice(cx: &mut TestAppContext) 
             this.jpeg_quality = 73;
         })
         .unwrap();
+    show_settings(handle, workspace::SettingsSection::Files, cx);
     cx.update_window(handle.into(), |_, window, cx| {
-        window.press(&shortcut(","), cx);
-        window.render_frame(cx);
-        window.scroll(
-            "choose-output-directory",
-            gpui::ScrollDelta::Pixels(point(px(0.), px(-1400.))),
-            cx,
-        );
         window.render_frame(cx);
         window.within("save-as-format").click(1usize, cx);
     })
@@ -1100,14 +1133,8 @@ fn jpeg_quality_input_validates_preserves_failed_saves_and_releases_on_exit(
             this.output_directory = Some(blocker.clone())
         })
         .unwrap();
+    show_settings(handle, workspace::SettingsSection::Files, cx);
     cx.update_window(handle.into(), |_, window, cx| {
-        window.press(&shortcut(","), cx);
-        window.render_frame(cx);
-        window.scroll(
-            "choose-output-directory",
-            gpui::ScrollDelta::Pixels(point(px(0.), px(-900.))),
-            cx,
-        );
         window.render_frame(cx);
         let _ = window.find_by_label("JPEG quality (1–100)");
     })
@@ -1493,7 +1520,7 @@ fn open_image_cancel_and_invalid_input_release_admission(cx: &mut TestAppContext
         .unwrap();
     cx.update_window(handle.into(), |_, window, cx| {
         window.render_frame(cx);
-        window.click("open-image", cx);
+        window.press(&shortcut("o"), cx);
     })
     .unwrap();
     assert!(cx.did_prompt_for_paths());
@@ -1609,9 +1636,9 @@ fn library_open_image_opens_webp_without_importing_or_writing_output(cx: &mut Te
         .update(cx, |this, _, _| this.output_directory = Some(root.clone()))
         .unwrap();
     cx.update_window(handle.into(), |_, window, cx| {
-        window.press(&shortcut("2"), cx);
+        window.press(&shortcut("1"), cx);
         window.render_frame(cx);
-        window.click("library-open-image", cx);
+        pick("add-image", "Open image in editor…", window, cx);
     })
     .unwrap();
     assert!(cx.did_prompt_for_paths());
@@ -1622,8 +1649,7 @@ fn library_open_image_opens_webp_without_importing_or_writing_output(cx: &mut Te
     cx.run_until_parked();
     handle
         .update(cx, |this, _, cx| {
-            assert_eq!(this.page, ControlPage::Captures);
-            assert!(!this.history_visible && this.history_search_input.is_none());
+            assert_eq!(this.page, ControlPage::History);
             assert!(!this.capturing && this.last_capture.is_none() && this.last_saved.is_none());
             assert!(this.history_entries.is_empty());
             let editor = this.editor.unwrap().read(cx).unwrap();
@@ -1735,8 +1761,8 @@ fn output_profile_failure_preserves_active_choice_and_rejects_multi_image_output
             })
             .unwrap()
     });
+    show_settings(handle, workspace::SettingsSection::Capture, cx);
     cx.update_window(handle.into(), |_, window, cx| {
-        window.press(&shortcut(","), cx);
         window.render_frame(cx);
         window.within("capture-output-profile").click(0usize, cx);
     })
@@ -1781,7 +1807,7 @@ fn repeat_without_a_region_shows_capture_guidance_without_output(cx: &mut TestAp
             state.output_directory = Some(std::env::temp_dir());
             state.show_page(ControlPage::Settings, cx);
             state.repeat_last_region(cx);
-            assert_eq!(state.page, ControlPage::Captures);
+            assert_eq!(state.page, ControlPage::History);
             assert!(state.capture_status.starts_with("Select a region"));
             assert!(state.last_region.is_none() && state.last_capture.is_none());
             assert!(!state.capturing && !state.copying && !state.saving);
@@ -1827,7 +1853,8 @@ fn capture_delay_validates_applies_snapshots_and_releases_input(cx: &mut TestApp
         std::env::temp_dir().join(format!("screenshots-delay-blocker-{}", std::process::id()));
     std::fs::write(&blocker, b"not a folder").unwrap();
     handle
-        .update(cx, |this, _, _| {
+        .update(cx, |this, _, cx| {
+            this.show_settings(workspace::SettingsSection::Capture, cx);
             this.output_directory = Some(blocker.clone())
         })
         .unwrap();
@@ -1862,7 +1889,7 @@ fn capture_delay_validates_applies_snapshots_and_releases_input(cx: &mut TestApp
         .update(cx, |this, _, _| {
             assert!(!this.settings_saving);
             assert_eq!(this.capture_delay_seconds, 3);
-            assert!(this.capture_status.starts_with("Capture delay unchanged:"));
+            assert!(this.settings_status.starts_with("Capture delay unchanged:"));
             this.capture_delay_seconds = 5;
             this.output_directory = Some(std::env::temp_dir());
         })
@@ -1912,8 +1939,8 @@ fn capture_delay_validates_applies_snapshots_and_releases_input(cx: &mut TestApp
 fn shortcut_fields_are_named_and_released_with_settings(cx: &mut TestAppContext) {
     let handle = open_workspace(cx);
     let window: AnyWindowHandle = handle.into();
+    show_settings(handle, workspace::SettingsSection::Shortcuts, cx);
     cx.update_window(window, |_, window, cx| {
-        window.press(&shortcut(","), cx);
         window.render_frame(cx);
         for (index, expected) in app_core::CaptureHotkeys::default().0.iter().enumerate() {
             assert_eq!(
@@ -1938,20 +1965,20 @@ fn kit_root_preserves_native_window_content_and_navigation(cx: &mut TestAppConte
         window.render_frame(cx);
         assert_eq!(
             window.find("workspace-heading").label(),
-            Some("Recent capture")
+            Some("Images")
         );
         assert_eq!(window.find("new-capture").disabled(), Some(true));
         window.click("new-capture", cx);
         assert_eq!(
             window.find("workspace-heading").label(),
-            Some("Recent capture")
+            Some("Images")
         );
         window.press(&shortcut(","), cx);
         assert_eq!(window.find("workspace-heading").label(), Some("Settings"));
         window.press(&shortcut("3"), cx);
         assert_eq!(
             window.find("workspace-heading").label(),
-            Some("Displays & windows")
+            Some("Exact region")
         );
     })
     .unwrap();
@@ -1980,7 +2007,7 @@ fn kit_root_preserves_native_window_content_and_navigation(cx: &mut TestAppConte
 fn kit_search_keeps_bounds_and_releases_state_on_page_change(cx: &mut TestAppContext) {
     let handle = open_workspace(cx);
     let window: AnyWindowHandle = handle.into();
-    cx.update_window(window, |_, window, cx| window.press(&shortcut("2"), cx))
+    cx.update_window(window, |_, window, cx| window.press(&shortcut("1"), cx))
         .unwrap();
     cx.run_until_parked();
     cx.update_window(window, |_, window, cx| {
@@ -1992,10 +2019,10 @@ fn kit_search_keeps_bounds_and_releases_state_on_page_change(cx: &mut TestAppCon
         assert!(window.find("library-search").value().unwrap().len() <= 512);
         window.press("escape", cx);
         assert_eq!(window.find("library-search").value(), Some(""));
-        window.press(&shortcut("1"), cx);
+        window.press(&shortcut("3"), cx);
         assert_eq!(
             window.find("workspace-heading").label(),
-            Some("Recent capture")
+            Some("Exact region")
         );
     })
     .unwrap();
@@ -2011,7 +2038,7 @@ fn kit_search_keeps_bounds_and_releases_state_on_page_change(cx: &mut TestAppCon
 fn stale_library_menu_cannot_mutate_a_new_page(cx: &mut TestAppContext) {
     let handle = open_workspace(cx);
     let window: AnyWindowHandle = handle.into();
-    cx.update_window(window, |_, window, cx| window.press(&shortcut("2"), cx))
+    cx.update_window(window, |_, window, cx| window.press(&shortcut("1"), cx))
         .unwrap();
     cx.run_until_parked();
     handle
@@ -2077,7 +2104,7 @@ fn library_decodes_visible_page_thumbnails_and_releases_them(cx: &mut TestAppCon
         })
         .unwrap();
     cx.update_window(handle.into(), |_, window, cx| {
-        window.press(&shortcut("2"), cx)
+        window.press(&shortcut("1"), cx)
     })
     .unwrap();
     cx.run_until_parked();
@@ -2121,7 +2148,7 @@ fn library_decodes_visible_page_thumbnails_and_releases_them(cx: &mut TestAppCon
             assert!(!this.history_thumbs.contains_key(&newest));
             let older = this.history_entries[0].id;
             assert!(this.history_thumbs.contains_key(&older));
-            this.show_page(ControlPage::Captures, cx);
+            this.show_page(ControlPage::Sources, cx);
             assert!(this.history_thumbs.is_empty());
             assert!(this.history_thumb_failed.is_empty());
             assert!(this.history_thumb_loading.is_none());
@@ -2363,7 +2390,7 @@ fn upload_setup_validates_without_network_and_discards_closed_form_results(
                 )
                 .unwrap(),
             );
-            this.show_page(ControlPage::Uploads, cx);
+            this.show_settings(workspace::SettingsSection::Destinations, cx);
         })
         .unwrap();
     cx.update_window(handle.into(), |_, window, cx| {
@@ -2407,7 +2434,7 @@ fn upload_setup_validates_without_network_and_discards_closed_form_results(
         window.render_frame(cx);
         window.scroll(
             "setup-upload-destination",
-            gpui::ScrollDelta::Pixels(point(px(0.), px(-450.))),
+            gpui::ScrollDelta::Pixels(point(px(0.), px(-250.))),
             cx,
         );
         window.render_frame(cx);
@@ -2467,7 +2494,7 @@ fn upload_credential_form_validates_without_writing_secrets(cx: &mut TestAppCont
                 )
                 .unwrap(),
             );
-            this.show_page(ControlPage::Uploads, cx);
+            this.show_settings(workspace::SettingsSection::Destinations, cx);
         })
         .unwrap();
     cx.update_window(handle.into(), |_, window, cx| {
@@ -2566,7 +2593,7 @@ fn named_upload_destinations_switch_in_session_without_writing_catalog(cx: &mut 
     let handle = open_workspace(cx);
     handle
         .update(cx, |this, _, cx| {
-            this.show_page(ControlPage::Uploads, cx);
+            this.show_settings(workspace::SettingsSection::Destinations, cx);
         })
         .unwrap();
     cx.update_window(handle.into(), |_, window, cx| {
@@ -2587,7 +2614,7 @@ fn named_upload_destinations_switch_in_session_without_writing_catalog(cx: &mut 
                 .unwrap(),
             );
             this.upload_url = Some("https://old.invalid/share/kept".into());
-            this.show_page(ControlPage::Uploads, cx);
+            this.show_settings(workspace::SettingsSection::Destinations, cx);
         })
         .unwrap();
     cx.update_window(handle.into(), |_, window, cx| {
@@ -2666,7 +2693,7 @@ fn upload_task_defaults_apply_on_capture_without_uploading_or_persisting(cx: &mu
     let handle = open_workspace(cx);
     handle
         .update(cx, |this, _, cx| {
-            this.show_page(ControlPage::Uploads, cx);
+            this.show_settings(workspace::SettingsSection::Destinations, cx);
         })
         .unwrap();
     cx.update_window(handle.into(), |_, window, cx| {
@@ -2708,7 +2735,7 @@ fn upload_task_defaults_apply_on_capture_without_uploading_or_persisting(cx: &mu
                 )
                 .unwrap(),
             ];
-            this.show_page(ControlPage::Uploads, cx);
+            this.show_settings(workspace::SettingsSection::Destinations, cx);
         })
         .unwrap();
     cx.update_window(handle.into(), |_, window, cx| {
@@ -2801,16 +2828,10 @@ fn output_task_profiles_apply_on_capture_without_persisting_the_session_profile(
     handle
         .update(cx, |this, _, cx| {
             this.output_directory = Some(blocker.clone());
-            this.show_page(ControlPage::Settings, cx);
+            this.show_settings(workspace::SettingsSection::Shortcuts, cx);
         })
         .unwrap();
     cx.update_window(handle.into(), |_, window, cx| {
-        window.render_frame(cx);
-        window.scroll(
-            "choose-output-directory",
-            gpui::ScrollDelta::Pixels(point(px(0.), px(-400.))),
-            cx,
-        );
         window.render_frame(cx);
         let _ = window.find("capture-output-task-profiles");
     })
@@ -2898,11 +2919,12 @@ fn upload_configuration_export_writes_a_chosen_file_without_importing(cx: &mut T
     handle
         .update(cx, |this, _, cx| {
             this.output_directory = Some(root.clone());
-            this.show_page(ControlPage::Uploads, cx);
+            this.show_settings(workspace::SettingsSection::Destinations, cx);
         })
         .unwrap();
     cx.update_window(handle.into(), |_, window, cx| {
         window.render_frame(cx);
+        scroll_settings_to("export-upload-configuration", window, cx);
         window.click("export-upload-configuration", cx);
         window.click("import-upload-configuration", cx);
     })
@@ -3035,7 +3057,7 @@ fn sharex_import_applies_a_session_destination_without_writing_settings(cx: &mut
                 .unwrap(),
             );
             this.upload_url = Some("https://old.invalid/share/kept".into());
-            this.show_page(ControlPage::Uploads, cx);
+            this.show_settings(workspace::SettingsSection::Destinations, cx);
         })
         .unwrap();
     cx.update_window(handle.into(), |_, window, cx| {
@@ -3107,7 +3129,7 @@ fn sharex_export_writes_a_chosen_file_without_secrets(cx: &mut TestAppContext) {
     handle
         .update(cx, |this, _, cx| {
             this.output_directory = Some(root.clone());
-            this.show_page(ControlPage::Uploads, cx);
+            this.show_settings(workspace::SettingsSection::Destinations, cx);
         })
         .unwrap();
     cx.update_window(handle.into(), |_, window, cx| {
@@ -3128,11 +3150,12 @@ fn sharex_export_writes_a_chosen_file_without_secrets(cx: &mut TestAppContext) {
                 .unwrap(),
             );
             this.upload_url = Some("https://sharex.invalid/share/kept".into());
-            this.show_page(ControlPage::Uploads, cx);
+            this.show_settings(workspace::SettingsSection::Destinations, cx);
         })
         .unwrap();
     cx.update_window(handle.into(), |_, window, cx| {
         window.render_frame(cx);
+        scroll_settings_to("export-sharex-destination", window, cx);
         window.click("export-sharex-destination", cx);
     })
     .unwrap();
@@ -3220,7 +3243,7 @@ fn load_destination_applies_custom_headers_without_uploading_or_persisting(
                 .unwrap(),
             );
             this.upload_url = Some("https://old.invalid/share/kept".into());
-            this.show_page(ControlPage::Uploads, cx);
+            this.show_settings(workspace::SettingsSection::Destinations, cx);
         })
         .unwrap();
     cx.update_window(handle.into(), |_, window, cx| {
@@ -3309,7 +3332,7 @@ fn load_destination_applies_query_parameters_without_uploading_or_persisting(
                 .unwrap(),
             );
             this.upload_url = Some("https://old.invalid/share/kept".into());
-            this.show_page(ControlPage::Uploads, cx);
+            this.show_settings(workspace::SettingsSection::Destinations, cx);
         })
         .unwrap();
     cx.update_window(handle.into(), |_, window, cx| {
@@ -3396,7 +3419,7 @@ fn load_destination_applies_form_fields_without_uploading_or_persisting(cx: &mut
                 .unwrap(),
             );
             this.upload_url = Some("https://old.invalid/share/kept".into());
-            this.show_page(ControlPage::Uploads, cx);
+            this.show_settings(workspace::SettingsSection::Destinations, cx);
         })
         .unwrap();
     cx.update_window(handle.into(), |_, window, cx| {
@@ -3481,7 +3504,7 @@ fn load_destination_applies_json_body_without_uploading_or_persisting(cx: &mut T
                 .unwrap(),
             );
             this.upload_url = Some("https://old.invalid/share/kept".into());
-            this.show_page(ControlPage::Uploads, cx);
+            this.show_settings(workspace::SettingsSection::Destinations, cx);
         })
         .unwrap();
     cx.update_window(handle.into(), |_, window, cx| {
@@ -3575,7 +3598,7 @@ fn load_destination_applies_composed_result_link_without_uploading_or_persisting
                 .unwrap(),
             );
             this.upload_url = Some("https://old.invalid/share/kept".into());
-            this.show_page(ControlPage::Uploads, cx);
+            this.show_settings(workspace::SettingsSection::Destinations, cx);
         })
         .unwrap();
     cx.update_window(handle.into(), |_, window, cx| {
@@ -3670,6 +3693,11 @@ fn load_destination_applies_extra_result_urls_without_uploading_or_persisting(
         window.render_frame(cx);
         assert!(window.try_find("copy-upload-thumbnail").is_some());
         assert!(window.try_find("copy-upload-deletion").is_some());
+    })
+    .unwrap();
+    show_settings(handle, workspace::SettingsSection::Destinations, cx);
+    cx.update_window(handle.into(), |_, window, cx| {
+        window.render_frame(cx);
         window.click("load-upload-destination", cx);
     })
     .unwrap();
@@ -3755,7 +3783,7 @@ fn load_destination_applies_regex_result_without_uploading_or_persisting(cx: &mu
                 .unwrap(),
             );
             this.upload_url = Some("https://old.invalid/share/kept".into());
-            this.show_page(ControlPage::Uploads, cx);
+            this.show_settings(workspace::SettingsSection::Destinations, cx);
         })
         .unwrap();
     cx.update_window(handle.into(), |_, window, cx| {
@@ -3836,7 +3864,7 @@ fn load_destination_applies_xml_result_without_uploading_or_persisting(cx: &mut 
                 .unwrap(),
             );
             this.upload_url = Some("https://old.invalid/share/kept".into());
-            this.show_page(ControlPage::Uploads, cx);
+            this.show_settings(workspace::SettingsSection::Destinations, cx);
         })
         .unwrap();
     cx.update_window(handle.into(), |_, window, cx| {
@@ -3905,7 +3933,7 @@ fn upload_image_accepts_unsaved_capture_without_writing_library(cx: &mut TestApp
                 source_format: app_core::PixelFormat::Rgba8UnormSrgb,
                 display_geometry: None,
             });
-            this.show_page(ControlPage::Uploads, cx);
+            this.show_settings(workspace::SettingsSection::Destinations, cx);
         })
         .unwrap();
     cx.update_window(handle.into(), |_, window, cx| {
@@ -3916,7 +3944,6 @@ fn upload_image_accepts_unsaved_capture_without_writing_library(cx: &mut TestApp
             cx,
         );
         window.render_frame(cx);
-        assert_eq!(window.find("upload-saved-png").disabled(), Some(true));
         assert_eq!(window.find("strip-upload-metadata").checked(), Some(false));
         assert_ne!(window.find("strip-upload-metadata").disabled(), Some(true));
     })
@@ -3933,16 +3960,10 @@ fn upload_image_accepts_unsaved_capture_without_writing_library(cx: &mut TestApp
                 )
                 .unwrap(),
             );
-            this.show_page(ControlPage::Uploads, cx);
+            this.show_page(ControlPage::History, cx);
         })
         .unwrap();
     cx.update_window(handle.into(), |_, window, cx| {
-        window.render_frame(cx);
-        window.scroll(
-            "setup-upload-destination",
-            gpui::ScrollDelta::Pixels(point(px(0.), px(-450.))),
-            cx,
-        );
         window.render_frame(cx);
         assert_ne!(window.find("upload-saved-png").disabled(), Some(true));
     })
@@ -4000,12 +4021,6 @@ fn settings_backup_export_writes_a_chosen_file_without_importing(cx: &mut TestAp
         })
         .unwrap();
     cx.update_window(handle.into(), |_, window, cx| {
-        window.render_frame(cx);
-        window.scroll(
-            "choose-output-directory",
-            gpui::ScrollDelta::Pixels(point(px(0.), px(-3200.))),
-            cx,
-        );
         window.render_frame(cx);
         window.click("export-settings", cx);
         window.click("import-settings", cx);
@@ -4087,7 +4102,7 @@ fn upload_remove_credential_stays_idle_without_an_attached_reference(cx: &mut Te
     let handle = open_workspace(cx);
     handle
         .update(cx, |this, _, cx| {
-            this.show_page(ControlPage::Uploads, cx);
+            this.show_settings(workspace::SettingsSection::Destinations, cx);
         })
         .unwrap();
     cx.update_window(handle.into(), |_, window, cx| {
@@ -4117,7 +4132,7 @@ fn upload_remove_credential_stays_idle_without_an_attached_reference(cx: &mut Te
                     .credential_reference(),
                 None
             );
-            this.show_page(ControlPage::Uploads, cx);
+            this.show_settings(workspace::SettingsSection::Destinations, cx);
         })
         .unwrap();
     cx.update_window(handle.into(), |_, window, cx| {
@@ -4155,7 +4170,7 @@ fn upload_remove_credential_stays_idle_without_an_attached_reference(cx: &mut Te
                 Some("main")
             );
             this.upload_config_loading = false;
-            this.show_page(ControlPage::Uploads, cx);
+            this.show_settings(workspace::SettingsSection::Destinations, cx);
         })
         .unwrap();
     cx.update_window(handle.into(), |_, window, cx| {
@@ -4198,7 +4213,7 @@ fn upload_destination_probe_stays_idle_without_a_destination_or_saved_image(
     let handle = open_workspace(cx);
     handle
         .update(cx, |this, _, cx| {
-            this.show_page(ControlPage::Uploads, cx);
+            this.show_settings(workspace::SettingsSection::Destinations, cx);
         })
         .unwrap();
     cx.update_window(handle.into(), |_, window, cx| {
@@ -4241,30 +4256,23 @@ fn upload_destination_probe_stays_idle_without_a_destination_or_saved_image(
             assert!(!this.upload_probe);
             this.upload_cancel = None;
             this.upload_generation = 0;
-            this.show_page(ControlPage::Uploads, cx);
+            this.show_settings(workspace::SettingsSection::Destinations, cx);
         })
         .unwrap();
     cx.update_window(handle.into(), |_, window, cx| {
-        window.render_frame(cx);
-        window.scroll(
-            "setup-upload-destination",
-            gpui::ScrollDelta::Pixels(point(px(0.), px(-450.))),
-            cx,
-        );
         window.render_frame(cx);
         assert_ne!(
             window.find("test-upload-destination").disabled(),
             Some(true)
         );
         assert!(window.try_find("cancel-upload").is_none());
-        assert_eq!(window.find("upload-saved-png").disabled(), Some(true));
     })
     .unwrap();
     handle
         .update(cx, |this, _, cx| {
             this.upload_probe = true;
             this.upload_cancel = Some(app_core::UploadCancellation::default());
-            this.show_page(ControlPage::Uploads, cx);
+            this.show_settings(workspace::SettingsSection::Destinations, cx);
         })
         .unwrap();
     cx.update_window(handle.into(), |_, window, cx| {
@@ -4299,7 +4307,7 @@ fn upload_destination_probe_stays_idle_without_a_destination_or_saved_image(
 fn library_copy_path_routes_menu_and_discards_stale_status(cx: &mut TestAppContext) {
     let handle = open_workspace(cx);
     cx.update_window(handle.into(), |_, window, cx| {
-        window.press(&shortcut("2"), cx)
+        window.press(&shortcut("1"), cx)
     })
     .unwrap();
     cx.run_until_parked();
@@ -4376,9 +4384,10 @@ fn quit_waits_for_work_inside_a_kit_root(cx: &mut TestAppContext) {
     handle
         .update(cx, |state, _, _| state.saving = true)
         .unwrap();
+    show_settings(handle, workspace::SettingsSection::General, cx);
     cx.update_window(handle.into(), |_, window, cx| {
         window.render_frame(cx);
-        window.click("workspace-footer-2", cx);
+        window.click("sidebar-quit", cx);
     })
     .unwrap();
     cx.run_until_parked();
@@ -4477,7 +4486,7 @@ fn escape_releases_an_overlay_inside_its_kit_root(cx: &mut TestAppContext) {
 fn library_checkbox_keeps_controlled_selection_and_disabled_state(cx: &mut TestAppContext) {
     let handle = open_workspace(cx);
     let window: AnyWindowHandle = handle.into();
-    cx.update_window(window, |_, window, cx| window.press(&shortcut("2"), cx))
+    cx.update_window(window, |_, window, cx| window.press(&shortcut("1"), cx))
         .unwrap();
     cx.run_until_parked();
     handle
@@ -5164,4 +5173,158 @@ fn annotate_selection_topology_cancel_after_render_restores_the_same_hidden_cont
             assert!(source_pixels.upgrade().is_none());
         })
         .unwrap();
+}
+
+fn library_entries(count: i64) -> Vec<app_core::HistoryEntry> {
+    (0..count)
+        .map(|index| app_core::HistoryEntry {
+            id: 100 - index,
+            path: PathBuf::from(format!("C:/Saved captures/{index}.png")),
+            width: 2,
+            height: 3,
+            created_at: "2026-11-11".into(),
+        })
+        .collect()
+}
+
+#[gpui::test]
+fn choosing_an_image_by_mouse_and_keys_changes_the_detail_panel(cx: &mut TestAppContext) {
+    let handle = open_workspace(cx);
+    cx.update_window(handle.into(), |_, window, cx| {
+        window.press(&shortcut("1"), cx)
+    })
+    .unwrap();
+    cx.run_until_parked();
+    handle
+        .update(cx, |this, _, _| this.history_entries = library_entries(20))
+        .unwrap();
+    cx.update_window(handle.into(), |_, window, cx| {
+        window.render_frame(cx);
+        window.find("edit-history-file");
+        window.click("history-entry-99", cx);
+        window.press("right", cx);
+    })
+    .unwrap();
+    let columns = handle
+        .update(cx, |this, _, _| {
+            assert_eq!(this.history_focus, Some(98));
+            this.grid_columns
+        })
+        .unwrap();
+    assert!(columns > 1);
+    cx.update_window(handle.into(), |_, window, cx| {
+        window.press("down", cx);
+        window.press("left", cx);
+    })
+    .unwrap();
+    handle
+        .update(cx, |this, _, _| {
+            assert_eq!(this.history_focus, Some(99 - columns as i64));
+            // Without a folder nothing may start, neither by key nor by double click.
+            assert!(this.editor.is_none() && !this.capturing);
+        })
+        .unwrap();
+    // The same keys belong to the text while someone is typing.
+    cx.update_window(handle.into(), |_, window, cx| {
+        window.click("library-search", cx);
+        window.press("right", cx);
+        window.press("delete", cx);
+    })
+    .unwrap();
+    handle
+        .update(cx, |this, _, _| {
+            assert_eq!(this.history_focus, Some(99 - columns as i64));
+            assert!(!this.history_mutating && this.history_entries.len() == 20);
+        })
+        .unwrap();
+}
+
+#[gpui::test]
+fn after_capture_switches_never_turn_everything_off(cx: &mut TestAppContext) {
+    let handle = open_workspace(cx);
+    handle
+        .update(cx, |this, _, _| {
+            this.output_directory = Some(std::env::temp_dir());
+            this.output_profile = CaptureOutputProfile::CopyOnly;
+        })
+        .unwrap();
+    cx.update_window(handle.into(), |_, window, cx| {
+        window.render_frame(cx);
+        window.click("nav-after-capture", cx);
+        window.render_frame(cx);
+        assert_eq!(window.find("after-capture-copy").checked(), Some(true));
+        assert_eq!(window.find("after-capture-copy").disabled(), Some(true));
+        assert_eq!(window.find("after-capture-save").checked(), Some(false));
+        assert_ne!(window.find("after-capture-save").disabled(), Some(true));
+    })
+    .unwrap();
+}
+
+#[gpui::test]
+fn command_search_runs_the_chosen_command_and_closes(cx: &mut TestAppContext) {
+    let handle = open_workspace(cx);
+    cx.update_window(handle.into(), |_, window, cx| {
+        window.press(&shortcut("k"), cx);
+    })
+    .unwrap();
+    cx.run_until_parked();
+    cx.update_window(handle.into(), |_, window, cx| {
+        window.render_frame(cx);
+        window.input("sxcu", cx);
+        window.press("escape", cx);
+    })
+    .unwrap();
+    cx.run_until_parked();
+    cx.update_window(handle.into(), |_, window, cx| {
+        window.press(&shortcut("k"), cx);
+    })
+    .unwrap();
+    cx.run_until_parked();
+    cx.update_window(handle.into(), |_, window, cx| {
+        window.render_frame(cx);
+        window.input("hotkeys", cx);
+        window.render_frame(cx);
+        window.press("enter", cx);
+    })
+    .unwrap();
+    cx.run_until_parked();
+    handle
+        .update(cx, |this, _, _| {
+            assert_eq!(this.page, ControlPage::Settings);
+            assert_eq!(this.settings_section, workspace::SettingsSection::Shortcuts);
+        })
+        .unwrap();
+}
+
+#[gpui::test]
+fn shortcuts_keep_working_when_the_focused_grid_disappears(cx: &mut TestAppContext) {
+    let handle = open_workspace(cx);
+    cx.update_window(handle.into(), |_, window, cx| {
+        window.press(&shortcut("1"), cx)
+    })
+    .unwrap();
+    cx.run_until_parked();
+    handle
+        .update(cx, |this, _, _| this.history_entries = library_entries(1))
+        .unwrap();
+    cx.update_window(handle.into(), |_, window, cx| {
+        window.render_frame(cx);
+        window.click("history-entry-100", cx);
+    })
+    .unwrap();
+    handle
+        .update(cx, |this, _, cx| {
+            this.history_entries.clear();
+            cx.notify();
+        })
+        .unwrap();
+    cx.run_until_parked();
+    cx.update_window(handle.into(), |_, window, cx| window.render_frame(cx))
+        .unwrap();
+    cx.run_until_parked();
+    cx.update_window(handle.into(), |_, window, cx| {
+        window.press(&shortcut("3"), cx)
+    })
+    .unwrap();
+    cx.update(|cx| assert_eq!(handle.read(cx).unwrap().page, ControlPage::Sources));
 }

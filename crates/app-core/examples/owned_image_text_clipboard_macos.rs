@@ -7,6 +7,7 @@ mod budget;
 #[path = "support/named_pasteboard_macos.rs"]
 mod named_pasteboard;
 #[cfg(target_os = "macos")]
+#[allow(dead_code)] // File URLs are covered by owned_file_clipboard_macos.
 #[path = "../../../apps/desktop/src/file_clipboard_macos.rs"]
 mod publisher;
 #[cfg(target_os = "macos")]

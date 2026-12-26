@@ -9,7 +9,7 @@ interface helps it move from capture to annotation to explicit output.
 | --- | --- | --- | --- |
 | Dark (default) | Neutral charcoal, grayscale controls, restrained borders | 6px controls / 8px panels | Segoe UI / system / Cantarell |
 | Oldschool | Compact task menu, blue selection, colorful function icons | Square controls, Kit small tools | Segoe UI / DejaVu Sans |
-| Classic | One Dark workbench: Kit TitleBar, pane tabs, 240px dock, segmented status bar; editor `#282c33`, panels `#2f343e`, accent `#74ade8` | 4px controls / 4px panels, 33/32/24 chrome, 16px rem / 14px body | Segoe UI / system / Cantarell |
+| Classic | One Dark workbench: slim Kit TitleBar, dense controls; editor `#282c33`, panels `#2f343e`, accent `#74ade8` | 4px controls / 4px panels, 33px titlebar, 16px rem / 14px body | Segoe UI / system / Cantarell |
 
 Dark is the startup and settings fallback. Retired or unknown saved values fall
 back to Dark; an explicit Oldschool or Classic choice remains that appearance. All
@@ -18,19 +18,36 @@ never changes annotation colors, masks or exported pixels.
 
 ## Structure
 
-- Sidebar: capture command, Capture menu, Recent capture, Library, Capture
-  sources, Uploads and Settings.
-- Dark uses a simple empty state and a compact capture command list. No slogan,
-  ornamental viewfinder, gradients or animated decoration.
-- Oldschool keeps dense task navigation and the shortcut-based empty workspace.
-- Library: search, filters, selection actions, bounded rows and pagination.
-- Settings: Appearance, Storage, optional diagnostics.
-- Editor: explicit output choices, grouped tools, contextual controls.
+- Left column (196px): one primary capture command, then Capture, Upload and Tools as
+  menus that open beside their entry. Below the line sit the two choices that apply to
+  every capture: After capture (switches) and Upload to (destination). Folder and
+  Settings stay at the bottom.
+- Command search (Ctrl+K) lists every command with its shortcut. Menus, search and
+  keyboard run the same `Cmd` list, so a command is added once in `commands.rs`.
+- The status bar shows the latest result and the save folder in every appearance.
+- Capture overlay: the frozen image dims outside the target. A click takes the
+  outlined window or the display, a drag takes an area. Size label and pixel
+  magnifier follow the pointer; Shift draws a square; right-click or Escape cancels.
+- Editor: one icon row for tools and history, one row with options of the current
+  tool or selected mark. On a frozen capture the outputs sit beside the selection
+  and all chrome hides while dragging; the standalone window has a footer instead.
+- Images is the home page: search, filter and Add above a picture grid, and a detail
+  panel for the chosen image that stays in view while the grid scrolls. Below 620px of
+  content width the panel moves above the grid. A click chooses, a double click edits,
+  a right click or ⋯ shows everything else. Arrow keys, Enter, Ctrl+C and Delete work
+  on the grid. An unsaved latest capture is the first card and is marked "Not saved".
+- Selection actions appear only with a selection. Running uploads, exports and
+  countdowns show a banner that can be canceled.
+- Secondary pages (exact region, upload history) have a way back to Images.
+- Settings fill the window: General, Capture, Files, Shortcuts, Upload destinations,
+  with one search over all of them.
+- Menus list only commands that work. Unavailable ones are disabled, not hidden.
+- `Palette.capture` marks selections, chosen tools and active filters.
 
 ## Components, tokens and interaction
 
-GPUI Kit 0.9.1 owns standard control behavior. Use its Sidebar, Button, Input,
-Checkbox, RadioGroup, PopupMenu, Kbd and TitleBar components for application
+GPUI Kit 0.9.1 owns standard control behavior. Use its Settings, Command, Popover,
+PopupMenu, Button, Switch, Input, Checkbox, RadioGroup, Empty, StatusBar, Kbd and TitleBar components for application
 commands, forms and the window caption. Every native window mounts the Kit Base
 Root. Decorated windows use `TitleBar::window_options()` so the caption follows
 the appearance. Capture overlays stay undecorated. On Windows the tray popup and other process-owned `HMENU` menus opt into
@@ -60,5 +77,5 @@ JavaScript engine, extra worker pool or permanent timer is introduced.
 
 The shell opens at 1060×760 and supports 680×480. Content keeps its natural height
 and scrolls, while complete controls wrap. The standalone editor retains its
-760×400 minimum and bounded scrolling toolbar. This desktop app does not claim
+760×400 minimum; its toolbar wraps. This desktop app does not claim
 mobile support.

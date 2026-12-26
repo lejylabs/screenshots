@@ -1,8 +1,12 @@
 name: Rust
 
+# Pull requests run through their own event, so a branch push never runs twice.
 on:
   push:
+    branches: [main]
+    paths-ignore: ["**.md"]
   pull_request:
+    paths-ignore: ["**.md"]
   workflow_dispatch:
 
 permissions:
@@ -12,8 +16,10 @@ concurrency:
   group: rust-${{ github.ref }}
   cancel-in-progress: true
 
+# Every step uses the test profile and selects the whole workspace, so one build serves them all.
 env:
-  CARGO_BUILD_JOBS: "2"
+  CARGO_INCREMENTAL: "0"
+  CARGO_PROFILE_DEV_DEBUG: "0"
 
 defaults:
   run:
@@ -27,10 +33,10 @@ jobs:
         # The app needs newer PipeWire headers than Ubuntu 24.04 provides.
         os: [windows-latest, ubuntu-26.04, macos-15]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 90
+    timeout-minutes: 60
     steps:
       # The vendored cosmic-text fonts are Git LFS objects.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           lfs: true
       - name: Install Linux native build dependencies
@@ -49,45 +55,66 @@ jobs:
             ffmpeg openssl dbus gnome-keyring
       - name: Install the pinned toolchain
         run: rustup show active-toolchain
-      - uses: actions/cache@v4
+      # Cargo compares the file times of the vendored crates, which a checkout resets. A fixed old
+      # time keeps their cached builds; the cache key below covers their content instead.
+      - name: Prepare the dependency cache
+        id: vendor
+        run: |
+          find vendor -exec touch -t 200001010000 {} +
+          echo "tree=$(git rev-parse HEAD:vendor)" >> "$GITHUB_OUTPUT"
+      - name: Restore built dependencies
+        id: cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
-          key: ${{ runner.os }}-cargo-${{ hashFiles('Cargo.lock') }}
-          restore-keys: ${{ runner.os }}-cargo-
+            target
+          key: deps-${{ matrix.os }}-${{ steps.vendor.outputs.tree }}-${{ hashFiles('Cargo.lock', 'Cargo.toml', 'rust-toolchain.toml', '.github/workflows/rust.yml') }}
+          # Never restore across vendor contents: their file times would hide the change.
+          restore-keys: deps-${{ matrix.os }}-${{ steps.vendor.outputs.tree }}-
+      - name: Build all tests
+        id: build
+        run: cargo test --locked --workspace --no-run
       # The pinned SSH-enabled libcurl is a packaging input and is not built here.
-      - name: Run workspace tests
-        run: cargo test --locked --workspace --exclude screenshots-install --profile release-fast --no-fail-fast -- --skip linked_provider_library_has_sftp_support
-      # The installer's failpoints and test certificate root exist only with debug assertions.
-      - name: Run installer tests
-        if: ${{ !cancelled() }}
+      - name: Run all tests
         run: |
-          # The system LibreSSL cannot sign Ed25519 manifests.
+          # The system LibreSSL cannot sign the installer's Ed25519 manifests.
           if [ "$RUNNER_OS" = macOS ]; then
             PATH="$(brew --prefix openssl@3)/bin:$PATH"
           fi
-          cargo test --locked -p screenshots-install --no-fail-fast
+          cargo test --locked --workspace --no-fail-fast -- --skip linked_provider_library_has_sftp_support
       - name: Print to a private loopback IPP server
         if: ${{ !cancelled() && runner.os != 'Windows' }}
-        run: cargo test --locked --profile release-fast -p screenshots --test print_image_ipp -- --ignored
+        run: cargo test --locked --workspace --test print_image_ipp -- --ignored
       - name: Upload over private loopback TLS
         if: ${{ !cancelled() && runner.os == 'Linux' }}
-        run: cargo test --locked --profile release-fast -p screenshots --test upload_profiles -- --ignored
+        run: cargo test --locked --workspace --test upload_profiles -- --ignored
       - name: Filter formats through the installed SPA
         if: ${{ !cancelled() && runner.os == 'Linux' }}
-        run: cargo test --locked --profile release-fast -p screenshots --test capture_portal managed_format_offers_use_real_spa_mandatory_filtering -- --ignored
+        run: cargo test --locked --workspace --test capture_portal managed_format_offers_use_real_spa_mandatory_filtering -- --ignored
       - name: Decode exported images with FFmpeg
         if: ${{ !cancelled() && runner.os == 'Linux' }}
-        run: cargo test --locked --profile release-fast -p screenshots --test independent_decode -- --ignored
+        run: cargo test --locked --workspace --test independent_decode -- --ignored
       - name: Capture on private X servers
         if: ${{ !cancelled() && runner.os == 'Linux' }}
         run: |
-          cargo test --locked --profile release-fast -p screenshots --test x11_capture -- --ignored
-          cargo xtask native-tests x11
+          cargo test --locked --workspace --test x11_capture -- --ignored
+          target/debug/xtask native-tests x11
       - name: Upload to private servers with a private keyring
         if: ${{ !cancelled() && runner.os == 'Linux' }}
-        run: cargo xtask native-tests uploads
-      - name: Capture a synthetic window on a private X server
-        if: ${{ !cancelled() && runner.os == 'Linux' }}
-        run: xvfb-run -a cargo test --locked --profile release-fast -p app-core --lib captures_only_its_synthetic_x11_window -- --ignored
+        run: target/debug/xtask native-tests uploads
+      # The workspace's own crates change with every commit; caching them only costs space.
+      # A failed build is not saved: this key could never be completed later.
+      - name: Keep only built dependencies
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.cache.outputs.cache-hit != 'true' }}
+        run: cargo clean --workspace
+      - name: Save built dependencies
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ steps.cache.outputs.cache-primary-key }}

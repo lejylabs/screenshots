@@ -24,13 +24,13 @@ impl SpikeTray {
         #[cfg(target_os = "windows")]
         crate::apply_native_menus(crate::UiTheme::Default.is_dark());
         let menu = Menu::new();
-        let capture = MenuItem::new("Capture primary", true, None);
-        let region = MenuItem::new("Select region", true, None);
-        let edit_region = MenuItem::new("Capture and annotate", true, None);
-        let active_window = MenuItem::new("Active window (configured delay)…", true, None);
-        let active_display = MenuItem::new("Active display (configured delay)…", true, None);
-        let repeat_region = MenuItem::new("Repeat last region (current session)", false, None);
-        let show = MenuItem::new("Show control window", true, None);
+        let capture = MenuItem::new("Primary display", true, None);
+        let region = MenuItem::new("Region", true, None);
+        let edit_region = MenuItem::new("New screenshot", true, None);
+        let active_window = MenuItem::new("Active window, delayed", true, None);
+        let active_display = MenuItem::new("Active display, delayed", true, None);
+        let repeat_region = MenuItem::new("Last region again", false, None);
+        let show = MenuItem::new("Open screenshots", true, None);
         let quit = MenuItem::new("Quit", true, None);
         menu.append_items(&[
             &edit_region,
@@ -56,7 +56,7 @@ impl SpikeTray {
             }
         }
         let icon = TrayIconBuilder::new()
-            .with_tooltip("screenshots — phase 0")
+            .with_tooltip("screenshots")
             .with_icon(Icon::from_rgba(pixels, 32, 32)?)
             .with_menu(Box::new(menu))
             .build()?;

@@ -29,22 +29,25 @@ pub fn shortcut_portal_owner(connection: &Connection) -> Result<String> {
         "/org/freedesktop/DBus",
         Duration::from_secs(2),
     );
-    let (activation,): (u32,) = daemon.method_call(
-        "org.freedesktop.DBus",
-        "StartServiceByName",
-        (SERVICE, 0u32),
-    )?;
-    ensure!(
-        matches!(activation, 1 | 2),
-        "Shortcut portal activation failed"
-    );
-    let (owner,): (String,) = connection
-        .with_proxy(
-            "org.freedesktop.DBus",
-            "/org/freedesktop/DBus",
-            Duration::from_secs(2),
-        )
-        .method_call("org.freedesktop.DBus", "GetNameOwner", (SERVICE,))?;
+    let owner = || -> std::result::Result<(String,), dbus::Error> {
+        daemon.method_call("org.freedesktop.DBus", "GetNameOwner", (SERVICE,))
+    };
+    // The bus refuses to start a running portal that has no service file, so ask for it first.
+    let (owner,) = match owner() {
+        Err(error) if error.name() == Some("org.freedesktop.DBus.Error.NameHasNoOwner") => {
+            let (activation,): (u32,) = daemon.method_call(
+                "org.freedesktop.DBus",
+                "StartServiceByName",
+                (SERVICE, 0u32),
+            )?;
+            ensure!(
+                matches!(activation, 1 | 2),
+                "Shortcut portal activation failed"
+            );
+            owner()?
+        }
+        found => found?,
+    };
     ensure!(
         owner.starts_with(':') && owner.len() <= 255,
         "Invalid shortcut portal owner"

@@ -49,7 +49,7 @@ fn bearer_header(token: &str) -> Result<reqwest::header::HeaderValue> {
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 use crate::native_credentials as native;
 
-#[cfg(any(target_os = "linux", target_os = "macos"))]
+#[cfg(all(test, any(target_os = "linux", target_os = "macos")))]
 pub(crate) fn read_header(
     target: &str,
     authentication: UploadAuthentication,

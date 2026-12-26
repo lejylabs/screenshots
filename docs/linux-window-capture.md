@@ -79,14 +79,14 @@ cargo test -p app-core --profile release-fast --locked -j 2 \
   linux_window_capabilities_require_a_nonempty_display
 ```
 
-The explicit native test requires an accessible X11/XWayland desktop, Python 3,
-libX11 and an EWMH window manager. Run it with an outer process timeout because
-native X11 calls and fixture pipes are blocking. GNU `timeout` also terminates
-the command's process group if a native call hangs:
+`cargo xtask native-tests x11` runs the explicit native test on a private Xvfb. A bare X
+server has no window manager, so the command itself publishes the window list and the window
+states that `capture_window` reads. To run the test on an X11/XWayland desktop with an EWMH
+window manager instead, use an outer process timeout, because native X11 calls are blocking:
 
 ```sh
 timeout --kill-after=5s 30s cargo test -p app-core \
-  --profile release-fast --locked -j 2 captures_only_its_synthetic_x11_window \
+  --locked captures_only_its_synthetic_x11_window \
   -- --ignored --exact capture::tests::captures_only_its_synthetic_x11_window
 ```
 

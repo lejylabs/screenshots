@@ -13,6 +13,18 @@ use gpui::{
 use gpui_kit as gpui;
 use std::sync::Arc;
 
+mod toolbar;
+
+const FOOTER_HEIGHT: f32 = 44.0;
+const TOOLBAR_MARGIN: f32 = 8.0;
+/// Room kept for the action pill so it never leaves the display.
+const ACTIONS_WIDTH: f32 = 260.0;
+const ACTIONS_HEIGHT: f32 = 40.0;
+const TEXT_ENTRY_WIDTH: f32 = 320.0;
+const TEXT_ENTRY_HEIGHT: f32 = 140.0;
+/// Source distance for grabbing a crop edge, in window pixels.
+const GRIP_REACH: f32 = 10.0;
+
 fn editor_title_bar(cx: &App) -> TitleBar {
     let workbench = crate::theme::current(cx).workbench;
     TitleBar::new()
@@ -1196,34 +1208,6 @@ fn tool_icon(cx: &App, tool: Tool) -> gpui::component::Icon {
     crate::workspace::ui_icon(cx, id, 18.)
 }
 
-fn color_swatch(
-    cx: &App,
-    id: &'static str,
-    label: &'static str,
-    color: u32,
-    selected: bool,
-    disabled: bool,
-    on_click: impl Fn(&gpui::ClickEvent, &mut Window, &mut App) + 'static,
-) -> Button {
-    Button::new(id)
-        .ghost()
-        .small()
-        .accessibility_label(label)
-        .tooltip(label)
-        .selected(selected)
-        .toggled(selected)
-        .disabled(disabled)
-        .on_click(on_click)
-        .child(
-            div()
-                .size_4()
-                .rounded_sm()
-                .border_1()
-                .border_color(cx.theme().border)
-                .bg(rgb(color)),
-        )
-}
-
 impl Tool {
     fn shortcut(key: &str) -> Option<Self> {
         match key {
@@ -1272,6 +1256,10 @@ pub(super) struct RedactionEditor {
     edits: RectEdits,
     drag: Option<[f32; 2]>,
     end: [f32; 2],
+    crop_grip: Option<crate::selection::Grip>,
+    hovered_grip: Option<crate::selection::Grip>,
+    pointer: Option<gpui::Point<gpui::Pixels>>,
+    pick_targets: Vec<PixelRegion>,
     layout: Option<[f32; 2]>,
     tool: Tool,
     selected: Option<Selected>,
@@ -1471,6 +1459,32 @@ impl RedactionEditor {
         self.select_tool(Tool::Frame, cx);
     }
 
+    #[cfg(all(test, target_os = "windows"))]
+    pub(super) fn prepare_direct_probe(
+        &mut self,
+        stage: usize,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        match stage {
+            0 => self.pointer = Some(gpui::point(px(700.), px(330.))),
+            1 => {
+                self.edits.crop = Some(PixelRegion {
+                    x: 250,
+                    y: 90,
+                    width: 960,
+                    height: 480,
+                })
+            }
+            2 => self.prepare_toolbar_probe(cx),
+            _ => {
+                self.select_tool(Tool::Text, cx);
+                self.begin_text([420, 420], None, window, cx);
+            }
+        }
+        cx.notify();
+    }
+
     fn select_tool(&mut self, tool: Tool, cx: &mut Context<Self>) {
         self.tool = tool;
         self.pen_trace.clear();
@@ -1656,7 +1670,7 @@ impl RedactionEditor {
             return;
         }
         let Some(number) = self.edits.last_number.checked_add(1) else {
-            self.text_error = Some("Number limit reached. Choose Restart numbering.".into());
+            self.text_error = Some("Number limit reached. Choose Restart at 1.".into());
             cx.notify();
             return;
         };
@@ -2286,21 +2300,7 @@ impl RedactionEditor {
     fn export(&self, mode: OutputMode, cx: &mut Context<Self>) {
         if self.orientation_loading
             || self.orientation_error.is_some()
-            || self.drag.is_some()
-            || self.text_draft.is_some()
-            || self.text_loading
-            || (self.edits.regions.is_empty()
-                && self.edits.frames.is_empty()
-                && self.edits.highlights.is_empty()
-                && self.edits.pens.is_empty()
-                && self.edits.arrows.is_empty()
-                && self.edits.ellipses.is_empty()
-                && self.edits.pixelations.is_empty()
-                && self.edits.blurs.is_empty()
-                && self.edits.texts.is_empty()
-                && self.edits.crop.is_none()
-                && self.edits.orientation == BaseOrientation::default()
-                && !self.direct_capture)
+            || self.output_blocked()
         {
             return;
         }
@@ -2375,11 +2375,15 @@ impl RedactionEditor {
             edits: RectEdits::default(),
             drag: None,
             end: [0.0; 2],
+            crop_grip: None,
+            hovered_grip: None,
+            pointer: None,
+            pick_targets: Vec::new(),
             layout: None,
             tool: if direct_capture {
                 Tool::Crop
             } else {
-                Tool::Redact
+                Tool::Arrow
             },
             frame_color: 0xef4444,
             highlight_opacity: 85,
@@ -2411,6 +2415,72 @@ impl RedactionEditor {
             pen_trace: Vec::new(),
             pen_limit_hit: false,
             pen_capacity: app_core::MAX_PEN_POINTS,
+        }
+    }
+
+    /// Start from an area picked in the capture overlay; it is not an undo step.
+    pub(super) fn with_crop(mut self, crop: Option<PixelRegion>) -> Self {
+        self.edits.crop = crop;
+        self
+    }
+
+    pub(super) fn set_pick_targets(
+        &mut self,
+        windows: &[app_core::WindowInfo],
+        own_process: u32,
+        cx: &mut Context<Self>,
+    ) {
+        self.pick_targets =
+            crate::selection::window_targets(windows, &self.source, own_process);
+        cx.notify();
+    }
+
+    /// The crop a drag from `start` to `end` produces; a frozen capture also accepts a click.
+    fn dragged_crop(
+        &self,
+        start: [f32; 2],
+        end: [f32; 2],
+        scale: f32,
+        square: bool,
+    ) -> Option<PixelRegion> {
+        let image = [self.source.width, self.source.height];
+        if let (Some(grip), Some(area)) = (self.crop_grip, self.edits.crop) {
+            let delta = [(end[0] - start[0]) / scale, (end[1] - start[1]) / scale];
+            return Some(crate::selection::adjust(area, grip, delta, image));
+        }
+        let travel = (end[0] - start[0]).abs().max((end[1] - start[1]).abs());
+        if self.direct_capture && travel < crate::selection::CLICK_DISTANCE {
+            return Some(self.target_at(end.map(|value| value / scale)));
+        }
+        PixelRegion::from_drag_constrained(
+            start,
+            end,
+            [image[0] as f32 * scale, image[1] as f32 * scale],
+            image,
+            square,
+        )
+    }
+
+    fn target_at(&self, at: [f32; 2]) -> PixelRegion {
+        let targets = if self.prepared_orientation == BaseOrientation::default() {
+            self.pick_targets.as_slice()
+        } else {
+            &[]
+        };
+        crate::selection::target_at(targets, at, [self.source.width, self.source.height])
+    }
+
+    fn clear_or_cancel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.text_draft.is_some() {
+            self.cancel_text(window, cx);
+        } else if self.drag.take().is_some() {
+            self.pen_trace.clear();
+            cx.notify();
+        } else if self.tool == Tool::Crop && self.edits.crop.is_some() {
+            self.edits.set_crop(None);
+            cx.notify();
+        } else if self.tool == Tool::Crop && self.unchanged() {
+            self.cancel(cx);
         }
     }
 
@@ -2472,77 +2542,10 @@ impl Render for RedactionEditor {
             self.drag = None;
             self.layout = Some(layout);
         }
-        let show_palette = matches!(
-            self.tool,
-            Tool::Select
-                | Tool::Frame
-                | Tool::Arrow
-                | Tool::Ellipse
-                | Tool::Text
-                | Tool::Number
-                | Tool::Highlight
-                | Tool::Spotlight
-                | Tool::Pen
-                | Tool::Line
-        );
-        let spotlight_style = self.tool == Tool::Spotlight
-            || (self.tool == Tool::Select
-                && self.selected.is_some_and(|selected| match selected {
-                    Selected::Highlight(i) => {
-                        self.edits.highlights.get(i).is_some_and(|h| h.outside)
-                    }
-                    _ => false,
-                }));
-        let palette_color = if self.tool == Tool::Select {
-            self.selected.and_then(|mark| self.edits.color(mark))
-        } else if self.tool == Tool::Spotlight {
-            Some(self.spotlight_color)
-        } else {
-            Some(self.frame_color)
-        };
-        let palette_filled = if matches!(self.tool, Tool::Frame | Tool::Ellipse) {
-            Some(self.shape_filled)
-        } else if self.tool == Tool::Select {
-            self.selected
-                .and_then(|selected| self.edits.filled(selected))
-        } else {
-            None
-        };
-        let draws_stroke = matches!(
-            self.tool,
-            Tool::Pen | Tool::Line | Tool::Frame | Tool::Ellipse | Tool::Arrow
-        );
-        let palette_stroke_width = if draws_stroke {
-            Some(self.stroke_width)
-        } else {
-            self.selected
-                .and_then(|selected| self.edits.stroke_width(selected))
-        };
-        let show_stroke_width =
-            draws_stroke || (self.tool == Tool::Select && palette_stroke_width.is_some());
-        let show_opacity = matches!(self.tool, Tool::Highlight | Tool::Spotlight | Tool::Select)
-            && !show_stroke_width;
-        let palette_opacity = if self.tool == Tool::Highlight {
-            Some(self.highlight_opacity)
-        } else if self.tool == Tool::Spotlight {
-            Some(self.spotlight_opacity)
-        } else {
-            self.selected.and_then(|selected| match selected {
-                Selected::Highlight(index) => self.edits.highlights.get(index).map(|h| h.opacity),
-                _ => None,
-            })
-        };
-        let duplicate_error = if self.tool == Tool::Select {
-            self.selected
-                .and_then(|selected| self.edits.duplicate_target(selected).err())
-        } else {
-            None
-        };
-        let toolbar_max_height = (layout[1] - 24.0).max(1.0) * 0.6;
         let toolbar_height = if self.toolbar_height.get() > 0.0 {
-            self.toolbar_height.get()
+            self.toolbar_height.get().min(layout[1] * 0.6)
         } else {
-            320.0_f32.min(toolbar_max_height) + 24.0
+            100.0
         };
         let measured_toolbar = self.toolbar_height.clone();
         let toolbar_owner = cx.entity().downgrade();
@@ -2558,9 +2561,14 @@ impl Render for RedactionEditor {
         } else {
             toolbar_height + titlebar_h
         };
+        let workspace_bottom = if self.direct_capture {
+            0.0
+        } else {
+            FOOTER_HEIGHT + inset
+        };
         let available = [
             f32::from(viewport.width) - inset * 2.0,
-            f32::from(viewport.height) - workspace_top - inset,
+            f32::from(viewport.height) - workspace_top - workspace_bottom,
         ];
         let dimensions = self.source.pixels.dimensions();
         let fit_scale = (available[0].max(1.0) / dimensions.0 as f32)
@@ -2575,6 +2583,22 @@ impl Render for RedactionEditor {
             (f32::from(viewport.width) - size[0]) / 2.0 + self.pan[0],
             workspace_top + (available[1].max(1.0) - size[1]) / 2.0 + self.pan[1],
         ];
+        let whole = PixelRegion {
+            x: 0,
+            y: 0,
+            width: dimensions.0,
+            height: dimensions.1,
+        };
+        let moving = self.drag.is_some_and(|start| {
+            (self.end[0] - start[0])
+                .abs()
+                .max((self.end[1] - start[1]).abs())
+                >= crate::selection::CLICK_DISTANCE
+        });
+        // Aids for choosing an area on the frozen display.
+        let picking = self.direct_capture
+            && self.tool == Tool::Crop
+            && (self.edits.crop.is_none() || self.drag.is_some());
         let mut displayed = self.edits.snapshot();
         if self.tool == Tool::Select {
             if let (Some(start), Some(selected)) = (self.drag, self.selected) {
@@ -2651,6 +2675,10 @@ impl Render for RedactionEditor {
                     paint_order.push(Selected::Arrow(arrow_preview.len()));
                     arrow_preview.push(arrow);
                 }
+            } else if self.tool == Tool::Crop {
+                crop_preview = self
+                    .dragged_crop(start, self.end, scale, window.modifiers().shift)
+                    .or(crop_preview);
             } else if let Some(region) = PixelRegion::from_drag_constrained(
                 start,
                 self.end,
@@ -2658,9 +2686,7 @@ impl Render for RedactionEditor {
                 [dimensions.0, dimensions.1],
                 window.modifiers().shift,
             ) {
-                if self.tool == Tool::Crop {
-                    crop_preview = Some(region);
-                } else if self.tool == Tool::Pixelate {
+                if self.tool == Tool::Pixelate {
                     if self.pixelation.is_some() {
                         pixelation_preview.push(region);
                     }
@@ -2707,6 +2733,32 @@ impl Render for RedactionEditor {
                 }
             }
         }
+        let outlined = crop_preview.or_else(|| {
+            let pointer = self.pointer.filter(|_| picking)?;
+            Some(self.target_at([
+                (f32::from(pointer.x) - origin[0]) / scale,
+                (f32::from(pointer.y) - origin[1]) / scale,
+            ]))
+        });
+        let adjustable = self.tool == Tool::Crop && self.edits.crop.is_some();
+        let result = crop_preview.unwrap_or(whole);
+        let view_state = toolbar::ViewState {
+            scale,
+            minimum,
+            maximum,
+            dpi,
+            size: [result.width, result.height],
+        };
+        let cursor = match (self.tool, self.crop_grip.or(self.hovered_grip)) {
+            (Tool::Select, _) => gpui::CursorStyle::Arrow,
+            (Tool::Text, _) => gpui::CursorStyle::IBeam,
+            (Tool::Crop, Some([0, 0])) => gpui::CursorStyle::OpenHand,
+            (Tool::Crop, Some([0, _])) => gpui::CursorStyle::ResizeUpDown,
+            (Tool::Crop, Some([_, 0])) => gpui::CursorStyle::ResizeLeftRight,
+            (Tool::Crop, Some([x, y])) if x == y => gpui::CursorStyle::ResizeUpLeftDownRight,
+            (Tool::Crop, Some(_)) => gpui::CursorStyle::ResizeUpRightDownLeft,
+            _ => gpui::CursorStyle::Crosshair,
+        };
         div()
             .font_family(crate::theme::font(cx))
             .relative()
@@ -2716,9 +2768,20 @@ impl Render for RedactionEditor {
             .track_focus(&self.focus)
             .key_context("RedactionEditor")
             .when(!self.direct_capture, |view| view.child(editor_title_bar(cx)))
-            .on_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, _, cx| {
+            .on_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, window, cx| {
                 if this.text_draft.is_some() || this.text_loading {return;}
                 let modifiers = event.keystroke.modifiers;
+                let output = match event.keystroke.key.as_str() {
+                    "c" if modifiers == gpui::Modifiers::secondary_key(cx) => Some(OutputMode::CopyOnly),
+                    "s" if modifiers == gpui::Modifiers::secondary_key(cx) => Some(OutputMode::SaveOnly),
+                    // A focused button keeps Enter for itself.
+                    "enter" if !modifiers.modified() && this.focus.is_focused(window) => Some(OutputMode::CopyOnly),
+                    _ => None,
+                };
+                if let Some(output) = output {
+                    if !event.is_held { this.export(output, cx); }
+                    cx.stop_propagation(); return;
+                }
                 if modifiers.control || modifiers.alt || modifiers.platform || modifiers.function || event.prefer_character_input { return; }
                 let key = event.keystroke.key.as_str();
                 if !modifiers.shift {
@@ -2744,9 +2807,11 @@ impl Render for RedactionEditor {
             }))
             .on_action(cx.listener(|this, _: &UndoRedaction, window, cx| this.change_history(false, window, cx)))
             .on_action(cx.listener(|this, _: &RedoRedaction, window, cx| this.change_history(true, window, cx)))
+            .when(self.direct_capture, |view| view.on_mouse_down(gpui::MouseButton::Right, cx.listener(|this, _, window, cx| this.clear_or_cancel(window, cx))))
             .on_mouse_move(cx.listener(|this, event: &gpui::MouseMoveEvent, _, cx| {
                 if this.drag.is_some() && !event.dragging() {
                     this.drag = None;
+                    this.crop_grip = None;
                     this.pen_trace.clear();
                     this.pen_limit_hit=false;
                     cx.notify();
@@ -2767,12 +2832,14 @@ impl Render for RedactionEditor {
                 this.finish_selection_drag([f32::from(event.position.x)-origin[0],f32::from(event.position.y)-origin[1]],scale,[dimensions.0,dimensions.1],cx);
             }))
             .on_mouse_up_out(gpui::MouseButton::Left,cx.listener(move|this,event:&gpui::MouseUpEvent,_,cx|this.finish_pen([f32::from(event.position.x)-origin[0],f32::from(event.position.y)-origin[1]],scale,[dimensions.0,dimensions.1],cx)))
-            .child(gpui::deferred(
+            .when(!(self.direct_capture && moving), |view| view.child(gpui::deferred(
                 div()
                     .on_children_prepainted(move |children, _, cx| {
-                        let top = children.iter().map(|b| f32::from(b.top())).fold(f32::INFINITY, f32::min);
-                        let bottom = children.iter().map(|b| f32::from(b.bottom())).fold(0.0, f32::max);
-                        let height = (bottom - top + 24.0).min(toolbar_max_height) + 24.0;
+                        // The notice floats; only the two rows reserve space.
+                        let rows = &children[..children.len().min(2)];
+                        let top = rows.iter().map(|b| f32::from(b.top())).fold(f32::INFINITY, f32::min);
+                        let bottom = rows.iter().map(|b| f32::from(b.bottom())).fold(0.0, f32::max);
+                        let height = bottom - top + TOOLBAR_MARGIN * 2.0;
                         if height.is_finite() && (measured_toolbar.get() - height).abs() > 0.5 {
                             measured_toolbar.set(height);
                             let owner = toolbar_owner.clone();
@@ -2781,344 +2848,76 @@ impl Render for RedactionEditor {
                     })
                     .id("editor-toolbar")
                     .absolute()
-                    .when(!self.toolbar_bottom, |view| {
-                        view.top(px(
-                            titlebar_h + if theme.classic || theme.workbench { 4. } else { 12. },
-                        ))
-                    })
-                    .when(self.toolbar_bottom, |view| view.bottom(px(if theme.classic || theme.workbench { 4. } else { 12. })))
-                    .bg(rgb(theme.surface))
-                    .border_1().border_color(rgb(theme.border)).rounded(px(theme.panel_radius))
-                    .mx_auto().max_w(px(1040.))
-                    .occlude()
-                    .max_h(px(toolbar_max_height))
-                    .overflow_y_scroll()
-                    .left_0()
-                    .right_0()
-                    .p_3()
+                    .left(px(TOOLBAR_MARGIN))
+                    .right(px(TOOLBAR_MARGIN))
+                    .when(!self.toolbar_bottom, |view| view.top(px(titlebar_h + TOOLBAR_MARGIN)))
+                    .when(self.toolbar_bottom, |view| view.bottom(px(TOOLBAR_MARGIN)))
                     .flex()
                     .flex_col()
-                    .gap_2()
-                    .when(theme.classic || theme.workbench, |toolbar| toolbar.p_2().gap_1())
-                    .child(
-                        div().flex().items_center().justify_end().flex_wrap().gap_2().pb_3().border_b_1().border_color(rgb(theme.border))
-                            .when(theme.classic || theme.workbench, |row| row.pb_1().gap_1())
-                            .child(div().flex_1().min_w(px(120.)).text_sm().font_weight(gpui::FontWeight::SEMIBOLD).child(if self.direct_capture { "Capture & annotate" } else { "Edit a copy · Original kept" })).children(
-                                [
-                                    ("export-copy-only", "Copy", OutputMode::CopyOnly),
-                                    ("export-save-only", "Save", OutputMode::SaveOnly),
-                                    ("export-save-copy", "Save & copy", OutputMode::SaveAndCopy),
-                                    ("export-upload", "Upload", OutputMode::Upload),
-                                ]
-                                .into_iter()
-                                .map(|(id, label, mode)| {
-                                    crate::ui_button(cx,
-                                        id,
-                                        label,
-                                        (self.edits.regions.is_empty()
-                                            && self.edits.frames.is_empty() && self.edits.highlights.is_empty() && self.edits.pens.is_empty()
-                                            && self.edits.arrows.is_empty()
-                                            && self.edits.ellipses.is_empty() && self.edits.pixelations.is_empty() && self.edits.blurs.is_empty() && self.edits.texts.is_empty()
-                                            && self.edits.crop.is_none()
-                                            && self.edits.orientation == BaseOrientation::default()
-                                            && !self.direct_capture)
-                                            || self.drag.is_some() || self.text_draft.is_some() || self.text_loading
-                                            || (matches!(mode, OutputMode::Upload) && !self.upload_available),
-                                        matches!(mode, OutputMode::CopyOnly), cx.listener(move |this, _, _, cx| this.export(mode, cx)),
-                                    )
-                                }),
-                            ).child(capture_button(cx,
-                                "redaction-cancel",
-                                "Cancel",
-                                false,
-                                cx.listener(|this, _, _, cx| this.cancel(cx)),
-                            ))                    )
-                    .child(div().flex().flex_col().gap_1()
-                        .child(div().flex().flex_wrap().gap_2()
-                            .child(capture_button(cx, "rotate-image", "Rotate 90° clockwise", !self.base_transform_available(),
-                                cx.listener(|this, _, window, cx| this.transform_base(this.edits.orientation.rotate(), window, cx))))
-                            .child(capture_button(cx, "flip-image-horizontal", "Flip horizontal", !self.base_transform_available(),
-                                cx.listener(|this, _, window, cx| this.transform_base(this.edits.orientation.flip(false), window, cx))))
-                            .child(capture_button(cx, "flip-image-vertical", "Flip vertical", !self.base_transform_available(),
-                                cx.listener(|this, _, window, cx| this.transform_base(this.edits.orientation.flip(true), window, cx)))))
-                        .child(div().text_sm().child("Rotate and flip before cropping or adding marks. Undo edits to transform again.")))
-                    .child(
-                        div().flex().items_center().flex_wrap().gap_1().py_1()
-                            .children(TOOLBAR_TOOLS.into_iter().map(|(tool, id, label, separator)| {
-                                div().when(separator, |group| group.ml_2().pl_2().border_l_1().border_color(rgb(theme.border)))
-                                    .child(Button::new(id).ghost().small()
-                                        .when(!theme.classic && !theme.workbench, |button| button.with_size(gpui::component::Size::Medium))
-                                        .accessibility_label(label).tooltip(label)
-                                        .selected(self.tool == tool).toggled(self.tool == tool)
-                                        .icon(tool_icon(cx, tool))
-                                        .on_click(cx.listener(move |this, _, _, cx| this.select_tool(tool, cx))))
-                            })),
-                    )
-                    .child(div().text_sm().text_color(rgb(theme.muted)).child(format!(
-                        "{} · {} / 100 annotations · Export: {} × {}",
-                        match self.tool {
-                            Tool::Spotlight=>"Drag a focus area; hold Shift for a square. Use Redact for sensitive content.",
-                            Tool::Number=>if self.text_loading {"Preparing number..."}else{"Click to place the next step number; Select to move or edit it"},
-                            Tool::Pen=>if self.pen_limit_hit {"Pen limit reached. Release or remove marks to continue."}else{"Draw freehand at the chosen width; release to finish"},
-                            Tool::Highlight=>"Drag a highlight; hold Shift for a square",
-                            Tool::Text => if self.text_loading {"Preparing text..."} else {"Up to 4 lines / 512 bytes; Shift+Enter adds a line, Enter applies, Escape cancels"},
-                            Tool::Pixelate => if self.pixelation_loading || self.pending_effect==Some(Tool::Pixelate) { "Preparing pixelation preview..." } else if self.pixelation_error.is_some() { "Pixelation failed. Select Pixelate to retry." } else { "Drag to pixelate source pixels; use Redact for sensitive information" },
-                            Tool::Blur => if self.blur_loading || self.pending_effect==Some(Tool::Blur) { "Preparing blur preview..." } else if self.blur_error.is_some() { "Blur failed. Select Blur to retry." } else { "Drag to blur source pixels; use Redact for sensitive information" },
-                            Tool::Select =>
-                                "Drag a mark to move; handles resize; arrow keys move 1px (Shift: 10px); Delete removes it",
-                            Tool::Crop => "Drag to crop; hold Shift for a square",
-                            Tool::Frame => "Drag a frame; hold Shift for a square",
-                            Tool::Arrow => "Drag tail to tip; hold Shift to snap to 45 degrees",
-                            Tool::Line => if self.pen_limit_hit {"Line limit reached. Remove marks to continue."}else{"Drag a straight line; hold Shift to snap to 45 degrees"},
-                            Tool::Ellipse => "Drag an ellipse; hold Shift for a circle",
-                            Tool::Redact => "Drag to redact; hold Shift for a square",
-                        },
-                        self.edits.regions.len()
-                            + self.edits.frames.len() + self.edits.highlights.len() + self.edits.pens.len()
-                            + self.edits.arrows.len()
-                            + self.edits.ellipses.len() + self.edits.pixelations.len() + self.edits.blurs.len() + self.edits.texts.len(),
-                        crop_preview.map_or(dimensions.0, |area| area.width),
-                        crop_preview.map_or(dimensions.1, |area| area.height)
-                    )))
-                    .when(self.tool == Tool::Select && self.selected.is_some(), |view| view.child(
-                        div().flex().flex_wrap().gap_2().items_center()
-                            .child(div().text_sm().text_color(rgb(theme.muted)).child("Selected mark")).child(capture_button(cx,
-                                "delete-annotation",
-                                "Delete",
-                                self.tool != Tool::Select || self.selected.is_none(),
-                                cx.listener(|this, _, _, cx| this.delete_selection(cx)),
-                            ))
-.child(capture_button(cx,
-                                "duplicate-annotation",
-                                "Duplicate",
-                                self.tool != Tool::Select || self.selected.is_none() || self.drag.is_some() || self.text_draft.is_some() || self.text_loading || duplicate_error.is_some(),
-                                cx.listener(|this, _, _, cx| this.duplicate_selection(cx)),
-                            ))
-.child(capture_button(cx, "layer-forward","Bring forward",self.tool!=Tool::Select||self.drag.is_some()||self.text_draft.is_some()||self.text_loading||self.selected.and_then(|selected|self.edits.layer_target(selected,true)).is_none(),cx.listener(|this,_,_,cx|this.move_layer(true,cx))))
-.child(capture_button(cx, "layer-backward","Send backward",self.tool!=Tool::Select||self.drag.is_some()||self.text_draft.is_some()||self.text_loading||self.selected.and_then(|selected|self.edits.layer_target(selected,false)).is_none(),cx.listener(|this,_,_,cx|this.move_layer(false,cx))))
-.child(capture_button(cx, "edit-text","Edit text",!matches!(self.selected,Some(Selected::Text(_)))||self.text_draft.is_some()||self.text_loading,cx.listener(|this,_,window,cx|{if let Some(Selected::Text(index))=this.selected && let Some(text)=this.edits.texts.get(index){this.begin_text([text.area.x,text.area.y],Some(index),window,cx);}})))                    ))
-                    .when(self.tool == Tool::Crop, |view| view.child(div().flex().gap_2().child(capture_button(cx,
-                                "crop-full-image",
-                                "Full image",
-                                self.edits.crop.is_none(),
-                                cx.listener(|this, _, _, cx| {
-                                    this.edits.set_crop(None);
-                                    this.drag = None;
-                                    cx.notify();
-                                }),
-                            ))                    ))
-
-                    .child(
-                        div()
-                            .flex().flex_wrap()
-                            .gap_2()
-                            .items_center()
-                            .child(capture_button(cx,
-                                "redaction-undo",
-                                "Undo",
-                                self.edits.past.is_empty() || self.text_draft.is_some() || self.text_loading || self.blur_loading || self.pixelation_loading,
-                                cx.listener(|this, _, window, cx| this.change_history(false, window, cx)),
-                            ))
-.child(capture_button(cx,
-                                "redaction-redo",
-                                "Redo",
-                                self.edits.undone.is_empty() || self.text_draft.is_some() || self.text_loading || self.blur_loading || self.pixelation_loading,
-                                cx.listener(|this, _, window, cx| this.change_history(true, window, cx)),
-                            ))
-.child(capture_button(cx,
-                                "redaction-reset",
-                                "Reset",
-                                self.text_draft.is_some() || self.text_loading || self.blur_loading || self.pixelation_loading || (self.edits.regions.is_empty()
-                                    && self.edits.frames.is_empty() && self.edits.highlights.is_empty() && self.edits.pens.is_empty()
-                                    && self.edits.arrows.is_empty()
-                                    && self.edits.ellipses.is_empty() && self.edits.pixelations.is_empty() && self.edits.blurs.is_empty() && self.edits.texts.is_empty()
-                                    && self.edits.crop.is_none()
-                                    && self.edits.undone.is_empty()
-                                    && self.edits.past.is_empty()),
-                                cx.listener(|this, _, window, cx| {
-                                    this.edits.reset();
-                                    this.pen_trace.clear();this.pen_limit_hit=false;
-                                    for asset in this.text_assets.drain(..){window.drop_image(asset.preview.clone()).ok();}
-                                    this.selected = None;
-                                    this.drag = None;
-                                    this.sync_orientation(window, cx);
-                                    cx.notify();
-                                }),
-                            ))
-                            .child(capture_button(cx,
-                                "zoom-out",
-                                "−",
-                                scale <= minimum,
-                                cx.listener(move |this, _, _, cx| {
-                                    this.set_zoom(
-                                        Some(
-                                            (this.zoom.unwrap_or(scale) / 1.25)
-                                                .clamp(minimum, maximum),
-                                        ),
-                                        scale,
-                                        cx,
-                                    )
-                                }),
-                            ))
-                            .child(capture_button(cx,
-                                "zoom-in",
-                                "+",
-                                scale >= maximum,
-                                cx.listener(move |this, _, _, cx| {
-                                    this.set_zoom(
-                                        Some(
-                                            (this.zoom.unwrap_or(scale) * 1.25)
-                                                .clamp(minimum, maximum),
-                                        ),
-                                        scale,
-                                        cx,
-                                    )
-                                }),
-                            ))
-                            .child(capture_button(cx,
-                                "zoom-actual",
-                                "100%",
-                                false,
-                                cx.listener(move |this, _, _, cx| {
-                                    this.set_zoom(Some(1.0 / dpi), scale, cx)
-                                }),
-                            ))
-                            .child(capture_button(cx,
-                                "zoom-fit",
-                                "Fit",
-                                false,
-                                cx.listener(move |this, _, _, cx| this.set_zoom(None, scale, cx)),
-                            ))
-                            .child(div().text_sm().text_color(rgb(theme.muted)).child(format!(
-                                "{:.0}% · Scroll to pan",
-                                scale * dpi * 100.0
-                            ))),
-                    )
-                    .when(self.direct_capture, |view| {
-                        view.child(capture_button(cx,
-                            "move-overlay-toolbar",
-                            "Move toolbar",
-                            false,
-                            cx.listener(|this, _, _, cx| {
-                                this.toolbar_bottom = !this.toolbar_bottom;
-                                this.drag = None;
-                                cx.notify();
-                            }),
-                        ))
-                    })
-                    .children(self.text_error.clone().map(|error|div().text_sm().child(error)))
-                    .children(duplicate_error.map(|error|div().text_sm().child(error)))
-                    .children(self.text_draft.as_ref().map(|draft|draft.input.clone()))
-                    .when(self.text_draft.is_some(),|view|view.child(div().flex().gap_2()
-                        .child(capture_button(cx, "apply-text","Apply text",self.text_loading||self.pixelation_loading||self.blur_loading,cx.listener(|this,_,window,cx|this.commit_text(window,cx))))
-                        .child(capture_button(cx, "cancel-text","Cancel text",false,cx.listener(|this,_,window,cx|this.cancel_text(window,cx))))))
-                    .when(self.tool==Tool::Number,|view|view.child(div().flex().gap_2().child(format!("Next: {}",self.edits.last_number.checked_add(1).map(|n|n.to_string()).unwrap_or_else(||"limit reached".into()))).child(capture_button(cx, "restart-numbers","Restart numbering",self.edits.last_number==0||self.text_loading||self.text_draft.is_some(),cx.listener(|this,_,_,cx|{this.edits.restart_numbers();this.text_error=None;cx.notify();})))))
-                    .when(matches!(self.tool,Tool::Text|Tool::Number),|view|view.child(div().flex().flex_wrap().gap_2().child(capture_button(cx, "text-bold",if self.text_bold {"Bold active"}else{"Bold"},self.text_loading,cx.listener(|this,_,_,cx|{this.text_bold=!this.text_bold;cx.notify();}))).child(capture_button(cx, "text-italic",if self.text_italic {"Italic active"}else{"Italic"},self.text_loading,cx.listener(|this,_,_,cx|{this.text_italic=!this.text_italic;cx.notify();}))).children([16,24,36].into_iter().map(|size|capture_button(cx, match size{16=>"text-size-16",24=>"text-size-24",_=>"text-size-36"},match size{16=>"16 px",24=>"24 px",_=>"36 px"},self.text_loading||self.text_size==size,cx.listener(move|this,_,_,cx|{this.text_size=size;cx.notify();}))))))
-                    .when(
-                        show_palette,
-                        |toolbar| {
-                            toolbar.child(
-                                div().flex().flex_wrap().gap_2().children(
-                                    [
-                                        ("frame-red", "Red", "Red ✓", 0xef4444),
-                                        ("frame-yellow", "Yellow", "Yellow ✓", 0xfacc15),
-                                        ("frame-green", "Green", "Green ✓", 0x22c55e),
-                                        ("frame-black", "Black", "Black ✓", 0),
-                                    ]
-                                    .into_iter()
-                                    .map(
-                                        |(id, label, selected, color)| {
-                                            color_swatch(cx,
-                                                id,
-                                                if palette_color == Some(color) { selected } else { label },
-                                                color,
-                                                palette_color == Some(color),
-                                                palette_color.is_none() || self.text_loading,
-                                                cx.listener(move |this, _, _, cx| {
-                                                    if spotlight_style { this.spotlight_color = color; } else { this.frame_color = color; }
-                                                    if this.tool == Tool::Select {
-                                                        if let Some(selected) = this.selected {
-                                                            this.edits.set_color(selected,color);
-                                                        }
-                                                    }
-                                                    this.drag = None;
-                                                    cx.notify();
-                                                }),
-                                            )
-                                        },
-                                    ),
-                                ).when(show_opacity, |row| row
-                                    .child(div().child("Opacity"))
-                                    .children([
-                                        ("highlight-25", "25%", "25% ✓", 64),
-                                        ("highlight-33", "33%", "33% ✓", 85),
-                                        ("highlight-50", "50%", "50% ✓", 128),
-                                        ("highlight-75", "75%", "75% ✓", 191),
-                                        ("highlight-100", "100%", "100% ✓", 255),
-                                    ].into_iter().map(|(id,label,active,opacity)| capture_button(cx,
-                                        id,
-                                        if palette_opacity == Some(opacity) { active } else { label },
-                                        palette_opacity.is_none() || self.text_loading || self.text_draft.is_some() || self.drag.is_some(),
-                                        cx.listener(move |this,_,_,cx| {
-                                            if spotlight_style { this.spotlight_opacity = opacity; } else { this.highlight_opacity = opacity; }
-                                            if this.tool == Tool::Select {
-                                                if let Some(selected) = this.selected {
-                                                    this.edits.set_highlight_opacity(selected, opacity);
-                                                }
-                                            }
-                                            cx.notify();
-                                        }),
-                                    )))).when(show_stroke_width, |row| row
-                                    .child(div().child("Width"))
-                                    .children([
-                                        ("stroke-width-1", "1 px", "1 px ✓", 1),
-                                        ("stroke-width-3", "3 px", "3 px ✓", 3),
-                                        ("stroke-width-6", "6 px", "6 px ✓", 6),
-                                        ("stroke-width-12", "12 px", "12 px ✓", 12),
-                                    ].into_iter().map(|(id,label,active,width)| capture_button(cx,
-                                        id,
-                                        if palette_stroke_width == Some(width) { active } else { label },
-                                        palette_stroke_width.is_none() || palette_filled == Some(true) || self.text_loading || self.text_draft.is_some() || self.drag.is_some(),
-                                        cx.listener(move |this,_,_,cx| {
-                                            this.stroke_width = width;
-                                            if this.tool == Tool::Select {
-                                                if let Some(selected) = this.selected {
-                                                    this.edits.set_stroke_width(selected, width);
-                                                }
-                                            }
-                                            cx.notify();
-                                        }),
-                                    )))).when(palette_filled.is_some(), |row| row
-                                    .children([
-                                        ("shape-outline", "Outline", "Outline ✓", false),
-                                        ("shape-filled", "Filled", "Filled ✓", true),
-                                    ].into_iter().map(|(id,label,active,filled)| capture_button(cx,
-                                        id,
-                                        if palette_filled == Some(filled) { active } else { label },
-                                        self.text_loading || self.text_draft.is_some() || self.drag.is_some(),
-                                        cx.listener(move |this,_,_,cx| {
-                                            this.shape_filled = filled;
-                                            if this.tool == Tool::Select {
-                                                if let Some(selected) = this.selected { this.edits.set_filled(selected, filled); }
-                                            }
-                                            cx.notify();
-                                        }),
-                                    )))),
-                            )
-                        },
-                    ),
-            ))
+                    .items_center()
+                    .gap(px(6.))
+                    .child(self.render_tools(cx).occlude())
+                    .child(self.render_options(view_state, cx).occlude())
+                    .children(self.notice().map(|notice| {
+                        crate::selection::chip(cx).id("editor-notice").py_1().child(notice)
+                    })),
+            )))
+            .when(self.direct_capture && !moving && !picking && self.text_draft.is_none(), |view| {
+                let area = self.edits.crop.unwrap_or(whole);
+                let right = (origin[0] + (area.x + area.width) as f32 * scale)
+                    .clamp(ACTIONS_WIDTH.min(layout[0]), layout[0] - 8.0_f32.min(layout[0]));
+                let bottom = origin[1] + (area.y + area.height) as f32 * scale;
+                let (first, last) = if self.toolbar_bottom {
+                    (8.0, layout[1] - toolbar_height - ACTIONS_HEIGHT)
+                } else {
+                    (toolbar_height, layout[1] - ACTIONS_HEIGHT - 8.0)
+                };
+                view.child(gpui::deferred(
+                    self.render_direct_actions(cx)
+                        .id("editor-actions")
+                        .occlude()
+                        .absolute()
+                        .right(px(layout[0] - right))
+                        .top(px((bottom + 8.0).min(last).max(first))),
+                ))
+            })
+            .children(self.text_draft.as_ref().map(|draft| draft.position).and_then(|position| {
+                let entry = self.render_text_entry(cx)?;
+                let left = (origin[0] + position[0] as f32 * scale)
+                    .min(layout[0] - TEXT_ENTRY_WIDTH - 8.0)
+                    .max(8.0);
+                let top = (origin[1] + position[1] as f32 * scale)
+                    .min(layout[1] - TEXT_ENTRY_HEIGHT - 8.0)
+                    .max(titlebar_h + 8.0);
+                Some(gpui::deferred(entry.occlude().absolute().left(px(left)).top(px(top))).with_priority(1))
+            }))
+            .when(!self.direct_capture, |view| {
+                view.child(self.render_footer(view_state, cx).absolute().left_0().right_0().bottom_0())
+            })
             .child(
                 div()
                     .absolute()
                     .left(px(inset))
                     .right(px(inset))
                     .top(px(workspace_top))
-                    .bottom(px(inset))
+                    .bottom(px(workspace_bottom))
                     .overflow_hidden()
-                    .on_scroll(cx.listener(|this, event: &gpui::ScrollEvent, _, cx| {
+                    .on_scroll(cx.listener(move |this, event: &gpui::ScrollEvent, _, cx| {
                         if this.drag.is_none() {
                             let delta = event.delta.pixel_delta(px(24.0));
+                            if event.modifiers.secondary(cx) {
+                                let steps = (f32::from(delta.y) / 72.0).clamp(-3.0, 3.0);
+                                let next = (scale * 1.25_f32.powf(steps)).clamp(minimum, maximum);
+                                // Keep the pixel under the pointer in place.
+                                let pointer = [f32::from(event.position.x), f32::from(event.position.y)];
+                                let pan = std::array::from_fn(|axis| {
+                                    let center = origin[axis] + size[axis] / 2.0;
+                                    this.pan[axis] + (pointer[axis] - center) * (1.0 - next / scale)
+                                });
+                                this.set_zoom(Some(next), scale, cx);
+                                this.pan = pan;
+                                return;
+                            }
                             if event.modifiers.shift {
                                 this.pan[0] += f32::from(delta.y) + f32::from(delta.x);
                             } else {
@@ -3137,6 +2936,30 @@ impl Render for RedactionEditor {
                             .h(px(size[1]))
                             .overflow_hidden()
                             .id("editor-image-area").test_support()
+                            .cursor(cursor)
+                            .on_hover(cx.listener(|this, hovered: &bool, _, cx| {
+                                if !*hovered && this.drag.is_none() && this.pointer.take().is_some() {
+                                    cx.notify();
+                                }
+                            }))
+                            .on_mouse_move(cx.listener(move |this, event: &gpui::MouseMoveEvent, _, cx| {
+                                if this.tool != Tool::Crop { return; }
+                                if picking && this.pointer != Some(event.position) {
+                                    this.pointer = Some(event.position);
+                                    cx.notify();
+                                }
+                                let at = [
+                                    (f32::from(event.position.x) - origin[0]) / scale,
+                                    (f32::from(event.position.y) - origin[1]) / scale,
+                                ];
+                                let grip = this.edits.crop.and_then(|area| {
+                                    crate::selection::grip_at(area, at, GRIP_REACH / scale)
+                                });
+                                if this.hovered_grip != grip {
+                                    this.hovered_grip = grip;
+                                    cx.notify();
+                                }
+                            }))
                             .on_mouse_down(
                                 gpui::MouseButton::Left,
                                 cx.listener(move |this, event: &gpui::MouseDownEvent, window, cx| {
@@ -3172,6 +2995,10 @@ impl Render for RedactionEditor {
                                             f32::from(event.position.x) - origin[0],
                                             f32::from(event.position.y) - origin[1],
                                         ];
+                                        this.crop_grip = this.edits.crop.filter(|_| this.tool == Tool::Crop).and_then(|area| {
+                                            crate::selection::grip_at(area, position.map(|v| v / scale), GRIP_REACH / scale)
+                                        });
+                                        this.pointer = Some(event.position);
                                         this.drag = Some(position);
                                         this.end = position;
                                         cx.notify();
@@ -3216,6 +3043,12 @@ impl Render for RedactionEditor {
                                                 arrow.width = this.stroke_width;
                                                 this.edits.add_arrow(arrow);
                                             }
+                                        } else if this.tool == Tool::Crop {
+                                            let crop = this.dragged_crop(start, end, scale, event.modifiers.shift);
+                                            this.crop_grip = None;
+                                            if crop.is_some() && crop != this.edits.crop {
+                                                this.edits.set_crop(crop);
+                                            }
                                         } else if let Some(region) = PixelRegion::from_drag_constrained(
                                             start,
                                             end,
@@ -3223,9 +3056,7 @@ impl Render for RedactionEditor {
                                             [dimensions.0, dimensions.1],
                                             event.modifiers.shift,
                                         ) {
-                                            if this.tool == Tool::Crop {
-                                                this.edits.set_crop(Some(region));
-                                            } else if this.tool == Tool::Pixelate {
+                                            if this.tool == Tool::Pixelate {
                                                 if this.pixelation.is_some() { this.edits.add_pixelation(region); }
                                             } else if this.tool == Tool::Blur {
                                                 if this.blur.is_some() { this.edits.add_blur(region); }
@@ -3306,48 +3137,12 @@ impl Render for RedactionEditor {
                                     .h(px(region.height as f32 * scale))
                                     .bg(rgb(0x000000))
                             }))
-                            .children(
-                                crop_preview
-                                    .into_iter()
-                                    .flat_map(move |area| {
-                                        [
-                                            PixelRegion {
-                                                x: 0,
-                                                y: 0,
-                                                width: dimensions.0,
-                                                height: area.y,
-                                            },
-                                            PixelRegion {
-                                                x: 0,
-                                                y: area.y + area.height,
-                                                width: dimensions.0,
-                                                height: dimensions.1 - area.y - area.height,
-                                            },
-                                            PixelRegion {
-                                                x: 0,
-                                                y: area.y,
-                                                width: area.x,
-                                                height: area.height,
-                                            },
-                                            PixelRegion {
-                                                x: area.x + area.width,
-                                                y: area.y,
-                                                width: dimensions.0 - area.x - area.width,
-                                                height: area.height,
-                                            },
-                                        ]
-                                    })
-                                    .filter(|area| area.width > 0 && area.height > 0)
-                                    .map(move |area| {
-                                        div()
-                                            .absolute()
-                                            .left(px(area.x as f32 * scale))
-                                            .top(px(area.y as f32 * scale))
-                                            .w(px(area.width as f32 * scale))
-                                            .h(px(area.height as f32 * scale))
-                                            .bg(rgba(0x000000aa))
-                                    }),
-                            )
+                            .children(outlined.map(|area| {
+                                gpui::canvas(|_, _, _| (), move |bounds, _, window, cx| {
+                                    crate::selection::paint_area(window, cx, bounds, area, scale, adjustable);
+                                })
+                                .absolute().top_0().left_0().size_full()
+                            }))
                             .children(selected_bounds.map(move |area| {
                                 div()
                                     .absolute()
@@ -3365,19 +3160,20 @@ impl Render for RedactionEditor {
                                     .w(px(8.0)).h(px(8.0))
                                     .bg(rgb(theme.accent))
                                     .border_1().border_color(rgb(theme.background))
-                            }))
-                            .children(crop_preview.map(move |area| {
-                                div()
-                                    .absolute()
-                                    .left(px(area.x as f32 * scale))
-                                    .top(px(area.y as f32 * scale))
-                                    .w(px(area.width as f32 * scale))
-                                    .h(px(area.height as f32 * scale))
-                                    .border_2()
-                                    .border_color(rgb(theme.accent))
                             })),
                     ),
-            ).into_any_element()
+            )
+            .children(outlined.filter(|_| self.tool == Tool::Crop).map(|area| {
+                crate::selection::size_label(area, gpui::point(px(origin[0]), px(origin[1])), scale, viewport, cx)
+            }))
+            .children(self.pointer.filter(|_| picking).map(|pointer| {
+                let at = [
+                    (f32::from(pointer.x) - origin[0]) / scale,
+                    (f32::from(pointer.y) - origin[1]) / scale,
+                ];
+                crate::selection::magnifier(&self.source, pointer, at, viewport, cx)
+            }))
+            .into_any_element()
     }
 }
 
@@ -3649,6 +3445,148 @@ mod tests {
                 assert!(this.edits.past.is_empty() && this.edits.regions.is_empty());
             })
             .unwrap();
+    }
+
+    #[gpui::test]
+    fn frozen_selection_takes_windows_and_stays_adjustable(cx: &mut gpui::TestAppContext) {
+        use crate::window::OpenKitWindow as _;
+        use gpui::test::TestWindowExt as _;
+        use gpui::{MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, PlatformInput};
+        let mut source = orientation_fixture(400, 300);
+        source.display_geometry = Some(app_core::DisplayGeometry {
+            x: 0,
+            y: 0,
+            width: 400,
+            height: 300,
+            scale_factor: 1.,
+            rotation: 0.,
+            mac_coordinates: None,
+        });
+        let handle = cx.update(|cx| {
+            super::bind_keys(cx);
+            cx.open_kit_window(
+                crate::window::app_window_options("Edit a copy"),
+                |window, cx| {
+                    let owner = cx.new(|cx| CaptureWorkspace::isolated_ui(window, cx));
+                    cx.new(|cx| {
+                        RedactionEditor::new(
+                            source.clone(),
+                            crate::render_frame(&source),
+                            owner.downgrade(),
+                            true,
+                            false,
+                            window,
+                            cx,
+                        )
+                    })
+                },
+            )
+            .unwrap()
+        });
+        let windows = [app_core::WindowInfo {
+            id: "window".into(),
+            pid: 1,
+            title: "Report".into(),
+            app_name: "Writer".into(),
+            x: 100,
+            y: 120,
+            width: 200,
+            height: 100,
+            is_minimized: false,
+        }];
+        handle
+            .update(cx, |this, _, cx| this.set_pick_targets(&windows, 0, cx))
+            .unwrap();
+        // Drag between two source positions; equal positions are a click.
+        let drag = |cx: &mut gpui::TestAppContext, from: [f32; 2], to: [f32; 2]| {
+            cx.update_window(handle.into(), |_, window, cx| {
+                window.render_frame(cx);
+                let viewport = window.viewport_size();
+                let scale = (f32::from(viewport.width) / 400.).min(f32::from(viewport.height) / 300.);
+                let at = |source: [f32; 2]| {
+                    gpui::point(
+                        px((f32::from(viewport.width) - 400. * scale) / 2. + source[0] * scale),
+                        px((f32::from(viewport.height) - 300. * scale) / 2. + source[1] * scale),
+                    )
+                };
+                window.dispatch_event(
+                    PlatformInput::MouseMove(MouseMoveEvent {
+                        position: at(from),
+                        ..Default::default()
+                    }),
+                    cx,
+                );
+                window.dispatch_event(
+                    PlatformInput::MouseDown(MouseDownEvent {
+                        button: MouseButton::Left,
+                        position: at(from),
+                        click_count: 1,
+                        ..Default::default()
+                    }),
+                    cx,
+                );
+                window.render_frame(cx);
+                window.dispatch_event(
+                    PlatformInput::MouseMove(MouseMoveEvent {
+                        position: at(to),
+                        pressed_button: Some(MouseButton::Left),
+                        ..Default::default()
+                    }),
+                    cx,
+                );
+                window.render_frame(cx);
+                window.dispatch_event(
+                    PlatformInput::MouseUp(MouseUpEvent {
+                        button: MouseButton::Left,
+                        position: at(to),
+                        click_count: 1,
+                        ..Default::default()
+                    }),
+                    cx,
+                );
+                window.render_frame(cx);
+            })
+            .unwrap();
+        };
+        let crop = |cx: &mut gpui::TestAppContext| {
+            handle
+                .update(cx, |this, _, _| {
+                    this.edits.crop.map(|a| [a.x, a.y, a.width, a.height])
+                })
+                .unwrap()
+        };
+        drag(cx, [150., 150.], [150., 150.]);
+        assert_eq!(crop(cx), Some([100, 120, 200, 100]), "click takes the window");
+        drag(cx, [300., 220.], [340., 250.]);
+        assert_eq!(crop(cx), Some([100, 120, 240, 130]), "corner resizes");
+        drag(cx, [200., 180.], [220., 190.]);
+        assert_eq!(crop(cx), Some([120, 130, 240, 130]), "inside moves");
+        cx.update_window(handle.into(), |_, window, cx| window.click("redaction-undo", cx))
+            .unwrap();
+        assert_eq!(crop(cx), Some([100, 120, 240, 130]));
+        // Other tools keep the area and draw into it.
+        cx.update_window(handle.into(), |_, window, cx| {
+            window.click("tool-frame", cx);
+            window.render_frame(cx);
+        })
+        .unwrap();
+        drag(cx, [150., 150.], [250., 200.]);
+        handle
+            .update(cx, |this, _, _| assert_eq!(this.edits.frames.len(), 1))
+            .unwrap();
+        assert_eq!(crop(cx), Some([100, 120, 240, 130]));
+        // Clearing only drops the area, never the marks.
+        for _ in 0..2 {
+            handle
+                .update(cx, |this, window, cx| {
+                    this.select_tool(Tool::Crop, cx);
+                    this.clear_or_cancel(window, cx);
+                    assert_eq!((this.edits.crop, this.edits.frames.len()), (None, 1));
+                })
+                .unwrap();
+        }
+        drag(cx, [20., 150.], [20., 150.]);
+        assert_eq!(crop(cx), Some([0, 0, 400, 300]), "empty desktop is the display");
     }
 
     #[test]

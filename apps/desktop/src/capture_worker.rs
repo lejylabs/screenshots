@@ -19,6 +19,7 @@ use std::{
 mod portal;
 #[path = "capture_worker_protocol.rs"]
 mod protocol;
+#[cfg_attr(target_os = "linux", allow(dead_code))] // Only the desktop service uses packets.
 #[path = "capture_worker_transport.rs"]
 mod transport;
 #[cfg(target_os = "windows")]

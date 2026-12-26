@@ -1,0 +1,873 @@
+//! Compact editor chrome: one tool row, one contextual option row and the output actions.
+use super::*;
+use gpui::assets::IconName as Glyph;
+use gpui::component::Icon;
+
+/// Values the frame already computed for the image; shared with the chrome.
+#[derive(Clone, Copy)]
+pub(super) struct ViewState {
+    pub scale: f32,
+    pub minimum: f32,
+    pub maximum: f32,
+    pub dpi: f32,
+    pub size: [u32; 2],
+}
+
+const COLORS: [(&str, &str, u32); 7] = [
+    ("frame-red", "Red", 0xef4444),
+    ("frame-orange", "Orange", 0xf97316),
+    ("frame-yellow", "Yellow", 0xfacc15),
+    ("frame-green", "Green", 0x22c55e),
+    ("frame-blue", "Blue", 0x3b82f6),
+    ("frame-white", "White", 0xffffff),
+    ("frame-black", "Black", 0),
+];
+const WIDTHS: [(&str, &str, &str, u8); 4] = [
+    ("stroke-width-1", "1", "Width 1 px", 1),
+    ("stroke-width-3", "3", "Width 3 px", 3),
+    ("stroke-width-6", "6", "Width 6 px", 6),
+    ("stroke-width-12", "12", "Width 12 px", 12),
+];
+const OPACITIES: [(&str, &str, &str, u8); 5] = [
+    ("highlight-25", "25%", "Opacity 25%", 64),
+    ("highlight-33", "33%", "Opacity 33%", 85),
+    ("highlight-50", "50%", "Opacity 50%", 128),
+    ("highlight-75", "75%", "Opacity 75%", 191),
+    ("highlight-100", "100%", "Opacity 100%", 255),
+];
+const TEXT_SIZES: [(&str, &str, &str, u32); 3] = [
+    ("text-size-16", "16", "Text size 16 px", 16),
+    ("text-size-24", "24", "Text size 24 px", 24),
+    ("text-size-36", "36", "Text size 36 px", 36),
+];
+
+fn action(
+    cx: &App,
+    id: &'static str,
+    glyph: Glyph,
+    label: impl Into<gpui::SharedString>,
+    disabled: bool,
+    on_click: impl Fn(&gpui::ClickEvent, &mut Window, &mut App) + 'static,
+) -> Button {
+    let label = label.into();
+    Button::new(id)
+        .ghost()
+        .small()
+        .accessibility_label(label.clone())
+        .tooltip(label)
+        .disabled(disabled)
+        .icon(
+            Icon::new(glyph)
+                .size(gpui::rems(1.))
+                .text_color(if disabled {
+                    cx.theme().muted_foreground.opacity(0.45)
+                } else {
+                    gpui::Hsla::from(rgb(crate::theme::current(cx).icon))
+                }),
+        )
+        .on_click(on_click)
+}
+
+/// Same mark for every chosen tool or option.
+fn chosen(cx: &App, button: Button, selected: bool) -> Button {
+    let tint = crate::theme::current(cx).capture;
+    button
+        .selected(selected)
+        .toggled(selected)
+        .when(selected, |button| button.bg(rgba(tint << 8 | 0x40)))
+}
+
+fn choice(
+    cx: &App,
+    id: &'static str,
+    label: &'static str,
+    description: &'static str,
+    selected: bool,
+    disabled: bool,
+    on_click: impl Fn(&gpui::ClickEvent, &mut Window, &mut App) + 'static,
+) -> Button {
+    let button = Button::new(id)
+        .ghost()
+        .small()
+        .label(label)
+        .accessibility_label(description)
+        .tooltip(description)
+        .disabled(disabled)
+        .on_click(on_click);
+    chosen(cx, button, selected)
+}
+
+fn color_swatch(
+    cx: &App,
+    id: &'static str,
+    label: &'static str,
+    color: u32,
+    selected: bool,
+    disabled: bool,
+    on_click: impl Fn(&gpui::ClickEvent, &mut Window, &mut App) + 'static,
+) -> Button {
+    let theme = crate::theme::current(cx);
+    Button::new(id)
+        .ghost()
+        .small()
+        .accessibility_label(label)
+        .tooltip(label)
+        .toggled(selected)
+        .disabled(disabled)
+        .w(px(26.))
+        .px_0()
+        .on_click(on_click)
+        .child(
+            div()
+                .size(px(20.))
+                .flex()
+                .items_center()
+                .justify_center()
+                .rounded_full()
+                .border_2()
+                .border_color(if selected {
+                    rgb(theme.text)
+                } else {
+                    rgba(0x00000000)
+                })
+                .child(
+                    div()
+                        .size(px(14.))
+                        .rounded_full()
+                        .border_1()
+                        .border_color(cx.theme().border)
+                        .bg(rgb(color)),
+                ),
+        )
+}
+
+fn separator(cx: &App) -> gpui::Div {
+    div()
+        .w(px(1.))
+        .h(px(18.))
+        .mx_1()
+        .flex_none()
+        .bg(rgb(crate::theme::current(cx).border))
+}
+
+pub(super) fn pill(cx: &App) -> gpui::Div {
+    let theme = crate::theme::current(cx);
+    div()
+        .flex()
+        .flex_wrap()
+        .items_center()
+        .justify_center()
+        .gap(px(2.))
+        .p_1()
+        .bg(rgb(theme.surface))
+        .border_1()
+        .border_color(rgb(theme.border))
+        .rounded(px(theme.panel_radius))
+        .shadow_md()
+}
+
+impl RedactionEditor {
+    fn mark_count(&self) -> usize {
+        self.edits.order.len()
+            + self.edits.regions.len()
+            + self.edits.pixelations.len()
+            + self.edits.blurs.len()
+    }
+
+    pub(super) fn unchanged(&self) -> bool {
+        self.mark_count() == 0
+            && self.edits.crop.is_none()
+            && self.edits.orientation == BaseOrientation::default()
+    }
+
+    pub(super) fn output_blocked(&self) -> bool {
+        (self.unchanged() && !self.direct_capture)
+            || self.drag.is_some()
+            || self.text_draft.is_some()
+            || self.text_loading
+    }
+
+    fn history_blocked(&self) -> bool {
+        self.text_draft.is_some()
+            || self.text_loading
+            || self.blur_loading
+            || self.pixelation_loading
+    }
+
+    /// Problems and running work; always shown because they change what the user can do.
+    pub(super) fn notice(&self) -> Option<String> {
+        if let Some(error) = &self.text_error {
+            return Some(error.clone());
+        }
+        if self.pen_limit_hit {
+            return Some("Drawing limit reached. Remove marks to continue.".into());
+        }
+        if self.text_loading {
+            return Some("Preparing text…".into());
+        }
+        let effect = match self.tool {
+            Tool::Pixelate => Some((
+                "Pixelate",
+                self.pixelation_loading || self.pending_effect == Some(Tool::Pixelate),
+                self.pixelation_error.is_some(),
+            )),
+            Tool::Blur => Some((
+                "Blur",
+                self.blur_loading || self.pending_effect == Some(Tool::Blur),
+                self.blur_error.is_some(),
+            )),
+            _ => None,
+        };
+        if let Some((name, loading, failed)) = effect {
+            if loading {
+                return Some(format!("Preparing {}…", name.to_lowercase()));
+            }
+            if failed {
+                return Some(format!("{name} failed. Choose {name} again to retry."));
+            }
+        }
+        if self.mark_count() >= 100 {
+            return Some("100 marks reached. Remove one to add another.".into());
+        }
+        None
+    }
+
+    fn hint(&self) -> &'static str {
+        match self.tool {
+            Tool::Select if self.selected.is_some() => "Drag to move, arrow keys nudge",
+            Tool::Select => "Click a mark to change it",
+            Tool::Crop if self.direct_capture && self.edits.crop.is_none() => {
+                "Drag an area or click a window"
+            }
+            Tool::Crop if self.edits.crop.is_some() => "Drag the edges to adjust",
+            Tool::Crop => "Drag the area to keep · Shift for a square",
+            Tool::Frame => "Drag a rectangle · Shift for a square",
+            Tool::Ellipse => "Drag an ellipse · Shift for a circle",
+            Tool::Line | Tool::Arrow => "Drag from start to end · Shift snaps to 45°",
+            Tool::Pen => "Draw freehand",
+            Tool::Text => "Click where the text should go",
+            Tool::Number => "Click to place the next step",
+            Tool::Highlight => "Drag over what matters",
+            Tool::Spotlight => "Drag an area to keep bright",
+            Tool::Redact => "Drag to cover with solid black",
+            Tool::Pixelate => "Drag to pixelate · use Redact for secrets",
+            Tool::Blur => "Drag to blur · use Redact for secrets",
+        }
+    }
+
+    pub(super) fn render_tools(&self, cx: &mut Context<Self>) -> gpui::Div {
+        let theme = crate::theme::current(cx);
+        pill(cx)
+            .children(TOOLBAR_TOOLS.into_iter().map(|(tool, id, label, divided)| {
+                let label = if tool == Tool::Crop && self.direct_capture {
+                    "Select area (C)"
+                } else {
+                    label
+                };
+                let selected = self.tool == tool;
+                div()
+                    .flex()
+                    .items_center()
+                    .when(divided, |group| group.child(separator(cx)))
+                    .child(chosen(
+                        cx,
+                        Button::new(id)
+                            .ghost()
+                            .small()
+                            .accessibility_label(label)
+                            .tooltip(label)
+                            .icon(if selected {
+                                tool_icon(cx, tool).text_color(rgb(theme.capture))
+                            } else {
+                                tool_icon(cx, tool)
+                            })
+                            .on_click(
+                                cx.listener(move |this, _, _, cx| this.select_tool(tool, cx)),
+                            ),
+                        selected,
+                    ))
+            }))
+            .child(separator(cx))
+            .child(action(
+                cx,
+                "redaction-undo",
+                Glyph::Undo2,
+                "Undo (Ctrl+Z)",
+                self.edits.past.is_empty() || self.history_blocked(),
+                cx.listener(|this, _, window, cx| this.change_history(false, window, cx)),
+            ))
+            .child(action(
+                cx,
+                "redaction-redo",
+                Glyph::Redo2,
+                "Redo (Ctrl+Y)",
+                self.edits.undone.is_empty() || self.history_blocked(),
+                cx.listener(|this, _, window, cx| this.change_history(true, window, cx)),
+            ))
+            .child(action(
+                cx,
+                "redaction-reset",
+                Glyph::RotateCcw,
+                "Remove all changes",
+                self.history_blocked()
+                    || (self.unchanged()
+                        && self.edits.undone.is_empty()
+                        && self.edits.past.is_empty()),
+                cx.listener(|this, _, window, cx| this.reset_edits(window, cx)),
+            ))
+            .when(self.direct_capture, |view| {
+                view.child(action(
+                    cx,
+                    "move-overlay-toolbar",
+                    Glyph::ArrowUpDown,
+                    "Move toolbar",
+                    false,
+                    cx.listener(|this, _, _, cx| {
+                        this.toolbar_bottom = !this.toolbar_bottom;
+                        this.drag = None;
+                        cx.notify();
+                    }),
+                ))
+            })
+            .child(action(
+                cx,
+                "redaction-cancel",
+                Glyph::Close,
+                "Cancel (Esc)",
+                false,
+                cx.listener(|this, _, _, cx| this.cancel(cx)),
+            ))
+    }
+
+    /// Only options that apply to the current tool or selected mark.
+    pub(super) fn render_options(&self, view: ViewState, cx: &mut Context<Self>) -> gpui::Div {
+        let theme = crate::theme::current(cx);
+        let selecting = self.tool == Tool::Select;
+        let selected = self.selected.filter(|_| selecting);
+        let locked = self.text_loading || self.text_draft.is_some() || self.drag.is_some();
+        let spotlight = self.tool == Tool::Spotlight
+            || matches!(selected, Some(Selected::Highlight(i))
+                if self.edits.highlights.get(i).is_some_and(|mark| mark.outside));
+        let color = match self.tool {
+            Tool::Select => selected.and_then(|mark| self.edits.color(mark)),
+            Tool::Spotlight => Some(self.spotlight_color),
+            Tool::Crop | Tool::Redact | Tool::Pixelate | Tool::Blur => None,
+            _ => Some(self.frame_color),
+        };
+        let stroke = match self.tool {
+            Tool::Pen | Tool::Line | Tool::Frame | Tool::Ellipse | Tool::Arrow => {
+                Some(self.stroke_width)
+            }
+            _ => selected.and_then(|mark| self.edits.stroke_width(mark)),
+        };
+        let filled = match self.tool {
+            Tool::Frame | Tool::Ellipse => Some(self.shape_filled),
+            _ => selected.and_then(|mark| self.edits.filled(mark)),
+        };
+        let opacity = match self.tool {
+            Tool::Highlight => Some(self.highlight_opacity),
+            Tool::Spotlight => Some(self.spotlight_opacity),
+            _ => match selected {
+                Some(Selected::Highlight(i)) => {
+                    self.edits.highlights.get(i).map(|mark| mark.opacity)
+                }
+                _ => None,
+            },
+        };
+        let text = matches!(self.tool, Tool::Text | Tool::Number);
+        let mut row = pill(cx).px_2();
+        if let Some(current) = color {
+            row = row.children(COLORS.map(|(id, label, color)| {
+                color_swatch(
+                    cx,
+                    id,
+                    label,
+                    color,
+                    current == color,
+                    self.text_loading,
+                    cx.listener(move |this, _, _, cx| {
+                        if spotlight {
+                            this.spotlight_color = color;
+                        } else {
+                            this.frame_color = color;
+                        }
+                        if let (Tool::Select, Some(mark)) = (this.tool, this.selected) {
+                            this.edits.set_color(mark, color);
+                        }
+                        this.drag = None;
+                        cx.notify();
+                    }),
+                )
+            }));
+        }
+        if let Some(current) = stroke {
+            row = row
+                .child(separator(cx))
+                .children(WIDTHS.map(|(id, label, description, width)| {
+                    choice(
+                        cx,
+                        id,
+                        label,
+                        description,
+                        current == width && filled != Some(true),
+                        filled == Some(true) || locked,
+                        cx.listener(move |this, _, _, cx| {
+                            this.stroke_width = width;
+                            if let (Tool::Select, Some(mark)) = (this.tool, this.selected) {
+                                this.edits.set_stroke_width(mark, width);
+                            }
+                            cx.notify();
+                        }),
+                    )
+                }));
+        }
+        if let Some(current) = filled {
+            row = row.child(separator(cx)).children(
+                [
+                    ("shape-outline", "Outline", "Outline only", false),
+                    ("shape-filled", "Filled", "Filled shape", true),
+                ]
+                .map(|(id, label, description, filled)| {
+                    choice(
+                        cx,
+                        id,
+                        label,
+                        description,
+                        current == filled,
+                        locked,
+                        cx.listener(move |this, _, _, cx| {
+                            this.shape_filled = filled;
+                            if let (Tool::Select, Some(mark)) = (this.tool, this.selected) {
+                                this.edits.set_filled(mark, filled);
+                            }
+                            cx.notify();
+                        }),
+                    )
+                }),
+            );
+        }
+        if let Some(current) = opacity {
+            row = row.child(separator(cx)).children(OPACITIES.map(
+                |(id, label, description, opacity)| {
+                    choice(
+                        cx,
+                        id,
+                        label,
+                        description,
+                        current == opacity,
+                        locked,
+                        cx.listener(move |this, _, _, cx| {
+                            if spotlight {
+                                this.spotlight_opacity = opacity;
+                            } else {
+                                this.highlight_opacity = opacity;
+                            }
+                            if let (Tool::Select, Some(mark)) = (this.tool, this.selected) {
+                                this.edits.set_highlight_opacity(mark, opacity);
+                            }
+                            cx.notify();
+                        }),
+                    )
+                },
+            ));
+        }
+        if text {
+            row = row
+                .child(separator(cx))
+                .children(TEXT_SIZES.map(|(id, label, description, size)| {
+                    choice(
+                        cx,
+                        id,
+                        label,
+                        description,
+                        self.text_size == size,
+                        self.text_loading,
+                        cx.listener(move |this, _, _, cx| {
+                            this.text_size = size;
+                            cx.notify();
+                        }),
+                    )
+                }))
+                .child(separator(cx))
+                .child(chosen(
+                    cx,
+                    action(
+                        cx,
+                        "text-bold",
+                        Glyph::Bold,
+                        "Bold",
+                        self.text_loading,
+                        cx.listener(|this, _, _, cx| {
+                            this.text_bold = !this.text_bold;
+                            cx.notify();
+                        }),
+                    ),
+                    self.text_bold,
+                ))
+                .child(chosen(
+                    cx,
+                    action(
+                        cx,
+                        "text-italic",
+                        Glyph::Italic,
+                        "Italic",
+                        self.text_loading,
+                        cx.listener(|this, _, _, cx| {
+                            this.text_italic = !this.text_italic;
+                            cx.notify();
+                        }),
+                    ),
+                    self.text_italic,
+                ));
+        }
+        if self.tool == Tool::Number {
+            let next = self
+                .edits
+                .last_number
+                .checked_add(1)
+                .map_or_else(|| "Limit reached".into(), |next| format!("Next: {next}"));
+            row = row
+                .child(separator(cx))
+                .child(div().px_1().text_sm().child(next))
+                .child(action(
+                    cx,
+                    "restart-numbers",
+                    Glyph::ListRestart,
+                    "Restart at 1",
+                    self.edits.last_number == 0 || self.text_loading || self.text_draft.is_some(),
+                    cx.listener(|this, _, _, cx| {
+                        this.edits.restart_numbers();
+                        this.text_error = None;
+                        cx.notify();
+                    }),
+                ));
+        }
+        if let Some(mark) = selected {
+            let layer = |forward| self.edits.layer_target(mark, forward).is_none();
+            let duplicate = self.edits.duplicate_target(mark).err();
+            row = row
+                .when(color.is_some(), |row| row.child(separator(cx)))
+                .when(matches!(mark, Selected::Text(_)), |row| {
+                    row.child(action(
+                        cx,
+                        "edit-text",
+                        Glyph::TextCursorInput,
+                        "Edit text",
+                        self.text_draft.is_some() || self.text_loading,
+                        cx.listener(|this, _, window, cx| {
+                            if let Some(Selected::Text(index)) = this.selected
+                                && let Some(text) = this.edits.texts.get(index)
+                            {
+                                let at = [text.area.x, text.area.y];
+                                this.begin_text(at, Some(index), window, cx);
+                            }
+                        }),
+                    ))
+                })
+                .child(action(
+                    cx,
+                    "duplicate-annotation",
+                    Glyph::CopyPlus,
+                    duplicate.unwrap_or("Duplicate (Ctrl+D)"),
+                    locked || duplicate.is_some(),
+                    cx.listener(|this, _, _, cx| this.duplicate_selection(cx)),
+                ))
+                .child(action(
+                    cx,
+                    "layer-forward",
+                    Glyph::BringToFront,
+                    "Bring forward",
+                    locked || layer(true),
+                    cx.listener(|this, _, _, cx| this.move_layer(true, cx)),
+                ))
+                .child(action(
+                    cx,
+                    "layer-backward",
+                    Glyph::SendToBack,
+                    "Send backward",
+                    locked || layer(false),
+                    cx.listener(|this, _, _, cx| this.move_layer(false, cx)),
+                ))
+                .child(action(
+                    cx,
+                    "delete-annotation",
+                    Glyph::Trash,
+                    "Delete (Del)",
+                    false,
+                    cx.listener(|this, _, _, cx| this.delete_selection(cx)),
+                ));
+        }
+        let bare = color.is_none() && selected.is_none();
+        if bare {
+            row = row.child(
+                div()
+                    .px_1()
+                    .h(px(28.))
+                    .flex()
+                    .items_center()
+                    .text_sm()
+                    .text_color(rgb(theme.muted))
+                    .child(self.hint()),
+            );
+        }
+        if self.tool == Tool::Crop {
+            row = row
+                .when(self.edits.crop.is_some(), |row| {
+                    row.child(separator(cx)).child(capture_button(
+                        cx,
+                        "crop-full-image",
+                        if self.direct_capture { "Select again" } else { "Full image" },
+                        self.drag.is_some(),
+                        cx.listener(|this, _, _, cx| {
+                            this.edits.set_crop(None);
+                            this.drag = None;
+                            cx.notify();
+                        }),
+                    ))
+                })
+                .when(self.direct_capture, |row| {
+                    self.orientation_buttons(cx)
+                        .into_iter()
+                        .chain(self.zoom_buttons(view, cx))
+                        .fold(row.child(separator(cx)), |row, button| row.child(button))
+                });
+        }
+        row
+    }
+
+    fn orientation_buttons(&self, cx: &mut Context<Self>) -> Vec<Button> {
+        let blocked = !self.base_transform_available();
+        let label = |name: &str| {
+            if blocked {
+                format!("{name} (before cropping or marking)")
+            } else {
+                name.to_string()
+            }
+        };
+        vec![
+            action(
+                cx,
+                "rotate-image",
+                Glyph::RotateCw,
+                label("Rotate"),
+                blocked,
+                cx.listener(|this, _, window, cx| {
+                    this.transform_base(this.edits.orientation.rotate(), window, cx)
+                }),
+            ),
+            action(
+                cx,
+                "flip-image-horizontal",
+                Glyph::FlipHorizontal2,
+                label("Flip horizontally"),
+                blocked,
+                cx.listener(|this, _, window, cx| {
+                    this.transform_base(this.edits.orientation.flip(false), window, cx)
+                }),
+            ),
+            action(
+                cx,
+                "flip-image-vertical",
+                Glyph::FlipVertical2,
+                label("Flip vertically"),
+                blocked,
+                cx.listener(|this, _, window, cx| {
+                    this.transform_base(this.edits.orientation.flip(true), window, cx)
+                }),
+            ),
+        ]
+    }
+
+    fn zoom_buttons(&self, view: ViewState, cx: &mut Context<Self>) -> Vec<Button> {
+        let ViewState {
+            scale,
+            minimum,
+            maximum,
+            dpi,
+            ..
+        } = view;
+        let step = |factor: f32| {
+            cx.listener(move |this, _: &gpui::ClickEvent, _, cx| {
+                let next = (this.zoom.unwrap_or(scale) * factor).clamp(minimum, maximum);
+                this.set_zoom(Some(next), scale, cx)
+            })
+        };
+        vec![
+            action(
+                cx,
+                "zoom-out",
+                Glyph::ZoomOut,
+                "Zoom out",
+                scale <= minimum,
+                step(1. / 1.25),
+            ),
+            Button::new("zoom-actual")
+                .ghost()
+                .small()
+                .label(format!("{:.0}%", scale * dpi * 100.))
+                .accessibility_label("Show actual size")
+                .tooltip("Actual size")
+                .on_click(
+                    cx.listener(move |this, _, _, cx| this.set_zoom(Some(1. / dpi), scale, cx)),
+                ),
+            action(
+                cx,
+                "zoom-in",
+                Glyph::ZoomIn,
+                "Zoom in",
+                scale >= maximum,
+                step(1.25),
+            ),
+            action(
+                cx,
+                "zoom-fit",
+                Glyph::Maximize,
+                "Fit to window",
+                self.zoom.is_none(),
+                cx.listener(move |this, _, _, cx| this.set_zoom(None, scale, cx)),
+            ),
+        ]
+    }
+
+    fn output_buttons(&self, cx: &mut Context<Self>) -> Vec<Button> {
+        let blocked = self.output_blocked();
+        let output = |mode: OutputMode| {
+            cx.listener(move |this, _: &gpui::ClickEvent, _, cx| this.export(mode, cx))
+        };
+        vec![
+            crate::ui_button(
+                cx,
+                "export-copy-only",
+                "Copy",
+                blocked,
+                true,
+                output(OutputMode::CopyOnly),
+            )
+            .with_size(gpui::component::Size::Small)
+            .tooltip("Copy without saving (Ctrl+C)"),
+            action(
+                cx,
+                "export-save-only",
+                Glyph::Save,
+                "Save without copying (Ctrl+S)",
+                blocked,
+                output(OutputMode::SaveOnly),
+            )
+            .label("Save"),
+            action(
+                cx,
+                "export-save-copy",
+                Glyph::SaveAll,
+                "Save and copy",
+                blocked,
+                output(OutputMode::SaveAndCopy),
+            ),
+            action(
+                cx,
+                "export-upload",
+                Glyph::Upload,
+                if self.upload_available {
+                    "Upload"
+                } else {
+                    "Upload (set up a destination first)"
+                },
+                blocked || !self.upload_available,
+                output(OutputMode::Upload),
+            ),
+        ]
+    }
+
+    /// Output actions beside the frozen selection.
+    pub(super) fn render_direct_actions(&self, cx: &mut Context<Self>) -> gpui::Div {
+        pill(cx).children(self.output_buttons(cx))
+    }
+
+    /// Standalone footer: view controls, one short hint, output actions.
+    pub(super) fn render_footer(&self, view: ViewState, cx: &mut Context<Self>) -> gpui::Div {
+        let theme = crate::theme::current(cx);
+        div()
+            .h(px(FOOTER_HEIGHT))
+            .px_2()
+            .gap_2()
+            .flex()
+            .items_center()
+            .bg(rgb(theme.surface))
+            .border_t_1()
+            .border_color(rgb(theme.border))
+            .child(
+                div()
+                    .flex()
+                    .flex_none()
+                    .items_center()
+                    .children(self.zoom_buttons(view, cx))
+                    .child(separator(cx))
+                    .children(self.orientation_buttons(cx)),
+            )
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .text_center()
+                    .text_ellipsis()
+                    .text_sm()
+                    .text_color(rgb(theme.muted))
+                    .child(format!("{} × {}", view.size[0], view.size[1])),
+            )
+            .child(
+                div()
+                    .flex()
+                    .flex_none()
+                    .items_center()
+                    .gap_1()
+                    .children(self.output_buttons(cx)),
+            )
+    }
+
+    /// Text entry beside the clicked position.
+    pub(super) fn render_text_entry(&self, cx: &mut Context<Self>) -> Option<gpui::Div> {
+        let draft = self.text_draft.as_ref()?;
+        Some(
+            pill(cx)
+                .flex_nowrap()
+                .flex_col()
+                .items_stretch()
+                .gap_1()
+                .w(px(TEXT_ENTRY_WIDTH))
+                .child(draft.input.clone())
+                .child(
+                    div()
+                        .flex()
+                        .justify_end()
+                        .gap_1()
+                        .child(capture_button(
+                            cx,
+                            "cancel-text",
+                            "Cancel",
+                            false,
+                            cx.listener(|this, _, window, cx| this.cancel_text(window, cx)),
+                        ))
+                        .child(crate::ui_button(
+                            cx,
+                            "apply-text",
+                            "Apply",
+                            self.text_loading || self.pixelation_loading || self.blur_loading,
+                            true,
+                            cx.listener(|this, _, window, cx| this.commit_text(window, cx)),
+                        )),
+                ),
+        )
+    }
+
+    fn reset_edits(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.edits.reset();
+        self.pen_trace.clear();
+        self.pen_limit_hit = false;
+        for asset in self.text_assets.drain(..) {
+            window.drop_image(asset.preview.clone()).ok();
+        }
+        self.selected = None;
+        self.drag = None;
+        self.sync_orientation(window, cx);
+        cx.notify();
+    }
+}

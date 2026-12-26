@@ -341,3 +341,45 @@ mod tests {
         Ok(())
     }
 }
+
+/// Short age of a stored UTC timestamp, independent of the local time zone.
+pub fn age(created: Timestamp, now: Timestamp) -> String {
+    let seconds = now.as_second().saturating_sub(created.as_second());
+    let (count, unit) = match seconds {
+        ..60 => return "Just now".into(),
+        60..3_600 => return format!("{} min ago", seconds / 60),
+        3_600..86_400 => return format!("{} h ago", seconds / 3_600),
+        86_400..604_800 => (seconds / 86_400, "day"),
+        604_800..2_592_000 => (seconds / 604_800, "week"),
+        2_592_000..31_536_000 => (seconds / 2_592_000, "month"),
+        _ => (seconds / 31_536_000, "year"),
+    };
+    format!("{count} {unit}{} ago", if count == 1 { "" } else { "s" })
+}
+
+/// [`age`] of a stored RFC3339 value right now; `None` when it is not a timestamp.
+pub fn age_of(created_at: &str) -> Option<String> {
+    let created = created_at.parse().ok()?;
+    Some(age(created, Timestamp::now()))
+}
+
+#[cfg(test)]
+mod age_tests {
+    #[test]
+    fn ages_are_short_and_never_negative() {
+        let now = jiff::Timestamp::from_second(100_000_000).unwrap();
+        for (seconds, expected) in [
+            (-50, "Just now"),
+            (59, "Just now"),
+            (60, "1 min ago"),
+            (7_200, "2 h ago"),
+            (86_400, "1 day ago"),
+            (1_300_000, "2 weeks ago"),
+            (2_600_000, "1 month ago"),
+            (70_000_000, "2 years ago"),
+        ] {
+            let created = jiff::Timestamp::from_second(100_000_000 - seconds).unwrap();
+            assert_eq!(super::age(created, now), expected);
+        }
+    }
+}

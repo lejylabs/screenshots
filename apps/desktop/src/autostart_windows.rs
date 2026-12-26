@@ -202,10 +202,14 @@ fn manage(action: &str, key_path: &str, expected: &[u16]) -> Result<&'static str
     }
 }
 
-pub fn run(action: &str) -> Result<()> {
+/// Reads or changes only the entry that starts this executable.
+pub fn state(action: &str) -> Result<&'static str> {
     let executable = std::env::current_exe()?.canonicalize()?;
-    let expected = quoted_command(&executable)?;
-    let status = manage(action, RUN_KEY, &expected)?;
+    manage(action, RUN_KEY, &quoted_command(&executable)?)
+}
+
+pub fn run(action: &str) -> Result<()> {
+    let status = state(action)?;
     let result = serde_json::json!({"scope":"managed_user_entry", "status":status, "registry_key":format!("HKEY_CURRENT_USER\\{RUN_KEY}"), "value_name":VALUE_NAME});
     let mut stdout = std::io::stdout().lock();
     writeln!(stdout, "{result}")

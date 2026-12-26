@@ -5,7 +5,7 @@ use std::{
     os::fd::{AsFd, AsRawFd, OwnedFd},
 };
 use wayland_client::{
-    Connection, Dispatch, Proxy, QueueHandle,
+    Connection, Dispatch, QueueHandle,
     protocol::{wl_registry, wl_seat},
 };
 use wayland_protocols::ext::data_control::v1::client::{
@@ -243,10 +243,6 @@ impl State {
             true
         });
     }
-}
-#[cfg(test)]
-pub(super) fn serve(uri: &str, io: &mut transport::ActiveIo<'_>) -> Result<()> {
-    serve_output(&Bytes::from_slice(uri.as_bytes())?, URI, io)
 }
 pub(super) fn serve_output(
     bytes: &Bytes,

@@ -70,10 +70,9 @@ does not establish Wayland capture acceptance.
 
 ## Artifact checks
 
-CI runs optimized tests and packages native Linux, Windows and macOS executables.
-Deterministic tests use the existing optimized `release-fast` profile, avoiding
-thin-LTO relinking for every integration-test binary. The packaged application
-still uses the production `release` profile with thin LTO. Native artifact smoke
+CI tests on Linux, Windows and macOS. The tests use Cargo's test profile, whose
+dependencies are lightly optimized, and share one workspace build. The packaged application
+uses the production `release` profile with LTO. Native artifact smoke
 tests execute that packaged release binary; test-profile success is not a
 substitute for final binary or hardware acceptance.
 Downloaded workflow artifacts are development artifacts, not published releases.

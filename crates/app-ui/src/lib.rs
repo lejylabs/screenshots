@@ -79,12 +79,17 @@ mod assets;
 mod caption;
 mod capture_lifecycle;
 mod format_catalog;
+mod selection;
+mod tools;
+pub use tools::{ImageTools, install_image_tools};
 #[cfg(all(feature = "native-drop-probe", target_os = "linux"))]
 mod native_drop_probe;
 #[cfg(all(test, target_os = "linux"))]
 mod native_probe;
 #[cfg(all(feature = "native-drop-probe", target_os = "linux"))]
 pub use native_drop_probe::run_native_x11_drop_probe;
+#[cfg(all(test, target_os = "windows"))]
+mod ui_gallery;
 #[cfg(test)]
 mod ui_tests;
 #[cfg(any(target_os = "linux", target_os = "macos"))]
@@ -127,10 +132,18 @@ actions!(
         NewScreenshot,
         OpenImage,
         PasteImage,
-        ShowRecent,
         ShowLibrary,
+        ShowUploads,
         ShowSources,
         ShowSettings,
+        ShowCommands,
+        EditImage,
+        CopyImage,
+        RemoveImage,
+        PreviousImage,
+        NextImage,
+        ImageAbove,
+        ImageBelow,
         Quit
     ]
 );
@@ -196,15 +209,23 @@ enum UiRequest {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum ControlPage {
-    Captures,
-    Sources,
+    /// Saved images plus the latest capture.
     History,
+    /// Exact pixel regions and presets.
+    Sources,
+    /// Links of finished uploads.
     Uploads,
     Settings,
 }
 
 #[derive(Clone, Copy)]
 enum HistoryCommand {
+    Edit,
+    CopyImage,
+    ReadText,
+    ReadQr,
+    Hash,
+    Export,
     CopyPath,
     #[cfg(target_os = "windows")]
     CopyFile,
@@ -233,6 +254,19 @@ pub struct CaptureWorkspace {
     unix_show_pending: bool,
     preview_active: bool,
     edit_selection: bool,
+    /// Chosen before the frozen selection opens; consumed when its frame arrives.
+    screen_tool: Option<tools::ScreenTool>,
+    tool_busy: bool,
+    autostart: Option<&'static str>,
+    autostart_busy: bool,
+    settings_section: workspace::SettingsSection,
+    settings_visit: usize,
+    status: workspace::StatusLine,
+    grid_focus: FocusHandle,
+    grid_columns: usize,
+    grid_scroll: gpui::ScrollHandle,
+    /// Shortcuts need a focused element; belongs to the window it was made for.
+    focus_guard: Option<(gpui::WindowId, gpui::Subscription)>,
     focus_handle: FocusHandle,
     overlays: Vec<WindowHandle<Overlay>>,
     editor: Option<WindowHandle<RedactionEditor>>,
@@ -246,6 +280,7 @@ pub struct CaptureWorkspace {
     test_selection_topology_after_prepare: bool,
     native_capture_cancel: Option<app_core::NativeCaptureCancellation>,
     native_sources_cancel: Option<app_core::NativeCaptureCancellation>,
+    pick_targets_cancel: Option<app_core::NativeCaptureCancellation>,
     xcap_displays: Vec<DisplayInfo>,
     xcap_windows: Vec<WindowInfo>,
     refreshing: bool,
@@ -291,6 +326,8 @@ pub struct CaptureWorkspace {
     history_has_more: bool,
     history_entries: Vec<app_core::HistoryEntry>,
     history_selected: Vec<i64>,
+    /// Image shown in the detail panel; none means the latest capture.
+    history_focus: Option<i64>,
     history_preview: Option<(i64, Arc<gpui::RenderImage>)>,
     history_preview_cancel: Option<Arc<std::sync::atomic::AtomicBool>>,
     history_preview_status: String,
@@ -555,6 +592,7 @@ impl CaptureWorkspace {
                     match result {
                         Ok(handle) => {
                             this.control = Some(handle.into());
+                            this.show_library_if_active(cx);
                             this.restore_control(cx);
                         }
                         Err(error) => {
@@ -605,9 +643,6 @@ impl CaptureWorkspace {
         }
         self.hide_history(cx);
         self.hide_upload_history();
-        if self.page == ControlPage::History {
-            self.page = ControlPage::Captures;
-        }
         self.last_render = None;
         let mut windows: Vec<AnyWindowHandle> = self.overlays.drain(..).map(Into::into).collect();
         windows.extend(self.control.take());
@@ -728,11 +763,12 @@ impl CaptureWorkspace {
         });
     }
 
-    #[cfg(any(test, not(target_os = "windows")))]
+    #[cfg(any(target_os = "linux", all(test, target_os = "windows")))]
     fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
         Self::new_controller(Some(window.window_handle()), cx)
     }
 
+    #[cfg(any(target_os = "linux", target_os = "windows"))]
     fn new_controller(control: Option<AnyWindowHandle>, cx: &mut Context<Self>) -> Self {
         Self::with_native_services(control, true, cx)
     }
@@ -766,14 +802,30 @@ impl CaptureWorkspace {
             ),
             KeyBinding::new(
                 if mac { "cmd-1" } else { "ctrl-1" },
-                ShowRecent,
+                ShowLibrary,
                 Some("CaptureWorkspace"),
             ),
             KeyBinding::new(
                 if mac { "cmd-2" } else { "ctrl-2" },
-                ShowLibrary,
+                ShowUploads,
                 Some("CaptureWorkspace"),
             ),
+            KeyBinding::new(
+                if mac { "cmd-k" } else { "ctrl-k" },
+                ShowCommands,
+                Some("CaptureWorkspace"),
+            ),
+            KeyBinding::new("enter", EditImage, Some("LibraryGrid")),
+            KeyBinding::new(
+                if mac { "cmd-c" } else { "ctrl-c" },
+                CopyImage,
+                Some("LibraryGrid"),
+            ),
+            KeyBinding::new("delete", RemoveImage, Some("LibraryGrid")),
+            KeyBinding::new("left", PreviousImage, Some("LibraryGrid")),
+            KeyBinding::new("right", NextImage, Some("LibraryGrid")),
+            KeyBinding::new("up", ImageAbove, Some("LibraryGrid")),
+            KeyBinding::new("down", ImageBelow, Some("LibraryGrid")),
             KeyBinding::new(
                 if mac { "cmd-3" } else { "ctrl-3" },
                 ShowSources,
@@ -813,6 +865,17 @@ impl CaptureWorkspace {
             control,
             preview_active: false,
             edit_selection: false,
+            screen_tool: None,
+            tool_busy: false,
+            autostart: None,
+            autostart_busy: false,
+            settings_section: workspace::SettingsSection::General,
+            settings_visit: 0,
+            status: workspace::StatusLine::default(),
+            grid_focus: cx.focus_handle().tab_stop(true),
+            grid_columns: 1,
+            grid_scroll: gpui::ScrollHandle::new(),
+            focus_guard: None,
             focus_handle: cx.focus_handle(),
             overlays: Vec::new(),
             editor: None,
@@ -826,10 +889,11 @@ impl CaptureWorkspace {
             test_selection_topology_after_prepare: false,
             native_capture_cancel: None,
             native_sources_cancel: None,
+            pick_targets_cancel: None,
             xcap_displays: Vec::new(),
             xcap_windows: Vec::new(),
             refreshing: false,
-            page: ControlPage::Captures,
+            page: ControlPage::History,
             diagnostics: false,
             settings_loading: !cfg!(test),
             settings_saving: false,
@@ -880,6 +944,7 @@ impl CaptureWorkspace {
             history_has_more: false,
             history_entries: Vec::new(),
             history_selected: Vec::new(),
+            history_focus: None,
             history_preview: None,
             history_preview_cancel: None,
             history_preview_status: String::new(),
@@ -1022,7 +1087,7 @@ impl CaptureWorkspace {
                 Ok(tray) => {
                     shell.tray = Some(tray);
                     shell.tray_status =
-                        "Tray: capture / active-window countdown / Show control window / Quit"
+                        "Tray icon active"
                             .into();
                     tracing::info!("tray icon created");
                 }
@@ -1915,8 +1980,24 @@ impl CaptureWorkspace {
         cx.notify();
     }
 
+    /// A new window loads the images it is about to show; a hidden app loads nothing.
+    fn show_library_if_active(&mut self, cx: &mut Context<Self>) {
+        if self.page == ControlPage::History {
+            self.show_page(ControlPage::History, cx);
+        }
+    }
+
+    fn show_settings(&mut self, section: workspace::SettingsSection, cx: &mut Context<Self>) {
+        self.settings_section = section;
+        self.settings_visit = self.settings_visit.wrapping_add(1);
+        self.show_page(ControlPage::Settings, cx);
+        cx.notify();
+    }
+
     fn show_page(&mut self, page: ControlPage, cx: &mut Context<Self>) {
-        if self.page == page && (page != ControlPage::History || self.history_visible) {
+        if self.page == page
+            && (page != ControlPage::History || self.history_visible || self.control.is_none())
+        {
             return;
         }
         self.hide_history(cx);
@@ -1935,7 +2016,14 @@ impl CaptureWorkspace {
         {
             self.hotkey_inputs = None;
         }
-        if page == ControlPage::History {
+        if page == ControlPage::Uploads && self.control.is_some() {
+            self.upload_history_visible = true;
+            self.refresh_upload_history(None, cx);
+        }
+        if page == ControlPage::Settings {
+            self.query_autostart("status", cx);
+        }
+        if page == ControlPage::History && self.control.is_some() {
             self.history_visible = true;
             self.refresh_history(None, cx);
             if let Some(control) = self.control {
@@ -2061,6 +2149,7 @@ impl CaptureWorkspace {
         self.history_refresh_pending = false;
         self.history_entries.clear();
         self.history_selected.clear();
+        self.history_focus = None;
         self.history_has_more = false;
         self.history_status.clear();
         self.history_action_status.clear();
@@ -2087,6 +2176,19 @@ impl CaptureWorkspace {
         };
         let path = entry.path.clone();
         match command {
+            HistoryCommand::Edit => self.open_history_editor(path, cx),
+            HistoryCommand::CopyImage => self.copy_history_capture(path, cx),
+            HistoryCommand::ReadText => {
+                self.run_image_tool(tools::ScreenTool::Text, path, cx)
+            }
+            HistoryCommand::ReadQr => self.run_image_tool(tools::ScreenTool::Qr, path, cx),
+            HistoryCommand::Hash => self.copy_file_hash(path, cx),
+            HistoryCommand::Export => {
+                if !self.history_loading {
+                    self.history_selected = vec![id];
+                    self.export_selected_history(revision, cx);
+                }
+            }
             HistoryCommand::Open => cx.open_with_system(&path),
             HistoryCommand::Reveal => cx.reveal_path(&path),
             HistoryCommand::CopyPath => {
@@ -2220,6 +2322,11 @@ impl CaptureWorkspace {
         if self.refreshing || self.quitting {
             return;
         }
+        // Injected test sources stay; pictures must never list the windows of this computer.
+        #[cfg(test)]
+        if self.test_capture_capabilities.is_some() {
+            return;
+        }
         self.refreshing = true;
         let cancellation = app_core::NativeCaptureCancellation::default();
         self.native_sources_cancel = Some(cancellation.clone());
@@ -2298,6 +2405,7 @@ impl CaptureWorkspace {
             cancellation.cancel();
         }
         self.edit_selection = false;
+        self.cancel_pick_targets();
         self.cancel_capture_delay(cx);
         let retire = self.resident && self.preview_active && self.control.is_none();
         tracing::info!(count = self.overlays.len(), "closing overlays");
@@ -2311,6 +2419,8 @@ impl CaptureWorkspace {
                     }
                     _overlay.active = false;
                     _overlay.drag_start = None;
+                    _overlay.pointer = None;
+                    _overlay.targets = Vec::new();
                     _overlay.snapshot = None;
                     if let Some(render) = _overlay.render_image.take() {
                         if let Err(error) = window.drop_image(render) {
@@ -2335,6 +2445,59 @@ impl CaptureWorkspace {
             self.retire_ui(cx);
         }
         cx.notify();
+    }
+
+    fn cancel_pick_targets(&mut self) {
+        if let Some(cancellation) = self.pick_targets_cancel.take() {
+            cancellation.cancel();
+        }
+    }
+
+    /// Window outlines arrive after the frozen frame so listing never delays the selection.
+    fn load_pick_targets(&mut self, cx: &mut Context<Self>) {
+        self.cancel_pick_targets();
+        if !self.capture_capabilities().list_windows {
+            return;
+        }
+        let cancellation = app_core::NativeCaptureCancellation::default();
+        self.pick_targets_cancel = Some(cancellation.clone());
+        let backend = self.backend.clone().with_cancellation(cancellation.clone());
+        cx.spawn(async move |this, cx| {
+            let windows = cx
+                .background_spawn(async move { backend.list_windows() })
+                .await;
+            this.update(cx, |this, cx| {
+                if cancellation.check().is_err() {
+                    return;
+                }
+                this.pick_targets_cancel = None;
+                let windows = match windows {
+                    Ok(windows) => windows,
+                    Err(error) => {
+                        tracing::warn!(%error, "window outlines unavailable for this selection");
+                        return;
+                    }
+                };
+                let own = std::process::id();
+                for handle in &this.overlays {
+                    handle
+                        .update(cx, |overlay, _, cx| {
+                            if let Some(source) = &overlay.snapshot {
+                                overlay.targets = selection::window_targets(&windows, source, own);
+                                cx.notify();
+                            }
+                        })
+                        .ok();
+                }
+                if let Some(editor) = this.editor {
+                    editor
+                        .update(cx, |editor, _, cx| editor.set_pick_targets(&windows, own, cx))
+                        .ok();
+                }
+            })
+            .ok();
+        })
+        .detach();
     }
 
     fn cancel_overlays(&mut self, cx: &mut Context<Self>) {
@@ -2430,7 +2593,7 @@ impl CaptureWorkspace {
     }
 
     fn apply_capture_delay(&mut self, cx: &mut Context<Self>) {
-        if self.page != ControlPage::Captures || self.image_input_busy() {
+        if self.page != ControlPage::Settings || self.image_input_busy() {
             return;
         }
         let seconds = self
@@ -2438,11 +2601,15 @@ impl CaptureWorkspace {
             .as_ref()
             .and_then(|input| input.read(cx).value().parse::<u8>().ok());
         let Some(seconds) = seconds.filter(|seconds| (1..=60).contains(seconds)) else {
-            self.capture_status = "Delay unchanged: enter whole seconds from 1 to 60.".into();
+            self.settings_status = "Delay unchanged: enter whole seconds from 1 to 60.".into();
             cx.notify();
             return;
         };
-        if seconds == self.capture_delay_seconds {
+        self.set_capture_delay(seconds, cx);
+    }
+
+    fn set_capture_delay(&mut self, seconds: u8, cx: &mut Context<Self>) {
+        if self.image_input_busy() || seconds == self.capture_delay_seconds {
             return;
         }
         let Some(directory) = self.output_directory.clone() else {
@@ -2459,7 +2626,7 @@ impl CaptureWorkspace {
         let output_task_profiles = self.output_task_profiles;
         let strip_metadata_on_upload = self.strip_metadata_on_upload;
         self.settings_saving = true;
-        self.capture_status = "Saving capture delay…".into();
+        self.settings_status = "Saving capture delay…".into();
         cx.spawn(async move |this, cx| {
             let result = cx
                 .background_spawn(async move {
@@ -2481,7 +2648,7 @@ impl CaptureWorkspace {
                 .await;
             this.update(cx, |this, cx| {
                 this.settings_saving = false;
-                this.capture_status = match result {
+                this.settings_status = match result {
                     Ok(()) => {
                         this.capture_delay_seconds = seconds;
                         format!("Capture delay saved: {seconds} s.")
@@ -2679,6 +2846,8 @@ impl CaptureWorkspace {
                     overlay.selection_generation = selection_generation;
                     overlay.geometry = capture_lifecycle::SelectionGeometry::current(window);
                     overlay.drag_start = None;
+                    overlay.pointer = overlay_pointer(window);
+                    overlay.targets = Vec::new();
                     overlay.active = true;
                     if let Some(native) = &overlay.native {
                         if let Err(error) = native.request_visible(true) {
@@ -2859,7 +3028,7 @@ impl CaptureWorkspace {
         }
         let Some(region) = self.last_region.clone() else {
             self.capture_status = "Select a region on a stable display before repeating it. Regions are remembered for this app session only.".into();
-            self.show_page(ControlPage::Captures, cx);
+            self.show_page(ControlPage::History, cx);
             self.show_control(cx);
             cx.notify();
             return;
@@ -2933,7 +3102,7 @@ impl CaptureWorkspace {
         match workspace::exact_region_request(&display, &values) {
             Ok(region) => {
                 self.exact_region_status.clear();
-                self.show_page(ControlPage::Captures, cx);
+                self.show_page(ControlPage::History, cx);
                 self.apply_upload_task_default(1, cx);
                 self.start_capture_task(1, vec![CaptureJob::ExactRegion(region)], cx);
             }
@@ -3227,7 +3396,7 @@ impl CaptureWorkspace {
         if self.image_input_busy() {
             return;
         }
-        self.show_page(ControlPage::Captures, cx);
+        self.show_page(ControlPage::History, cx);
         let read = cx.read_image_from_clipboard_async();
         #[cfg(target_os = "linux")]
         let backend = focused_clipboard_backend(read.is_some(), cx.compositor_name());
@@ -3240,7 +3409,7 @@ impl CaptureWorkspace {
         if self.image_input_busy() {
             return;
         }
-        self.show_page(ControlPage::Captures, cx);
+        self.show_page(ControlPage::History, cx);
         self.begin_capturing(cx);
         self.capture_status = "Choosing an image…".into();
         let dialog = cx.prompt_for_paths(gpui::PathPromptOptions {
@@ -3285,7 +3454,7 @@ impl CaptureWorkspace {
         if self.image_input_busy() {
             return;
         }
-        self.show_page(ControlPage::Captures, cx);
+        self.show_page(ControlPage::History, cx);
         let [path] = paths else {
             self.capture_status = "Drop exactly one PNG, JPEG or WebP image to edit a copy.".into();
             cx.notify();
@@ -3311,7 +3480,7 @@ impl CaptureWorkspace {
             cx.notify();
             return;
         };
-        self.show_page(ControlPage::Captures, cx);
+        self.show_page(ControlPage::History, cx);
         self.open_redaction_source(EditorImage::Encoded(bytes.clone()), cx);
     }
     fn open_dropped_url(&mut self, data: &gpui::ExternalUrlDrop, cx: &mut Context<Self>) {
@@ -3330,7 +3499,7 @@ impl CaptureWorkspace {
         }
         match app_core::ImageUrlSource::new(data.url.to_string(), data.url.starts_with("http://")) {
             Ok(source) => {
-                self.show_page(ControlPage::Captures, cx);
+                self.show_page(ControlPage::History, cx);
                 self.open_redaction_source(EditorImage::Url(source), cx);
             }
             Err(_) => {
@@ -3500,6 +3669,17 @@ impl CaptureWorkspace {
         direct_capture: bool,
         cx: &mut Context<Self>,
     ) {
+        self.show_editor(source, render, direct_capture, None, cx);
+    }
+
+    fn show_editor(
+        &mut self,
+        source: CapturedImage,
+        render: Arc<gpui::RenderImage>,
+        direct_capture: bool,
+        crop: Option<app_core::PixelRegion>,
+        cx: &mut Context<Self>,
+    ) {
         let owner = cx.entity().downgrade();
         let close_owner = owner.clone();
         let upload_available = self.upload_destination.is_some();
@@ -3539,10 +3719,14 @@ impl CaptureWorkspace {
                     window,
                     cx,
                 )
+                .with_crop(crop)
             })
         }) {
             Ok(handle) => {
                 self.editor = Some(handle);
+                if direct_capture {
+                    self.load_pick_targets(cx);
+                }
                 self.capture_status = if direct_capture {
                     "Editor open. Original capture is not saved."
                 } else {
@@ -3558,6 +3742,7 @@ impl CaptureWorkspace {
             return;
         };
         self.editor_closing = true;
+        self.cancel_pick_targets();
         self.capture_status = "Editor closed. Original remains unchanged.".into();
         self.history_action_status = self.capture_status.clone();
         let owner = cx.entity().downgrade();
@@ -4650,7 +4835,7 @@ impl CaptureWorkspace {
     }
 
     fn save_named_upload_destination(&mut self, cx: &mut Context<Self>) {
-        if self.page != ControlPage::Uploads
+        if self.page != ControlPage::Settings
             || !self.upload_named_open
             || self.quitting
             || self.upload_config_loading
@@ -4679,7 +4864,7 @@ impl CaptureWorkspace {
                 .await;
             this.update(cx, |this, cx| {
                 this.upload_config_loading = false;
-                if !this.quitting && this.page == ControlPage::Uploads && this.upload_named_open {
+                if !this.quitting && this.page == ControlPage::Settings && this.upload_named_open {
                     match result {
                         Ok(entries) => {
                             this.upload_named = entries;
@@ -4705,11 +4890,7 @@ impl CaptureWorkspace {
     }
 
     fn use_named_upload_destination(&mut self, name: &str, cx: &mut Context<Self>) {
-        if self.page != ControlPage::Uploads
-            || self.quitting
-            || self.upload_config_loading
-            || self.upload_cancel.is_some()
-        {
+        if self.quitting || self.upload_config_loading || self.upload_cancel.is_some() {
             return;
         }
         let Some(destination) = self
@@ -4761,7 +4942,7 @@ impl CaptureWorkspace {
     }
 
     fn choose_upload_task_default(&mut self, task: usize, selected: usize, cx: &mut Context<Self>) {
-        if self.page != ControlPage::Uploads
+        if self.page != ControlPage::Settings
             || self.settings_loading
             || self.settings_saving
             || self.quitting
@@ -4793,7 +4974,7 @@ impl CaptureWorkspace {
         let export_format = self.export_format;
         let filename_template = self.filename_template.clone();
         let strip_metadata_on_upload = self.strip_metadata_on_upload;
-        if self.page != ControlPage::Uploads
+        if self.page != ControlPage::Settings
             || self.settings_loading
             || self.settings_saving
             || self.quitting
@@ -4960,7 +5141,7 @@ impl CaptureWorkspace {
         let jpeg_quality = self.jpeg_quality;
         let export_format = self.export_format;
         let filename_template = self.filename_template.clone();
-        if self.page != ControlPage::Uploads
+        if self.page != ControlPage::Settings
             || self.settings_loading
             || self.settings_saving
             || self.quitting
@@ -5026,7 +5207,7 @@ impl CaptureWorkspace {
     }
 
     fn remove_named_upload_destination(&mut self, name: &str, cx: &mut Context<Self>) {
-        if self.page != ControlPage::Uploads
+        if self.page != ControlPage::Settings
             || self.quitting
             || self.upload_config_loading
             || self.upload_cancel.is_some()
@@ -5051,7 +5232,7 @@ impl CaptureWorkspace {
                 .await;
             this.update(cx, |this, cx| {
                 this.upload_config_loading = false;
-                if !this.quitting && this.page == ControlPage::Uploads {
+                if !this.quitting && this.page == ControlPage::Settings {
                     match result {
                         Ok(entries) => {
                             this.upload_named = entries;
@@ -5253,7 +5434,7 @@ impl CaptureWorkspace {
     }
 
     fn use_upload_form(&mut self, cx: &mut Context<Self>) {
-        if self.page != ControlPage::Uploads
+        if self.page != ControlPage::Settings
             || !self.upload_form_open
             || self.quitting
             || self.upload_config_loading
@@ -5280,7 +5461,7 @@ impl CaptureWorkspace {
                 .await;
             this.update(cx, |this, cx| {
                 this.upload_config_loading = false;
-                if !this.quitting && this.page == ControlPage::Uploads && this.upload_form_open {
+                if !this.quitting && this.page == ControlPage::Settings && this.upload_form_open {
                     match result {
                         Ok(destination) => {
                             this.upload_status = format!(
@@ -5307,7 +5488,7 @@ impl CaptureWorkspace {
 
     fn save_upload_credential(&mut self, cx: &mut Context<Self>) {
         if !cfg!(target_os = "windows")
-            || self.page != ControlPage::Uploads
+            || self.page != ControlPage::Settings
             || !self.upload_credential_open
             || self.quitting
             || self.upload_config_loading
@@ -5332,7 +5513,7 @@ impl CaptureWorkspace {
             }).await;
             this.update(cx, |this, cx| {
                 this.upload_config_loading = false;
-                if !this.quitting && this.page == ControlPage::Uploads && this.upload_credential_open {
+                if !this.quitting && this.page == ControlPage::Settings && this.upload_credential_open {
                     match result {
                         Ok(destination) => {
                             this.upload_status = format!(
@@ -5376,7 +5557,7 @@ impl CaptureWorkspace {
                 .await;
             this.update(cx, |this, cx| {
                 this.upload_config_loading = false;
-                if !this.quitting && this.page == ControlPage::Uploads {
+                if !this.quitting && this.page == ControlPage::Settings {
                     match result {
                         Ok(destination) => {
                             this.upload_status = format!(
@@ -5904,6 +6085,38 @@ impl CaptureWorkspace {
         cx.notify();
     }
 
+    /// Uploads one chosen file; choosing it is the explicit request.
+    fn upload_file(&mut self, cx: &mut Context<Self>) {
+        if self.image_input_busy()
+            || self.upload_cancel.is_some()
+            || self.upload_config_loading
+            || self.upload_destination.is_none()
+        {
+            return;
+        }
+        let dialog = cx.prompt_for_paths(gpui::PathPromptOptions {
+            files: true,
+            directories: false,
+            multiple: false,
+            prompt: Some("Upload one image to the current destination".into()),
+        });
+        cx.spawn(async move |this, cx| {
+            let selected = dialog.await;
+            this.update(cx, |this, cx| {
+                if let Ok(Ok(Some(mut paths))) = selected
+                    && paths.len() == 1
+                {
+                    this.begin_upload(paths.pop(), cx);
+                } else {
+                    this.upload_status = "No file chosen. Nothing uploaded.".into();
+                }
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
+    }
+
     fn start_destination_probe(&mut self, cx: &mut Context<Self>) {
         self.begin_upload(None, cx);
     }
@@ -6362,6 +6575,8 @@ impl CaptureWorkspace {
         }
         self.discard_failed_capture_saves();
         self.replace_last_render(render, cx);
+        self.history_focus = None;
+        self.grid_scroll.scroll_to_item(0);
         self.last_saved = None;
         self.last_capture = Some(shot);
         if !profile.saves() {
@@ -6645,9 +6860,14 @@ impl CaptureWorkspace {
         cx.spawn(async move |this, cx| {
             let result = cx.background_spawn(async move {
                 cancel.check()?;
+                if edit_selection {
+                    // The editor keeps the frozen display so the selection stays adjustable.
+                    let render = render_frame(&source);
+                    return anyhow::Ok((source, render));
+                }
                 let shot = app_core::crop_snapshot(&source, region)?;
                 cancel.check()?;
-                let render = if edit_selection { render_frame(&shot) } else { render_thumbnail(&shot) };
+                let render = render_thumbnail(&shot);
                 anyhow::Ok((shot, render))
             }).await;
             this.update(cx, |this, cx| {
@@ -6667,7 +6887,7 @@ impl CaptureWorkspace {
                     Ok((shot, render)) => {
                         this.set_last_region(remembered);
                         if edit_selection {
-                            this.show_prepared_editor(shot, render, true, cx);
+                            this.show_editor(shot, render, true, Some(region), cx);
                             if this.editor.is_none() { this.show_control(cx); }
                             this.finish_quit_if_idle(cx);
                             cx.notify();
@@ -6727,6 +6947,7 @@ impl CaptureWorkspace {
             exact_region,
             repeating_region,
         } = completion;
+        let screen_tool = self.screen_tool.take();
         let result = result.and_then(|value| {
             if let Some(cancellation) = &self.native_capture_cancel {
                 cancellation.check()?;
@@ -6769,10 +6990,12 @@ impl CaptureWorkspace {
                                 .update(cx, |overlay, _, cx| {
                                     overlay.edit_selection = edit_selection;
                                     overlay.output_profile = profile;
+                                    overlay.tool = screen_tool;
                                     cx.notify();
                                 })
                                 .ok();
                         }
+                        self.load_pick_targets(cx);
                     } else if let Some(render) = renders.get(&shot.png_path).cloned() {
                         self.finish_quick_capture(shots, render, profile, cx);
                     }
@@ -6783,7 +7006,7 @@ impl CaptureWorkspace {
             }
             Err(error) => {
                 if repeating_region {
-                    self.show_page(ControlPage::Captures, cx);
+                    self.show_page(ControlPage::History, cx);
                 }
                 if repeating_region
                     && matches!(
@@ -7088,6 +7311,7 @@ struct Overlay {
     _geometry_subscriptions: [gpui::Subscription; 2],
     edit_selection: bool,
     output_profile: CaptureOutputProfile,
+    tool: Option<tools::ScreenTool>,
     active: bool,
     #[cfg(target_os = "windows")]
     native: Option<app_core::DesktopWindow>,
@@ -7099,6 +7323,8 @@ struct Overlay {
     render_image: Option<Arc<gpui::RenderImage>>,
     drag_start: Option<gpui::Point<Pixels>>,
     drag_end: gpui::Point<Pixels>,
+    pointer: Option<gpui::Point<Pixels>>,
+    targets: Vec<app_core::PixelRegion>,
     owner: gpui::WeakEntity<CaptureWorkspace>,
 }
 
@@ -7128,6 +7354,7 @@ impl Overlay {
             active: true,
             edit_selection: false,
             output_profile: CaptureOutputProfile::default(),
+            tool: None,
             #[cfg(target_os = "windows")]
             native: native_window(_window)
                 .map_err(|error| tracing::error!(%error, "could not obtain overlay HWND"))
@@ -7140,8 +7367,49 @@ impl Overlay {
             render_image,
             drag_start: None,
             drag_end: point(px(0.0), px(0.0)),
+            pointer: overlay_pointer(_window),
+            targets: Vec::new(),
             owner,
         }
+    }
+
+    fn drag_area(
+        &self,
+        end: gpui::Point<Pixels>,
+        viewport: gpui::Size<Pixels>,
+        square: bool,
+    ) -> Option<app_core::PixelRegion> {
+        let start = self.drag_start?;
+        let snapshot = self.snapshot.as_ref()?;
+        if (end.x - start.x).abs().max((end.y - start.y).abs()) < px(selection::CLICK_DISTANCE) {
+            return None;
+        }
+        app_core::PixelRegion::from_drag_constrained(
+            [start.x.into(), start.y.into()],
+            [end.x.into(), end.y.into()],
+            [viewport.width.into(), viewport.height.into()],
+            [snapshot.width, snapshot.height],
+            square,
+        )
+    }
+
+    fn source_position(
+        &self,
+        at: gpui::Point<Pixels>,
+        viewport: gpui::Size<Pixels>,
+    ) -> Option<[f32; 2]> {
+        let snapshot = self.snapshot.as_ref()?;
+        Some([
+            at.x / viewport.width * snapshot.width as f32,
+            at.y / viewport.height * snapshot.height as f32,
+        ])
+    }
+
+    fn cancel(&self, cx: &mut Context<Self>) {
+        let owner = self.owner.clone();
+        cx.defer(move |cx| {
+            owner.update(cx, |this, cx| this.cancel_overlays(cx)).ok();
+        });
     }
 
     fn check_geometry(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
@@ -7179,24 +7447,27 @@ impl Overlay {
         if !self.check_geometry(window, cx) {
             return;
         }
-        let Some(start) = self.drag_start.take() else {
-            return;
-        };
-        cx.notify();
-        let Some(snapshot) = self.snapshot.clone() else {
-            return;
-        };
         let viewport = window.viewport_size();
-        let Some(region) = app_core::PixelRegion::from_drag(
-            [start.x.into(), start.y.into()],
-            [end.x.into(), end.y.into()],
-            [viewport.width.into(), viewport.height.into()],
-            [snapshot.width, snapshot.height],
-        ) else {
+        let dragged = self.drag_area(end, viewport, window.modifiers().shift);
+        let clicked = self.source_position(end, viewport);
+        if self.drag_start.take().is_none() {
+            return;
+        }
+        cx.notify();
+        let (Some(snapshot), Some(clicked)) = (self.snapshot.clone(), clicked) else {
             return;
         };
+        // A click takes the outlined window, or the display over empty desktop.
+        let region = dragged.unwrap_or_else(|| {
+            selection::target_at(
+                &self.targets,
+                clicked,
+                [snapshot.width, snapshot.height],
+            )
+        });
         let owner = self.owner.clone();
         let profile = self.output_profile;
+        let tool = self.tool;
         let generation = self.selection_generation;
         cx.defer(move |cx| {
             owner
@@ -7204,7 +7475,12 @@ impl Overlay {
                     if this.preview_active
                         && (this.capture_generation, this.topology_generation) == generation
                     {
-                        this.save_selection(snapshot, region, profile, cx);
+                        match tool {
+                            Some(tool) => {
+                                this.run_screen_tool(tool, snapshot, region, clicked, cx)
+                            }
+                            None => this.save_selection(snapshot, region, profile, cx),
+                        }
                     }
                 })
                 .ok();
@@ -7235,8 +7511,25 @@ impl Render for Overlay {
         let id = u64::from(self.display_id);
         let (label, fill) = match self.mode {
             OverlayMode::Probe => ("small PopUp", rgba(0xdc2626ff)),
-            OverlayMode::Fullscreen => ("fullscreen PopUp", rgba(0x1d4ed8cc)),
+            OverlayMode::Fullscreen => ("fullscreen PopUp", rgba(0x000000ff)),
         };
+
+        let picking = self.mode == OverlayMode::Fullscreen && self.snapshot.is_some();
+        let viewport = window.viewport_size();
+        let dragged = self.drag_area(self.drag_end, viewport, window.modifiers().shift);
+        let at = self
+            .pointer
+            .filter(|_| picking)
+            .and_then(|pointer| self.source_position(pointer, viewport));
+        let area = self.snapshot.as_ref().zip(at).map(|(snapshot, at)| {
+            dragged.unwrap_or_else(|| {
+                selection::target_at(&self.targets, at, [snapshot.width, snapshot.height])
+            })
+        });
+        let image_scale = self
+            .snapshot
+            .as_ref()
+            .map_or(1.0, |shot| viewport.width / px(shot.width as f32));
 
         div()
             .id("overlay")
@@ -7246,7 +7539,9 @@ impl Render for Overlay {
             .flex()
             .size_full()
             .items_start()
-            .justify_start()
+            .when(self.mode == OverlayMode::Probe, |view| view.justify_start())
+            .when(self.mode == OverlayMode::Fullscreen, |view| view.justify_center())
+            .when(picking, |view| view.cursor_crosshair())
             .bg(fill)
             .text_color(rgb(0xffffff))
             .on_mouse_down(
@@ -7255,11 +7550,39 @@ impl Render for Overlay {
                     if this.snapshot.is_some() {
                         this.drag_start = Some(event.position);
                         this.drag_end = event.position;
+                        this.pointer = Some(event.position);
                         cx.notify();
                     }
                 }),
             )
+            .on_mouse_down(
+                gpui::MouseButton::Right,
+                cx.listener(|this, _, _, cx| {
+                    if this.snapshot.is_none() {
+                        return;
+                    }
+                    if this.drag_start.take().is_some() {
+                        cx.notify();
+                    } else {
+                        this.cancel(cx);
+                    }
+                }),
+            )
+            .on_hover(cx.listener(|this, hovered: &bool, _, cx| {
+                if !*hovered && this.drag_start.is_none() && this.pointer.take().is_some() {
+                    cx.notify();
+                }
+            }))
+            .on_modifiers_changed(cx.listener(|this, _, _, cx| {
+                if this.drag_start.is_some() {
+                    cx.notify();
+                }
+            }))
             .on_mouse_move(cx.listener(|this, event: &gpui::MouseMoveEvent, _, cx| {
+                if this.snapshot.is_some() && this.pointer != Some(event.position) {
+                    this.pointer = Some(event.position);
+                    cx.notify();
+                }
                 if this.drag_start.is_some() {
                     if !event.dragging() {
                         this.drag_start = None;
@@ -7288,29 +7611,66 @@ impl Render for Overlay {
                     mode = ?this.mode,
                     "CloseOverlay on overlay"
                 );
-                let owner = this.owner.clone();
-                cx.defer(move |cx| {
-                    owner.update(cx, |this, cx| this.cancel_overlays(cx)).ok();
-                });
+                this.cancel(cx);
             }))
             .children(
                 self.render_image
                     .clone()
                     .map(|render| img(render).absolute().top_0().left_0().size_full()),
             )
-            .children(self.drag_start.map(|start| {
-                let end = self.drag_end;
-                div()
+            .when(picking, |view| {
+                view.child(
+                    gpui::canvas(
+                        |_, _, _| (),
+                        move |bounds, _, window, cx| match area {
+                            Some(area) => {
+                                selection::paint_area(window, cx, bounds, area, image_scale, false)
+                            }
+                            None => window.paint_quad(gpui::fill(bounds, rgba(0x00000080))),
+                        },
+                    )
                     .absolute()
-                    .left(start.x.min(end.x))
-                    .top(start.y.min(end.y))
-                    .w((end.x - start.x).abs())
-                    .h((end.y - start.y).abs())
-                    .border_2()
-                    .border_color(rgb(theme.accent))
-                    .bg(rgba(theme.selection_fill))
+                    .top_0()
+                    .left_0()
+                    .size_full(),
+                )
+            })
+            .children(area.map(|area| {
+                selection::size_label(area, point(px(0.), px(0.)), image_scale, viewport, cx)
             }))
-            .child(
+            .children(
+                self.snapshot
+                    .as_ref()
+                    .zip(self.pointer.zip(at))
+                    .map(|(snapshot, (pointer, at))| {
+                        selection::magnifier(snapshot, pointer, at, viewport, cx)
+                    }),
+            )
+            .when(
+                picking && at.is_some() && self.drag_start.is_none(),
+                |view| {
+                    view.child(
+                        selection::chip(cx).relative().mt_4().h(px(32.)).child(
+                            if let Some(tool) = self.tool {
+                                tool.instruction(self.snapshot.as_ref(), at)
+                            } else if self.edit_selection
+                                || self.output_profile == CaptureOutputProfile::AnnotateFirst
+                            {
+                                "Drag an area or click a window to annotate · Esc cancels".into()
+                            } else if self.output_profile == CaptureOutputProfile::CopyOnly {
+                                "Drag an area or click a window to copy, without saving · Esc cancels"
+                                    .into()
+                            } else if self.output_profile == CaptureOutputProfile::SaveOnly {
+                                "Drag an area or click a window to save, without copying · Esc cancels"
+                                    .into()
+                            } else {
+                                "Drag an area or click a window to copy and save · Esc cancels".into()
+                            },
+                        ),
+                    )
+                },
+            )
+            .when(self.mode == OverlayMode::Probe, |view| view.child(
                 div()
                     .relative()
                     .flex()
@@ -7321,35 +7681,27 @@ impl Render for Overlay {
                     .rounded(px(theme.panel_radius))
                     .bg(rgb(theme.surface))
                     .text_color(rgb(theme.text))
-                    .child(if self.mode == OverlayMode::Probe {
-                        format!("{label}  display {id}")
-                    } else {
-                        "Select a region".into()
-                    })
-                    .when(self.mode == OverlayMode::Probe, |panel| {
-                        panel.child(div().text_sm().child(format!(
-                            "display origin=({}, {})  size={}×{}  scale={scale:.2}",
-                            self.bounds.origin.x,
-                            self.bounds.origin.y,
-                            self.bounds.size.width,
-                            self.bounds.size.height
-                        )))
-                    })
-                    .child(div().text_sm().text_color(rgb(theme.muted)).child(
-                        if self.edit_selection
-                            || self.output_profile == CaptureOutputProfile::AnnotateFirst
-                        {
-                            "Drag to capture & annotate. Esc to cancel."
-                        } else if self.output_profile == CaptureOutputProfile::CopyOnly {
-                            "Drag to copy only. Esc to cancel. No file is saved."
-                        } else if self.output_profile == CaptureOutputProfile::SaveOnly {
-                            "Drag to save only. Esc to cancel. Clipboard stays unchanged."
-                        } else {
-                            "Drag to copy & save. Esc to cancel. One display at a time."
-                        },
-                    )),
-            )
+                    .child(format!("{label}  display {id}"))
+                    .child(div().text_sm().child(format!(
+                        "display origin=({}, {})  size={}×{}  scale={scale:.2}",
+                        self.bounds.origin.x,
+                        self.bounds.origin.y,
+                        self.bounds.size.width,
+                        self.bounds.size.height
+                    ))),
+            ))
     }
+}
+
+/// Only the display under the pointer shows picking aids.
+fn overlay_pointer(window: &Window) -> Option<gpui::Point<Pixels>> {
+    let pointer = window.mouse_position();
+    let viewport = window.viewport_size();
+    (pointer.x >= px(0.)
+        && pointer.y >= px(0.)
+        && pointer.x < viewport.width
+        && pointer.y < viewport.height)
+        .then_some(pointer)
 }
 
 #[cfg(target_os = "windows")]
@@ -8003,6 +8355,7 @@ fn run_prepared(
                                 )
                             }
                         });
+                        shell.update(cx, |this, cx| this.show_library_if_active(cx));
                         #[cfg(any(target_os = "linux", target_os = "macos"))]
                         let close_owner = shell.downgrade();
                         window.on_window_should_close(cx, move |window, cx| {
@@ -9516,7 +9869,7 @@ mod tests {
     }
 
     #[cfg(target_os = "windows")]
-    fn save_ui_probe_window(
+    pub(super) fn save_ui_probe_window(
         directory: &std::path::Path,
         filename: &str,
         window_id: &str,
@@ -9793,12 +10146,12 @@ mod tests {
                                 .await;
                         }
                         for page in [
-                            ControlPage::Captures,
+                            ControlPage::History,
                             ControlPage::Sources,
                             ControlPage::History,
                             ControlPage::Uploads,
                             ControlPage::Settings,
-                            ControlPage::Captures,
+                            ControlPage::History,
                         ] {
                             owner
                                 .update(cx, |this, cx| {
@@ -9890,7 +10243,7 @@ mod tests {
                                         if library {
                                             ControlPage::History
                                         } else {
-                                            ControlPage::Captures
+                                            ControlPage::History
                                         },
                                         cx,
                                     );

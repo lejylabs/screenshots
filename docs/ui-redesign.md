@@ -7,15 +7,23 @@ explicit output/cancellation contracts are reused.
 
 ## Ownership
 
-- `workspace.rs`: screen composition with Kit Sidebar, Button, Input, Checkbox,
-  RadioGroup, PopupMenu and Kbd. Paged library rows use stable database identities.
+- `workspace.rs`: window composition, form state, running-work banners and status bar.
 - `window.rs`: every window has a Kit Base Root; native jobs address its typed
   content without bypassing the Root. Decorated windows open with Kit
   `TitleBar` options so the caption follows the appearance. Quit still waits
   for active work.
 - `theme.rs`: product colors/density synchronized through Kit `Theme::update`.
 - `assets.rs`: default Kit assets plus selected capture/editor Lucide icons.
-- `redaction_editor.rs`: Kit controls around the existing in-memory image canvas.
+- `workspace/commands.rs`: the one command list behind menus, command search and pickers.
+- `workspace/nav.rs`: left column; `library.rs`: grid and detail panel; `sources.rs`: exact
+  region; `uploads.rs`: upload history and destinations; `settings.rs`: Kit Settings pages.
+- `tools.rs`: screen text, QR, color and measuring; the desktop app installs the workers.
+- `selection.rs`: window targets, crop grips, dimming, magnifier and size label shared
+  by the capture overlay and the frozen editor.
+- `redaction_editor.rs`: the in-memory image canvas; `redaction_editor/toolbar.rs`: its
+  tool, option and output controls.
+- `ui_gallery.rs`: ignored Windows test that saves pictures of the app's own windows with
+  synthetic data to `target/ui-preview/gallery` (`UI_GALLERY_THEME=all` for all three).
 - `caption.rs`: bounded document-label editing and native alpha-mask rasterization;
   its 512-byte/four-line admission and pixel geometry remain domain constraints.
 - `app-core`: capture, image operations, SQLite, credentials, exports and uploads.
@@ -75,6 +83,9 @@ check, not reference-hardware or full resource acceptance. Exact samples and the
 compared binary hashes are in the verification JSON.
 
 ## Screenshots
+
+These pictures predate the December 2026 main window. Current ones come from the
+`ui_gallery` test.
 
 | Dark | Oldschool |
 | --- | --- |

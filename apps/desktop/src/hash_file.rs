@@ -32,8 +32,25 @@ pub fn run(args: &[OsString]) -> Result<()> {
         None
     };
 
+    let (digest, bytes) = digest(Path::new(&args[0]))?;
+    let matches = expected.map(|expected| expected.eq_ignore_ascii_case(&digest));
+    let mut result = json!({"algorithm":"sha256", "digest":digest, "bytes":bytes});
+    if let Some(matches) = matches {
+        result["matches"] = json!(matches);
+    }
+    let mut output = std::io::stdout().lock();
+    writeln!(output, "{result}").context("Could not write file hash")?;
+    output.flush().context("Could not flush file hash")?;
+    ensure!(
+        matches != Some(false),
+        "SHA-256 digest does not match expected value"
+    );
+    Ok(())
+}
+
+/// SHA-256 and length of one regular file, bounded in size and time.
+pub(crate) fn digest(path: &Path) -> Result<(String, u64)> {
     let started = Instant::now();
-    let path = Path::new(&args[0]);
     let preflight = path.metadata().context("Could not inspect hash input")?;
     validate_file(&preflight)?;
     check_deadline(started)?;
@@ -61,19 +78,7 @@ pub fn run(args: &[OsString]) -> Result<()> {
     );
     check_deadline(started)?;
 
-    let matches = expected.map(|expected| expected.eq_ignore_ascii_case(&digest));
-    let mut result = json!({"algorithm":"sha256", "digest":digest, "bytes":bytes});
-    if let Some(matches) = matches {
-        result["matches"] = json!(matches);
-    }
-    let mut output = std::io::stdout().lock();
-    writeln!(output, "{result}").context("Could not write file hash")?;
-    output.flush().context("Could not flush file hash")?;
-    ensure!(
-        matches != Some(false),
-        "SHA-256 digest does not match expected value"
-    );
-    Ok(())
+    Ok((digest, bytes))
 }
 
 fn validate_file(metadata: &Metadata) -> Result<()> {

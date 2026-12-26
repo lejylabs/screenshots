@@ -72,10 +72,10 @@ impl Default for CaptureHotkeys {
 impl CaptureHotkeys {
     pub const LABELS: [&'static str; 6] = [
         "Primary display",
-        "Quick region",
-        "Capture and annotate",
+        "Region",
+        "New screenshot",
         "Active window",
-        "Repeat last region",
+        "Last region again",
         "Active display",
     ];
 

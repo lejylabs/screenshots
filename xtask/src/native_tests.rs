@@ -8,6 +8,7 @@ use std::{
     os::unix::fs::DirBuilderExt,
     path::{Path, PathBuf},
     process::{Child, Command, Stdio},
+    sync::atomic::{AtomicBool, Ordering},
     time::{Duration, Instant},
 };
 use x11rb::{
@@ -15,7 +16,8 @@ use x11rb::{
     protocol::{
         randr::{ConnectionExt as _, MonitorInfo},
         xproto::{
-            AtomEnum, ChangeGCAux, ConnectionExt as _, CoordMode, CreateGCAux, CreateWindowAux, Point, PropMode, WindowClass,
+            AtomEnum, ChangeGCAux, ChangeWindowAttributesAux, ConnectionExt as _, CoordMode, CreateGCAux, CreateWindowAux, EventMask, Point,
+            PropMode, WindowClass,
         },
     },
     rust_connection::{DefaultStream, RustConnection},
@@ -46,9 +48,10 @@ impl Drop for Owned {
     }
 }
 
-fn cargo_test(package: &[&str], filter: &[&str], environment: &[(&str, OsString)]) -> Result<()> {
+/// Selects the whole workspace, so `cargo test --workspace` has already built these binaries.
+fn cargo_test(target: &[&str], filter: &[&str], environment: &[(&str, OsString)]) -> Result<()> {
     let mut command = Command::new("cargo");
-    command.args(["test", "--locked", "--profile", "release-fast"]).args(package);
+    command.args(["test", "--locked", "--workspace"]).args(target);
     if filter.is_empty() {
         command.arg("--no-run");
     } else {
@@ -58,7 +61,7 @@ fn cargo_test(package: &[&str], filter: &[&str], environment: &[(&str, OsString)
         command.env_remove(name);
     }
     command.envs(environment.iter().map(|(name, value)| (name, value)));
-    ensure!(command.status()?.success(), "Tests failed: {package:?} {filter:?}");
+    ensure!(command.status()?.success(), "Tests failed: {target:?} {filter:?}");
     Ok(())
 }
 
@@ -126,12 +129,12 @@ impl Keyring {
 }
 
 fn uploads() -> Result<()> {
-    let package = ["-p", "screenshots", "--test", "upload_servers"];
-    cargo_test(&package, &[], &[])?;
+    let target = ["--test", "upload_servers"];
+    cargo_test(&target, &[], &[])?;
     let keyring = Keyring::new()?;
     let environment = [("DBUS_SESSION_BUS_ADDRESS", OsString::from(&keyring.address)), ("SCREENSHOTS_PRIVATE_KEYRING", "owned".into())];
     // The empty filter selects every ignored test of this binary.
-    cargo_test(&package, &[""], &environment)
+    cargo_test(&target, &[""], &environment)
 }
 
 /// The guarded core tests accept only a display number and directory made for them.
@@ -185,7 +188,42 @@ impl Display {
     fn test(&self, name: &str, extra: &[(&'static str, &str)]) -> Result<()> {
         let mut environment = self.environment.clone();
         environment.extend(extra.iter().map(|(name, value)| (*name, (*value).into())));
-        cargo_test(&["-p", "app-core", "--lib"], &["--exact", name], &environment)
+        cargo_test(&["--lib"], &["--exact", name], &environment)
+    }
+
+    /// Runs a test that creates its own windows. Like a window manager, this publishes the
+    /// server's windows and the window states it knows, which a bare X server does not.
+    fn test_managed(&self, name: &str) -> Result<()> {
+        for state in ["_NET_WM_STATE_HIDDEN", "_NET_WM_STATE_MAXIMIZED_VERT", "_NET_WM_STATE_MAXIMIZED_HORZ"] {
+            self.atom(state)?;
+        }
+        let (list, active) = (self.atom("_NET_CLIENT_LIST_STACKING")?, self.atom("_NET_ACTIVE_WINDOW")?);
+        let publish = || -> Result<()> {
+            let windows = self.connection.query_tree(self.root)?.reply()?.children;
+            self.connection.change_property32(PropMode::REPLACE, self.root, list, AtomEnum::WINDOW, &windows)?;
+            self.connection.sync()?;
+            Ok(())
+        };
+        self.connection.change_property32(PropMode::REPLACE, self.root, active, AtomEnum::WINDOW, &[0])?;
+        let events = ChangeWindowAttributesAux::new().event_mask(EventMask::SUBSTRUCTURE_NOTIFY);
+        self.connection.change_window_attributes(self.root, &events)?;
+        publish()?;
+        let finished = AtomicBool::new(false);
+        std::thread::scope(|scope| {
+            let manager = scope.spawn(|| -> Result<()> {
+                while !finished.load(Ordering::Acquire) {
+                    if self.connection.poll_for_event()?.is_some() {
+                        publish()?;
+                    } else {
+                        std::thread::sleep(Duration::from_millis(5));
+                    }
+                }
+                Ok(())
+            });
+            let result = self.test(name, &[]);
+            finished.store(true, Ordering::Release);
+            result.and(manager.join().map_err(|_| anyhow::anyhow!("Private window manager panicked"))?)
+        })
     }
 
     fn draw(&self, target: u32, points: impl IntoIterator<Item = (i16, i16, u32)>) -> Result<()> {
@@ -215,7 +253,11 @@ fn palette(depth: u8) -> [u32; 5] {
 }
 
 fn x11() -> Result<()> {
-    cargo_test(&["-p", "app-core", "--lib"], &[], &[])?;
+    cargo_test(&["--lib"], &[], &[])?;
+    let managed = Display::new("screenshots-managed-", 440..480, "320x240x24")?;
+    managed.test_managed("capture::tests::captures_only_its_synthetic_x11_window")?;
+    drop(managed);
+
     let hidden = Display::new("screenshots-capture-hide-", 320..380, "64x64x24")?;
     hidden.test(
         "capture_visibility::tests::private_owned_x11_hidden_fixture_rejects_foreign_and_destroyed_windows",

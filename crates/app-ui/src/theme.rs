@@ -33,6 +33,8 @@ pub struct Palette {
     pub focus: u32,
     pub selection: u32,
     pub selection_fill: u32,
+    /// Selection frame and grips drawn over arbitrary screen content.
+    pub capture: u32,
     pub radius: f32,
     pub panel_radius: f32,
 }
@@ -270,7 +272,8 @@ fn apply_classic_kit_colors(c: &mut ThemeColor, p: Palette) {
     c.skeleton = hover;
     c.slider_bar = accent;
     c.slider_thumb = text;
-    c.switch = color(p.control);
+    // The off state must stay visible on panels, which share the control color.
+    c.switch = rgb(0x565c69).into();
     c.switch_thumb = text;
     c.scrollbar = rgba(0x282c3300).into();
     c.scrollbar_thumb = rgba(0xc8ccd44c).into();
@@ -351,6 +354,7 @@ pub fn palette(theme: UiTheme) -> Palette {
             focus: 0xfafafa,
             selection: 0x303030,
             selection_fill: 0xffffff33,
+            capture: 0x4aa8ff,
             radius: 6.,
             panel_radius: 8.,
         },
@@ -374,6 +378,7 @@ pub fn palette(theme: UiTheme) -> Palette {
             focus: 0xc0dbff,
             selection: 0x334e70,
             selection_fill: 0x97c4ff44,
+            capture: 0x97c4ff,
             radius: 0.,
             panel_radius: 0.,
         },
@@ -398,6 +403,7 @@ pub fn palette(theme: UiTheme) -> Palette {
             focus: 0x74ade8,
             selection: 0x293b5b,
             selection_fill: 0x74ade83d,
+            capture: 0x74ade8,
             radius: 4.,
             panel_radius: 4.,
         },
@@ -425,6 +431,7 @@ pub fn icon_color(cx: &App, id: &str) -> gpui::Hsla {
     rgb(current(cx).icon_color(id)).into()
 }
 
+#[cfg(test)]
 pub fn name(theme: UiTheme) -> &'static str {
     match theme {
         UiTheme::Default => "Dark",

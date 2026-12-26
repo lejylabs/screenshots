@@ -1,12 +1,11 @@
 //! These fixtures own every protocol socket/display. They never read the user's clipboard.
 use super::*;
+#[cfg(target_os = "linux")]
 use std::{
-    os::{
-        fd::AsRawFd,
-        unix::{ffi::OsStrExt, fs::DirBuilderExt},
-    },
+    os::{fd::AsRawFd, unix::ffi::OsStrExt},
     process::Child,
 };
+use std::os::unix::fs::DirBuilderExt;
 static SERIAL: std::sync::Mutex<()> = std::sync::Mutex::new(());
 pub(super) struct CleanupProbe {
     stream: std::os::unix::net::UnixStream,
@@ -491,7 +490,9 @@ impl Drop for Root {
         let _ = std::fs::remove_dir_all(&self.0);
     }
 }
+#[cfg(target_os = "linux")]
 struct Server(Child);
+#[cfg(target_os = "linux")]
 impl Drop for Server {
     fn drop(&mut self) {
         let _ = self.0.kill();

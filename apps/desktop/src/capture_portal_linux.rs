@@ -88,6 +88,7 @@ impl VideoStart {
         })
     }
     #[cfg(test)]
+    #[allow(dead_code)] // Read by tests/capture_portal.rs, which includes this file.
     pub(super) fn cutoff_ns(self) -> i64 {
         self.cutoff_ns
     }

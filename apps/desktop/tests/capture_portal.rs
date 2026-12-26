@@ -1,6 +1,7 @@
 #![cfg(target_os = "linux")]
 //! Generated pixels on private D-Bus/PipeWire only; no ambient session/permissions.
 use anyhow::{Context, Result, ensure};
+#[allow(dead_code)] // Only the video path runs in this process; the rest runs in the app.
 #[path = "../src/capture_portal_linux.rs"]
 mod finite_adapter;
 #[path = "../src/capture_portal_formats.rs"]

@@ -18,6 +18,18 @@ pub fn run(args: &[OsString]) -> Result<()> {
     anyhow::bail!("Autostart management is not supported on this platform")
 }
 
+/// Same managed entry for the settings page: `enabled`, `disabled` or `conflict`.
+pub fn state(action: &str) -> Result<&'static str> {
+    #[cfg(target_os = "linux")]
+    return linux::state(action).map(|(status, _)| status);
+    #[cfg(target_os = "windows")]
+    return crate::autostart_windows::state(action);
+    #[cfg(target_os = "macos")]
+    return crate::autostart_macos::state(action).map(|(status, _)| status);
+    #[cfg(not(any(target_os = "linux", target_os = "windows", target_os = "macos")))]
+    anyhow::bail!("Autostart management is not supported on this platform")
+}
+
 #[cfg(target_os = "linux")]
 mod linux {
     use super::*;
@@ -166,7 +178,7 @@ mod linux {
         Ok(())
     }
 
-    pub(super) fn run(action: &str) -> Result<()> {
+    pub(super) fn state(action: &str) -> Result<(&'static str, PathBuf)> {
         let path = entry_path()?;
         let executable = std::env::current_exe()?.canonicalize()?;
         let expected = contents(&executable)?;
@@ -196,6 +208,11 @@ mod linux {
             }
             _ => unreachable!("action was validated"),
         };
+        Ok((status, path))
+    }
+
+    pub(super) fn run(action: &str) -> Result<()> {
+        let (status, path) = state(action)?;
         let result = serde_json::json!({"scope":"managed_user_entry", "status":status, "path":path.to_string_lossy(), "path_encoding":"lossy-native"});
         let mut stdout = std::io::stdout().lock();
         writeln!(stdout, "{result}")
