@@ -3,6 +3,9 @@
 Implemented 2026-11-12 on base `bc56f2d209f65fae9666131ba42b230c56183190`.
 This records a feature slice, not full Windows or ShareX-parity acceptance.
 
+Follow-up: besides the six fixed commands there are up to 16 extra shortcuts, each with one of 16
+tasks and, for captures, its own output and upload choice. See [desktop tools](desktop-tools.md).
+
 Follow-up: Active window is now a fourth command, disabled by default. Legacy
 three-binding settings retain all values and gain the disabled slot. See PLAN.md
 for active-window scope and current checks. The original measurements below

@@ -164,6 +164,14 @@ fn area_bounds(area: PixelRegion, origin: Point<Pixels>, scale: f32) -> Bounds<P
     }
 }
 
+/// Whether an area reaches every edge, allowing for rounding at fractional display scales.
+fn fills(area: Bounds<Pixels>, image: Bounds<Pixels>) -> bool {
+    area.left() <= image.left() + px(1.)
+        && area.top() <= image.top() + px(1.)
+        && area.right() >= image.right() - px(1.)
+        && area.bottom() >= image.bottom() - px(1.)
+}
+
 /// Dim everything outside `area`, then frame it. `handles` marks an adjustable selection.
 pub(super) fn paint_area(
     window: &mut Window,
@@ -176,6 +184,12 @@ pub(super) fn paint_area(
     let dim = rgba(0x00000080);
     let inner = area_bounds(area, image.origin, scale).intersect(&image);
     let (left, top, right, bottom) = (inner.left(), inner.top(), inner.right(), inner.bottom());
+    // With no window under the pointer the whole display is offered. Nothing is outside it to
+    // dim and its frame would be off screen, so without this the overlay looks absent.
+    let whole = !handles && fills(inner, image);
+    if whole {
+        window.paint_quad(gpui::fill(image, dim));
+    }
     for (from, to) in [
         (image.origin, point(image.right(), top)),
         (point(image.left(), bottom), point(image.right(), image.bottom())),
@@ -192,6 +206,7 @@ pub(super) fn paint_area(
         (px(-3.), px(1.), rgba(0x000000a0)),
         (px(-2.), px(2.), rgb(theme.capture)),
     ] {
+        let inset = if whole { inset + px(3.) } else { inset };
         window.paint_quad(gpui::outline(inner.inset(inset), color, gpui::BorderStyle::Solid).border_widths(width));
     }
     if handles {
@@ -354,6 +369,17 @@ pub(super) fn chip(cx: &App) -> gpui::Div {
 mod tests {
     use super::*;
     use std::sync::Arc;
+
+    #[test]
+    fn a_whole_display_is_recognized_at_fractional_scales() {
+        for (width, height, factor) in [(1920, 1080, 1.0_f32), (2560, 1440, 1.25), (3839, 2159, 1.75)] {
+            let viewport = size(px((width as f32 / factor).round()), px((height as f32 / factor).round()));
+            let image = Bounds { origin: Point::default(), size: viewport };
+            let scale = viewport.width / px(width as f32);
+            assert!(fills(area_bounds(area(0, 0, width, height), image.origin, scale), image));
+            assert!(!fills(area_bounds(area(0, 0, width, height - 40), image.origin, scale), image));
+        }
+    }
 
     fn area(x: u32, y: u32, width: u32, height: u32) -> PixelRegion {
         PixelRegion {

@@ -119,11 +119,11 @@ fn notification_command(title: &str, body: &str) -> Command {
 }
 
 #[cfg(not(target_os = "windows"))]
-fn submit_notification(title: &str, body: &str) -> Result<()> {
+pub(crate) fn submit_notification(title: &str, body: &str) -> Result<()> {
     helper(notification_command(title, body)).context("Notification was not confirmed submitted")
 }
 #[cfg(target_os = "windows")]
-fn submit_notification(title: &str, body: &str) -> Result<()> {
+pub(crate) fn submit_notification(title: &str, body: &str) -> Result<()> {
     windows::notify(title, body)
 }
 

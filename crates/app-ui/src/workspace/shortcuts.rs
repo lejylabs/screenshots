@@ -8,9 +8,13 @@ struct Recording {
     _subscriptions: [Subscription; 3],
 }
 
+/// Rows with a fixed task; extra shortcuts follow them.
+const FIXED: usize = app_core::CaptureHotkeys::LABELS.len();
+
 #[derive(Default)]
 pub(crate) struct ShortcutFields {
-    focus: Option<[FocusHandle; 6]>,
+    /// One per row, created when a row is first used.
+    focus: Vec<FocusHandle>,
     recording: Option<Recording>,
     /// Row to explain, with the reason a key was refused or none for the result of saving.
     note: Option<(usize, Option<String>)>,
@@ -61,11 +65,10 @@ impl CaptureWorkspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let focus = self
-            .shortcuts
-            .focus
-            .get_or_insert_with(|| std::array::from_fn(|_| cx.focus_handle()))[task]
-            .clone();
+        while self.shortcuts.focus.len() <= task {
+            self.shortcuts.focus.push(cx.focus_handle());
+        }
+        let focus = self.shortcuts.focus[task].clone();
         window.focus(&focus, cx);
         let (owner, target) = (cx.entity().downgrade(), window.window_handle());
         // Before key bindings, so Ctrl+1 is recorded instead of switching pages.
@@ -96,6 +99,26 @@ impl CaptureWorkspace {
             _subscriptions: [keys, blur, active],
         });
         cx.notify();
+    }
+
+    /// Keys of a row: the six fixed shortcuts, then the extra ones.
+    fn shortcut_keys(&self, task: usize) -> &str {
+        self.hotkey_bindings
+            .0
+            .get(task)
+            .or_else(|| Some(&self.preferences.shortcuts.get(task.checked_sub(FIXED)?)?.keys))
+            .map_or("", String::as_str)
+    }
+
+    fn shortcut_label(&self, task: usize) -> &'static str {
+        app_core::CaptureHotkeys::LABELS
+            .get(task)
+            .copied()
+            .or_else(|| {
+                let entry = self.preferences.shortcuts.get(task.checked_sub(FIXED)?)?;
+                Some(entry.action.label())
+            })
+            .unwrap_or("this shortcut")
     }
 
     fn stop_recording(&mut self, cx: &mut Context<Self>) {
@@ -144,33 +167,42 @@ impl CaptureWorkspace {
         let Some(task) = self.shortcuts.recording.as_ref().map(|open| open.task) else {
             return false;
         };
-        let shortcut = self.hotkey_bindings.0[command as usize].clone();
+        let shortcut = self.shortcut_keys(command.row()).to_owned();
         self.assign_shortcut(task, shortcut, cx);
         true
     }
 
     fn assign_shortcut(&mut self, task: usize, shortcut: String, cx: &mut Context<Self>) {
-        let mut bindings = self.hotkey_bindings.clone();
-        if bindings.0[task] == shortcut {
+        if self.shortcut_keys(task) == shortcut {
             self.stop_recording(cx);
             return;
         }
-        let refused = if let Some(other) = bindings
-            .0
-            .iter()
-            .position(|taken| !shortcut.is_empty() && *taken == shortcut)
+        let mut bindings = self.hotkey_bindings.clone();
+        let mut extra = self.preferences.shortcuts.clone();
+        let rows = FIXED + extra.len();
+        let refused = if let Some(other) = (0..rows)
+            .find(|row| !shortcut.is_empty() && self.shortcut_keys(*row) == shortcut)
         {
             Some(format!(
                 "{shortcut} already belongs to {}",
-                app_core::CaptureHotkeys::LABELS[other]
+                self.shortcut_label(other)
             ))
         } else {
-            bindings.0[task] = shortcut;
-            bindings.validated().err().map(|error| format!("{error:#}"))
+            if task < FIXED {
+                bindings.0[task] = shortcut;
+            } else if let Some(entry) = extra.get_mut(task - FIXED) {
+                entry.keys = shortcut;
+            }
+            bindings
+                .validated()
+                .map(drop)
+                .and_then(|()| app_core::CustomShortcut::validated(extra.clone()).map(drop))
+                .err()
+                .map(|error| format!("{error:#}"))
         };
         if refused.is_none() {
             self.shortcuts.recording = None;
-            self.save_hotkeys(bindings, cx);
+            self.save_shortcuts(bindings, extra, cx);
         }
         self.shortcuts.note = Some((task, refused));
         cx.notify();
@@ -182,8 +214,8 @@ impl CaptureWorkspace {
         disabled: bool,
         cx: &mut Context<Self>,
     ) -> gpui::Div {
-        let label = app_core::CaptureHotkeys::LABELS[task];
-        let current = &self.hotkey_bindings.0[task];
+        let label = self.shortcut_label(task);
+        let current = self.shortcut_keys(task);
         let recording = self
             .shortcuts
             .recording
@@ -193,7 +225,7 @@ impl CaptureWorkspace {
             Some(open) if open.held == Modifiers::default() => "Press keys…".into(),
             Some(open) => format!("{}…", held_label(open.held)).into(),
             None if current.is_empty() => "Off".into(),
-            None => current.clone().into(),
+            None => current.to_owned().into(),
         };
         div()
             .w(px(210.))
@@ -221,8 +253,8 @@ impl CaptureWorkspace {
                     .flex_1()
                     .min_w_0()
                     .selected(recording.is_some())
-                    .when_some(self.shortcuts.focus.as_ref(), |button, focus| {
-                        button.track_focus(&focus[task])
+                    .when_some(self.shortcuts.focus.get(task), |button, focus| {
+                        button.track_focus(focus)
                     })
                     .accessibility_label(format!("Shortcut for {label}: {text}"))
                     .label(text)
@@ -248,6 +280,154 @@ impl CaptureWorkspace {
                         this.assign_shortcut(task, String::new(), cx)
                     })),
             )
+    }
+
+    #[cfg(target_os = "windows")]
+    fn change_extra_shortcuts(
+        &mut self,
+        change: impl FnOnce(&mut Vec<app_core::CustomShortcut>),
+        cx: &mut Context<Self>,
+    ) {
+        self.stop_recording(cx);
+        self.shortcuts.note = None;
+        let mut extra = self.preferences.shortcuts.clone();
+        change(&mut extra);
+        if extra != self.preferences.shortcuts {
+            self.save_shortcuts(self.hotkey_bindings.clone(), extra, cx);
+        }
+    }
+
+    /// Rows the user adds: any task, with its own output and upload choice.
+    #[cfg(target_os = "windows")]
+    pub(super) fn render_extra_shortcuts(
+        &self,
+        disabled: bool,
+        cx: &mut Context<Self>,
+    ) -> gpui::Div {
+        use app_core::{CustomShortcut, ShortcutAction};
+        let actions: Vec<gpui::SharedString> = ShortcutAction::ALL
+            .map(|action| action.label().into())
+            .to_vec();
+        let outputs: Vec<gpui::SharedString> = super::OUTPUT_CHOICES.map(Into::into).to_vec();
+        let rows: Vec<_> = self
+            .preferences
+            .shortcuts
+            .iter()
+            .enumerate()
+            .map(|(index, entry)| {
+                let task = FIXED + index;
+                let label = entry.action.label();
+                let with_output = entry.action.takes_output();
+                div()
+                    .id(("extra-shortcut", index))
+                    .flex()
+                    .flex_wrap()
+                    .items_center()
+                    .gap_2()
+                    .child(div().flex_1().min_w(px(150.)).child(choice_menu(
+                        cx,
+                        ("extra-shortcut-action", index),
+                        "What this shortcut does".into(),
+                        actions.clone(),
+                        ShortcutAction::ALL
+                            .iter()
+                            .position(|action| *action == entry.action)
+                            .unwrap_or(0),
+                        disabled,
+                        move |this, picked, cx| {
+                            this.change_extra_shortcuts(
+                                |extra| {
+                                    let action = ShortcutAction::ALL[picked];
+                                    extra[index].action = action;
+                                    if !action.takes_output() {
+                                        extra[index].output = None;
+                                        extra[index].upload = false;
+                                    }
+                                },
+                                cx,
+                            )
+                        },
+                    )))
+                    .child(self.render_shortcut_field(task, disabled, cx))
+                    .child(div().w(px(150.)).when(with_output, |cell| {
+                        cell.child(choice_menu(
+                            cx,
+                            ("extra-shortcut-output", index),
+                            format!("After {label}"),
+                            outputs.clone(),
+                            super::output_choice(entry.output),
+                            disabled,
+                            move |this, picked, cx| {
+                                this.change_extra_shortcuts(
+                                    |extra| {
+                                        extra[index].output = picked
+                                            .checked_sub(1)
+                                            .map(|index| CaptureOutputProfile::ALL[index]);
+                                    },
+                                    cx,
+                                )
+                            },
+                        ))
+                    }))
+                    .child(div().w(px(90.)).when(with_output, |cell| {
+                        cell.child(
+                            gpui::component::checkbox::Checkbox::new(("extra-shortcut-upload", index))
+                                .label("Upload")
+                                .checked(entry.upload)
+                                .disabled(disabled)
+                                .on_click(cx.listener(move |this, on: &bool, _, cx| {
+                                    let on = *on;
+                                    this.change_extra_shortcuts(|extra| extra[index].upload = on, cx)
+                                })),
+                        )
+                    }))
+                    .child(
+                        Button::new(("remove-extra-shortcut", index))
+                            .ghost()
+                            .small()
+                            .icon(gpui::component::IconName::Delete)
+                            .accessibility_label(format!("Remove the extra shortcut for {label}"))
+                            .tooltip("Remove")
+                            .disabled(disabled)
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                this.change_extra_shortcuts(
+                                    |extra| {
+                                        extra.remove(index);
+                                    },
+                                    cx,
+                                )
+                            })),
+                    )
+                    .children(self.shortcut_note(task).map(|note| {
+                        div().w_full().child(hint(cx, note).text_xs())
+                    }))
+            })
+            .collect();
+        let full = rows.len() >= CustomShortcut::MAX;
+        div()
+            .flex()
+            .flex_col()
+            .gap_2()
+            .children(rows)
+            .child(div().flex().child(capture_button(
+                cx,
+                "add-extra-shortcut",
+                "Add shortcut",
+                disabled || full,
+                cx.listener(|this, _, _, cx| {
+                    this.change_extra_shortcuts(
+                        |extra| {
+                            extra.push(CustomShortcut {
+                                keys: String::new(),
+                                action: ShortcutAction::Region,
+                                output: None,
+                                upload: false,
+                            })
+                        },
+                        cx,
+                    )
+                }),
+            )))
     }
 
     /// Line below a row: what to do while recording, then what came of it.

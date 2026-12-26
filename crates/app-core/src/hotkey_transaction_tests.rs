@@ -118,3 +118,28 @@ fn malformed_configuration_reaches_no_native_registration() {
     assert!(keys.register_settings(&settings(&["Q"])).is_err());
     assert!(keys.manager.held.borrow().is_empty());
 }
+
+#[test]
+fn extra_shortcuts_follow_their_position_and_cannot_repeat_a_fixed_one() -> Result<()> {
+    let extra = |keys: &[&str]| -> Vec<crate::CustomShortcut> {
+        keys.iter()
+            .map(|keys| crate::CustomShortcut {
+                keys: (*keys).into(),
+                action: crate::ShortcutAction::ScreenText,
+                output: None,
+                upload: false,
+            })
+            .collect()
+    };
+    let fixed = settings(&["Ctrl+Alt+F8"]);
+    let mut keys = CaptureHotkey::with_manager(Registrar::default());
+    keys.register_all(&fixed, &extra(&["", "Ctrl+Alt+F9"]))?;
+    assert!(keys.is_registered("Ctrl+Alt+F9", CaptureCommand::Custom(1)));
+    assert!(keys.prepare_all(&fixed, &extra(&["Ctrl+Alt+F8"])).is_err());
+    assert!(keys.is_registered("Ctrl+Alt+F9", CaptureCommand::Custom(1)));
+    keys.prepare_all(&fixed, &extra(&["Ctrl+Alt+F9"]))?;
+    keys.finish(true)?;
+    assert!(keys.is_registered("Ctrl+Alt+F9", CaptureCommand::Custom(0)));
+    assert_eq!(keys.manager.held.borrow().len(), 2);
+    Ok(())
+}

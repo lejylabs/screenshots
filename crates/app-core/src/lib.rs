@@ -115,7 +115,7 @@ mod file_identity;
 pub use file_identity::FileIdentity;
 mod filenames;
 pub use arrows::ArrowAnnotation;
-pub use filenames::{capture_file_name, validate_capture_name_template};
+pub use filenames::{capture_file_name, month_folder, validate_capture_name_template};
 mod capture_color;
 mod capture_rgb;
 pub use capture_rgb::{
@@ -202,6 +202,7 @@ pub use provider_credentials::{
 };
 mod capture_format;
 mod s3_upload;
+mod storage_target;
 mod saved_image;
 pub use capture_format::{
     CaptureFormatPolicy, CaptureFormatPresence, CaptureFormatSettings, CaptureImageQuality,
@@ -244,6 +245,11 @@ pub use history::{
 pub use s3_credentials::{read_s3_credentials, remove_s3_credentials, save_s3_credentials};
 pub use s3_upload::{
     S3Credentials, S3Outcome, S3Profile, upload_s3_file, upload_s3_file_with_cancellation,
+    upload_s3_object,
+};
+pub use storage_target::{
+    FtpProtocol, StorageBackend, StorageTarget, install_storage_backend, storage_backend,
+    upload_extension, valid_extension,
 };
 pub use selection::{
     FrameAnnotation, PixelRegion, crop_snapshot, edit_snapshot, redact_snapshot,
@@ -252,13 +258,13 @@ pub use selection::{
     render_pixelated_snapshot, render_text_snapshot,
 };
 pub use settings::{
-    CaptureHotkeys, CaptureOutputProfile, CaptureSettings, DEFAULT_JPEG_QUALITY, RegionPreset,
+    CaptureHotkeys, CaptureOutputProfile, CapturePreferences, CaptureSettings, CustomShortcut, MessagePreview, ScreenCorner, ShortcutAction, DEFAULT_JPEG_QUALITY, RegionPreset,
     UiTheme,
 };
 pub use upload::{
     NamedUploadDestination, UploadAuthentication, UploadCancellation, UploadConfiguration,
     UploadDestination, UploadDestinationCatalog, UploadMethod, UploadOutcome, UploadProgress,
-    UploadProgressReceiver, UploadProgressReporter, probe_upload, upload_file, upload_png,
+    UploadProgressReceiver, UploadProgressReporter, probe_upload, upload_any_file, upload_file, upload_png, upload_text,
     upload_png_bytes_with_progress, upload_png_with_progress, upload_progress_channel,
     upload_saved_image_with_progress,
 };
@@ -301,6 +307,20 @@ mod tray;
 #[cfg(any(target_os = "windows", target_os = "macos"))]
 pub use tray::SpikeTray;
 
+mod gif_recording;
+pub use gif_recording::GifRecording;
+mod scroll_join;
+pub use scroll_join::{JoinStep, ScrollEnd, ScrollJoin};
+#[cfg(target_os = "windows")]
+mod screen_area;
+#[cfg(target_os = "windows")]
+pub use screen_area::{ScreenArea, capture_scrolling_area};
+#[cfg(target_os = "windows")]
+mod screen_recording;
+#[cfg(target_os = "windows")]
+pub use screen_recording::{
+    FinishedRecording, RecordingControl, RecordingFormat, record_screen_area,
+};
 #[cfg(target_os = "windows")]
 mod desktop_window;
 #[cfg(target_os = "windows")]

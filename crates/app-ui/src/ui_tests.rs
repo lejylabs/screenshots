@@ -4529,7 +4529,13 @@ fn escape_releases_an_overlay_inside_its_kit_root(cx: &mut TestAppContext) {
                 )
                 .unwrap(),
             ));
-            state.show_overlays(OverlayMode::Probe, &[], &HashMap::new(), cx);
+            state.show_overlays(
+                OverlayMode::Probe,
+                &[],
+                &HashMap::new(),
+                SelectionSetup::default(),
+                cx,
+            );
         })
         .unwrap();
     let overlay = cx.update(|cx| {
@@ -5093,7 +5099,7 @@ fn topology_change_discards_completed_native_pixels_before_output(cx: &mut TestA
                     preview: true,
                     edit_selection: false,
                     profile: CaptureOutputProfile::CopyOnly,
-                    exact_region: None,
+                    preset_region: None,
                     repeating_region: false,
                 },
                 cx,
@@ -5101,6 +5107,87 @@ fn topology_change_discards_completed_native_pixels_before_output(cx: &mut TestA
             assert!(!this.capturing && !this.preview_active);
             assert!(this.last_capture.is_none() && this.last_saved.is_none());
             assert!(this.capture_status.contains("canceled"));
+        })
+        .unwrap();
+}
+
+#[gpui::test]
+fn new_overlay_survives_settling_onto_its_display_but_not_leaving_it(cx: &mut TestAppContext) {
+    let control = open_workspace(cx);
+    let owner = control
+        .update(cx, |this, _, cx| {
+            this.preview_active = true;
+            cx.entity().downgrade()
+        })
+        .unwrap();
+    let (display, bounds) = cx.update(|cx| {
+        let display = cx.primary_display().unwrap();
+        (display.id(), display.bounds())
+    });
+    let shot = CapturedImage {
+        desktop_layout: None,
+        display_id: u64::from(display).to_string(),
+        window_id: None,
+        width: 2,
+        height: 2,
+        pixels: Arc::new(image::RgbaImage::new(2, 2)),
+        png_path: PathBuf::from("synthetic-settling.png"),
+        elapsed_ms: 0,
+        source_format: app_core::PixelFormat::Rgba8UnormSrgb,
+        display_geometry: None,
+    };
+    // Windows creates the overlay slightly off its display and applies fullscreen afterwards.
+    let overlay = cx.update(|cx| {
+        let options = WindowOptions {
+            window_bounds: Some(WindowBounds::Windowed(Bounds::new(
+                bounds.origin,
+                bounds.size - size(px(16.), px(9.)),
+            ))),
+            ..overlay_options(OverlayMode::Fullscreen, display, bounds)
+        };
+        cx.open_kit_window(options, |window, cx| {
+            let generation = owner
+                .read_with(cx, |this, _| (this.capture_generation, this.topology_generation))
+                .unwrap();
+            cx.new(|cx| {
+                let render = render_frame(&shot);
+                let mut overlay = Overlay::new(
+                    display,
+                    bounds,
+                    OverlayMode::Fullscreen,
+                    generation,
+                    owner,
+                    window,
+                    cx,
+                );
+                overlay.present(shot, render, &SelectionSetup::default(), false, window, cx);
+                overlay
+            })
+        })
+        .unwrap()
+    });
+    cx.simulate_window_resize(overlay.into(), bounds.size);
+    cx.run_until_parked();
+    overlay
+        .update(cx, |overlay, _, _| {
+            assert!(overlay.active, "settling is not a display change");
+            assert!(overlay.editor.is_some());
+        })
+        .unwrap();
+    control
+        .update(cx, |this, _, _| assert!(this.preview_active))
+        .unwrap();
+    cx.simulate_window_resize(overlay.into(), bounds.size - size(px(100.), px(0.)));
+    cx.run_until_parked();
+    overlay
+        .update(cx, |overlay, _, _| {
+            assert!(!overlay.active && overlay.editor.is_none());
+        })
+        .unwrap();
+    control
+        .update(cx, |this, _, _| {
+            assert!(!this.preview_active);
+            assert!(this.capture_status.contains("display geometry changed"));
         })
         .unwrap();
 }
@@ -5130,7 +5217,11 @@ fn resized_overlay_drops_frozen_pixels_and_stale_cancel_cannot_close_later_previ
             };
             let mut renders = HashMap::new();
             renders.insert(shot.png_path.clone(), render_frame(&shot));
-            this.show_overlays(OverlayMode::Fullscreen, &[shot], &renders, cx);
+            let setup = SelectionSetup {
+                tool: Some(tools::ScreenTool::Measure),
+                ..Default::default()
+            };
+            this.show_overlays(OverlayMode::Fullscreen, &[shot], &renders, setup, cx);
             this.overlays[0]
         })
         .unwrap();
@@ -5184,7 +5275,7 @@ fn deferred_topology_retirement_cannot_close_a_new_selection(cx: &mut TestAppCon
 
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 #[gpui::test]
-fn annotate_selection_topology_cancel_after_render_restores_the_same_hidden_control(
+fn selection_topology_cancel_after_render_restores_the_same_hidden_control(
     cx: &mut TestAppContext,
 ) {
     let control = open_workspace(cx);
@@ -5201,7 +5292,7 @@ fn annotate_selection_topology_cancel_after_render_restores_the_same_hidden_cont
                     4,
                     image::Rgba([9, 17, 33, 255]),
                 )),
-                png_path: PathBuf::from("synthetic-topology-annotation.png"),
+                png_path: PathBuf::from("synthetic-topology-selection.png"),
                 elapsed_ms: 0,
                 source_format: app_core::PixelFormat::Rgba8UnormSrgb,
                 display_geometry: None,
@@ -5209,7 +5300,13 @@ fn annotate_selection_topology_cancel_after_render_restores_the_same_hidden_cont
             let source_pixels = Arc::downgrade(&source.pixels);
             let mut renders = HashMap::new();
             renders.insert(source.png_path.clone(), render_frame(&source));
-            this.show_overlays(OverlayMode::Fullscreen, &[source], &renders, cx);
+            this.show_overlays(
+                OverlayMode::Fullscreen,
+                &[source],
+                &renders,
+                SelectionSetup::default(),
+                cx,
+            );
             this.test_selection_topology_after_prepare = true;
             window.minimize_window();
             (this.overlays[0], source_pixels)
@@ -5226,14 +5323,11 @@ fn annotate_selection_topology_cancel_after_render_restores_the_same_hidden_cont
             assert_eq!(this.control, Some(control.into()));
         })
         .unwrap();
-    overlay
-        .update(cx, |overlay, window, cx| {
-            overlay.output_profile = CaptureOutputProfile::AnnotateFirst;
-            overlay.drag_start = Some(point(px(0.), px(0.)));
-            let viewport = window.viewport_size();
-            overlay.finish_drag(point(viewport.width / 2., viewport.height / 2.), window, cx);
-        })
-        .unwrap();
+    cx.update_window(overlay.into(), |_, window, cx| {
+        window.render_frame(cx);
+        window.click_at("editor-image-area", point(px(400.), px(400.)), cx);
+    })
+    .unwrap();
     // Exercises release -> real crop/render -> topology event -> rejected delivery,
     // followed by the native test-window activation/visibility event.
     cx.run_until_parked();
@@ -5242,7 +5336,7 @@ fn annotate_selection_topology_cancel_after_render_restores_the_same_hidden_cont
             assert_eq!(this.control, Some(control.into()));
             assert!(
                 window.is_visible(),
-                "canceled annotation must restore the existing control"
+                "canceled selection must restore the existing control"
             );
             assert!(!this.capturing && !this.preview_active);
             assert!(this.native_capture_cancel.is_none() && this.editor.is_none());
@@ -5529,4 +5623,531 @@ fn shortcuts_keep_working_when_the_focused_grid_disappears(cx: &mut TestAppConte
     })
     .unwrap();
     cx.update(|cx| assert_eq!(handle.read(cx).unwrap().page, ControlPage::Sources));
+}
+
+/// A 192 × 108 frozen display, so one source pixel covers ten window pixels.
+fn frozen_display(cx: &App, folder: &std::path::Path) -> CapturedImage {
+    let (width, height) = (192, 108);
+    CapturedImage {
+        desktop_layout: None,
+        display_id: u64::from(cx.primary_display().unwrap().id()).to_string(),
+        window_id: None,
+        width,
+        height,
+        pixels: Arc::new(image::RgbaImage::from_fn(width, height, |x, y| {
+            image::Rgba([x as u8, y as u8, 7, 255])
+        })),
+        png_path: folder.join("selection.png"),
+        elapsed_ms: 0,
+        source_format: app_core::PixelFormat::Rgba8UnormSrgb,
+        display_geometry: Some(app_core::DisplayGeometry {
+            x: 0,
+            y: 0,
+            width,
+            height,
+            scale_factor: 1.,
+            rotation: 0.,
+            mac_coordinates: None,
+        }),
+    }
+}
+
+struct Selection {
+    control: WindowHandle<CaptureWorkspace>,
+    overlay: WindowHandle<Overlay>,
+    folder: PathBuf,
+}
+
+impl Selection {
+    /// Save only: these tests must never touch the real clipboard.
+    fn open(name: &str, setup: SelectionSetup, cx: &mut TestAppContext) -> Self {
+        let folder = std::env::temp_dir().join(format!(
+            "screenshots-selection-{name}-{}",
+            std::process::id()
+        ));
+        std::fs::create_dir_all(&folder).unwrap();
+        cx.update(redaction_editor::bind_keys);
+        let control = open_workspace(cx);
+        let overlay = control
+            .update(cx, |this, _, cx| {
+                this.output_directory = Some(folder.clone());
+                this.history_database = Some(folder.join("history.sqlite3"));
+                let shot = frozen_display(cx, &folder);
+                let renders = HashMap::from([(shot.png_path.clone(), render_frame(&shot))]);
+                let setup = SelectionSetup {
+                    profile: CaptureOutputProfile::SaveOnly,
+                    ..setup
+                };
+                this.show_overlays(OverlayMode::Fullscreen, &[shot], &renders, setup, cx);
+                assert!(this.preview_active);
+                this.overlays[0]
+            })
+            .unwrap();
+        cx.run_until_parked();
+        let selection = Self {
+            control,
+            overlay,
+            folder,
+        };
+        selection.editor(cx, |editor, _| assert!(editor.leads()));
+        selection
+    }
+
+    fn editor<R>(
+        &self,
+        cx: &mut TestAppContext,
+        read: impl FnOnce(&mut RedactionEditor, &mut Context<RedactionEditor>) -> R,
+    ) -> R {
+        self.overlay
+            .update(cx, |overlay, _, cx| {
+                overlay.editor.clone().unwrap().update(cx, read)
+            })
+            .unwrap()
+    }
+
+    fn key(&self, cx: &mut TestAppContext, key: &str) {
+        cx.update_window(self.overlay.into(), |_, window, cx| {
+            window.render_frame(cx);
+            window.press(key, cx);
+        })
+        .unwrap();
+        cx.run_until_parked();
+    }
+
+    fn drag(
+        &self,
+        cx: &mut TestAppContext,
+        from: [f32; 2],
+        to: [f32; 2],
+        modifiers: gpui::Modifiers,
+    ) {
+        use gpui::{MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, PlatformInput};
+        cx.update_window(self.overlay.into(), |_, window, cx| {
+            window.render_frame(cx);
+            let scale = f32::from(window.viewport_size().width) / 192.;
+            let at = |source: [f32; 2]| point(px(source[0] * scale), px(source[1] * scale));
+            let moved = |position, pressed_button| {
+                PlatformInput::MouseMove(MouseMoveEvent {
+                    position,
+                    pressed_button,
+                    modifiers,
+                })
+            };
+            window.dispatch_event(moved(at(from), None), cx);
+            window.render_frame(cx);
+            window.dispatch_event(
+                PlatformInput::MouseDown(MouseDownEvent {
+                    button: MouseButton::Left,
+                    position: at(from),
+                    modifiers,
+                    click_count: 1,
+                    first_mouse: false,
+                }),
+                cx,
+            );
+            window.render_frame(cx);
+            window.dispatch_event(moved(at(to), Some(MouseButton::Left)), cx);
+            window.render_frame(cx);
+            window.dispatch_event(
+                PlatformInput::MouseUp(MouseUpEvent {
+                    button: MouseButton::Left,
+                    position: at(to),
+                    modifiers,
+                    click_count: 1,
+                }),
+                cx,
+            );
+        })
+        .unwrap();
+        cx.run_until_parked();
+    }
+
+    fn right_click(&self, cx: &mut TestAppContext, at: [f32; 2]) {
+        cx.update_window(self.overlay.into(), |_, window, cx| {
+            window.render_frame(cx);
+            let scale = f32::from(window.viewport_size().width) / 192.;
+            window.dispatch_event(
+                gpui::PlatformInput::MouseDown(gpui::MouseDownEvent {
+                    button: gpui::MouseButton::Right,
+                    position: point(px(at[0] * scale), px(at[1] * scale)),
+                    modifiers: Default::default(),
+                    click_count: 1,
+                    first_mouse: false,
+                }),
+                cx,
+            );
+        })
+        .unwrap();
+        cx.run_until_parked();
+    }
+
+    fn is_open(&self, cx: &mut TestAppContext) -> bool {
+        self.control
+            .update(cx, |this, _, _| this.preview_active)
+            .unwrap()
+    }
+
+    /// The finished image, after checking that nothing of the session is left.
+    fn saved(self, cx: &mut TestAppContext) -> image::RgbaImage {
+        cx.run_until_parked();
+        let path = self
+            .control
+            .update(cx, |this, _, cx| {
+                assert!(!this.preview_active && !this.saving && !this.capturing);
+                assert!(this.editor.is_none());
+                assert_eq!(this.live_overlay_count(cx), 0);
+                assert_eq!(this.clipboard_status, "Clipboard unchanged (Save only)");
+                this.last_saved.clone().expect("selection was saved")
+            })
+            .unwrap();
+        let image = image::open(path).unwrap().into_rgba8();
+        std::fs::remove_dir_all(self.folder).unwrap();
+        image
+    }
+}
+
+#[gpui::test]
+fn region_finishes_on_release_until_a_tool_is_taken(cx: &mut TestAppContext) {
+    let none = gpui::Modifiers::default();
+    let selection = Selection::open("instant", SelectionSetup::default(), cx);
+    cx.update_window(selection.overlay.into(), |_, window, cx| {
+        window.render_frame(cx);
+        window.find("tool-crop");
+        window.find("tool-pen");
+        window.find("redaction-undo");
+    })
+    .unwrap();
+    let control = selection.control;
+    selection.drag(cx, [20., 30.], [120., 80.], none);
+    let image = selection.saved(cx);
+    assert_eq!(image.dimensions(), (100, 50));
+    assert_eq!(image.get_pixel(0, 0).0, [20, 30, 7, 255]);
+    control
+        .update(cx, |this, _, _| assert!(this.last_region.is_some()))
+        .unwrap();
+}
+
+#[gpui::test]
+fn drawing_works_before_and_after_the_region_which_stays_adjustable(cx: &mut TestAppContext) {
+    let none = gpui::Modifiers::default();
+    let selection = Selection::open("annotate", SelectionSetup::default(), cx);
+    selection.key(cx, "x");
+    selection.drag(cx, [30., 40.], [40., 50.], none);
+    selection.key(cx, "c");
+    selection.drag(cx, [20., 30.], [120., 80.], none);
+    assert!(selection.is_open(cx), "a drawing keeps the selection open");
+    selection.key(cx, "x");
+    selection.drag(cx, [60., 60.], [70., 70.], none);
+    selection.key(cx, "c");
+    // Move the area, then pull its right edge.
+    selection.drag(cx, [100., 40.], [105., 42.], none);
+    selection.drag(cx, [125., 57.], [135., 57.], none);
+    selection.key(cx, "enter");
+    let image = selection.saved(cx);
+    assert_eq!(image.dimensions(), (110, 50));
+    // The area starts at 25, 32 now; both marks kept their place on the display.
+    assert_eq!(image.get_pixel(0, 0).0, [25, 32, 7, 255]);
+    assert_eq!(image.get_pixel(35 - 25, 45 - 32).0, [0, 0, 0, 255]);
+    assert_eq!(image.get_pixel(65 - 25, 65 - 32).0, [0, 0, 0, 255]);
+    assert_eq!(image.get_pixel(50 - 25, 65 - 32).0, [50, 65, 7, 255]);
+}
+
+#[gpui::test]
+fn ctrl_and_new_screenshot_keep_the_selection_open(cx: &mut TestAppContext) {
+    for stay_open in [false, true] {
+        let setup = SelectionSetup {
+            stay_open,
+            ..Default::default()
+        };
+        let selection = Selection::open(if stay_open { "new" } else { "ctrl" }, setup, cx);
+        let modifiers = if stay_open {
+            gpui::Modifiers::default()
+        } else {
+            cx.update(|cx| gpui::Modifiers::secondary_key(cx))
+        };
+        selection.drag(cx, [20., 30.], [120., 80.], modifiers);
+        assert!(selection.is_open(cx));
+        cx.update_window(selection.overlay.into(), |_, window, cx| {
+            window.render_frame(cx);
+            window.click("export-save-only", cx);
+        })
+        .unwrap();
+        assert_eq!(selection.saved(cx).dimensions(), (100, 50));
+    }
+}
+
+#[gpui::test]
+fn enter_takes_the_outlined_window_and_space_the_whole_display(cx: &mut TestAppContext) {
+    for (key, expected) in [("enter", (60, 40)), ("space", (192, 108))] {
+        let selection = Selection::open(key, SelectionSetup::default(), cx);
+        selection.editor(cx, |editor, cx| {
+            editor.set_pick_targets(
+                &[WindowInfo {
+                    id: "1".into(),
+                    pid: 1,
+                    title: "Report".into(),
+                    app_name: "Writer".into(),
+                    x: 50,
+                    y: 40,
+                    width: 60,
+                    height: 40,
+                    is_minimized: false,
+                }],
+                0,
+                cx,
+            )
+        });
+        // Nothing is outlined before the pointer is over the image.
+        cx.update_window(selection.overlay.into(), |_, window, cx| {
+            window.render_frame(cx);
+            let scale = f32::from(window.viewport_size().width) / 192.;
+            window.dispatch_event(
+                gpui::PlatformInput::MouseMove(gpui::MouseMoveEvent {
+                    position: point(px(70. * scale), px(60. * scale)),
+                    ..Default::default()
+                }),
+                cx,
+            );
+        })
+        .unwrap();
+        selection.key(cx, key);
+        assert_eq!(selection.saved(cx).dimensions(), expected, "{key}");
+    }
+}
+
+#[gpui::test]
+fn right_click_removes_mark_then_area_then_cancels(cx: &mut TestAppContext) {
+    let none = gpui::Modifiers::default();
+    let selection = Selection::open("right", SelectionSetup::default(), cx);
+    selection.key(cx, "x");
+    selection.drag(cx, [30., 40.], [40., 50.], none);
+    selection.key(cx, "c");
+    selection.drag(cx, [20., 30.], [120., 80.], none);
+    selection.right_click(cx, [35., 45.]);
+    let area = app_core::PixelRegion {
+        x: 20,
+        y: 30,
+        width: 100,
+        height: 50,
+    };
+    assert_eq!(selection.editor(cx, |editor, _| editor.contents()), (0, Some(area)));
+    selection.right_click(cx, [35., 45.]);
+    assert_eq!(selection.editor(cx, |editor, _| editor.contents()), (0, None));
+    assert!(selection.is_open(cx));
+    selection.right_click(cx, [35., 45.]);
+    assert!(!selection.is_open(cx));
+    selection
+        .control
+        .update(cx, |this, _, _| {
+            assert!(this.last_saved.is_none() && this.last_capture.is_none())
+        })
+        .unwrap();
+    std::fs::remove_dir_all(selection.folder).unwrap();
+}
+
+#[gpui::test]
+fn typing_a_label_works_inside_the_overlay_and_escape_leaves_only_the_label(
+    cx: &mut TestAppContext,
+) {
+    let selection = Selection::open("label", SelectionSetup::default(), cx);
+    selection.key(cx, "t");
+    let place = |cx: &mut TestAppContext| {
+        selection.drag(cx, [60., 60.], [60., 60.], Default::default());
+        cx.update_window(selection.overlay.into(), |_, window, cx| {
+            window.render_frame(cx);
+            window.input("Hello", cx);
+            assert_eq!(window.find("caption-input").value(), Some("Hello"));
+        })
+        .unwrap();
+    };
+    place(cx);
+    // The test platform cannot rasterize; reaching that error proves Enter found the editor.
+    selection.key(cx, "enter");
+    selection.editor(cx, |editor, _| {
+        assert_eq!(
+            editor.notice().as_deref(),
+            Some("Native text renderer is unavailable")
+        )
+    });
+    selection.key(cx, "escape");
+    selection.editor(cx, |editor, _| assert!(editor.notice().is_none()));
+    assert!(selection.is_open(cx));
+    cx.update_window(selection.overlay.into(), |_, window, cx| {
+        window.dispatch_action(Box::new(CloseOverlay), cx)
+    })
+    .unwrap();
+    cx.run_until_parked();
+    assert!(!selection.is_open(cx));
+    std::fs::remove_dir_all(selection.folder).unwrap();
+}
+
+#[gpui::test]
+fn known_area_opens_preselected_and_a_stale_one_is_refused(cx: &mut TestAppContext) {
+    let area = app_core::PixelRegion {
+        x: 10,
+        y: 20,
+        width: 80,
+        height: 40,
+    };
+    let display = cx.update(|cx| u64::from(cx.primary_display().unwrap().id()).to_string());
+    let setup = SelectionSetup {
+        area: Some((display, area)),
+        ..Default::default()
+    };
+    let selection = Selection::open("known", setup, cx);
+    assert_eq!(selection.editor(cx, |editor, _| editor.contents()), (0, Some(area)));
+    let (control, folder) = (selection.control, selection.folder.clone());
+    selection.key(cx, "enter");
+    assert_eq!(selection.saved(cx).dimensions(), (80, 40));
+
+    control
+        .update(cx, |this, _, cx| {
+            let shot = frozen_display(cx, &folder);
+            let region = app_core::RememberedRegion::from_snapshot(&shot, area).unwrap();
+            this.set_last_region(Some(region.clone()));
+            let mut changed = shot;
+            changed.display_geometry.as_mut().unwrap().scale_factor = 1.5;
+            let renders = HashMap::from([(changed.png_path.clone(), render_frame(&changed))]);
+            this.begin_capturing(cx);
+            this.finish_capture_work(
+                CaptureCompletion {
+                    result: Ok((vec![changed], renders)),
+                    preview: true,
+                    edit_selection: false,
+                    profile: CaptureOutputProfile::SaveOnly,
+                    preset_region: Some(region),
+                    repeating_region: true,
+                },
+                cx,
+            );
+            assert!(!this.preview_active && this.last_region.is_none());
+            assert!(this.capture_status.starts_with("capture failed"));
+        })
+        .unwrap();
+}
+
+#[gpui::test]
+fn captured_window_opens_its_own_pixels_with_the_tools(cx: &mut TestAppContext) {
+    let selection = Selection::open("window", SelectionSetup::default(), cx);
+    let control = selection.control;
+    let editor = control
+        .update(cx, |this, _, cx| {
+            this.cancel_overlays(cx);
+            let mut shot = frozen_display(cx, &selection.folder);
+            shot.window_id = Some("42".into());
+            shot.display_geometry = None;
+            let render = render_frame(&shot);
+            this.finish_quick_capture(vec![shot], render, CaptureOutputProfile::SaveOnly, cx);
+            assert!(this.last_capture.is_none(), "nothing is output before the user decides");
+            this.editor.unwrap()
+        })
+        .unwrap();
+    cx.update_window(editor.into(), |_, window, cx| {
+        window.render_frame(cx);
+        window.find("tool-arrow");
+        assert_ne!(window.find("export-copy-only").disabled(), Some(true));
+        window.press("enter", cx);
+    })
+    .unwrap();
+    cx.run_until_parked();
+    let path = control
+        .update(cx, |this, _, _| {
+            assert!(this.last_region.is_none());
+            assert_eq!(this.clipboard_status, "Clipboard unchanged (Save only)");
+            this.last_saved.clone().expect("window was saved")
+        })
+        .unwrap();
+    assert_eq!(image::image_dimensions(path).unwrap(), (192, 108));
+    std::fs::remove_dir_all(selection.folder).unwrap();
+}
+
+#[gpui::test]
+fn tools_follow_the_pointer_until_one_display_is_being_edited(cx: &mut TestAppContext) {
+    let selection = Selection::open("displays", SelectionSetup::default(), cx);
+    // The test platform has one display; a second overlay window stands in for another one.
+    let second = selection
+        .control
+        .update(cx, |this, _, cx| {
+            let generation = (this.capture_generation, this.topology_generation);
+            let owner = cx.entity().downgrade();
+            let display = cx.primary_display().unwrap();
+            let shot = frozen_display(cx, &selection.folder);
+            let handle = cx
+                .open_kit_window(
+                    overlay_options(OverlayMode::Fullscreen, display.id(), display.bounds()),
+                    |window, cx| {
+                        cx.new(|cx| {
+                            let mut overlay = Overlay::new(
+                                display.id(),
+                                display.bounds(),
+                                OverlayMode::Fullscreen,
+                                generation,
+                                owner,
+                                window,
+                                cx,
+                            );
+                            let render = render_frame(&shot);
+                            overlay.present(
+                                shot,
+                                render,
+                                &SelectionSetup::default(),
+                                false,
+                                window,
+                                cx,
+                            );
+                            overlay
+                        })
+                    },
+                )
+                .unwrap();
+            this.overlays.push(handle);
+            handle
+        })
+        .unwrap();
+    let enter = |cx: &mut TestAppContext, window: WindowHandle<Overlay>, x: f32| {
+        cx.update_window(window.into(), |_, window, cx| {
+            window.render_frame(cx);
+            window.dispatch_event(
+                gpui::PlatformInput::MouseMove(gpui::MouseMoveEvent {
+                    position: point(px(x), px(600.)),
+                    ..Default::default()
+                }),
+                cx,
+            );
+        })
+        .unwrap();
+        cx.run_until_parked();
+    };
+    let tools = |cx: &mut TestAppContext| {
+        [selection.overlay, second].map(|handle| {
+            cx.update_window(handle.into(), |_, window, cx| {
+                window.render_frame(cx);
+                window.try_find("tool-pen").is_some()
+            })
+            .unwrap()
+        })
+    };
+    assert_eq!(tools(cx), [true, false]);
+    selection.key(cx, "x");
+    enter(cx, second, 700.);
+    assert_eq!(tools(cx), [false, true], "an unused display gives the tools away");
+    enter(cx, selection.overlay, 700.);
+    assert_eq!(tools(cx), [true, false]);
+    // The chosen tool came back with them.
+    selection.drag(cx, [30., 40.], [40., 50.], Default::default());
+    assert_eq!(selection.editor(cx, |editor, _| editor.contents()), (1, None));
+    enter(cx, second, 710.);
+    assert_eq!(tools(cx), [true, false], "a drawing holds its display");
+    second
+        .update(cx, |overlay, _, cx| {
+            assert!(overlay.editor.as_ref().unwrap().read(cx).elsewhere)
+        })
+        .unwrap();
+    cx.update_window(second.into(), |_, window, cx| {
+        window.dispatch_action(Box::new(CloseOverlay), cx)
+    })
+    .unwrap();
+    cx.run_until_parked();
+    assert!(!selection.is_open(cx));
+    std::fs::remove_dir_all(selection.folder).unwrap();
 }

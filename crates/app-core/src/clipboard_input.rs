@@ -70,6 +70,28 @@ impl ClipboardFileReference {
             Self::from_utf16(&path.as_os_str().encode_wide().collect::<Vec<_>>())
         }
     }
+    /// The exact native path; a reference from another system is refused.
+    pub fn path(&self) -> Result<PathBuf> {
+        self.validate()?;
+        #[cfg(unix)]
+        if self.encoding == ClipboardPathEncoding::UnixBytes {
+            use std::os::unix::ffi::OsStringExt;
+            return Ok(std::ffi::OsString::from_vec(self.native.clone()).into());
+        }
+        #[cfg(target_os = "windows")]
+        if self.encoding == ClipboardPathEncoding::WindowsUtf16Le {
+            use std::os::windows::ffi::OsStringExt;
+            let units: Vec<u16> = self
+                .native
+                .as_chunks::<2>()
+                .0
+                .iter()
+                .map(|unit| u16::from_le_bytes(*unit))
+                .collect();
+            return Ok(std::ffi::OsString::from_wide(&units).into());
+        }
+        anyhow::bail!("The copied file belongs to another system")
+    }
     #[cfg(any(target_os = "windows", test))]
     pub(crate) fn from_utf16(units: &[u16]) -> Result<Self> {
         ensure!(

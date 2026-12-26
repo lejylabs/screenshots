@@ -6,11 +6,16 @@ use std::{path::Path, sync::OnceLock};
 /// Implementations owned by the desktop crate; all run on background threads.
 #[derive(Clone, Copy)]
 pub struct ImageTools {
-    pub text: fn(image::RgbaImage) -> anyhow::Result<String>,
+    /// Takes the picture and a language tag; an empty tag follows the system.
+    pub text: fn(image::RgbaImage, &str) -> anyhow::Result<String>,
+    /// Installed recognition languages as tag and name; empty where they cannot be listed.
+    pub text_languages: fn() -> anyhow::Result<Vec<(String, String)>>,
     pub qr: fn(image::RgbaImage) -> anyhow::Result<String>,
     pub sha256: fn(&Path) -> anyhow::Result<String>,
     /// Takes `status`, `enable` or `disable`; answers `enabled`, `disabled` or `conflict`.
     pub autostart: fn(&str) -> anyhow::Result<&'static str>,
+    /// Submits a system notification with title and text.
+    pub notify: fn(&str, &str) -> anyhow::Result<()>,
 }
 
 static TOOLS: OnceLock<ImageTools> = OnceLock::new();
@@ -31,6 +36,14 @@ pub(crate) enum ScreenTool {
     Qr,
     Color,
     Measure,
+    /// Keeps the area on the desktop instead of reading it.
+    Pin,
+    #[cfg(target_os = "windows")]
+    Scroll,
+    #[cfg(target_os = "windows")]
+    Video,
+    #[cfg(target_os = "windows")]
+    Gif,
 }
 
 impl ScreenTool {
@@ -40,6 +53,11 @@ impl ScreenTool {
             Self::Qr => "QR code content",
             Self::Color => "Color",
             Self::Measure => "Size",
+            Self::Pin => "Pinned image",
+            #[cfg(target_os = "windows")]
+            Self::Scroll => "Scrolling capture",
+            #[cfg(target_os = "windows")]
+            Self::Video | Self::Gif => "Recording",
         }
     }
 
@@ -52,6 +70,15 @@ impl ScreenTool {
             Self::Text => "Drag over the text to copy · Esc cancels".into(),
             Self::Qr => "Drag around the QR code · Esc cancels".into(),
             Self::Measure => "Drag to measure in pixels · Esc cancels".into(),
+            Self::Pin => "Drag an area or click a window to pin it · Esc cancels".into(),
+            #[cfg(target_os = "windows")]
+            Self::Scroll => {
+                "Drag over the part that scrolls. Move the mouse later to stop · Esc cancels".into()
+            }
+            #[cfg(target_os = "windows")]
+            Self::Video => "Drag an area or click a window to record a video · Esc cancels".into(),
+            #[cfg(target_os = "windows")]
+            Self::Gif => "Drag an area or click a window to record a GIF · Esc cancels".into(),
             Self::Color => source
                 .zip(at)
                 .and_then(|(source, at)| color_at(source, at))
@@ -70,25 +97,43 @@ fn color_at(source: &CapturedImage, [x, y]: [f32; 2]) -> Option<String> {
     Some(format!("#{r:02X}{g:02X}{b:02X}"))
 }
 
-fn read(tool: ScreenTool, pixels: image::RgbaImage) -> Result<String, String> {
+fn read(tool: ScreenTool, pixels: image::RgbaImage, language: &str) -> Result<String, String> {
     let tools = TOOLS.get().ok_or("This tool is not available here.")?;
     match tool {
-        ScreenTool::Text => (tools.text)(pixels),
+        ScreenTool::Text => (tools.text)(pixels, language),
         ScreenTool::Qr => (tools.qr)(pixels),
-        ScreenTool::Color | ScreenTool::Measure => unreachable!("answered without pixels work"),
+        _ => unreachable!("answered without reading"),
     }
     .map_err(|error| format!("{error:#}"))
 }
 
+pub(crate) fn notify(title: &'static str, body: String, cx: &App) {
+    if let Some(tools) = TOOLS.get().copied() {
+        cx.background_spawn(async move {
+            if let Err(error) = (tools.notify)(title, &body) {
+                tracing::warn!(%error, "notification not shown");
+            }
+        })
+        .detach();
+    }
+}
+
 impl CaptureWorkspace {
     pub(super) fn start_screen_tool(&mut self, tool: ScreenTool, cx: &mut Context<Self>) {
+        // The same command, shortcut or tray entry ends a running recording.
+        #[cfg(target_os = "windows")]
+        if matches!(tool, ScreenTool::Video | ScreenTool::Gif) && self.recording() {
+            self.end_recording();
+            return;
+        }
         if self.image_input_busy() || self.tool_busy {
             return;
         }
         self.edit_selection = false;
         self.screen_tool = Some(tool);
         self.open_overlays(OverlayMode::Fullscreen, cx);
-        if !self.capturing {
+        // From the tray the graphics start first and the overlay follows on its own.
+        if !self.capturing && !self.switching_graphics {
             self.screen_tool = None;
         }
     }
@@ -104,7 +149,23 @@ impl CaptureWorkspace {
         if self.capturing || self.copying || self.saving || self.quitting || self.tool_busy {
             return;
         }
+        if tool == ScreenTool::Pin {
+            self.pin_region(source, region, cx);
+            return;
+        }
+        #[cfg(target_os = "windows")]
+        match tool {
+            ScreenTool::Scroll => return self.capture_scrolling(source, region, cx),
+            ScreenTool::Video => {
+                return self.start_recording(source, region, app_core::RecordingFormat::Video, cx);
+            }
+            ScreenTool::Gif => {
+                return self.start_recording(source, region, app_core::RecordingFormat::Gif, cx);
+            }
+            _ => {}
+        }
         self.close_overlays(cx);
+        let language = self.preferences.text_language.clone();
         match tool {
             ScreenTool::Color => {
                 let color = color_at(&source, at).ok_or("No pixel at this position.".into());
@@ -121,10 +182,11 @@ impl CaptureWorkspace {
                     let shot = app_core::crop_snapshot(&source, region)
                         .map_err(|error| format!("{error:#}"))?;
                     drop(source);
-                    read(tool, Arc::unwrap_or_clone(shot.pixels))
+                    read(tool, Arc::unwrap_or_clone(shot.pixels), &language)
                 },
                 cx,
             ),
+            _ => {}
         }
     }
 
@@ -134,12 +196,13 @@ impl CaptureWorkspace {
         path: PathBuf,
         cx: &mut Context<Self>,
     ) {
+        let language = self.preferences.text_language.clone();
         self.spawn_tool(
             tool.result_name(),
             move || {
                 let pixels = app_core::load_saved_image(&path, || false)
                     .map_err(|error| format!("{error:#}"))?;
-                read(tool, pixels)
+                read(tool, pixels, &language)
             },
             cx,
         );
@@ -209,7 +272,12 @@ impl CaptureWorkspace {
                 Notification::error(error).title(format!("{name} not copied"))
             }
         };
+        if self.control.is_none() {
+            // Started from the tray or a shortcut: say it on the desktop.
+            notify("screenshots", self.capture_status.clone(), cx);
+        }
         self.show_notification(note, cx);
+        self.finish_quit_if_idle(cx);
         cx.notify();
     }
 
@@ -228,6 +296,95 @@ impl CaptureWorkspace {
                 .update(cx, |_, window, cx| window.push_notification(note, cx))
                 .ok();
         });
+    }
+
+    /// Asks once, when the settings page shows them.
+    pub(super) fn load_text_languages(&mut self, cx: &mut Context<Self>) {
+        let Some(tools) = TOOLS.get().copied().filter(|_| self.text_languages.is_none()) else {
+            return;
+        };
+        self.text_languages = Some(Vec::new());
+        cx.spawn(async move |this, cx| {
+            let found = cx
+                .background_spawn(async move { (tools.text_languages)() })
+                .await;
+            this.update(cx, |this, cx| {
+                match found {
+                    Ok(found) => this.text_languages = Some(found),
+                    Err(error) => tracing::warn!(%error, "text languages not listed"),
+                }
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
+    }
+
+    /// The format of automatic saves lives in its own file, shared with the command line.
+    pub(super) fn load_capture_format(&mut self, cx: &mut Context<Self>) {
+        if self.capture_format.is_some() {
+            return;
+        }
+        let catalog = self.format_catalog.clone();
+        cx.spawn(async move |this, cx| {
+            let found = cx.background_spawn(async move { catalog.load() }).await;
+            this.update(cx, |this, cx| {
+                match found {
+                    Ok(settings) => this.capture_format = Some(settings.capture.format()),
+                    Err(error) => {
+                        this.settings_status = format!("Screenshot format not read: {error:#}");
+                    }
+                }
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
+    }
+
+    pub(super) fn choose_capture_format(
+        &mut self,
+        format: app_core::ImageExportFormat,
+        cx: &mut Context<Self>,
+    ) {
+        if self.settings_loading || self.settings_saving || self.quitting {
+            return;
+        }
+        let catalog = self.format_catalog.clone();
+        let quality = self.jpeg_quality;
+        self.settings_saving = true;
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move {
+                    let mut settings = catalog.load()?;
+                    settings.capture = match format {
+                        app_core::ImageExportFormat::Png => app_core::CaptureFormatPolicy::Png,
+                        app_core::ImageExportFormat::Jpeg => app_core::CaptureFormatPolicy::Jpeg {
+                            quality: app_core::CaptureImageQuality::new(quality)?,
+                        },
+                        app_core::ImageExportFormat::WebP => {
+                            app_core::CaptureFormatPolicy::WebpLossless
+                        }
+                    };
+                    settings.save_at(&catalog.resolve()?)
+                })
+                .await;
+            this.update(cx, |this, cx| {
+                this.settings_saving = false;
+                this.settings_status = match result {
+                    Ok(()) => {
+                        this.capture_format = Some(format);
+                        format!("New screenshots are saved as {}", format.label())
+                    }
+                    Err(error) => format!("Screenshot format unchanged: {error:#}"),
+                };
+                this.finish_quit_if_idle(cx);
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
+        cx.notify();
     }
 
     /// Reads or changes the login entry; the switch shows only what the system confirmed.

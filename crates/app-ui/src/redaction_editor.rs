@@ -1,6 +1,6 @@
 use crate::caption::{CaptionFonts, CaptionInput, TextAsset};
 use crate::{CaptureWorkspace, CloseOverlay, capture_button};
-use app_core::{ArrowAnnotation, CapturedImage, FrameAnnotation, HighlightAnnotation, PixelRegion};
+use app_core::{ArrowAnnotation, CaptureOutputProfile, CapturedImage, FrameAnnotation, HighlightAnnotation, PixelRegion};
 use gpui::TestSupportExt as _;
 use gpui::component::{
     ActiveTheme as _, Disableable as _, Selectable as _, Sizable as _, TITLE_BAR_HEIGHT, TitleBar,
@@ -25,7 +25,7 @@ const TEXT_ENTRY_HEIGHT: f32 = 140.0;
 /// Source distance for grabbing a crop edge, in window pixels.
 const GRIP_REACH: f32 = 10.0;
 
-fn editor_title_bar(cx: &App) -> TitleBar {
+fn editor_title_bar(origin: EditorOrigin, cx: &App) -> TitleBar {
     let workbench = crate::theme::current(cx).workbench;
     TitleBar::new()
         .when(workbench, |bar| bar.h(px(33.)).bg(cx.theme().title_bar))
@@ -33,7 +33,7 @@ fn editor_title_bar(cx: &App) -> TitleBar {
             div()
                 .text_sm()
                 .font_weight(gpui::FontWeight::SEMIBOLD)
-                .child("Edit a copy"),
+                .child(if origin == EditorOrigin::Image { "Edit a copy" } else { "New screenshot" }),
         )
 }
 
@@ -87,7 +87,7 @@ fn pen_path(
     builder.build().ok()
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum OutputMode {
     CopyOnly,
     SaveOnly,
@@ -103,6 +103,15 @@ impl OutputMode {
     }
     pub fn uploads(self) -> bool {
         matches!(self, Self::Upload)
+    }
+    /// None for an upload, which reports by itself.
+    pub fn profile(self) -> Option<CaptureOutputProfile> {
+        match self {
+            Self::CopyOnly => Some(CaptureOutputProfile::CopyOnly),
+            Self::SaveOnly => Some(CaptureOutputProfile::SaveOnly),
+            Self::SaveAndCopy => Some(CaptureOutputProfile::SaveAndCopy),
+            Self::Upload => None,
+        }
     }
 }
 
@@ -1240,6 +1249,43 @@ fn nudge_delta(key: &str, shift: bool) -> Option<[f32; 2]> {
     }
 }
 
+/// Where the pixels come from decides the surroundings and what an unchanged image may do.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum EditorOrigin {
+    /// A copy of an image that already exists elsewhere.
+    Image,
+    /// A new capture in its own window; nothing is saved or copied yet.
+    Capture(CaptureOutputProfile),
+    /// A frozen display inside the capture overlay.
+    Overlay(OverlaySession),
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) struct OverlaySession {
+    pub generation: (u64, u64),
+    pub profile: CaptureOutputProfile,
+    /// Releasing the pointer finishes the capture, until the user takes up a tool.
+    pub instant: bool,
+    /// Exactly one display carries the tools; the others only show their dimmed image.
+    pub lead: bool,
+}
+
+/// Tool choice that follows the pointer to another display.
+pub(super) struct ToolState {
+    instant: bool,
+    toolbar_bottom: bool,
+    tool: Tool,
+    frame_color: u32,
+    highlight_opacity: u8,
+    spotlight_color: u32,
+    spotlight_opacity: u8,
+    stroke_width: u8,
+    shape_filled: bool,
+    text_size: u32,
+    text_bold: bool,
+    text_italic: bool,
+}
+
 pub(super) struct RedactionEditor {
     pub source: CapturedImage,
     original_geometry: Option<app_core::DisplayGeometry>,
@@ -1249,7 +1295,11 @@ pub(super) struct RedactionEditor {
     pub render_image: Arc<gpui::RenderImage>,
     focus: FocusHandle,
     owner: gpui::WeakEntity<CaptureWorkspace>,
-    direct_capture: bool,
+    origin: EditorOrigin,
+    /// The pointer is here while another display is being edited.
+    pub(super) elsewhere: bool,
+    /// Outlined area under the pointer; what Enter or a click would take.
+    offered: Option<PixelRegion>,
     upload_available: bool,
     toolbar_bottom: bool,
     toolbar_height: std::rc::Rc<std::cell::Cell<f32>>,
@@ -1340,6 +1390,7 @@ impl RedactionEditor {
         if !self.base_transform_available() {
             return;
         }
+        self.keep_open();
         self.edits.checkpoint();
         self.edits.orientation = orientation;
         self.sync_orientation(window, cx);
@@ -1387,8 +1438,7 @@ impl RedactionEditor {
         let source = self.source.clone();
         let relative = orientation.relative_to(self.prepared_orientation);
         let cancelled = self.effects_cancel.clone();
-        let handle = crate::window::UiWindow::<Self>::from_window(window);
-        cx.spawn(async move |_, cx| {
+        cx.spawn_in(window, async move |this, cx| {
             let result = cx
                 .background_spawn(async move {
                     let source = oriented_source(&source, relative, || {
@@ -1401,8 +1451,7 @@ impl RedactionEditor {
                     Ok::<_, String>((source, render))
                 })
                 .await;
-            handle
-                .update(cx, |this, window, cx| {
+            this.update_in(cx, |this, window, cx| {
                     if this
                         .effects_cancel
                         .load(std::sync::atomic::Ordering::Relaxed)
@@ -1476,17 +1525,32 @@ impl RedactionEditor {
                     height: 480,
                 })
             }
-            2 => self.prepare_toolbar_probe(cx),
-            _ => {
+            2 => {
+                self.keep_open();
+                self.prepare_toolbar_probe(cx)
+            }
+            3 => {
                 self.select_tool(Tool::Text, cx);
                 self.begin_text([420, 420], None, window, cx);
             }
+            4 => {
+                self.cancel_text(window, cx);
+                self.reset_edits(window, cx);
+                self.select_tool(Tool::Crop, cx);
+                if let EditorOrigin::Overlay(session) = &mut self.origin {
+                    session.instant = true;
+                }
+                self.pointer = None;
+            }
+            5 => self.set_lead(false, window, cx),
+            _ => self.set_elsewhere(true, cx),
         }
         cx.notify();
     }
 
     fn select_tool(&mut self, tool: Tool, cx: &mut Context<Self>) {
         self.tool = tool;
+        self.offered = None;
         self.pen_trace.clear();
         self.pen_limit_hit = false;
         self.drag = None;
@@ -1621,7 +1685,7 @@ impl RedactionEditor {
                 text.asset.text.clone()
             })
             .unwrap_or_default();
-        let owner = crate::window::UiWindow::<Self>::from_window(window);
+        let owner = cx.entity().downgrade();
         let input = cx.new(|cx| CaptionInput::new(content, owner, cx));
         let focus = input.read(cx).focus.clone();
         window.focus(&focus, cx);
@@ -1709,7 +1773,6 @@ impl RedactionEditor {
         self.text_cancel = Some(text_cancel.clone());
         self.text_job = self.text_job.wrapping_add(1);
         let job = self.text_job;
-        let owner = crate::window::UiWindow::<Self>::from_window(window);
         if let Some(draft) = &self.text_draft {
             draft.input.update(cx, |input, cx| {
                 input.enabled = false;
@@ -1719,9 +1782,9 @@ impl RedactionEditor {
         self.text_loading = true;
         self.text_error = None;
         cx.notify();
-        cx.spawn(async move|_,cx|{
+        cx.spawn_in(window,async move|this,cx|{
             let result=cx.background_spawn(async move{crate::caption::rasterize(fonts.as_ref(),text,font_size,color,bold,italic,||cancelled.load(std::sync::atomic::Ordering::Relaxed)||text_cancel.load(std::sync::atomic::Ordering::Relaxed))}).await;
-            owner.update(cx,|this,window,cx|{
+            this.update_in(cx,|this,window,cx|{
                 this.text_loading=false;
                 this.text_cancel=None;
                 if this.effects_cancel.load(std::sync::atomic::Ordering::Relaxed){return;}
@@ -2298,17 +2361,23 @@ impl RedactionEditor {
         }
     }
     fn export(&self, mode: OutputMode, cx: &mut Context<Self>) {
-        if self.orientation_loading
-            || self.orientation_error.is_some()
-            || self.output_blocked()
-        {
+        // Without a chosen area the outlined window is the selection, as with a click.
+        self.export_area(self.edits.crop.or(self.offered), mode, cx);
+    }
+
+    /// `area` is what the user chose; without one the whole image is used but not remembered.
+    fn export_area(&self, area: Option<PixelRegion>, mode: OutputMode, cx: &mut Context<Self>) {
+        if self.orientation_loading || self.orientation_error.is_some() || self.output_blocked() {
             return;
         }
         let owner = self.owner.clone();
         let source = self.source.clone();
         let regions = self.edits.regions.clone();
-        let crop = self.edits.crop.or_else(|| {
-            self.direct_capture.then_some(PixelRegion {
+        let session = self.session();
+        let remembered =
+            area.and_then(|area| app_core::RememberedRegion::from_snapshot(&source, area).ok());
+        let crop = area.or_else(|| {
+            (self.origin != EditorOrigin::Image).then_some(PixelRegion {
                 x: 0,
                 y: 0,
                 width: self.source.width,
@@ -2322,10 +2391,16 @@ impl RedactionEditor {
         cx.defer(move |cx| {
             owner
                 .update(cx, |this, cx| {
+                    if session.is_some_and(|session| {
+                        !this.selection_current(session.generation, &source.display_id, cx)
+                    }) {
+                        return;
+                    }
                     this.export_redaction(
                         source,
                         regions,
                         crop,
+                        remembered,
                         annotations,
                         pixelations,
                         pixelation,
@@ -2337,6 +2412,175 @@ impl RedactionEditor {
                 .ok();
         });
     }
+
+    fn session(&self) -> Option<OverlaySession> {
+        match self.origin {
+            EditorOrigin::Overlay(session) => Some(session),
+            _ => None,
+        }
+    }
+
+    pub(super) fn new_capture(&self) -> bool {
+        self.origin != EditorOrigin::Image
+    }
+
+    pub(super) fn in_overlay(&self) -> bool {
+        self.session().is_some()
+    }
+
+    pub(super) fn leads(&self) -> bool {
+        self.session().is_some_and(|session| session.lead)
+    }
+
+    /// Enter and a double click do what the user configured for this kind of capture.
+    fn confirm_mode(&self) -> OutputMode {
+        match self.origin {
+            EditorOrigin::Image => OutputMode::CopyOnly,
+            EditorOrigin::Capture(profile)
+            | EditorOrigin::Overlay(OverlaySession { profile, .. }) => match profile {
+                CaptureOutputProfile::SaveOnly => OutputMode::SaveOnly,
+                CaptureOutputProfile::SaveAndCopy => OutputMode::SaveAndCopy,
+                CaptureOutputProfile::CopyOnly | CaptureOutputProfile::AnnotateFirst => {
+                    OutputMode::CopyOnly
+                }
+            },
+        }
+    }
+
+    fn confirm(&self, cx: &mut Context<Self>) {
+        // Nothing drawn and nothing outlined: there is no selection to confirm yet.
+        if self.in_overlay()
+            && self.tool == Tool::Crop
+            && self.unchanged()
+            && self.offered.is_none()
+        {
+            return;
+        }
+        self.export(self.confirm_mode(), cx);
+    }
+
+    /// Picking without any tool stays a single gesture.
+    fn finishes_on_release(&self) -> bool {
+        self.session().is_some_and(|session| session.instant) && self.unchanged()
+    }
+
+    /// From here on the capture is finished explicitly.
+    fn keep_open(&mut self) {
+        if let EditorOrigin::Overlay(session) = &mut self.origin {
+            session.instant = false;
+        }
+    }
+
+    fn finish_instantly(&self, area: PixelRegion, cx: &mut Context<Self>) {
+        let Some(session) = self.session() else {
+            return;
+        };
+        let owner = self.owner.clone();
+        let source = self.source.clone();
+        cx.defer(move |cx| {
+            owner
+                .update(cx, |this, cx| {
+                    if this.selection_current(session.generation, &source.display_id, cx) {
+                        this.save_selection(source, area, session.profile, cx);
+                    }
+                })
+                .ok();
+        });
+    }
+
+    #[cfg(test)]
+    pub(super) fn contents(&self) -> (usize, Option<PixelRegion>) {
+        (
+            self.edits.order.len() + self.edits.regions.len(),
+            self.edits.crop,
+        )
+    }
+
+    /// Work on this display that must not be left behind by moving the pointer away.
+    pub(super) fn engaged(&self) -> bool {
+        !self.unchanged()
+            || self.drag.is_some()
+            || self.text_draft.is_some()
+            || self.text_loading
+            || self.orientation_loading
+            || self.orientation_error.is_some()
+    }
+
+    pub(super) fn hand_over(&mut self, window: &Window, cx: &mut Context<Self>) -> ToolState {
+        let instant = self.session().is_some_and(|session| session.instant);
+        self.set_lead(false, window, cx);
+        ToolState {
+            instant,
+            toolbar_bottom: self.toolbar_bottom,
+            tool: self.tool,
+            frame_color: self.frame_color,
+            highlight_opacity: self.highlight_opacity,
+            spotlight_color: self.spotlight_color,
+            spotlight_opacity: self.spotlight_opacity,
+            stroke_width: self.stroke_width,
+            shape_filled: self.shape_filled,
+            text_size: self.text_size,
+            text_bold: self.text_bold,
+            text_italic: self.text_italic,
+        }
+    }
+
+    pub(super) fn take_over(
+        &mut self,
+        tools: ToolState,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.set_lead(true, window, cx);
+        if let EditorOrigin::Overlay(session) = &mut self.origin {
+            session.instant = tools.instant;
+        }
+        self.toolbar_bottom = tools.toolbar_bottom;
+        self.frame_color = tools.frame_color;
+        self.highlight_opacity = tools.highlight_opacity;
+        self.spotlight_color = tools.spotlight_color;
+        self.spotlight_opacity = tools.spotlight_opacity;
+        self.stroke_width = tools.stroke_width;
+        self.shape_filled = tools.shape_filled;
+        self.text_size = tools.text_size;
+        self.text_bold = tools.text_bold;
+        self.text_italic = tools.text_italic;
+        self.select_tool(tools.tool, cx);
+    }
+
+    pub(super) fn set_lead(&mut self, lead: bool, window: &Window, cx: &mut Context<Self>) {
+        if let EditorOrigin::Overlay(session) = &mut self.origin {
+            session.lead = lead;
+        }
+        self.elsewhere = false;
+        self.offered = None;
+        self.hovered_grip = None;
+        // Only the display under the pointer shows picking aids.
+        self.pointer = crate::overlay_pointer(window).filter(|_| lead);
+        cx.notify();
+    }
+
+    pub(super) fn set_elsewhere(&mut self, elsewhere: bool, cx: &mut Context<Self>) {
+        if self.elsewhere != elsewhere {
+            self.elsewhere = elsewhere;
+            cx.notify();
+        }
+    }
+
+    pub(super) fn focus_handle(&self) -> FocusHandle {
+        self.focus.clone()
+    }
+
+    /// The overlay moved onto its display; a drag that began before has no meaning any more.
+    pub(super) fn settle(&mut self, window: &Window, cx: &mut Context<Self>) {
+        self.drag = None;
+        self.crop_grip = None;
+        self.pen_trace.clear();
+        self.offered = None;
+        self.pointer = crate::overlay_pointer(window);
+        cx.notify();
+    }
+
     fn set_zoom(&mut self, zoom: Option<f32>, current: f32, cx: &mut Context<Self>) {
         let old = self.zoom.unwrap_or(current);
         self.pan = if let Some(next) = zoom {
@@ -2352,7 +2596,7 @@ impl RedactionEditor {
         source: CapturedImage,
         render_image: Arc<gpui::RenderImage>,
         owner: gpui::WeakEntity<CaptureWorkspace>,
-        direct_capture: bool,
+        origin: EditorOrigin,
         upload_available: bool,
         window: &mut Window,
         cx: &mut Context<Self>,
@@ -2368,7 +2612,9 @@ impl RedactionEditor {
             render_image,
             focus,
             owner,
-            direct_capture,
+            origin,
+            elsewhere: false,
+            offered: None,
             upload_available,
             toolbar_bottom: false,
             toolbar_height: std::rc::Rc::new(std::cell::Cell::new(0.0)),
@@ -2380,7 +2626,7 @@ impl RedactionEditor {
             pointer: None,
             pick_targets: Vec::new(),
             layout: None,
-            tool: if direct_capture {
+            tool: if matches!(origin, EditorOrigin::Overlay(_)) {
                 Tool::Crop
             } else {
                 Tool::Arrow
@@ -2449,7 +2695,7 @@ impl RedactionEditor {
             return Some(crate::selection::adjust(area, grip, delta, image));
         }
         let travel = (end[0] - start[0]).abs().max((end[1] - start[1]).abs());
-        if self.direct_capture && travel < crate::selection::CLICK_DISTANCE {
+        if self.in_overlay() && travel < crate::selection::CLICK_DISTANCE {
             return Some(self.target_at(end.map(|value| value / scale)));
         }
         PixelRegion::from_drag_constrained(
@@ -2470,31 +2716,135 @@ impl RedactionEditor {
         crate::selection::target_at(targets, at, [self.source.width, self.source.height])
     }
 
-    fn clear_or_cancel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    fn finish_crop(
+        &mut self,
+        start: [f32; 2],
+        end: [f32; 2],
+        scale: f32,
+        modifiers: gpui::Modifiers,
+        cx: &mut Context<Self>,
+    ) {
+        let crop = self.dragged_crop(start, end, scale, modifiers.shift);
+        let adjusted = self.crop_grip.take().is_some();
+        let Some(crop) = crop else {
+            return;
+        };
+        if !adjusted && self.finishes_on_release() && !modifiers.secondary(cx) {
+            self.finish_instantly(crop, cx);
+            return;
+        }
+        self.keep_open();
+        if Some(crop) != self.edits.crop {
+            self.edits.set_crop(Some(crop));
+        }
+    }
+
+    /// Right click undoes the nearest thing: an entry, a drag, a mark, the area, the capture.
+    fn clear_or_cancel(
+        &mut self,
+        at: [f32; 2],
+        scale: f32,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         if self.text_draft.is_some() {
             self.cancel_text(window, cx);
         } else if self.drag.take().is_some() {
+            self.crop_grip = None;
             self.pen_trace.clear();
             cx.notify();
-        } else if self.tool == Tool::Crop && self.edits.crop.is_some() {
-            self.edits.set_crop(None);
+        } else if self.text_loading {
+            // The label is about to appear; removing something else now would surprise.
+        } else if let Some(mark) = self.edits.pick(at, 5.0 / scale) {
+            self.edits.delete_selected(mark);
+            self.selected = None;
             cx.notify();
-        } else if self.tool == Tool::Crop && self.unchanged() {
+        } else if self.tool == Tool::Crop
+            && self
+                .edits
+                .crop
+                .is_some_and(|area| crate::selection::contains(area, at))
+        {
+            self.edits.set_crop(None);
+            self.hovered_grip = None;
+            cx.notify();
+        } else {
             self.cancel(cx);
         }
     }
 
     fn cancel(&self, cx: &mut Context<Self>) {
         let owner = self.owner.clone();
+        let session = self.session();
         cx.defer(move |cx| {
-            owner.update(cx, |this, cx| this.close_editor(cx)).ok();
+            owner
+                .update(cx, |this, cx| match session {
+                    Some(session) => this.cancel_selection(session.generation, cx),
+                    None => this.close_editor(cx),
+                })
+                .ok();
         });
+    }
+
+    fn request_lead(&self, clicked: bool, window: &Window, cx: &mut Context<Self>) {
+        let owner = self.owner.clone();
+        let window = window.window_handle().window_id();
+        cx.defer(move |cx| {
+            owner
+                .update(cx, |this, cx| this.lead_overlay(window, clicked, cx))
+                .ok();
+        });
+    }
+
+    /// A display without the tools: its frozen image, dimmed.
+    fn render_waiting(&self, cx: &mut Context<Self>) -> gpui::AnyElement {
+        div()
+            .font_family(crate::theme::font(cx))
+            .relative()
+            .size_full()
+            .flex()
+            .items_start()
+            .justify_center()
+            .track_focus(&self.focus)
+            .key_context("RedactionEditor")
+            .on_action(cx.listener(|this, _: &CloseOverlay, _, cx| this.cancel(cx)))
+            .on_mouse_move(cx.listener(|this, _: &gpui::MouseMoveEvent, window, cx| {
+                if !this.elsewhere {
+                    this.request_lead(false, window, cx);
+                }
+            }))
+            .on_mouse_down(
+                gpui::MouseButton::Left,
+                cx.listener(|this, _, window, cx| this.request_lead(true, window, cx)),
+            )
+            .id("overlay-waiting")
+            .on_hover(cx.listener(|this, hovered: &bool, _, cx| {
+                if !*hovered {
+                    this.set_elsewhere(false, cx);
+                }
+            }))
+            .child(img(self.render_image.clone()).absolute().top_0().left_0().size_full())
+            .child(div().absolute().top_0().left_0().size_full().bg(rgba(0x00000080)))
+            .when(self.elsewhere, |view| {
+                view.child(
+                    crate::selection::chip(cx)
+                        .relative()
+                        .mt_4()
+                        .h(px(32.))
+                        .child("Continue on the other display · Esc cancels"),
+                )
+            })
+            .into_any_element()
     }
 }
 
 impl Render for RedactionEditor {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = crate::theme::current(cx);
+        let in_overlay = self.in_overlay();
+        if in_overlay && !self.leads() {
+            return self.render_waiting(cx);
+        }
         if self.orientation_loading || self.orientation_error.is_some() {
             return div()
                 .size_full()
@@ -2504,8 +2854,8 @@ impl Render for RedactionEditor {
                 .flex_col()
                 .track_focus(&self.focus)
                 .on_action(cx.listener(|this, _: &CloseOverlay, _, cx| this.cancel(cx)))
-                .when(!self.direct_capture, |view| {
-                    view.child(editor_title_bar(cx))
+                .when(!in_overlay, |view| {
+                    view.child(editor_title_bar(self.origin, cx))
                 })
                 .child(
                     div()
@@ -2529,7 +2879,7 @@ impl Render for RedactionEditor {
                 )
                 .into_any_element();
         }
-        let titlebar_h = if self.direct_capture {
+        let titlebar_h = if in_overlay {
             0.0
         } else if theme.workbench {
             33.0
@@ -2549,19 +2899,19 @@ impl Render for RedactionEditor {
         };
         let measured_toolbar = self.toolbar_height.clone();
         let toolbar_owner = cx.entity().downgrade();
-        let inset = if self.direct_capture {
+        let inset = if in_overlay {
             0.0
         } else if theme.workbench {
             8.0
         } else {
             16.0
         };
-        let workspace_top = if self.direct_capture {
+        let workspace_top = if in_overlay {
             0.0
         } else {
             toolbar_height + titlebar_h
         };
-        let workspace_bottom = if self.direct_capture {
+        let workspace_bottom = if in_overlay {
             0.0
         } else {
             FOOTER_HEIGHT + inset
@@ -2596,7 +2946,7 @@ impl Render for RedactionEditor {
                 >= crate::selection::CLICK_DISTANCE
         });
         // Aids for choosing an area on the frozen display.
-        let picking = self.direct_capture
+        let picking = in_overlay
             && self.tool == Tool::Crop
             && (self.edits.crop.is_none() || self.drag.is_some());
         let mut displayed = self.edits.snapshot();
@@ -2740,6 +3090,7 @@ impl Render for RedactionEditor {
                 (f32::from(pointer.y) - origin[1]) / scale,
             ]))
         });
+        self.offered = outlined.filter(|_| picking && self.edits.crop.is_none() && self.drag.is_none());
         let adjustable = self.tool == Tool::Crop && self.edits.crop.is_some();
         let result = crop_preview.unwrap_or(whole);
         let view_state = toolbar::ViewState {
@@ -2767,15 +3118,23 @@ impl Render for RedactionEditor {
             .text_color(rgb(theme.text))
             .track_focus(&self.focus)
             .key_context("RedactionEditor")
-            .when(!self.direct_capture, |view| view.child(editor_title_bar(cx)))
-            .on_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, window, cx| {
+            .when(!in_overlay, |view| view.child(editor_title_bar(self.origin, cx)))
+            .on_key_down(cx.listener(move |this, event: &gpui::KeyDownEvent, window, cx| {
                 if this.text_draft.is_some() || this.text_loading {return;}
                 let modifiers = event.keystroke.modifiers;
                 let output = match event.keystroke.key.as_str() {
                     "c" if modifiers == gpui::Modifiers::secondary_key(cx) => Some(OutputMode::CopyOnly),
                     "s" if modifiers == gpui::Modifiers::secondary_key(cx) => Some(OutputMode::SaveOnly),
                     // A focused button keeps Enter for itself.
-                    "enter" if !modifiers.modified() && this.focus.is_focused(window) => Some(OutputMode::CopyOnly),
+                    "enter" if !modifiers.modified() && this.focus.is_focused(window) => {
+                        if !event.is_held { this.confirm(cx); }
+                        cx.stop_propagation(); return;
+                    }
+                    // The whole display, whatever is under the pointer.
+                    "space" if in_overlay && !modifiers.modified() && this.tool == Tool::Crop && this.focus.is_focused(window) => {
+                        if !event.is_held { this.export_area(Some(whole), this.confirm_mode(), cx); }
+                        cx.stop_propagation(); return;
+                    }
                     _ => None,
                 };
                 if let Some(output) = output {
@@ -2786,6 +3145,7 @@ impl Render for RedactionEditor {
                 let key = event.keystroke.key.as_str();
                 if !modifiers.shift {
                     if let Some(tool) = Tool::shortcut(key) {
+                        this.keep_open();
                         this.select_tool(tool, cx);
                         cx.stop_propagation(); return;
                     }
@@ -2807,7 +3167,7 @@ impl Render for RedactionEditor {
             }))
             .on_action(cx.listener(|this, _: &UndoRedaction, window, cx| this.change_history(false, window, cx)))
             .on_action(cx.listener(|this, _: &RedoRedaction, window, cx| this.change_history(true, window, cx)))
-            .when(self.direct_capture, |view| view.on_mouse_down(gpui::MouseButton::Right, cx.listener(|this, _, window, cx| this.clear_or_cancel(window, cx))))
+            .when(in_overlay, |view| view.on_mouse_down(gpui::MouseButton::Right, cx.listener(move |this, event: &gpui::MouseDownEvent, window, cx| this.clear_or_cancel([(f32::from(event.position.x)-origin[0])/scale,(f32::from(event.position.y)-origin[1])/scale], scale, window, cx))))
             .on_mouse_move(cx.listener(|this, event: &gpui::MouseMoveEvent, _, cx| {
                 if this.drag.is_some() && !event.dragging() {
                     this.drag = None;
@@ -2832,7 +3192,7 @@ impl Render for RedactionEditor {
                 this.finish_selection_drag([f32::from(event.position.x)-origin[0],f32::from(event.position.y)-origin[1]],scale,[dimensions.0,dimensions.1],cx);
             }))
             .on_mouse_up_out(gpui::MouseButton::Left,cx.listener(move|this,event:&gpui::MouseUpEvent,_,cx|this.finish_pen([f32::from(event.position.x)-origin[0],f32::from(event.position.y)-origin[1]],scale,[dimensions.0,dimensions.1],cx)))
-            .when(!(self.direct_capture && moving), |view| view.child(gpui::deferred(
+            .when(!(in_overlay && moving), |view| view.child(gpui::deferred(
                 div()
                     .on_children_prepainted(move |children, _, cx| {
                         // The notice floats; only the two rows reserve space.
@@ -2862,7 +3222,7 @@ impl Render for RedactionEditor {
                         crate::selection::chip(cx).id("editor-notice").py_1().child(notice)
                     })),
             )))
-            .when(self.direct_capture && !moving && !picking && self.text_draft.is_none(), |view| {
+            .when(in_overlay && !moving && !picking && self.text_draft.is_none(), |view| {
                 let area = self.edits.crop.unwrap_or(whole);
                 let right = (origin[0] + (area.x + area.width) as f32 * scale)
                     .clamp(ACTIONS_WIDTH.min(layout[0]), layout[0] - 8.0_f32.min(layout[0]));
@@ -2891,7 +3251,7 @@ impl Render for RedactionEditor {
                     .max(titlebar_h + 8.0);
                 Some(gpui::deferred(entry.occlude().absolute().left(px(left)).top(px(top))).with_priority(1))
             }))
-            .when(!self.direct_capture, |view| {
+            .when(!in_overlay, |view| {
                 view.child(self.render_footer(view_state, cx).absolute().left_0().right_0().bottom_0())
             })
             .child(
@@ -2967,7 +3327,9 @@ impl Render for RedactionEditor {
                                     if this.tool==Tool::Pen {this.begin_pen([f32::from(event.position.x)-origin[0],f32::from(event.position.y)-origin[1]],scale,[dimensions.0,dimensions.1],cx);return;}
                                     if this.tool==Tool::Line {this.pen_limit_hit=false;}
                                     if this.tool==Tool::Number {let position=[((f32::from(event.position.x)-origin[0])/scale).floor().max(0.0) as u32,((f32::from(event.position.y)-origin[1])/scale).floor().max(0.0) as u32];this.begin_number(position,window,cx);return;}
-                                    if this.tool==Tool::Text {let position=[((f32::from(event.position.x)-origin[0])/scale).floor().max(0.0) as u32,((f32::from(event.position.y)-origin[1])/scale).floor().max(0.0) as u32];this.begin_text(position,None,window,cx);return;}
+                                    if this.tool==Tool::Text {let position=[((f32::from(event.position.x)-origin[0])/scale).floor().max(0.0) as u32,((f32::from(event.position.y)-origin[1])/scale).floor().max(0.0) as u32];this.begin_text(position,None,window,cx);
+                                        // The click must not move focus from the new entry back to the image.
+                                        window.prevent_default();return;}
                                     if this.tool == Tool::Pixelate && this.pixelation.is_none() { return; }
                                     if this.tool == Tool::Blur && this.blur.is_none() { return; }
                                     if this.tool == Tool::Select {
@@ -2998,6 +3360,11 @@ impl Render for RedactionEditor {
                                         this.crop_grip = this.edits.crop.filter(|_| this.tool == Tool::Crop).and_then(|area| {
                                             crate::selection::grip_at(area, position.map(|v| v / scale), GRIP_REACH / scale)
                                         });
+                                        if in_overlay && event.click_count >= 2 && this.crop_grip.is_some() {
+                                            this.crop_grip = None;
+                                            this.confirm(cx);
+                                            return;
+                                        }
                                         this.pointer = Some(event.position);
                                         this.drag = Some(position);
                                         this.end = position;
@@ -3044,11 +3411,7 @@ impl Render for RedactionEditor {
                                                 this.edits.add_arrow(arrow);
                                             }
                                         } else if this.tool == Tool::Crop {
-                                            let crop = this.dragged_crop(start, end, scale, event.modifiers.shift);
-                                            this.crop_grip = None;
-                                            if crop.is_some() && crop != this.edits.crop {
-                                                this.edits.set_crop(crop);
-                                            }
+                                            this.finish_crop(start, end, scale, event.modifiers, cx);
                                         } else if let Some(region) = PixelRegion::from_drag_constrained(
                                             start,
                                             end,
@@ -3137,6 +3500,10 @@ impl Render for RedactionEditor {
                                     .h(px(region.height as f32 * scale))
                                     .bg(rgb(0x000000))
                             }))
+                            // The pointer is on the toolbar or not here yet: the overlay stays visible.
+                            .when(picking && outlined.is_none(), |view| {
+                                view.child(div().absolute().top_0().left_0().size_full().bg(rgba(0x00000080)))
+                            })
                             .children(outlined.map(|area| {
                                 gpui::canvas(|_, _, _| (), move |bounds, _, window, cx| {
                                     crate::selection::paint_area(window, cx, bounds, area, scale, adjustable);
@@ -3337,7 +3704,7 @@ mod tests {
                             original.clone(),
                             crate::render_frame(&original),
                             owner.downgrade(),
-                            false,
+                            EditorOrigin::Image,
                             false,
                             window,
                             cx,
@@ -3473,7 +3840,12 @@ mod tests {
                             source.clone(),
                             crate::render_frame(&source),
                             owner.downgrade(),
-                            true,
+                            EditorOrigin::Overlay(OverlaySession {
+                                generation: (0, 0),
+                                profile: CaptureOutputProfile::default(),
+                                instant: false,
+                                lead: true,
+                            }),
                             false,
                             window,
                             cx,
@@ -3575,16 +3947,14 @@ mod tests {
             .update(cx, |this, _, _| assert_eq!(this.edits.frames.len(), 1))
             .unwrap();
         assert_eq!(crop(cx), Some([100, 120, 240, 130]));
-        // Clearing only drops the area, never the marks.
-        for _ in 0..2 {
-            handle
-                .update(cx, |this, window, cx| {
-                    this.select_tool(Tool::Crop, cx);
-                    this.clear_or_cancel(window, cx);
-                    assert_eq!((this.edits.crop, this.edits.frames.len()), (None, 1));
-                })
-                .unwrap();
-        }
+        // Clearing the area keeps the marks.
+        handle
+            .update(cx, |this, window, cx| {
+                this.select_tool(Tool::Crop, cx);
+                this.clear_or_cancel([320., 230.], 1., window, cx);
+                assert_eq!((this.edits.crop, this.edits.frames.len()), (None, 1));
+            })
+            .unwrap();
         drag(cx, [20., 150.], [20., 150.]);
         assert_eq!(crop(cx), Some([0, 0, 400, 300]), "empty desktop is the display");
     }

@@ -274,7 +274,11 @@ impl CaptureWorkspace {
             .child(
                 hint(
                     cx,
-                    "Applies to Region, Window and Display. Nothing uploads on its own.",
+                    if self.preferences.upload_after_capture {
+                        "Applies to Region, Window and Display. Captures are also uploaded."
+                    } else {
+                        "Applies to Region, Window and Display. Nothing uploads on its own."
+                    },
                 )
                 .text_xs(),
             )
@@ -383,7 +387,7 @@ fn upload_menu(
     let ready = owner
         .upgrade()
         .is_some_and(|app| app.read(cx).upload_destination.is_some());
-    let menu = commands(menu, owner, &[Cmd::UploadLatest, Cmd::UploadFile], cx);
+    let menu = commands(menu, owner, &[Cmd::UploadLatest, Cmd::UploadFile, Cmd::UploadClipboard], cx);
     let menu = if ready {
         menu
     } else {
@@ -406,7 +410,15 @@ fn tools_menu(
             Cmd::ScreenQr,
             Cmd::ScreenColor,
             Cmd::ScreenMeasure,
+            Cmd::PinRegion,
         ],
+        cx,
+    );
+    #[cfg(target_os = "windows")]
+    let menu = commands(
+        menu.separator().label("Record"),
+        owner,
+        &[Cmd::ScrollCapture, Cmd::RecordVideo, Cmd::RecordGif],
         cx,
     );
     commands(

@@ -157,8 +157,12 @@ impl Profile {
                 == Some(b'{'),
             "Provider profile must be a JSON object"
         );
-        let value: Self = serde_json::from_slice(&bytes)
-            .map_err(|_| anyhow::anyhow!("Invalid provider profile"))?;
+        serde_json::from_slice::<Self>(&bytes)
+            .map_err(|_| anyhow::anyhow!("Invalid provider profile"))?
+            .checked()
+    }
+    fn checked(self) -> Result<Self> {
+        let value = self;
         ensure!(
             value.version == 1
                 && value.port != 0
@@ -427,8 +431,10 @@ impl NativeSftpConfig {
                 && !authority.contains('@')
                 && !value.url.contains(['?', '#', '\\'])
                 && path_segments(directory)
-                && filename.len() == 36
-                && filename.ends_with(".bin")
+                && filename.len() > 33
+                && filename.as_bytes()[32] == b'.'
+                && filename.is_char_boundary(33)
+                && app_core::valid_extension(&filename[33..])
                 && filename.as_bytes()[..32]
                     .iter()
                     .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(byte))
@@ -612,6 +618,82 @@ fn verify_result(bytes: &[u8], protocol: Protocol, length: u64) -> Result<()> {
 #[derive(Clone)]
 pub(crate) struct PreparedUpload(Profile, Option<ca::Ca>);
 
+/// The profile of a destination set up in the app; `None` for storage that is not FTP.
+fn app_profile(target: &app_core::StorageTarget) -> Result<Option<Profile>> {
+    let app_core::StorageTarget::Ftp {
+        protocol,
+        host,
+        port,
+        directory,
+        public_base,
+        host_key,
+    } = target
+    else {
+        return Ok(None);
+    };
+    let protocol = match protocol {
+        app_core::FtpProtocol::Sftp => Protocol::Sftp,
+        app_core::FtpProtocol::Ftps => Protocol::Ftps,
+        app_core::FtpProtocol::Ftp => Protocol::Ftp,
+    };
+    Profile {
+        version: 1,
+        protocol,
+        host: host.clone(),
+        port: *port,
+        remote_directory: directory.clone(),
+        credential: "app".into(),
+        host_sha256: host_key.clone(),
+        public_base: Some(public_base.clone()),
+        // Choosing "FTP" in the app says that it is not encrypted.
+        allow_plaintext: protocol == Protocol::Ftp,
+        ca_file: None,
+    }
+    .checked()
+    .map(Some)
+}
+
+/// Uploads to an FTP destination set up in the app and returns the public link.
+pub(crate) fn upload_from_app(
+    target: &app_core::StorageTarget,
+    path: &Path,
+    extension: &str,
+    cancel: app_core::UploadCancellation,
+) -> Result<String> {
+    let profile = app_profile(target)?.context("Not an FTP destination")?;
+    let file = File::open(path).context("Could not open the upload file")?;
+    cancel.verify_source_file(&file)?;
+    let identity = app_core::FileIdentity::from_file(&file)?;
+    drop(file);
+    let result = PreparedUpload(profile, None).upload_named(
+        path,
+        extension,
+        || {
+            ensure!(!cancel.is_canceled(), "Upload canceled");
+            Ok(())
+        },
+        Some(&identity),
+    )?;
+    result["url"]
+        .as_str()
+        .map(str::to_owned)
+        .context("The server has the file but there is no public link")
+}
+
+pub(crate) fn store_login_from_app(
+    target: &app_core::StorageTarget,
+    username: &str,
+    password: &str,
+) -> Result<()> {
+    let profile = app_profile(target)?.context("Not an FTP destination")?;
+    let credentials = Credentials::Password {
+        username: username.into(),
+        password: password.into(),
+    };
+    credentials.validate(profile.protocol)?;
+    app_core::save_provider_credentials(&profile.target(), &credentials.payload()?)
+}
+
 fn checked_credentials(
     target: &str,
     check: &impl Fn() -> Result<()>,
@@ -658,6 +740,19 @@ impl PreparedUpload {
         check: impl Fn() -> Result<()>,
         identity: Option<&app_core::FileIdentity>,
     ) -> Result<serde_json::Value> {
+        self.upload_named(path, "bin", check, identity)
+    }
+    fn upload_named(
+        &self,
+        path: &Path,
+        extension: &str,
+        check: impl Fn() -> Result<()>,
+        identity: Option<&app_core::FileIdentity>,
+    ) -> Result<serde_json::Value> {
+        ensure!(
+            app_core::valid_extension(extension),
+            "Invalid provider file ending"
+        );
         let profile = &self.0;
         check()?;
         let (file, length) = source(path)?;
@@ -685,7 +780,7 @@ impl PreparedUpload {
             .context("Stored provider credential has an unsupported format")?;
         let credentials = Credentials::decode(bytes, profile.protocol)?;
         check()?;
-        let filename = format!("{}.bin", uuid::Uuid::new_v4().simple());
+        let filename = format!("{}.{extension}", uuid::Uuid::new_v4().simple());
         let (url, key) = profile.remote(&filename);
         let staged_ca = self.1.as_ref().map(ca::Ca::stage).transpose()?;
         let mut transfer_profile = profile.clone();

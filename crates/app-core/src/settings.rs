@@ -82,52 +82,168 @@ impl CaptureHotkeys {
     pub fn validated(&self) -> Result<Self> {
         let mut result = Self(std::array::from_fn(|_| String::new()));
         for (index, value) in self.0.iter().enumerate() {
-            ensure!(value.len() <= 64, "Shortcut is too long");
-            if value.trim().is_empty() {
-                continue;
-            }
-            let tokens: Vec<_> = value.split('+').map(str::trim).collect();
-            let mut modifiers = [false; 4];
-            for token in &tokens[..tokens.len() - 1] {
-                let position = match token.to_ascii_lowercase().as_str() {
-                    "ctrl" => 0,
-                    "alt" => 1,
-                    "shift" => 2,
-                    "super" => 3,
-                    _ => anyhow::bail!("Use Ctrl, Alt, Shift or Super before the key"),
-                };
-                ensure!(!modifiers[position], "Repeated shortcut modifier");
-                modifiers[position] = true;
-            }
-            let key = tokens.last().unwrap().to_ascii_uppercase();
-            let function = key
-                .strip_prefix('F')
-                .and_then(|n| n.parse::<u8>().ok())
-                .filter(|n| (1..=24).contains(n) && key == format!("F{n}"));
-            let character = key.len() == 1 && key.as_bytes()[0].is_ascii_alphanumeric();
+            result.0[index] = canonical_shortcut(value)?;
             ensure!(
-                character || function.is_some() || key == "PRINTSCREEN",
-                "Use a letter, digit, F1–F24 or PrintScreen"
-            );
-            ensure!(
-                !character || modifiers[0] || modifiers[1] || modifiers[3],
-                "Letters and digits need Ctrl, Alt or Super"
-            );
-            let mut parts: Vec<&str> = ["Ctrl", "Alt", "Shift", "Super"]
-                .into_iter()
-                .zip(modifiers)
-                .filter_map(|(name, enabled)| enabled.then_some(name))
-                .collect();
-            parts.push(if key == "PRINTSCREEN" {
-                "PrintScreen"
-            } else {
-                &key
-            });
-            result.0[index] = parts.join("+");
-            ensure!(
-                !result.0[..index].contains(&result.0[index]),
+                result.0[index].is_empty() || !result.0[..index].contains(&result.0[index]),
                 "Two commands cannot use the same shortcut"
             );
+        }
+        Ok(result)
+    }
+}
+
+/// One spelling per shortcut; empty means off.
+fn canonical_shortcut(value: &str) -> Result<String> {
+    ensure!(value.len() <= 64, "Shortcut is too long");
+    if value.trim().is_empty() {
+        return Ok(String::new());
+    }
+    let tokens: Vec<_> = value.split('+').map(str::trim).collect();
+    let mut modifiers = [false; 4];
+    for token in &tokens[..tokens.len() - 1] {
+        let position = match token.to_ascii_lowercase().as_str() {
+            "ctrl" => 0,
+            "alt" => 1,
+            "shift" => 2,
+            "super" => 3,
+            _ => anyhow::bail!("Use Ctrl, Alt, Shift or Super before the key"),
+        };
+        ensure!(!modifiers[position], "Repeated shortcut modifier");
+        modifiers[position] = true;
+    }
+    let key = tokens.last().unwrap().to_ascii_uppercase();
+    let function = key
+        .strip_prefix('F')
+        .and_then(|n| n.parse::<u8>().ok())
+        .filter(|n| (1..=24).contains(n) && key == format!("F{n}"));
+    let character = key.len() == 1 && key.as_bytes()[0].is_ascii_alphanumeric();
+    ensure!(
+        character || function.is_some() || key == "PRINTSCREEN",
+        "Use a letter, digit, F1–F24 or PrintScreen"
+    );
+    ensure!(
+        !character || modifiers[0] || modifiers[1] || modifiers[3],
+        "Letters and digits need Ctrl, Alt or Super"
+    );
+    let mut parts: Vec<&str> = ["Ctrl", "Alt", "Shift", "Super"]
+        .into_iter()
+        .zip(modifiers)
+        .filter_map(|(name, enabled)| enabled.then_some(name))
+        .collect();
+    parts.push(if key == "PRINTSCREEN" {
+        "PrintScreen"
+    } else {
+        &key
+    });
+    Ok(parts.join("+"))
+}
+
+/// What an extra shortcut starts.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ShortcutAction {
+    Region,
+    NewScreenshot,
+    ActiveWindow,
+    ActiveDisplay,
+    PrimaryDisplay,
+    LastRegion,
+    ScreenText,
+    ScreenCode,
+    ScreenColor,
+    ScreenMeasure,
+    PinRegion,
+    Scroll,
+    RecordVideo,
+    RecordGif,
+    UploadClipboard,
+    OpenApp,
+}
+
+impl ShortcutAction {
+    pub const ALL: [Self; 16] = [
+        Self::Region,
+        Self::NewScreenshot,
+        Self::ActiveWindow,
+        Self::ActiveDisplay,
+        Self::PrimaryDisplay,
+        Self::LastRegion,
+        Self::ScreenText,
+        Self::ScreenCode,
+        Self::ScreenColor,
+        Self::ScreenMeasure,
+        Self::PinRegion,
+        Self::Scroll,
+        Self::RecordVideo,
+        Self::RecordGif,
+        Self::UploadClipboard,
+        Self::OpenApp,
+    ];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Region => "Region",
+            Self::NewScreenshot => "New screenshot",
+            Self::ActiveWindow => "Active window",
+            Self::ActiveDisplay => "Active display",
+            Self::PrimaryDisplay => "Primary display",
+            Self::LastRegion => "Last region again",
+            Self::ScreenText => "Copy text from screen",
+            Self::ScreenCode => "Read a QR code",
+            Self::ScreenColor => "Pick a color",
+            Self::ScreenMeasure => "Measure",
+            Self::PinRegion => "Pin a region",
+            Self::Scroll => "Scrolling capture",
+            Self::RecordVideo => "Record video (again to stop)",
+            Self::RecordGif => "Record GIF (again to stop)",
+            Self::UploadClipboard => "Upload clipboard",
+            Self::OpenApp => "Open the app",
+        }
+    }
+
+    /// Only these produce a file or clipboard image, so only these have an output and upload choice.
+    pub fn takes_output(self) -> bool {
+        matches!(
+            self,
+            Self::Region
+                | Self::ActiveWindow
+                | Self::ActiveDisplay
+                | Self::PrimaryDisplay
+                | Self::LastRegion
+                | Self::Scroll
+        )
+    }
+}
+
+/// An extra global shortcut with its own task.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CustomShortcut {
+    /// Same spelling as [`CaptureHotkeys`]; empty until keys are recorded.
+    #[serde(default)]
+    pub keys: String,
+    pub action: ShortcutAction,
+    /// None follows the general choice.
+    #[serde(default)]
+    pub output: Option<CaptureOutputProfile>,
+    /// Uploads this result even while the general upload is off.
+    #[serde(default)]
+    pub upload: bool,
+}
+
+impl CustomShortcut {
+    pub const MAX: usize = 16;
+
+    /// Checks a list on its own; the caller compares it with the six fixed shortcuts.
+    pub fn validated(list: Vec<Self>) -> Result<Vec<Self>> {
+        ensure!(list.len() <= Self::MAX, "Too many shortcuts");
+        let mut result: Vec<Self> = Vec::with_capacity(list.len());
+        for mut entry in list {
+            entry.keys = canonical_shortcut(&entry.keys)?;
+            ensure!(
+                entry.keys.is_empty() || result.iter().all(|other| other.keys != entry.keys),
+                "Two commands cannot use the same shortcut"
+            );
+            result.push(entry);
         }
         Ok(result)
     }
@@ -177,6 +293,119 @@ pub struct CaptureSettings {
     pub output_task_profiles: [Option<CaptureOutputProfile>; 6],
     #[serde(default)]
     pub strip_metadata_on_upload: bool,
+    #[serde(default)]
+    pub preferences: CapturePreferences,
+}
+
+/// Size of the picture in the desktop message.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum MessagePreview {
+    Off,
+    Small,
+    #[default]
+    Medium,
+    Large,
+}
+
+impl MessagePreview {
+    pub const ALL: [Self; 4] = [Self::Off, Self::Small, Self::Medium, Self::Large];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Off => "Off",
+            Self::Small => "Small",
+            Self::Medium => "Medium",
+            Self::Large => "Large",
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ScreenCorner {
+    #[default]
+    BottomRight,
+    BottomLeft,
+    TopRight,
+    TopLeft,
+}
+
+impl ScreenCorner {
+    pub const ALL: [Self; 4] = [
+        Self::BottomRight,
+        Self::BottomLeft,
+        Self::TopRight,
+        Self::TopLeft,
+    ];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::BottomRight => "Bottom right",
+            Self::BottomLeft => "Bottom left",
+            Self::TopRight => "Top right",
+            Self::TopLeft => "Top left",
+        }
+    }
+}
+
+/// Choices without their own save path; the whole block is written at once.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct CapturePreferences {
+    /// A finished upload replaces the clipboard with its link.
+    pub copy_upload_link: bool,
+    /// Sends every quick capture to the chosen destination. Off unless the user turns it on.
+    pub upload_after_capture: bool,
+    /// Shows the result on the desktop while the app window is closed.
+    pub desktop_message: bool,
+    pub message_preview: MessagePreview,
+    /// Zero keeps the message until it is closed.
+    pub message_seconds: u8,
+    pub message_corner: ScreenCorner,
+    /// Draws the mouse pointer into screenshots. Never used by the screen tools.
+    pub capture_pointer: bool,
+    /// Saves into one folder per month below the save folder.
+    pub month_folders: bool,
+    /// Installed recognition language such as `de-DE`; empty follows the system languages.
+    pub text_language: String,
+    pub shortcuts: Vec<CustomShortcut>,
+}
+
+impl CapturePreferences {
+    pub fn validated(mut self) -> Result<Self> {
+        self.shortcuts = CustomShortcut::validated(self.shortcuts)?;
+        ensure!(
+            self.message_seconds <= 60,
+            "The desktop message can stay for at most 60 seconds"
+        );
+        ensure!(
+            self.text_language.len() <= 32
+                && self
+                    .text_language
+                    .bytes()
+                    .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-'),
+            "Invalid text recognition language"
+        );
+        Ok(self)
+    }
+}
+
+impl Default for CapturePreferences {
+    fn default() -> Self {
+        Self {
+            copy_upload_link: true,
+            upload_after_capture: false,
+            desktop_message: true,
+            message_preview: MessagePreview::default(),
+            message_seconds: 6,
+            message_corner: ScreenCorner::default(),
+            capture_pointer: false,
+            month_folders: false,
+            text_language: String::new(),
+            shortcuts: Vec::new(),
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -324,6 +553,7 @@ impl CaptureSettings {
             upload_task_defaults: std::array::from_fn(|_| String::new()),
             output_task_profiles: [None; 6],
             strip_metadata_on_upload: false,
+            preferences: CapturePreferences::default(),
         })
     }
 
@@ -395,6 +625,11 @@ impl CaptureSettings {
         self
     }
 
+    pub fn with_preferences(mut self, preferences: CapturePreferences) -> Self {
+        self.preferences = preferences;
+        self
+    }
+
     pub(crate) fn config_path() -> Result<PathBuf> {
         Ok(ProjectDirs::from("", "lejylabs", "screenshots")
             .context("Application settings folder is unavailable")?
@@ -442,7 +677,8 @@ impl CaptureSettings {
             .with_capture_delay(settings.capture_delay_seconds)?
             .with_upload_task_defaults(settings.upload_task_defaults)?
             .with_output_task_profiles(settings.output_task_profiles)
-            .with_strip_metadata_on_upload(settings.strip_metadata_on_upload))
+            .with_strip_metadata_on_upload(settings.strip_metadata_on_upload)
+            .with_preferences(settings.preferences.validated()?))
     }
 
     /// Write a settings backup without secrets, uploads or overwriting.
@@ -560,6 +796,11 @@ impl CaptureSettings {
     fn import_at(path: &Path, fallback: PathBuf) -> Result<(Self, bool)> {
         let mut settings = Self::read_file(path)?;
         settings.validate_backup()?;
+        // A backup never turns on sending pictures; that stays a decision made on this computer.
+        settings.preferences.upload_after_capture = false;
+        for shortcut in &mut settings.preferences.shortcuts {
+            shortcut.upload = false;
+        }
         if settings.output_directory.is_dir() {
             return Ok((settings, false));
         }
@@ -1517,7 +1758,38 @@ mod tests {
         let (imported, kept) = CaptureSettings::import_at(&backup, root.clone())?;
         assert!(!kept);
         assert!(imported.strip_metadata_on_upload);
+        let sharing = CapturePreferences {
+            upload_after_capture: true,
+            month_folders: true,
+            text_language: "de-DE".into(),
+            shortcuts: vec![CustomShortcut {
+                keys: "Ctrl+Alt+T".into(),
+                action: ShortcutAction::Region,
+                output: Some(CaptureOutputProfile::CopyOnly),
+                upload: true,
+            }],
+            ..Default::default()
+        };
+        let shared = CaptureSettings::load_at(&path, root.clone())?.with_preferences(sharing.clone());
+        shared.save_at(&path)?;
+        assert_eq!(CaptureSettings::load_at(&path, root.clone())?.preferences, sharing);
+        let sharing_backup = root.join("sharing.json");
+        shared.export_at(&sharing_backup)?;
+        let (imported, _) = CaptureSettings::import_at(&sharing_backup, root.clone())?;
+        assert!(!imported.preferences.upload_after_capture);
+        assert_eq!(imported.preferences.shortcuts[0].keys, "Ctrl+Alt+T");
+        assert!(!imported.preferences.shortcuts[0].upload);
+        assert!(imported.preferences.month_folders);
+        fs::remove_file(sharing_backup)?;
         let mut stored: serde_json::Value = serde_json::from_slice(&fs::read(&path)?)?;
+        stored["preferences"] = serde_json::json!({"month_folders": true});
+        fs::write(&path, serde_json::to_vec(&stored)?)?;
+        let older = CaptureSettings::load_at(&path, root.clone())?.preferences;
+        assert!(older.month_folders && older.copy_upload_link && !older.upload_after_capture);
+        stored["preferences"] = serde_json::json!({"text_language": "../de"});
+        fs::write(&path, serde_json::to_vec(&stored)?)?;
+        assert!(CaptureSettings::load_at(&path, root.clone()).is_err());
+        stored.as_object_mut().unwrap().remove("preferences");
         stored
             .as_object_mut()
             .unwrap()

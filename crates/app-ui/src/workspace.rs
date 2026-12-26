@@ -5,6 +5,10 @@ mod library;
 mod nav;
 mod settings;
 mod shortcuts;
+mod storage_form;
+pub(crate) use storage_form::StorageForm;
+#[cfg(test)]
+pub(crate) use storage_form::StorageKind;
 mod sources;
 mod updates;
 mod uploads;
@@ -96,6 +100,25 @@ fn age(created_at: &str) -> String {
 }
 
 /// Compact replacement for long option lists: shows the choice, opens the rest on demand.
+/// Output choices of one task; the first follows the general setting.
+const OUTPUT_CHOICES: [&str; 5] = [
+    "Default",
+    "Copy only",
+    "Save only",
+    "Save and copy",
+    "Annotate first",
+];
+
+fn output_choice(profile: Option<CaptureOutputProfile>) -> usize {
+    profile
+        .and_then(|profile| {
+            CaptureOutputProfile::ALL
+                .iter()
+                .position(|item| *item == profile)
+        })
+        .map_or(0, |index| index + 1)
+}
+
 fn choice_menu(
     cx: &mut Context<CaptureWorkspace>,
     id: (&'static str, usize),
@@ -678,6 +701,9 @@ pub(super) fn ui_icon(cx: &App, id: &'static str, edge: f32) -> Icon {
         "screen-qr" => Glyph::QrCode,
         "screen-color" => Glyph::Pipette,
         "screen-measure" => Glyph::Ruler,
+        "pin-region" => Glyph::Pin,
+        "scroll-capture" => Glyph::ArrowDown,
+        "record-screen" => Glyph::Video,
         "paste-image" => Glyph::ClipboardPaste,
         "add-images" => Glyph::ImagePlus,
         "add-destination" => Glyph::Plus,

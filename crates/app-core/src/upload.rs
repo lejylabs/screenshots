@@ -163,6 +163,9 @@ pub struct UploadDestination {
     thumbnail: Option<UploadResultParser>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     deletion: Option<UploadResultParser>,
+    /// Set for storage that is not a plain HTTP upload; `url` is then its public address.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    storage: Option<crate::StorageTarget>,
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq, Serialize)]
@@ -324,9 +327,39 @@ impl UploadDestination {
             link_suffix: String::new(),
             thumbnail: None,
             deletion: None,
+            storage: None,
         };
         destination.validate()?;
         Ok(destination)
+    }
+
+    /// S3 or FTP storage; its login is kept by the storage backend.
+    pub fn storage(target: crate::StorageTarget) -> Result<Self> {
+        let url = target
+            .public_base()
+            .context("Use the cloud address for the cloud")?
+            .to_owned();
+        target.validate()?;
+        Self::for_target(url, target)
+    }
+
+    /// The screenshots cloud at `address`; its login is attached like any other.
+    pub fn cloud(address: &str) -> Result<Self> {
+        let url = reqwest::Url::parse(address.trim())
+            .and_then(|url| url.join("/v1/uploads"))
+            .context("Enter the cloud address, for example https://cloud.example.com")?;
+        Self::for_target(url.into(), crate::StorageTarget::Cloud {})
+    }
+
+    fn for_target(url: String, target: crate::StorageTarget) -> Result<Self> {
+        let mut destination = Self::manual(url, UploadMethod::Put, String::new(), None, false)?;
+        destination.storage = Some(target);
+        destination.validate()?;
+        Ok(destination)
+    }
+
+    pub fn storage_target(&self) -> Option<&crate::StorageTarget> {
+        self.storage.as_ref()
     }
 
     /// Attach bounded custom request headers without networking or secrets.
@@ -585,6 +618,9 @@ impl UploadDestination {
         Some(format!("Screenshots/upload/{origin}/{name}"))
     }
     pub fn request_method(&self) -> &'static str {
+        if let Some(storage) = &self.storage {
+            return storage.label();
+        }
         match self.method {
             UploadMethod::Post => "POST",
             UploadMethod::Put => "PUT",
@@ -692,6 +728,20 @@ impl UploadDestination {
             "Upload URL is invalid or exceeds 2048 bytes"
         );
         let url = reqwest::Url::parse(&self.url).context("Invalid upload URL")?;
+        if let Some(storage) = &self.storage {
+            storage.validate()?;
+            ensure!(
+                url.scheme() == "https"
+                    && storage.public_base().is_none_or(|base| {
+                        base == self.url && self.credential.is_none()
+                    })
+                    && self.headers.is_empty()
+                    && self.query.is_empty()
+                    && self.form.is_empty()
+                    && self.json.is_empty(),
+                "Storage destinations use HTTPS links and no HTTP request options"
+            );
+        }
         if let Some(name) = &self.credential {
             ensure!(
                 url.scheme() == "https",
@@ -1081,6 +1131,7 @@ impl ShareXCustomUploader {
             link_suffix,
             thumbnail,
             deletion,
+            storage: None,
         };
         destination.validate()?;
         let name = match self
@@ -1103,6 +1154,10 @@ impl ShareXCustomUploader {
 
     fn from_destination(destination: &UploadDestination, name: Option<&str>) -> Result<Self> {
         let url = destination.validate()?;
+        ensure!(
+            destination.storage.is_none(),
+            "Only plain HTTP destinations can be exported for ShareX"
+        );
         ensure!(url.scheme() == "https", "ShareX export requires HTTPS");
         let name = match name.map(str::trim).filter(|name| !name.is_empty()) {
             Some(name) => {
@@ -2035,6 +2090,24 @@ pub fn upload_file(
     )
 }
 
+/// A file the user picked. Images keep their real type, everything else is sent as it is.
+pub fn upload_any_file(
+    destination: &UploadDestination,
+    path: &Path,
+    cancel: UploadCancellation,
+    progress: UploadProgressReporter,
+) -> Result<UploadOutcome> {
+    let source = if matches!(
+        crate::upload_extension(path).as_str(),
+        "png" | "jpg" | "jpeg" | "webp"
+    ) {
+        UploadPng::ImagePath(path.to_path_buf())
+    } else {
+        UploadPng::FilePath(path.to_path_buf())
+    };
+    run_upload(destination, source, cancel, Some(progress))
+}
+
 pub fn upload_png_with_progress(
     destination: &UploadDestination,
     path: &Path,
@@ -2178,6 +2251,9 @@ fn run_upload(
 ) -> Result<UploadOutcome> {
     cancel.check()?;
     let url = destination.validate()?;
+    if let Some(storage) = &destination.storage {
+        return run_storage_upload(destination, storage, url, source, cancel);
+    }
     ensure!(
         !matches!(&source, UploadPng::FilePath(_)) || destination.json.is_empty(),
         "Arbitrary file uploads support multipart POST or binary PUT, not image JSON bodies"
@@ -2195,6 +2271,123 @@ fn run_upload(
             }
         }
     })
+}
+
+struct Temporary(Option<std::path::PathBuf>);
+
+impl Temporary {
+    fn write(&mut self, extension: &str, bytes: &[u8]) -> Result<std::path::PathBuf> {
+        let path = std::env::temp_dir().join(format!(
+            "screenshots-upload-{}.{extension}",
+            uuid::Uuid::new_v4()
+        ));
+        let mut file = std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&path)?;
+        self.0 = Some(path.clone());
+        std::io::Write::write_all(&mut file, bytes)?;
+        Ok(path)
+    }
+}
+
+impl Drop for Temporary {
+    fn drop(&mut self) {
+        if let Some(path) = &self.0 {
+            let _ = std::fs::remove_file(path);
+        }
+    }
+}
+
+/// Sends text as a `.txt` file through a private temporary file.
+pub fn upload_text(
+    destination: &UploadDestination,
+    text: &str,
+    cancel: UploadCancellation,
+    progress: UploadProgressReporter,
+) -> Result<UploadOutcome> {
+    let mut temporary = Temporary(None);
+    let path = temporary.write("txt", text.as_bytes())?;
+    run_upload(
+        destination,
+        UploadPng::FilePath(path),
+        cancel,
+        Some(progress),
+    )
+}
+
+/// Storage transfers read a file; pixels that were never saved get a private temporary one.
+fn run_storage_upload(
+    destination: &UploadDestination,
+    storage: &crate::StorageTarget,
+    url: reqwest::Url,
+    source: UploadPng,
+    cancel: UploadCancellation,
+) -> Result<UploadOutcome> {
+    let mut temporary = Temporary(None);
+    let (path, extension) = match source {
+        UploadPng::ImagePath(path) => {
+            ensure!(path.metadata()?.is_file(), "Upload source must be a file");
+            let (file, admitted) = crate::FileIdentity::open(&path)?;
+            cancel.verify_source_file(&file)?;
+            let info =
+                crate::saved_image::inspect_saved_image_file(&file, &|| cancel.is_canceled())?;
+            admitted.verify_file(&file)?;
+            let extension = match info.format {
+                crate::ImageExportFormat::Png => "png",
+                crate::ImageExportFormat::Jpeg => "jpg",
+                crate::ImageExportFormat::WebP => "webp",
+            };
+            (path, extension.to_owned())
+        }
+        UploadPng::Path(path) => (path, "png".into()),
+        UploadPng::FilePath(path) => {
+            let extension = crate::upload_extension(&path);
+            (path, extension)
+        }
+        UploadPng::Bytes(png) => {
+            let path = temporary.write("png", &png)?;
+            (path, "png".into())
+        }
+    };
+    cancel.check()?;
+    let link = if matches!(storage, crate::StorageTarget::Cloud {}) {
+        ensure!(path.metadata()?.is_file(), "Upload source must be a file");
+        let file = std::fs::File::open(&path)?;
+        cancel.verify_source_file(&file)?;
+        let login = destination
+            .credential_target()
+            .map(|target| {
+                crate::upload_credentials::read_header(
+                    &target,
+                    destination.authentication.unwrap_or_default(),
+                )
+            })
+            .transpose()?;
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .max_blocking_threads(1)
+            .build()?;
+        runtime.block_on(async {
+            tokio::select! {
+                biased;
+                _ = cancel.wait() => anyhow::bail!("Upload canceled. The server may already have received the file."),
+                result = tokio::time::timeout(
+                    Duration::from_secs(60),
+                    crate::storage_target::upload_to_cloud(url, login, file, format!("file.{extension}")),
+                ) => result.context("Upload exceeded its 60 second deadline; the server may have received the file")?
+            }
+        })?
+    } else {
+        let backend = crate::storage_backend().context("This storage is not available here")?;
+        (backend.upload)(storage, &path, &extension, cancel)?
+    };
+    UploadOutcome {
+        url: link,
+        thumbnail: None,
+        deletion: None,
+    }
+    .validate_links()
 }
 
 async fn transfer(

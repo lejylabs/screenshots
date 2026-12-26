@@ -2,10 +2,12 @@
 use anyhow::Result;
 use tray_icon::{
     Icon, TrayIcon, TrayIconBuilder,
-    menu::{Menu, MenuEvent, MenuItem},
+    menu::{Menu, MenuEvent, MenuItem, PredefinedMenuItem},
 };
 
 pub use crate::tray_command::TrayCommand;
+
+const RECORD_VIDEO: &str = "Record video";
 
 pub struct SpikeTray {
     _icon: TrayIcon,
@@ -15,6 +17,13 @@ pub struct SpikeTray {
     active_window: MenuItem,
     active_display: MenuItem,
     repeat_region: MenuItem,
+    screen_text: MenuItem,
+    screen_color: MenuItem,
+    scroll: MenuItem,
+    record_video: MenuItem,
+    record_gif: MenuItem,
+    open_folder: MenuItem,
+    upload_latest: MenuItem,
     show: MenuItem,
     quit: MenuItem,
 }
@@ -30,6 +39,13 @@ impl SpikeTray {
         let active_window = MenuItem::new("Active window, delayed", true, None);
         let active_display = MenuItem::new("Active display, delayed", true, None);
         let repeat_region = MenuItem::new("Last region again", false, None);
+        let screen_text = MenuItem::new("Copy text from screen", true, None);
+        let screen_color = MenuItem::new("Copy a color", true, None);
+        let scroll = MenuItem::new("Scrolling capture", true, None);
+        let record_video = MenuItem::new(RECORD_VIDEO, true, None);
+        let record_gif = MenuItem::new("Record GIF", true, None);
+        let open_folder = MenuItem::new("Open screenshot folder", true, None);
+        let upload_latest = MenuItem::new("Upload latest image", true, None);
         let show = MenuItem::new("Open screenshots", true, None);
         let quit = MenuItem::new("Quit", true, None);
         menu.append_items(&[
@@ -39,6 +55,16 @@ impl SpikeTray {
             &active_window,
             &active_display,
             &repeat_region,
+            &scroll,
+            &PredefinedMenuItem::separator(),
+            &record_video,
+            &record_gif,
+            &PredefinedMenuItem::separator(),
+            &screen_text,
+            &screen_color,
+            &PredefinedMenuItem::separator(),
+            &upload_latest,
+            &open_folder,
             &show,
             &quit,
         ])?;
@@ -70,6 +96,13 @@ impl SpikeTray {
             active_window,
             active_display,
             repeat_region,
+            screen_text,
+            screen_color,
+            scroll,
+            record_video,
+            record_gif,
+            open_folder,
+            upload_latest,
             show,
             quit,
         })
@@ -78,32 +111,22 @@ impl SpikeTray {
     pub fn take_commands(&self) -> Vec<TrayCommand> {
         MenuEvent::receiver()
             .try_iter()
-            .filter_map(|event| {
-                if event.id == *self.capture.id() {
-                    Some(TrayCommand::Capture)
-                } else if event.id == *self.region.id() {
-                    Some(TrayCommand::Region)
-                } else if event.id == *self.edit_region.id() {
-                    Some(TrayCommand::EditRegion)
-                } else if event.id == *self.active_window.id() {
-                    Some(TrayCommand::ActiveWindow)
-                } else if event.id == *self.active_display.id() {
-                    Some(TrayCommand::ActiveDisplay)
-                } else if event.id == *self.repeat_region.id() {
-                    Some(TrayCommand::RepeatRegion)
-                } else if event.id == *self.show.id() {
-                    Some(TrayCommand::Show)
-                } else if event.id == *self.quit.id() {
-                    Some(TrayCommand::Quit)
-                } else {
-                    None
-                }
-            })
+            .filter_map(|event| self.command(event))
             .collect()
     }
 
     pub fn set_repeat_region_available(&self, available: bool) {
         self.repeat_region.set_enabled(available);
+    }
+
+    /// While recording, one entry ends it.
+    pub fn set_recording(&self, recording: bool) {
+        self.record_video.set_text(if recording {
+            "Stop recording"
+        } else {
+            RECORD_VIDEO
+        });
+        self.record_gif.set_enabled(!recording);
     }
 
     pub fn command(&self, event: MenuEvent) -> Option<TrayCommand> {
@@ -119,6 +142,20 @@ impl SpikeTray {
             Some(TrayCommand::ActiveDisplay)
         } else if event.id == *self.repeat_region.id() {
             Some(TrayCommand::RepeatRegion)
+        } else if event.id == *self.screen_text.id() {
+            Some(TrayCommand::ScreenText)
+        } else if event.id == *self.screen_color.id() {
+            Some(TrayCommand::ScreenColor)
+        } else if event.id == *self.scroll.id() {
+            Some(TrayCommand::Scroll)
+        } else if event.id == *self.record_video.id() {
+            Some(TrayCommand::RecordVideo)
+        } else if event.id == *self.record_gif.id() {
+            Some(TrayCommand::RecordGif)
+        } else if event.id == *self.open_folder.id() {
+            Some(TrayCommand::OpenFolder)
+        } else if event.id == *self.upload_latest.id() {
+            Some(TrayCommand::UploadLatest)
         } else if event.id == *self.show.id() {
             Some(TrayCommand::Show)
         } else if event.id == *self.quit.id() {

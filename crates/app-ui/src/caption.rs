@@ -1,5 +1,4 @@
 use crate::redaction_editor::{RedactionEditor, RedoRedaction, UndoRedaction};
-use crate::window::UiWindow as WindowHandle;
 use gpui::TestSupportExt as _;
 use gpui::{
     App, Bounds, ClipboardItem, ContentMask, Context, ElementInputHandler, EntityInputHandler,
@@ -277,7 +276,7 @@ pub(super) struct CaptionInput {
     rows: usize,
     bounds: Option<Bounds<Pixels>>,
     offset: Pixels,
-    owner: WindowHandle<RedactionEditor>,
+    owner: gpui::WeakEntity<RedactionEditor>,
 }
 fn utf8(text: &str, offset: usize) -> usize {
     let mut length = 0;
@@ -379,7 +378,7 @@ impl CaptionInput {
     }
     pub fn new(
         content: String,
-        owner: WindowHandle<RedactionEditor>,
+        owner: gpui::WeakEntity<RedactionEditor>,
         cx: &mut Context<Self>,
     ) -> Self {
         let end = content.len();
@@ -412,9 +411,9 @@ impl CaptionInput {
             self.rows = rows;
         }
         if resized {
-            let owner = self.owner;
+            let owner = self.owner.clone();
             cx.defer(move |cx| {
-                owner.update(cx, |_, _, cx| cx.notify()).ok();
+                owner.update(cx, |_, cx| cx.notify()).ok();
             });
         }
         window.notify_text_input_changed(&self.focus);
@@ -517,18 +516,18 @@ impl CaptionInput {
             if modifiers.shift {
                 self.replace(self.selection.clone(), "\n");
             } else {
-                let owner = self.owner;
-                cx.defer(move |cx| {
+                let owner = self.owner.clone();
+                window.defer(cx, move |window, cx| {
                     owner
-                        .update(cx, |editor, window, cx| editor.commit_text(window, cx))
+                        .update(cx, |editor, cx| editor.commit_text(window, cx))
                         .ok();
                 });
             }
         } else if key == "escape" {
-            let owner = self.owner;
-            cx.defer(move |cx| {
+            let owner = self.owner.clone();
+            window.defer(cx, move |window, cx| {
                 owner
-                    .update(cx, |editor, window, cx| editor.cancel_text(window, cx))
+                    .update(cx, |editor, cx| editor.cancel_text(window, cx))
                     .ok();
             });
         } else if (modifiers.control || modifiers.platform) && !modifiers.alt {

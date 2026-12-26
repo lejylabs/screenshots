@@ -246,6 +246,16 @@ impl CaptureWorkspace {
             .detach();
         }
     }
+    /// Extra shortcuts are a Windows feature; the system services here know six commands.
+    pub(super) fn save_shortcuts(
+        &mut self,
+        bindings: app_core::CaptureHotkeys,
+        _: Vec<app_core::CustomShortcut>,
+        cx: &mut Context<Self>,
+    ) {
+        self.save_hotkeys(bindings, cx);
+    }
+
     pub(super) fn save_hotkeys(
         &mut self,
         bindings: app_core::CaptureHotkeys,
@@ -282,6 +292,7 @@ impl CaptureWorkspace {
         let filename_template = self.filename_template.clone();
         let capture_delay_seconds = self.capture_delay_seconds;
         let strip_metadata_on_upload = self.strip_metadata_on_upload;
+        let preferences = self.preferences.clone();
         self.settings_saving = true;
         self.unix_shortcut_preparing = true;
         self.settings_status = "Reserving shortcuts…".into();
@@ -299,7 +310,7 @@ impl CaptureWorkspace {
             let persisted = bindings.clone();
             let result = cx.background_spawn(async move {
                 app_core::CaptureSettings::ensure_output_directory(&directory)?;
-                app_core::CaptureSettings::for_directory(directory)?.with_theme(appearance).with_hotkeys(persisted)?.with_output_profile(profile).with_region_presets(presets)?.with_jpeg_quality(jpeg_quality)?.with_export_format(export_format).with_filename_template(filename_template)?.with_capture_delay(capture_delay_seconds)?.with_upload_task_defaults(upload_task_defaults)?.with_output_task_profiles(output_task_profiles).with_strip_metadata_on_upload(strip_metadata_on_upload).save()
+                app_core::CaptureSettings::for_directory(directory)?.with_theme(appearance).with_hotkeys(persisted)?.with_output_profile(profile).with_region_presets(presets)?.with_jpeg_quality(jpeg_quality)?.with_export_format(export_format).with_filename_template(filename_template)?.with_capture_delay(capture_delay_seconds)?.with_upload_task_defaults(upload_task_defaults)?.with_output_task_profiles(output_task_profiles).with_strip_metadata_on_upload(strip_metadata_on_upload).with_preferences(preferences).save()
             }).await;
             let finish = this.update(cx, |this, _| this.unix_services.as_mut().map(|s| s.finish(result.is_ok()))).ok().flatten();
             let Some(finish) = finish else { return; };

@@ -414,6 +414,21 @@ impl RememberedRegion {
         self.area
     }
 
+    /// The area on a fresh capture of its display; any changed geometry makes it stale.
+    pub fn area_on(&self, captures: &[CapturedImage]) -> Result<crate::PixelRegion, CaptureError> {
+        let shot = captures
+            .iter()
+            .find(|shot| shot.window_id.is_none() && shot.display_id == self.display_id)
+            .ok_or_else(|| CaptureError::DisplayNotFound(self.display_id.clone()))?;
+        let current = Self::from_snapshot(shot, self.area)?;
+        self.validate_geometry(current.geometry)?;
+        Ok(self.area)
+    }
+
+    pub fn display_id(&self) -> &str {
+        &self.display_id
+    }
+
     fn validate_geometry(&self, current: DisplayGeometry) -> Result<(), CaptureError> {
         if !current.valid() || current != self.geometry {
             return Err(CaptureError::StaleRegion);

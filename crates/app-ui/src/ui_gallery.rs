@@ -110,12 +110,15 @@ async fn direct_pictures(
                         Bounds::default(),
                         OverlayMode::Fullscreen,
                         (0, 0),
-                        Some(shot.clone()),
-                        Some(render_frame(&shot)),
                         owner.clone(),
                         window,
                         cx,
                     );
+                    let setup = SelectionSetup {
+                        tool: Some(tools::ScreenTool::Measure),
+                        ..Default::default()
+                    };
+                    overlay.present(shot.clone(), render_frame(&shot), &setup, false, window, cx);
                     overlay.targets = selection::window_targets(&windows, &shot, 0);
                     overlay
                 })
@@ -124,6 +127,7 @@ async fn direct_pictures(
         .map_err(|e| e.to_string())?;
     for (name, start, pointer) in [
         ("9-overlay-window", None, (700., 330.)),
+        ("9-overlay-desktop", None, (100., 400.)),
         ("9-overlay-drag", Some((330., 180.)), (1010., 520.)),
     ] {
         overlay
@@ -148,7 +152,12 @@ async fn direct_pictures(
                         shot.clone(),
                         render_frame(&shot),
                         owner.clone(),
-                        true,
+                        EditorOrigin::Overlay(redaction_editor::OverlaySession {
+                            generation: (0, 0),
+                            profile: CaptureOutputProfile::default(),
+                            instant: true,
+                            lead: true,
+                        }),
                         false,
                         window,
                         cx,
@@ -157,7 +166,7 @@ async fn direct_pictures(
             })
         })
         .map_err(|e| e.to_string())?;
-    for (stage, name) in ["pick", "selected", "annotate", "text"].into_iter().enumerate() {
+    for (stage, name) in ["pick", "selected", "annotate", "text", "toolbar", "other", "waiting"].into_iter().enumerate() {
         editor
             .update(cx, |editor, window, cx| {
                 editor.set_pick_targets(&windows, 0, cx);
@@ -422,6 +431,20 @@ fn gallery() {
                                     .unwrap(),
                                 ];
                                 state.upload_destination = Some(host);
+                                state.preferences.shortcuts = vec![
+                                    app_core::CustomShortcut {
+                                        keys: "Ctrl+Alt+U".into(),
+                                        action: app_core::ShortcutAction::Region,
+                                        output: Some(CaptureOutputProfile::CopyOnly),
+                                        upload: true,
+                                    },
+                                    app_core::CustomShortcut {
+                                        keys: "Ctrl+Alt+T".into(),
+                                        action: app_core::ShortcutAction::ScreenText,
+                                        output: None,
+                                        upload: false,
+                                    },
+                                ];
                             })
                             .map_err(|e| e.to_string())?;
                         for (section, name) in [
@@ -437,8 +460,25 @@ fn gallery() {
                             snapshot(any, &output, format!("{prefix}-5-settings-{name}.png"), cx)
                                 .await?;
                         }
+                        for (kind, name) in [
+                            (workspace::StorageKind::S3, "s3"),
+                            (
+                                workspace::StorageKind::Ftp(app_core::FtpProtocol::Ftps),
+                                "ftp",
+                            ),
+                            (workspace::StorageKind::Cloud, "cloud"),
+                        ] {
+                            handle
+                                .update(cx, |state, window, cx| {
+                                    state.open_storage_form(Some(kind), window, cx)
+                                })
+                                .map_err(|e| e.to_string())?;
+                            snapshot(any, &output, format!("{prefix}-5-storage-{name}.png"), cx)
+                                .await?;
+                        }
                         handle
                             .update(cx, |state, _, _| {
+                                state.close_upload_forms();
                                 state.upload_named.clear();
                                 state.upload_destination = None;
                                 state.last_capture = Some(shot.clone());

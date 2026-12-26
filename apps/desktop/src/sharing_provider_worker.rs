@@ -85,7 +85,7 @@ impl Drop for Easy {
     }
 }
 
-fn has_sftp() -> bool {
+pub(crate) fn has_sftp() -> bool {
     let version = unsafe { curl_sys::curl_version_info(curl_sys::CURLVERSION_FIRST) };
     if version.is_null() {
         return false;

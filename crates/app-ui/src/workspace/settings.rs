@@ -295,7 +295,7 @@ impl CaptureWorkspace {
         row(
             cx,
             "File names",
-            "Use {date} and {time} (UTC). Leave empty for default names.",
+            "Use {date} and {time}. Leave empty for default names.",
         )
         .children(self.filename_template_input.iter().map(|input| {
             div().w(px(200.)).child(
@@ -368,6 +368,239 @@ impl CaptureWorkspace {
         ))
     }
 
+    /// One switch of the shared preference block.
+    fn preference(
+        &self,
+        id: &'static str,
+        title: &'static str,
+        note: &'static str,
+        on: bool,
+        set: fn(&mut app_core::CapturePreferences, bool),
+        cx: &mut Context<Self>,
+    ) -> gpui::Div {
+        row(cx, title, note).child(
+            Switch::new(id)
+                .checked(on)
+                .accessibility_label(title)
+                .disabled(self.settings_loading || self.settings_saving)
+                .on_change(cx.listener(move |this, checked: &bool, _, cx| {
+                    let checked = *checked;
+                    this.change_preferences(|preferences| set(preferences, checked), cx)
+                })),
+        )
+    }
+
+    fn render_upload_after_capture(&self, cx: &mut Context<Self>) -> gpui::Div {
+        self.preference(
+            "upload-after-capture",
+            "Upload right away",
+            if self.upload_destination.is_none() {
+                "Sends every new capture to your destination. Set up a destination first."
+            } else {
+                "Sends every new capture to your destination without asking."
+            },
+            self.preferences.upload_after_capture,
+            |preferences, on| preferences.upload_after_capture = on,
+            cx,
+        )
+    }
+
+    fn render_copy_link(&self, cx: &mut Context<Self>) -> gpui::Div {
+        self.preference(
+            "copy-upload-link",
+            "Copy the link",
+            "A finished upload puts its link in the clipboard.",
+            self.preferences.copy_upload_link,
+            |preferences, on| preferences.copy_upload_link = on,
+            cx,
+        )
+    }
+
+    fn render_desktop_message(&self, cx: &mut Context<Self>) -> gpui::Div {
+        self.preference(
+            "desktop-message",
+            "Show a message on the desktop",
+            "After a capture or upload while this window is closed.",
+            self.preferences.desktop_message,
+            |preferences, on| preferences.desktop_message = on,
+            cx,
+        )
+    }
+
+    #[cfg(target_os = "windows")]
+    fn render_message_look(&self, cx: &mut Context<Self>) -> gpui::Div {
+        use app_core::{MessagePreview, ScreenCorner};
+        const SECONDS: [u8; 6] = [3, 6, 10, 20, 60, 0];
+        let preferences = &self.preferences;
+        let disabled = !preferences.desktop_message || self.settings_saving;
+        let index = |found: Option<usize>| found.unwrap_or(0);
+        div()
+            .flex()
+            .flex_col()
+            .gap_4()
+            .child(
+                row(cx, "Preview", "The picture in the message. Click it to edit.").child(
+                    choice_menu(
+                        cx,
+                        ("message-preview", 0),
+                        "Preview".into(),
+                        MessagePreview::ALL.map(|size| size.label().into()).to_vec(),
+                        index(
+                            MessagePreview::ALL
+                                .iter()
+                                .position(|size| *size == preferences.message_preview),
+                        ),
+                        disabled,
+                        |this, index, cx| {
+                            if let Some(size) = MessagePreview::ALL.get(index) {
+                                this.change_preferences(
+                                    |preferences| preferences.message_preview = *size,
+                                    cx,
+                                );
+                            }
+                        },
+                    ),
+                ),
+            )
+            .child(
+                row(
+                    cx,
+                    "Show for",
+                    "Waits while the mouse is on the message or an upload is running.",
+                )
+                .child(choice_menu(
+                    cx,
+                    ("message-seconds", 0),
+                    "Show for".into(),
+                    SECONDS
+                        .map(|seconds| match seconds {
+                            0 => "Until closed".into(),
+                            _ => format!("{seconds} seconds").into(),
+                        })
+                        .to_vec(),
+                    index(
+                        SECONDS
+                            .iter()
+                            .position(|seconds| *seconds == preferences.message_seconds),
+                    ),
+                    disabled,
+                    |this, index, cx| {
+                        if let Some(seconds) = SECONDS.get(index) {
+                            this.change_preferences(
+                                |preferences| preferences.message_seconds = *seconds,
+                                cx,
+                            );
+                        }
+                    },
+                )),
+            )
+            .child(
+                row(cx, "Position", "Corner of the primary display.").child(choice_menu(
+                    cx,
+                    ("message-corner", 0),
+                    "Position".into(),
+                    ScreenCorner::ALL.map(|corner| corner.label().into()).to_vec(),
+                    index(
+                        ScreenCorner::ALL
+                            .iter()
+                            .position(|corner| *corner == preferences.message_corner),
+                    ),
+                    disabled,
+                    |this, index, cx| {
+                        if let Some(corner) = ScreenCorner::ALL.get(index) {
+                            this.change_preferences(
+                                |preferences| preferences.message_corner = *corner,
+                                cx,
+                            );
+                        }
+                    },
+                )),
+            )
+    }
+
+    fn render_capture_pointer(&self, cx: &mut Context<Self>) -> gpui::Div {
+        self.preference(
+            "capture-pointer",
+            "Include the mouse pointer",
+            "Draws the pointer into new screenshots.",
+            self.preferences.capture_pointer,
+            |preferences, on| preferences.capture_pointer = on,
+            cx,
+        )
+    }
+
+    fn render_month_folders(&self, cx: &mut Context<Self>) -> gpui::Div {
+        self.preference(
+            "month-folders",
+            "One folder per month",
+            "Saves new screenshots into folders like 2026-12.",
+            self.preferences.month_folders,
+            |preferences, on| preferences.month_folders = on,
+            cx,
+        )
+    }
+
+    fn render_capture_format(&self, page: Page, cx: &mut Context<Self>) -> gpui::Div {
+        row(
+            cx,
+            "Screenshot format",
+            "For screenshots saved automatically. JPEG uses the quality below.",
+        )
+        .child(
+            div().flex_none().child(
+                RadioGroup::new("capture-format")
+                    .layout(gpui::Axis::Horizontal)
+                    .children(
+                        app_core::ImageExportFormat::ALL.map(app_core::ImageExportFormat::label),
+                    )
+                    .selected_index(app_core::ImageExportFormat::ALL.iter().position(|format| {
+                        Some(*format) == self.capture_format
+                    }))
+                    .disabled(page.unavailable || self.capture_format.is_none())
+                    .on_change(cx.listener(|this, index, _, cx| {
+                        if let Some(format) = app_core::ImageExportFormat::ALL.get(*index) {
+                            this.choose_capture_format(*format, cx);
+                        }
+                    })),
+            ),
+        )
+    }
+
+    fn render_text_language(&self, cx: &mut Context<Self>) -> gpui::Div {
+        let found = self.text_languages.clone().unwrap_or_default();
+        let mut labels: Vec<gpui::SharedString> = vec!["Automatic".into()];
+        labels.extend(found.iter().map(|(_, name)| name.clone().into()));
+        let selected = found
+            .iter()
+            .position(|(tag, _)| *tag == self.preferences.text_language)
+            .map_or(0, |index| index + 1);
+        row(
+            cx,
+            "Text language",
+            if found.is_empty() {
+                "Uses the languages of your system."
+            } else {
+                "For copying text from the screen. Add languages in Windows Settings."
+            },
+        )
+        .child(choice_menu(
+            cx,
+            ("text-language", 0),
+            "Text language".into(),
+            labels,
+            selected,
+            found.is_empty() || self.settings_saving,
+            move |this, index, cx| {
+                let tag = index
+                    .checked_sub(1)
+                    .and_then(|index| found.get(index))
+                    .map(|(tag, _)| tag.clone())
+                    .unwrap_or_default();
+                this.change_preferences(|preferences| preferences.text_language = tag, cx);
+            },
+        ))
+    }
+
     fn render_strip_metadata(&self, cx: &mut Context<Self>) -> gpui::Div {
         row(
             cx,
@@ -401,15 +634,7 @@ impl CaptureWorkspace {
             || self.quitting
             || service_missing
             || self.output_directory.is_none();
-        let labels: Vec<gpui::SharedString> = [
-            "Default",
-            "Copy only",
-            "Save only",
-            "Save and copy",
-            "Annotate first",
-        ]
-        .map(Into::into)
-        .to_vec();
+        let labels: Vec<gpui::SharedString> = OUTPUT_CHOICES.map(Into::into).to_vec();
         div()
             .flex()
             .flex_col()
@@ -427,12 +652,7 @@ impl CaptureWorkspace {
                     .gap_2()
                     .children(app_core::CaptureHotkeys::LABELS.into_iter().enumerate().map(
                         |(task, label)| {
-                            let selected = self.output_task_profiles[task].map_or(0, |profile| {
-                                CaptureOutputProfile::ALL
-                                    .iter()
-                                    .position(|item| *item == profile)
-                                    .map_or(0, |index| index + 1)
-                            });
+                            let selected = output_choice(self.output_task_profiles[task]);
                             div()
                                 .flex()
                                 .flex_wrap()
@@ -462,6 +682,11 @@ impl CaptureWorkspace {
                         },
                     )),
             )
+            .map(|_page| {
+                #[cfg(target_os = "windows")]
+                let _page = _page.child(self.render_extra_shortcuts(disabled, cx));
+                _page
+            })
             .child(
                 div()
                     .flex()
@@ -582,17 +807,50 @@ fn section_groups(
         SettingsSection::Capture => vec![
             group("After a capture")
                 .description(
-                    "For Region, Window and Display. New screenshot always opens the tools first. Nothing uploads on its own.",
+                    "Used when a region or display is captured, and by Enter in the tools. New screenshot always keeps the tools open.",
                 )
                 .item(item(
                     owner,
                     &["after capture", "copy", "save", "annotate"],
                     |this, page, cx| this.render_output_profile(page, cx),
+                ))
+                .item(item(
+                    owner,
+                    &["upload after capture", "automatic upload", "share"],
+                    |this, _, cx| this.render_upload_after_capture(cx),
+                ))
+                .item(item(
+                    owner,
+                    &["copy link", "clipboard", "upload"],
+                    |this, _, cx| this.render_copy_link(cx),
+                ))
+                .item(item(
+                    owner,
+                    &["desktop message", "notification", "toast"],
+                    |this, _, cx| this.render_desktop_message(cx),
                 )),
             group("Countdown").item(item(
                 owner,
                 &["delay", "timer", "countdown"],
                 |this, page, cx| this.render_delay(page, cx),
+            )),
+            #[cfg(target_os = "windows")]
+            group("Desktop message").item(item(
+                owner,
+                &["toast", "preview", "duration", "seconds", "position", "corner"],
+                |this, _, cx| this.render_message_look(cx),
+            )),
+            #[cfg(target_os = "windows")]
+            group("Picture").item(item(
+                owner,
+                &["mouse pointer", "cursor"],
+                |this, _, cx| this.render_capture_pointer(cx),
+            )),
+            #[cfg(target_os = "windows")]
+            group("Copy text from screen").item(item(
+                owner,
+                &["text language", "ocr", "recognition"],
+                |this, _, cx| this.render_text_language(cx),
             )),
         ],
         SettingsSection::Files => vec![
@@ -606,6 +864,16 @@ fn section_groups(
                     owner,
                     &["file names", "template", "date"],
                     |this, page, cx| this.render_file_names(page, cx),
+                ))
+                .item(item(
+                    owner,
+                    &["month folders", "subfolder"],
+                    |this, _, cx| this.render_month_folders(cx),
+                ))
+                .item(item(
+                    owner,
+                    &["screenshot format", "png", "jpeg", "webp"],
+                    |this, page, cx| this.render_capture_format(page, cx),
                 )),
             group("Save as")
                 .item(item(

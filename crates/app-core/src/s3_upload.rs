@@ -318,13 +318,29 @@ pub fn upload_s3_file_with_cancellation(
     credentials: S3Credentials,
     cancel: crate::UploadCancellation,
 ) -> Result<S3Outcome> {
+    upload_s3_object(profile, path, credentials, "bin", cancel)
+}
+
+/// Same transfer with a file ending, so a browser can show the object.
+pub fn upload_s3_object(
+    profile: &S3Profile,
+    path: &Path,
+    credentials: S3Credentials,
+    extension: &str,
+    cancel: crate::UploadCancellation,
+) -> Result<S3Outcome> {
     cancel.check()?;
+    ensure!(
+        crate::valid_extension(extension),
+        "Invalid S3 object file ending"
+    );
     let endpoint = profile.validate()?;
     credentials.validate()?;
     upload_at_with_cancellation(
         profile,
         path,
         credentials,
+        extension,
         endpoint,
         jiff::Timestamp::now()
             .strftime("%Y%m%dT%H%M%SZ")
@@ -345,6 +361,7 @@ fn upload_at(
         profile,
         path,
         credentials,
+        "bin",
         endpoint,
         date,
         crate::UploadCancellation::default(),
@@ -355,6 +372,7 @@ fn upload_at_with_cancellation(
     profile: &S3Profile,
     path: &Path,
     credentials: S3Credentials,
+    extension: &str,
     mut endpoint: reqwest::Url,
     date: String,
     cancel: crate::UploadCancellation,
@@ -387,9 +405,9 @@ fn upload_at_with_cancellation(
     file.rewind()?;
     let payload_hash = hex(hash.finalize());
     let key = if profile.key_prefix.is_empty() {
-        format!("{}.bin", uuid::Uuid::new_v4())
+        format!("{}.{extension}", uuid::Uuid::new_v4())
     } else {
-        format!("{}/{}.bin", profile.key_prefix, uuid::Uuid::new_v4())
+        format!("{}/{}.{extension}", profile.key_prefix, uuid::Uuid::new_v4())
     };
     let path = format!("/{}/{key}", profile.bucket);
     endpoint.set_path(&path);
@@ -405,7 +423,10 @@ fn upload_at_with_cancellation(
         .1
         .to_owned();
     let headers = BTreeMap::from([
-        ("content-type".into(), "application/octet-stream".into()),
+        (
+            "content-type".into(),
+            crate::storage_target::content_type(extension).into(),
+        ),
         ("host".into(), host),
         ("if-none-match".into(), "*".into()),
         ("x-amz-content-sha256".into(), payload_hash.clone()),
@@ -794,6 +815,7 @@ mod tests {
             &profile(),
             &path,
             credentials(),
+            "bin",
             url,
             "20261115T120000Z".into(),
             crate::UploadCancellation::with_atomic_flag(flag),

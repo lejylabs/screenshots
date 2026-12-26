@@ -24,6 +24,16 @@ cannot publish the old selection. Crop completion checks its cancellation token
 again before output. Obsolete Windows overlay shells are retired instead of
 reusing old output bounds.
 
+A new fullscreen window is not on its display yet when its view is created: on Windows it
+starts as a normal window (measured at y = -4 px) and GPUI applies fullscreen asynchronously.
+The fence therefore targets the captured display's bounds. Until the window first covers them,
+moves on that display only discard the current drag; afterwards every difference cancels. A
+display event cancels at any time, also while the window settles.
+`new_overlay_survives_settling_onto_its_display_but_not_leaving_it` covers this without a
+desktop; the ignored `first_overlay_from_the_tray_stays_open_and_follows_real_geometry_changes`
+repeats it with real windows and synthetic pixels. The editor inside the overlay is covered by
+the same fence: finishing, copying, saving and uploading check it before the pixels are used.
+
 Selection geometry reads GPUI's cached `Window::display_id` directly. It does not
 call `Window::display(&App)`, which enumerates the platform display inventory in
 this pinned toolkit. Native display callbacks update the cached identity before
@@ -31,7 +41,7 @@ observers run; viewport and scale are also cached, and the required short window
 bounds read stays thread-correct. The accessor adds no inventory, cache or event
 subscription of its own.
 
-When annotation preparation is canceled or fails after the overlay closes, the
+When preparing a selection is canceled or fails after the overlay closes, the
 selection completion restores an existing control window and creates one when
 absent. The existing session check precedes cancellation validation and all
 restoration; Quit and Show-drain behavior remains in the existing lifecycle path.

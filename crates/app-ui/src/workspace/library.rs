@@ -53,6 +53,7 @@ fn image_menu(
             ("Edit a copy", HistoryCommand::Edit, busy),
             ("Copy image", HistoryCommand::CopyImage, busy),
             ("Upload image", HistoryCommand::Upload, upload_blocked),
+            ("Pin to the screen", HistoryCommand::Pin, app.quitting),
         ],
         &[
             ("Copy text from image", HistoryCommand::ReadText, tools_blocked),

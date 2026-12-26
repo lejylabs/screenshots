@@ -33,6 +33,8 @@ mod metadata_webp;
 mod oauth_provider;
 mod ocr;
 #[cfg(target_os = "windows")]
+mod ocr_windows_native;
+#[cfg(target_os = "windows")]
 mod ocr_windows;
 mod png_metadata;
 mod print_image;
@@ -53,6 +55,7 @@ mod sharing_provider_unix;
 mod sharing_provider_windows;
 #[cfg(any(unix, target_os = "windows"))]
 mod sharing_provider_worker;
+mod storage_backend;
 mod task;
 mod task_clipboard;
 mod task_host;
@@ -123,6 +126,7 @@ fn main() {
             desktop_services_process::install()?;
             capture_worker::install()?;
             app_ui::install_image_tools(image_tools())?;
+            storage_backend::install()?;
             file_clipboard::install()?;
             #[cfg(any(target_os = "linux", target_os = "macos"))]
             app_ui::install_unix_native_drop_reader()?;
@@ -155,10 +159,18 @@ fn main() {
 /// The same bounded implementations as the command line, for the app window.
 fn image_tools() -> app_ui::ImageTools {
     app_ui::ImageTools {
-        text: |pixels| {
-            let found = ocr::recognize_pixels(pixels, "eng")?;
+        #[cfg(target_os = "windows")]
+        text: ocr_windows_native::recognize,
+        #[cfg(target_os = "windows")]
+        text_languages: ocr_windows_native::languages,
+        #[cfg(not(target_os = "windows"))]
+        text: |pixels, language| {
+            let language = if language.is_empty() { "eng" } else { language };
+            let found = ocr::recognize_pixels(pixels, language)?;
             Ok(found["text"].as_str().unwrap_or_default().to_owned())
         },
+        #[cfg(not(target_os = "windows"))]
+        text_languages: || Ok(Vec::new()),
         qr: |pixels| {
             let found = qr::scan_pixels(pixels)?;
             Ok(found["codes"]
@@ -171,6 +183,7 @@ fn image_tools() -> app_ui::ImageTools {
         },
         sha256: |path| Ok(hash_file::digest(path)?.0),
         autostart: autostart::state,
+        notify: desktop_integration::submit_notification,
     }
 }
 

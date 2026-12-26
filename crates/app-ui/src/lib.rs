@@ -78,9 +78,16 @@ pub fn install_unix_native_drop_reader() -> anyhow::Result<()> {
 mod assets;
 mod caption;
 mod capture_lifecycle;
+mod desktop_message;
 mod format_catalog;
 mod selection;
+mod pins;
+mod shortcut_tasks;
+#[cfg(target_os = "windows")]
+mod screen_jobs;
 mod tools;
+mod upload_source;
+use upload_source::UploadSource;
 pub use tools::{ImageTools, install_image_tools};
 #[cfg(all(feature = "native-drop-probe", target_os = "linux"))]
 mod native_drop_probe;
@@ -101,7 +108,7 @@ use workspace::{capture_button, ui_button};
 mod redaction_editor;
 mod theme;
 mod window;
-use redaction_editor::{OutputMode, RedactionEditor};
+use redaction_editor::{EditorOrigin, OutputMode, RedactionEditor};
 use window::{OpenKitWindow, UiWindow as WindowHandle, app_window_options};
 
 use std::{
@@ -204,7 +211,9 @@ impl RegionLatencyProbe {
 enum UiRequest {
     Control,
     Overlay(OverlayMode),
-    Capture(Vec<CaptureJob>, CaptureOutputProfile),
+    RepeatRegion,
+    Capture(Vec<CaptureJob>, CaptureOutputProfile, Option<bool>),
+    Message,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -224,6 +233,7 @@ enum HistoryCommand {
     CopyImage,
     ReadText,
     ReadQr,
+    Pin,
     Hash,
     Export,
     CopyPath,
@@ -253,10 +263,17 @@ pub struct CaptureWorkspace {
     #[cfg(any(target_os = "linux", target_os = "macos"))]
     unix_show_pending: bool,
     preview_active: bool,
+    /// The next selection stays open instead of finishing on release; consumed like the tool.
     edit_selection: bool,
+    /// Area preselected in the next selection, and whether it repeats the last one.
+    preset_region: Option<(app_core::RememberedRegion, bool)>,
     /// Chosen before the frozen selection opens; consumed when its frame arrives.
     screen_tool: Option<tools::ScreenTool>,
     tool_busy: bool,
+    /// The app window stays hidden while an area of the screen is being watched.
+    screen_job: bool,
+    #[cfg(target_os = "windows")]
+    recording: Option<screen_jobs::Recording>,
     autostart: Option<&'static str>,
     autostart_busy: bool,
     settings_section: workspace::SettingsSection,
@@ -271,6 +288,10 @@ pub struct CaptureWorkspace {
     overlays: Vec<WindowHandle<Overlay>>,
     editor: Option<WindowHandle<RedactionEditor>>,
     editor_closing: bool,
+    messages: desktop_message::Messages,
+    pins: pins::Pins,
+    /// The extra shortcut whose capture is starting or running.
+    shortcut_task: Option<shortcut_tasks::ShortcutTask>,
     backend: XcapBackend,
     #[cfg(test)]
     test_capture_capabilities: Option<app_core::CaptureCapabilities>,
@@ -295,6 +316,9 @@ pub struct CaptureWorkspace {
     jpeg_quality: u8,
     export_format: app_core::ImageExportFormat,
     format_catalog: format_catalog::FormatCatalog,
+    /// Format of automatic saves; read from its own file when the settings page needs it.
+    capture_format: Option<app_core::ImageExportFormat>,
+    text_languages: Option<Vec<(String, String)>>,
     export_size: app_core::ExportSize,
     export_dimension_input: Option<gpui::Entity<gpui::component::input::InputState>>,
     export_height_input: Option<gpui::Entity<gpui::component::input::InputState>>,
@@ -309,6 +333,7 @@ pub struct CaptureWorkspace {
     upload_task_defaults: [String; 6],
     output_task_profiles: [Option<CaptureOutputProfile>; 6],
     strip_metadata_on_upload: bool,
+    preferences: app_core::CapturePreferences,
     shortcuts: workspace::ShortcutFields,
     history_database: Option<PathBuf>,
     history_visible: bool,
@@ -339,6 +364,9 @@ pub struct CaptureWorkspace {
     history_export_cancel: Option<Arc<std::sync::atomic::AtomicBool>>,
     upload_destination: Option<app_core::UploadDestination>,
     upload_form_open: bool,
+    storage_form: Option<workspace::StorageForm>,
+    /// The running or last upload is not the latest capture.
+    upload_other: bool,
     upload_form_inputs: Option<[gpui::Entity<gpui::component::input::InputState>; 3]>,
     upload_form_method: app_core::UploadMethod,
     upload_form_json: bool,
@@ -443,8 +471,18 @@ struct CaptureCompletion {
     preview: bool,
     edit_selection: bool,
     profile: CaptureOutputProfile,
-    exact_region: Option<app_core::RememberedRegion>,
+    preset_region: Option<app_core::RememberedRegion>,
     repeating_region: bool,
+}
+
+/// What an opened selection is for.
+#[derive(Default)]
+struct SelectionSetup {
+    tool: Option<tools::ScreenTool>,
+    profile: CaptureOutputProfile,
+    stay_open: bool,
+    /// Preselected display and area.
+    area: Option<(String, app_core::PixelRegion)>,
 }
 
 struct CaptureSaveAttempt {
@@ -489,12 +527,16 @@ impl CaptureWorkspace {
                         match request {
                             UiRequest::Control => this.open_control(cx),
                             UiRequest::Overlay(mode) => this.open_overlays(mode, cx),
-                            UiRequest::Capture(jobs, profile) => {
-                                this.start_capture_with_profile(jobs, false, profile, cx)
+                            UiRequest::RepeatRegion => this.repeat_last_region(cx),
+                            UiRequest::Capture(jobs, profile, focused) => {
+                                this.start_capture_work(jobs, false, profile, focused, cx)
                             }
+                            UiRequest::Message => this.open_message(cx),
                         }
                     }
                     Err(error) => {
+                        this.screen_tool = None;
+                        this.shortcut_task = None;
                         tracing::error!(%error, "could not attach graphical UI");
                         this.capture_status = format!("UI unavailable: {error}");
                         #[cfg(target_os = "windows")]
@@ -644,6 +686,7 @@ impl CaptureWorkspace {
         self.last_render = None;
         let mut windows: Vec<AnyWindowHandle> = self.overlays.drain(..).map(Into::into).collect();
         windows.extend(self.control.take());
+        windows.extend(self.messages.drain());
         let owner = cx.entity().downgrade();
         self.switching_graphics = true;
         cx.defer(move |cx| {
@@ -736,10 +779,16 @@ impl CaptureWorkspace {
                 }
                 // Unix keeps native event/clipboard and Dock ownership; window Drop retires renderers.
                 // Linux also retires its last-window shared GPU context.
+                // Pinned images stay on the desktop, so the graphics stay with them.
                 #[cfg(not(any(target_os = "linux", target_os = "macos")))]
-                let result = cx
-                    .update(|cx| cx.request_windowing(gpui::WindowingRequest::Headless))
-                    .await;
+                let pinned = owner.update(cx, |this, _| this.pins.active()).unwrap_or(false);
+                #[cfg(not(any(target_os = "linux", target_os = "macos")))]
+                let result = if pinned {
+                    Ok(())
+                } else {
+                    cx.update(|cx| cx.request_windowing(gpui::WindowingRequest::Headless))
+                        .await
+                };
                 #[cfg(any(target_os = "linux", target_os = "macos"))]
                 let result = Ok::<(), anyhow::Error>(());
                 owner
@@ -748,7 +797,7 @@ impl CaptureWorkspace {
                         if result.is_ok() {
                             #[cfg(not(any(target_os = "linux", target_os = "macos")))]
                             {
-                                this.graphics = false;
+                                this.graphics = pinned;
                             }
                         } else {
                             tracing::warn!(?result, "could not detach graphics");
@@ -863,8 +912,12 @@ impl CaptureWorkspace {
             control,
             preview_active: false,
             edit_selection: false,
+            preset_region: None,
             screen_tool: None,
             tool_busy: false,
+            screen_job: false,
+            #[cfg(target_os = "windows")]
+            recording: None,
             autostart: None,
             autostart_busy: false,
             settings_section: workspace::SettingsSection::General,
@@ -878,6 +931,9 @@ impl CaptureWorkspace {
             overlays: Vec::new(),
             editor: None,
             editor_closing: false,
+            messages: Default::default(),
+            pins: Default::default(),
+            shortcut_task: None,
             backend,
             #[cfg(test)]
             test_capture_capabilities: None,
@@ -907,6 +963,8 @@ impl CaptureWorkspace {
             jpeg_quality: app_core::DEFAULT_JPEG_QUALITY,
             export_format: app_core::ImageExportFormat::default(),
             format_catalog: format_catalog::FormatCatalog::default(),
+            capture_format: None,
+            text_languages: None,
             export_size: app_core::ExportSize::Original,
             export_dimension_input: None,
             export_height_input: None,
@@ -921,6 +979,7 @@ impl CaptureWorkspace {
             upload_task_defaults: std::array::from_fn(|_| String::new()),
             output_task_profiles: [None; 6],
             strip_metadata_on_upload: false,
+            preferences: app_core::CapturePreferences::default(),
             shortcuts: Default::default(),
             history_database: if cfg!(test) {
                 None
@@ -956,6 +1015,8 @@ impl CaptureWorkspace {
             history_export_cancel: None,
             upload_destination: None,
             upload_form_open: false,
+            storage_form: None,
+            upload_other: false,
             upload_form_inputs: None,
             upload_form_method: app_core::UploadMethod::Post,
             upload_form_json: false,
@@ -1044,7 +1105,7 @@ impl CaptureWorkspace {
                     Ok(settings) => {
                         #[cfg(target_os = "windows")]
                         if let Some(hotkey) = this.hotkey.as_mut() {
-                            let result = hotkey.register_settings(&settings.hotkeys);
+                            let result = hotkey.register_all(&settings.hotkeys, &settings.preferences.shortcuts);
                             this.hotkey_status = hotkey.status().to_string();
                             tracing::info!(status = %this.hotkey_status, "configured global shortcuts ready");
                             if let Err(error) = result {
@@ -1062,6 +1123,7 @@ impl CaptureWorkspace {
                         this.upload_task_defaults = settings.upload_task_defaults;
                         this.output_task_profiles = settings.output_task_profiles;
                         this.strip_metadata_on_upload = settings.strip_metadata_on_upload;
+                        this.preferences = settings.preferences;
                         theme::apply(settings.theme, cx);
                         this.backend = XcapBackend::new(&settings.output_directory)
                             .with_native_context(native_capture_context(cx));
@@ -1154,6 +1216,9 @@ impl CaptureWorkspace {
                                         Some(app_core::CaptureCommand::ActiveDisplay) => {
                                             this.capture_active_display(cx)
                                         }
+                                        Some(app_core::CaptureCommand::Custom(index)) => {
+                                            this.run_extra_shortcut(index.into(), cx)
+                                        }
                                         None => {}
                                     }
                                 }
@@ -1180,6 +1245,29 @@ impl CaptureWorkspace {
                                             ),
                                         Some(app_core::TrayCommand::RepeatRegion) => {
                                             this.repeat_last_region(cx)
+                                        }
+                                        Some(app_core::TrayCommand::ScreenText) => {
+                                            this.start_screen_tool(tools::ScreenTool::Text, cx)
+                                        }
+                                        Some(app_core::TrayCommand::ScreenColor) => {
+                                            this.start_screen_tool(tools::ScreenTool::Color, cx)
+                                        }
+                                        Some(app_core::TrayCommand::Scroll) => {
+                                            this.start_screen_tool(tools::ScreenTool::Scroll, cx)
+                                        }
+                                        Some(app_core::TrayCommand::RecordVideo) => {
+                                            this.start_screen_tool(tools::ScreenTool::Video, cx)
+                                        }
+                                        Some(app_core::TrayCommand::RecordGif) => {
+                                            this.start_screen_tool(tools::ScreenTool::Gif, cx)
+                                        }
+                                        Some(app_core::TrayCommand::OpenFolder) => {
+                                            if let Some(folder) = &this.output_directory {
+                                                cx.open_with_system(folder);
+                                            }
+                                        }
+                                        Some(app_core::TrayCommand::UploadLatest) => {
+                                            this.upload_latest_from_tray(cx)
                                         }
                                         Some(app_core::TrayCommand::Show) => this.show_control(cx),
                                         Some(app_core::TrayCommand::Quit) => {
@@ -1226,6 +1314,7 @@ impl CaptureWorkspace {
         let upload_task_defaults = self.upload_task_defaults.clone();
         let output_task_profiles = self.output_task_profiles;
         let strip_metadata_on_upload = self.strip_metadata_on_upload;
+        let preferences = self.preferences.clone();
         let dialog = cx.prompt_for_paths(gpui::PathPromptOptions {
             files: false,
             directories: true,
@@ -1265,7 +1354,7 @@ impl CaptureWorkspace {
                         })
                         .map(|settings| settings.with_output_task_profiles(output_task_profiles))
                         .map(|settings| {
-                            settings.with_strip_metadata_on_upload(strip_metadata_on_upload)
+                            settings.with_strip_metadata_on_upload(strip_metadata_on_upload).with_preferences(preferences)
                         })
                         .map_err(|error| format!("{error:#}"))?;
                     settings.save().map_err(|error| format!("{error:#}"))?;
@@ -1324,6 +1413,7 @@ impl CaptureWorkspace {
         let upload_task_defaults = self.upload_task_defaults.clone();
         let output_task_profiles = self.output_task_profiles;
         let strip_metadata_on_upload = self.strip_metadata_on_upload;
+        let preferences = self.preferences.clone();
         let format_catalog = self.format_catalog.clone();
         cx.spawn(async move |this, cx| {
             let chosen = match dialog.await {
@@ -1371,7 +1461,7 @@ impl CaptureWorkspace {
                         .with_export_format(export_format)
                         .with_filename_template(filename_template)?
                         .with_capture_delay(capture_delay_seconds)?
-                        .with_upload_task_defaults(upload_task_defaults)?.with_output_task_profiles(output_task_profiles).with_strip_metadata_on_upload(strip_metadata_on_upload)
+                        .with_upload_task_defaults(upload_task_defaults)?.with_output_task_profiles(output_task_profiles).with_strip_metadata_on_upload(strip_metadata_on_upload).with_preferences(preferences)
                         .export_with_formats(&path, format_catalog.load()?)?;
                     Ok::<_, anyhow::Error>(path)
                 })
@@ -1487,9 +1577,10 @@ impl CaptureWorkspace {
                 };
                 #[cfg(target_os = "windows")]
                 let prepared = if this.hotkey.is_some()
-                    && settings.hotkeys != this.hotkey_bindings
+                    && (settings.hotkeys != this.hotkey_bindings
+                        || settings.preferences.shortcuts != this.preferences.shortcuts)
                 {
-                    match this.hotkey.as_mut().unwrap().prepare(&settings.hotkeys) {
+                    match this.hotkey.as_mut().unwrap().prepare_all(&settings.hotkeys, &settings.preferences.shortcuts) {
                         Ok(()) => true,
                         Err(error) => {
                             this.hotkey_status = this.hotkey.as_ref().unwrap().status().to_string();
@@ -1576,6 +1667,7 @@ impl CaptureWorkspace {
                             this.upload_task_defaults = settings.upload_task_defaults;
                             this.output_task_profiles = settings.output_task_profiles;
                             this.strip_metadata_on_upload = settings.strip_metadata_on_upload;
+                            this.preferences = settings.preferences;
                             this.jpeg_quality_input = None;
                             this.filename_template_input = None;
                             this.capture_delay_input = None;
@@ -1653,6 +1745,7 @@ impl CaptureWorkspace {
         let upload_task_defaults = self.upload_task_defaults.clone();
         let output_task_profiles = self.output_task_profiles;
         let strip_metadata_on_upload = self.strip_metadata_on_upload;
+        let preferences = self.preferences.clone();
         theme::apply(selected, cx);
         self.settings_saving = true;
         self.settings_status = "Saving appearance…".into();
@@ -1672,7 +1765,7 @@ impl CaptureWorkspace {
                         .with_capture_delay(capture_delay_seconds)?
                         .with_upload_task_defaults(upload_task_defaults)?
                         .with_output_task_profiles(output_task_profiles)
-                        .with_strip_metadata_on_upload(strip_metadata_on_upload)
+                        .with_strip_metadata_on_upload(strip_metadata_on_upload).with_preferences(preferences)
                         .save()
                 })
                 .await;
@@ -1700,6 +1793,7 @@ impl CaptureWorkspace {
         let export_format = self.export_format;
         let filename_template = self.filename_template.clone();
         let strip_metadata_on_upload = self.strip_metadata_on_upload;
+        let preferences = self.preferences.clone();
         if self.settings_loading
             || self.settings_saving
             || self.quitting
@@ -1740,7 +1834,7 @@ impl CaptureWorkspace {
                         .with_capture_delay(capture_delay_seconds)?
                         .with_upload_task_defaults(upload_task_defaults)?
                         .with_output_task_profiles(output_task_profiles)
-                        .with_strip_metadata_on_upload(strip_metadata_on_upload)
+                        .with_strip_metadata_on_upload(strip_metadata_on_upload).with_preferences(preferences)
                         .save()
                 })
                 .await;
@@ -1769,6 +1863,7 @@ impl CaptureWorkspace {
         let export_format = self.export_format;
         let filename_template = self.filename_template.clone();
         let strip_metadata_on_upload = self.strip_metadata_on_upload;
+        let preferences = self.preferences.clone();
         if self.page != ControlPage::Settings || self.image_input_busy() {
             return;
         }
@@ -1817,7 +1912,7 @@ impl CaptureWorkspace {
                         .with_capture_delay(capture_delay_seconds)?
                         .with_upload_task_defaults(upload_task_defaults)?
                         .with_output_task_profiles(output_task_profiles)
-                        .with_strip_metadata_on_upload(strip_metadata_on_upload);
+                        .with_strip_metadata_on_upload(strip_metadata_on_upload).with_preferences(preferences);
                     app_core::CaptureSettings::ensure_output_directory(&settings.output_directory)?;
                     settings.save()
                 })
@@ -1828,6 +1923,10 @@ impl CaptureWorkspace {
                     Ok(()) => {
                         this.jpeg_quality = quality;
                         this.settings_status = format!("JPEG quality saved: {quality}");
+                        // Automatic JPEG saves keep their quality in the format catalog.
+                        if this.capture_format == Some(app_core::ImageExportFormat::Jpeg) {
+                            this.choose_capture_format(app_core::ImageExportFormat::Jpeg, cx);
+                        }
                     }
                     Err(error) => {
                         this.settings_status = format!("JPEG quality unchanged: {error:#}")
@@ -1866,6 +1965,7 @@ impl CaptureWorkspace {
         let upload_task_defaults = self.upload_task_defaults.clone();
         let output_task_profiles = self.output_task_profiles;
         let strip_metadata_on_upload = self.strip_metadata_on_upload;
+        let preferences = self.preferences.clone();
         self.settings_saving = true;
         self.settings_status = "Saving default export format…".into();
         cx.spawn(async move |this, cx| {
@@ -1882,7 +1982,7 @@ impl CaptureWorkspace {
                         .with_capture_delay(capture_delay_seconds)?
                         .with_upload_task_defaults(upload_task_defaults)?
                         .with_output_task_profiles(output_task_profiles)
-                        .with_strip_metadata_on_upload(strip_metadata_on_upload);
+                        .with_strip_metadata_on_upload(strip_metadata_on_upload).with_preferences(preferences);
                     app_core::CaptureSettings::ensure_output_directory(&settings.output_directory)?;
                     settings.save()
                 })
@@ -1939,6 +2039,7 @@ impl CaptureWorkspace {
         let upload_task_defaults = self.upload_task_defaults.clone();
         let output_task_profiles = self.output_task_profiles;
         let strip_metadata_on_upload = self.strip_metadata_on_upload;
+        let preferences = self.preferences.clone();
         self.settings_saving = true;
         self.settings_status = "Saving filename template…".into();
         cx.spawn(async move |this, cx| {
@@ -1955,7 +2056,7 @@ impl CaptureWorkspace {
                         .with_capture_delay(capture_delay_seconds)?
                         .with_upload_task_defaults(upload_task_defaults)?
                         .with_output_task_profiles(output_task_profiles)
-                        .with_strip_metadata_on_upload(strip_metadata_on_upload);
+                        .with_strip_metadata_on_upload(strip_metadata_on_upload).with_preferences(preferences);
                     app_core::CaptureSettings::ensure_output_directory(&settings.output_directory)?;
                     settings.save()?;
                     Ok::<_, anyhow::Error>(settings.filename_template)
@@ -1990,6 +2091,11 @@ impl CaptureWorkspace {
 
     fn show_settings(&mut self, section: workspace::SettingsSection, cx: &mut Context<Self>) {
         self.settings_section = section;
+        match section {
+            workspace::SettingsSection::Capture => self.load_text_languages(cx),
+            workspace::SettingsSection::Files => self.load_capture_format(cx),
+            _ => {}
+        }
         self.settings_visit = self.settings_visit.wrapping_add(1);
         self.show_page(ControlPage::Settings, cx);
         cx.notify();
@@ -2042,11 +2148,23 @@ impl CaptureWorkspace {
     }
     #[cfg(target_os = "windows")]
     fn save_hotkeys(&mut self, bindings: app_core::CaptureHotkeys, cx: &mut Context<Self>) {
+        self.save_shortcuts(bindings, self.preferences.shortcuts.clone(), cx);
+    }
+
+    #[cfg(target_os = "windows")]
+    fn save_shortcuts(
+        &mut self,
+        bindings: app_core::CaptureHotkeys,
+        extra: Vec<app_core::CustomShortcut>,
+        cx: &mut Context<Self>,
+    ) {
         let capture_delay_seconds = self.capture_delay_seconds;
         let jpeg_quality = self.jpeg_quality;
         let export_format = self.export_format;
         let filename_template = self.filename_template.clone();
         let strip_metadata_on_upload = self.strip_metadata_on_upload;
+        let mut preferences = self.preferences.clone();
+        preferences.shortcuts = extra;
         if self.page != ControlPage::Settings
             || self.settings_loading
             || self.settings_saving
@@ -2068,7 +2186,7 @@ impl CaptureWorkspace {
         let Some(hotkey) = self.hotkey.as_mut() else {
             return;
         };
-        if let Err(error) = hotkey.prepare(&bindings) {
+        if let Err(error) = hotkey.prepare_all(&bindings, &preferences.shortcuts) {
             self.hotkey_status = hotkey.status().to_string();
             self.settings_status = format!("Shortcuts unchanged: {error:#}");
             cx.notify();
@@ -2079,6 +2197,7 @@ impl CaptureWorkspace {
         self.settings_saving = true;
         self.settings_status = "Saving shortcuts…".into();
         let saved_bindings = bindings.clone();
+        let saved_preferences = preferences.clone();
         let presets = self.region_presets.clone();
         let upload_task_defaults = self.upload_task_defaults.clone();
         let output_task_profiles = self.output_task_profiles;
@@ -2086,11 +2205,14 @@ impl CaptureWorkspace {
             let result = cx.background_spawn(async move {
                 app_core::CaptureSettings::ensure_output_directory(&directory)?;
                 app_core::CaptureSettings::for_directory(directory)?
-                    .with_theme(appearance).with_hotkeys(saved_bindings)?.with_output_profile(profile).with_region_presets(presets)?.with_jpeg_quality(jpeg_quality)?.with_export_format(export_format).with_filename_template(filename_template)?.with_capture_delay(capture_delay_seconds)?.with_upload_task_defaults(upload_task_defaults)?.with_output_task_profiles(output_task_profiles).with_strip_metadata_on_upload(strip_metadata_on_upload).save()
+                    .with_theme(appearance).with_hotkeys(saved_bindings)?.with_output_profile(profile).with_region_presets(presets)?.with_jpeg_quality(jpeg_quality)?.with_export_format(export_format).with_filename_template(filename_template)?.with_capture_delay(capture_delay_seconds)?.with_upload_task_defaults(upload_task_defaults)?.with_output_task_profiles(output_task_profiles).with_strip_metadata_on_upload(strip_metadata_on_upload).with_preferences(saved_preferences).save()
             }).await;
             this.update(cx, |this, cx| {
                 this.settings_saving = false;
-                if result.is_ok() { this.hotkey_bindings = bindings; }
+                if result.is_ok() {
+                    this.hotkey_bindings = bindings;
+                    this.preferences = preferences;
+                }
                 let cleanup = this.hotkey.as_mut().unwrap().finish(result.is_ok());
                 this.hotkey_status = this.hotkey.as_ref().unwrap().status().to_string();
                 this.settings_status = match (result, cleanup) {
@@ -2179,6 +2301,7 @@ impl CaptureWorkspace {
                 self.run_image_tool(tools::ScreenTool::Text, path, cx)
             }
             HistoryCommand::ReadQr => self.run_image_tool(tools::ScreenTool::Qr, path, cx),
+            HistoryCommand::Pin => self.pin_file(path, cx),
             HistoryCommand::Hash => self.copy_file_hash(path, cx),
             HistoryCommand::Export => {
                 if !self.history_loading {
@@ -2404,7 +2527,10 @@ impl CaptureWorkspace {
         self.edit_selection = false;
         self.cancel_pick_targets();
         self.cancel_capture_delay(cx);
-        let retire = self.resident && self.preview_active && self.control.is_none();
+        let retire = self.resident
+            && self.preview_active
+            && self.control.is_none()
+            && !self.screen_job;
         tracing::info!(count = self.overlays.len(), "closing overlays");
         for handle in &self.overlays {
             match handle.update(cx, |_overlay, window, _cx| {
@@ -2418,12 +2544,7 @@ impl CaptureWorkspace {
                     _overlay.drag_start = None;
                     _overlay.pointer = None;
                     _overlay.targets = Vec::new();
-                    _overlay.snapshot = None;
-                    if let Some(render) = _overlay.render_image.take() {
-                        if let Err(error) = window.drop_image(render) {
-                            tracing::warn!(%error, "could not release overlay image atlas entry");
-                        }
-                    }
+                    _overlay.release(window, _cx);
                     _cx.notify();
                     return;
                 }
@@ -2479,16 +2600,15 @@ impl CaptureWorkspace {
                 for handle in &this.overlays {
                     handle
                         .update(cx, |overlay, _, cx| {
-                            if let Some(source) = &overlay.snapshot {
+                            if let Some(editor) = &overlay.editor {
+                                editor.update(cx, |editor, cx| {
+                                    editor.set_pick_targets(&windows, own, cx)
+                                });
+                            } else if let Some(source) = &overlay.snapshot {
                                 overlay.targets = selection::window_targets(&windows, source, own);
                                 cx.notify();
                             }
                         })
-                        .ok();
-                }
-                if let Some(editor) = this.editor {
-                    editor
-                        .update(cx, |editor, _, cx| editor.set_pick_targets(&windows, own, cx))
                         .ok();
                 }
             })
@@ -2525,44 +2645,101 @@ impl CaptureWorkspace {
         if matches!(mode, OverlayMode::Fullscreen) {
             let task = if self.edit_selection { 2 } else { 1 };
             self.apply_upload_task_default(task, cx);
-            if self.edit_selection {
-                #[cfg(target_os = "windows")]
-                let pointed = app_core::cursor_position().and_then(|point| {
-                    self.xcap_displays
-                        .iter()
-                        .find(|display| {
-                            let [x, y] = point.map(i64::from);
-                            x >= i64::from(display.x)
-                                && x < i64::from(display.x) + i64::from(display.width)
-                                && y >= i64::from(display.y)
-                                && y < i64::from(display.y) + i64::from(display.height)
-                        })
-                        .map(|display| display.id.clone())
-                });
-                #[cfg(not(target_os = "windows"))]
-                let pointed: Option<String> = None;
-                if let Some(id) = pointed.or_else(|| {
-                    cx.primary_display()
-                        .map(|display| u64::from(display.id()).to_string())
-                }) {
-                    self.start_capture_with_preview(
-                        vec![CaptureJob::Display(id)],
-                        true,
-                        Some(task),
-                        cx,
-                    );
-                }
-                return;
-            }
-            let jobs = cx
-                .displays()
-                .iter()
-                .map(|display| CaptureJob::Display(u64::from(display.id()).to_string()))
-                .collect();
+            let jobs = Self::display_jobs(cx);
             self.start_capture_with_preview(jobs, true, Some(task), cx);
             return;
         }
-        self.show_overlays(mode, &[], &HashMap::new(), cx);
+        self.show_overlays(mode, &[], &HashMap::new(), SelectionSetup::default(), cx);
+    }
+
+    fn display_jobs(cx: &App) -> Vec<CaptureJob> {
+        cx.displays()
+            .iter()
+            .map(|display| CaptureJob::Display(u64::from(display.id()).to_string()))
+            .collect()
+    }
+
+    /// Whether the frozen pixels still belong to the display they are shown on.
+    fn selection_current(
+        &mut self,
+        generation: (u64, u64),
+        display: &str,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        if !self.preview_active
+            || (self.capture_generation, self.topology_generation) != generation
+        {
+            return false;
+        }
+        self.overlays.clone().into_iter().any(|handle| {
+            handle
+                .update(cx, |overlay, window, cx| {
+                    u64::from(overlay.display_id).to_string() == display
+                        && overlay.active
+                        && overlay.check_geometry(window, cx)
+                })
+                .unwrap_or(false)
+        })
+    }
+
+    fn cancel_selection(&mut self, generation: (u64, u64), cx: &mut Context<Self>) {
+        if (self.capture_generation, self.topology_generation) == generation {
+            self.cancel_overlays(cx);
+        }
+    }
+
+    /// The tools follow the pointer to `window` unless another display is being edited.
+    fn lead_overlay(&mut self, window: gpui::WindowId, clicked: bool, cx: &mut Context<Self>) {
+        if !self.preview_active {
+            return;
+        }
+        let editors: Vec<_> = self
+            .overlays
+            .iter()
+            .filter_map(|handle| {
+                let overlay = handle.read(cx).ok().filter(|overlay| overlay.active)?;
+                Some((*handle, overlay.editor.clone()?))
+            })
+            .collect();
+        let Some((target, next)) = editors
+            .iter()
+            .find(|(handle, _)| AnyWindowHandle::from(*handle).window_id() == window)
+        else {
+            return;
+        };
+        let leading = editors.iter().find(|(_, editor)| editor.read(cx).leads());
+        if leading.is_some_and(|(_, editor)| editor == next) {
+            return;
+        }
+        if let Some((handle, editor)) = leading {
+            if editor.read(cx).engaged() {
+                next.update(cx, |next, cx| next.set_elsewhere(true, cx));
+                if clicked {
+                    // Keys keep reaching the display that is being edited.
+                    handle
+                        .update(cx, |_, window, _| window.activate_window())
+                        .ok();
+                }
+                return;
+            }
+        }
+        let tools = leading.and_then(|(handle, editor)| {
+            handle
+                .update(cx, |_, window, cx| {
+                    editor.update(cx, |editor, cx| editor.hand_over(window, cx))
+                })
+                .ok()
+        });
+        target
+            .update(cx, |_, window, cx| {
+                next.update(cx, |next, cx| match tools {
+                    Some(tools) => next.take_over(tools, window, cx),
+                    None => next.set_lead(true, window, cx),
+                });
+                window.focus(&next.read(cx).focus_handle(), cx);
+                window.activate_window();
+            })
+            .ok();
     }
 
     fn select_region_to_edit(&mut self, cx: &mut Context<Self>) {
@@ -2622,6 +2799,7 @@ impl CaptureWorkspace {
         let upload_task_defaults = self.upload_task_defaults.clone();
         let output_task_profiles = self.output_task_profiles;
         let strip_metadata_on_upload = self.strip_metadata_on_upload;
+        let preferences = self.preferences.clone();
         self.settings_saving = true;
         self.settings_status = "Saving capture delay…".into();
         cx.spawn(async move |this, cx| {
@@ -2638,7 +2816,7 @@ impl CaptureWorkspace {
                         .with_capture_delay(seconds)?
                         .with_upload_task_defaults(upload_task_defaults)?
                         .with_output_task_profiles(output_task_profiles)
-                        .with_strip_metadata_on_upload(strip_metadata_on_upload);
+                        .with_strip_metadata_on_upload(strip_metadata_on_upload).with_preferences(preferences);
                     app_core::CaptureSettings::ensure_output_directory(&settings.output_directory)?;
                     settings.save()
                 })
@@ -2750,6 +2928,9 @@ impl CaptureWorkspace {
     }
 
     fn restore_control(&self, cx: &mut Context<Self>) {
+        if self.screen_job {
+            return;
+        }
         let Some(control) = self.control else {
             return;
         };
@@ -2773,6 +2954,7 @@ impl CaptureWorkspace {
         mode: OverlayMode,
         shots: &[CapturedImage],
         renders: &HashMap<PathBuf, Arc<gpui::RenderImage>>,
+        setup: SelectionSetup,
         cx: &mut Context<Self>,
     ) {
         self.close_overlays(cx);
@@ -2806,6 +2988,7 @@ impl CaptureWorkspace {
             self.overlays.retain(|handle| handle.read(cx).is_ok());
         }
         let selection_generation = (self.capture_generation, self.topology_generation);
+        let upload_available = self.upload_destination.is_some();
         for (display_id, display_bounds) in screens {
             let snapshot = shots
                 .iter()
@@ -2820,6 +3003,10 @@ impl CaptureWorkspace {
                 );
                 continue;
             }
+            let content = snapshot.and_then(|shot| {
+                let render = renders.get(&shot.png_path).cloned()?;
+                Some((shot, render))
+            });
             #[cfg(target_os = "windows")]
             if let Some(handle) = self
                 .overlays
@@ -2834,25 +3021,27 @@ impl CaptureWorkspace {
                 .copied()
             {
                 let result = handle.update(cx, |overlay, window, cx| {
-                    overlay.render_image = snapshot
-                        .as_ref()
-                        .and_then(|shot| renders.get(&shot.png_path))
-                        .cloned();
-                    overlay.snapshot = snapshot.clone();
                     overlay.bounds = display_bounds;
                     overlay.selection_generation = selection_generation;
-                    overlay.geometry = capture_lifecycle::SelectionGeometry::current(window);
+                    overlay.geometry = capture_lifecycle::SelectionFence::new(
+                        display_id,
+                        display_bounds,
+                        window,
+                    );
                     overlay.drag_start = None;
                     overlay.pointer = overlay_pointer(window);
                     overlay.targets = Vec::new();
                     overlay.active = true;
+                    if let Some((shot, render)) = content {
+                        overlay.present(shot, render, &setup, upload_available, window, cx);
+                    }
                     if let Some(native) = &overlay.native {
                         if let Err(error) = native.request_visible(true) {
                             overlay.active = false;
                             tracing::error!(%error, "could not show overlay");
                         }
                     }
-                    window.focus(&overlay.focus_handle, cx);
+                    window.focus(&overlay.focus_handle(cx), cx);
                     if matches!(mode, OverlayMode::Fullscreen) {
                         window.activate_window();
                     }
@@ -2897,22 +3086,21 @@ impl CaptureWorkspace {
                         false
                     });
                     let overlay = cx.new(|cx| {
-                        Overlay::new(
+                        let mut overlay = Overlay::new(
                             display_id,
                             display_bounds,
                             mode,
                             selection_generation,
-                            snapshot.clone(),
-                            snapshot
-                                .as_ref()
-                                .and_then(|shot| renders.get(&shot.png_path))
-                                .cloned(),
                             owner,
                             window,
                             cx,
-                        )
+                        );
+                        if let Some((shot, render)) = content {
+                            overlay.present(shot, render, &setup, upload_available, window, cx);
+                        }
+                        overlay
                     });
-                    let focus = overlay.read(cx).focus_handle.clone();
+                    let focus = overlay.read(cx).focus_handle(cx);
                     window.focus(&focus, cx);
                     log_overlay_geometry(window, display_bounds, cx);
                     overlay
@@ -2925,6 +3113,7 @@ impl CaptureWorkspace {
 
         self.preview_active =
             matches!(mode, OverlayMode::Fullscreen) && self.live_overlay_count(cx) > 0;
+        self.choose_first_lead(setup.area.as_ref().map(|(display, _)| display.as_str()), cx);
         if matches!(mode, OverlayMode::Fullscreen) && !self.preview_active {
             self.restore_control(cx);
             if self.resident && self.control.is_none() {
@@ -2933,6 +3122,39 @@ impl CaptureWorkspace {
         }
 
         cx.notify();
+    }
+
+    /// Start on the display with the preselected area, else the one under the pointer.
+    fn choose_first_lead(&mut self, display: Option<&str>, cx: &mut Context<Self>) {
+        let mut rated: Vec<_> = self
+            .overlays
+            .iter()
+            .filter(|handle| handle.read(cx).is_ok_and(|overlay| overlay.editor.is_some()))
+            .copied()
+            .collect();
+        rated.sort_by_cached_key(|handle| {
+            handle
+                .update(cx, |overlay, window, _| {
+                    let chosen = u64::from(overlay.display_id).to_string();
+                    std::cmp::Reverse((
+                        display.is_some_and(|display| display == chosen),
+                        overlay_pointer(window).is_some(),
+                    ))
+                })
+                .unwrap_or(std::cmp::Reverse((false, false)))
+        });
+        let several = rated.len() > 1;
+        if let Some(lead) = rated.first() {
+            lead.update(cx, |overlay, window, cx| {
+                if let Some(editor) = &overlay.editor {
+                    editor.update(cx, |editor, cx| editor.set_lead(true, window, cx));
+                }
+                if several {
+                    window.activate_window();
+                }
+            })
+            .ok();
+        }
     }
 
     fn capture_primary(&mut self, cx: &mut Context<Self>) {
@@ -3030,8 +3252,27 @@ impl CaptureWorkspace {
             cx.notify();
             return;
         };
-        self.apply_upload_task_default(4, cx);
-        self.start_capture_task(4, vec![CaptureJob::RepeatRegion(region)], cx);
+        if !self.graphics {
+            self.attach_ui(UiRequest::RepeatRegion, cx);
+            return;
+        }
+        self.start_preset_region(region, true, cx);
+    }
+
+    /// A known area opens the same selection with that area already chosen.
+    fn start_preset_region(
+        &mut self,
+        region: app_core::RememberedRegion,
+        repeating: bool,
+        cx: &mut Context<Self>,
+    ) {
+        let task = if repeating { 4 } else { 1 };
+        self.apply_upload_task_default(task, cx);
+        self.preset_region = Some((region, repeating));
+        self.start_capture_with_preview(Self::display_jobs(cx), true, Some(task), cx);
+        if !self.capturing {
+            self.preset_region = None;
+        }
     }
 
     fn capture_all(&mut self, cx: &mut Context<Self>) {
@@ -3100,8 +3341,7 @@ impl CaptureWorkspace {
             Ok(region) => {
                 self.exact_region_status.clear();
                 self.show_page(ControlPage::History, cx);
-                self.apply_upload_task_default(1, cx);
-                self.start_capture_task(1, vec![CaptureJob::ExactRegion(region)], cx);
+                self.start_preset_region(region, false, cx);
             }
             Err(error) => {
                 self.exact_region_status = error;
@@ -3198,6 +3438,7 @@ impl CaptureWorkspace {
         let export_format = self.export_format;
         let filename_template = self.filename_template.clone();
         let strip_metadata_on_upload = self.strip_metadata_on_upload;
+        let preferences = self.preferences.clone();
         let Some(directory) = self.output_directory.clone() else {
             return;
         };
@@ -3222,7 +3463,7 @@ impl CaptureWorkspace {
                         .with_capture_delay(capture_delay_seconds)?
                         .with_upload_task_defaults(upload_task_defaults)?
                         .with_output_task_profiles(output_task_profiles)
-                        .with_strip_metadata_on_upload(strip_metadata_on_upload);
+                        .with_strip_metadata_on_upload(strip_metadata_on_upload).with_preferences(preferences);
                     app_core::CaptureSettings::ensure_output_directory(&settings.output_directory)?;
                     settings.save()?;
                     Ok::<_, anyhow::Error>(settings.region_presets)
@@ -3317,6 +3558,8 @@ impl CaptureWorkspace {
             && self.resident
             && self.control.is_none()
             && self.graphics
+            && self.messages.idle()
+            && !self.pins.active()
             && self.editor.is_none()
             && !self.editor_closing
             && !self.preview_active
@@ -3649,7 +3892,9 @@ impl CaptureWorkspace {
             return;
         }
         match result {
-            Ok((source, render)) => self.show_prepared_editor(source, render, false, cx),
+            Ok((source, render)) => {
+                self.show_prepared_editor(source, render, EditorOrigin::Image, cx)
+            }
             Err(error) => {
                 self.capture_status = format!("Could not load image: {error}");
                 self.history_action_status = self.capture_status.clone();
@@ -3663,40 +3908,22 @@ impl CaptureWorkspace {
         &mut self,
         source: CapturedImage,
         render: Arc<gpui::RenderImage>,
-        direct_capture: bool,
-        cx: &mut Context<Self>,
-    ) {
-        self.show_editor(source, render, direct_capture, None, cx);
-    }
-
-    fn show_editor(
-        &mut self,
-        source: CapturedImage,
-        render: Arc<gpui::RenderImage>,
-        direct_capture: bool,
-        crop: Option<app_core::PixelRegion>,
+        origin: EditorOrigin,
         cx: &mut Context<Self>,
     ) {
         let owner = cx.entity().downgrade();
         let close_owner = owner.clone();
         let upload_available = self.upload_destination.is_some();
         let bounds = Bounds::centered(None, size(px(1000.0), px(760.0)), cx);
-        let options = if direct_capture {
-            let display = cx
-                .displays()
-                .into_iter()
-                .find(|display| u64::from(display.id()).to_string() == source.display_id);
-            let Some(display) = display else {
-                self.capture_status = "Capture display is no longer available".into();
-                return;
-            };
-            overlay_options(OverlayMode::Fullscreen, display.id(), display.bounds())
+        let title = if origin == EditorOrigin::Image {
+            "Edit a copy — screenshots"
         } else {
-            WindowOptions {
-                window_bounds: Some(WindowBounds::Windowed(bounds)),
-                window_min_size: Some(size(px(760.0), px(400.0))),
-                ..app_window_options("Edit a copy — screenshots")
-            }
+            "New screenshot — screenshots"
+        };
+        let options = WindowOptions {
+            window_bounds: Some(WindowBounds::Windowed(bounds)),
+            window_min_size: Some(size(px(760.0), px(400.0))),
+            ..app_window_options(title)
         };
         match cx.open_kit_window(options, |window, cx| {
             window.on_window_should_close(cx, move |_, cx| {
@@ -3711,23 +3938,19 @@ impl CaptureWorkspace {
                     source,
                     render,
                     owner,
-                    direct_capture,
+                    origin,
                     upload_available,
                     window,
                     cx,
                 )
-                .with_crop(crop)
             })
         }) {
             Ok(handle) => {
                 self.editor = Some(handle);
-                if direct_capture {
-                    self.load_pick_targets(cx);
-                }
-                self.capture_status = if direct_capture {
-                    "Editor open. Original capture is not saved."
-                } else {
+                self.capture_status = if origin == EditorOrigin::Image {
                     "Image editor open. Original remains unchanged."
+                } else {
+                    "Editor open. The capture is not saved yet."
                 }
                 .into();
             }
@@ -3833,6 +4056,7 @@ impl CaptureWorkspace {
         source: CapturedImage,
         regions: Vec<app_core::PixelRegion>,
         crop: Option<app_core::PixelRegion>,
+        remembered: Option<app_core::RememberedRegion>,
         annotations: Vec<app_core::DrawAnnotation>,
         pixelations: Vec<app_core::PixelRegion>,
         pixelation: Option<Arc<app_core::PixelationGrid>>,
@@ -3843,8 +4067,15 @@ impl CaptureWorkspace {
         if self.capturing || self.copying || self.saving || self.quitting {
             return;
         }
-        let remembered =
-            crop.and_then(|area| app_core::RememberedRegion::from_snapshot(&source, area).ok());
+        let topology = self.topology_generation;
+        // An edited copy of an older image is not a new capture and never uploads on its own.
+        let captured = self.preview_active
+            || self
+                .editor
+                .is_some_and(|editor| editor.read(cx).is_ok_and(|editor| editor.new_capture()));
+        if self.preview_active {
+            self.close_overlays(cx);
+        }
         self.close_editor(cx);
         self.begin_capturing(cx);
         self.capture_status = "Applying image edits…".into();
@@ -3874,9 +4105,12 @@ impl CaptureWorkspace {
                 }
                 match result {
                     Ok((shot, thumbnail)) => {
-                        if let Some(region) = remembered {
+                        if let Some(region) =
+                            remembered.filter(|_| this.topology_generation == topology)
+                        {
                             this.set_last_region(Some(region));
                         }
+                        this.history_focus = None;
                         this.replace_last_render(thumbnail, cx);
                         this.last_saved = None;
                         this.last_capture = Some(shot.clone());
@@ -3891,6 +4125,9 @@ impl CaptureWorkspace {
                                 "Clipboard unchanged (Save only)".into()
                             };
                         }
+                        if let Some(profile) = mode.profile().filter(|_| captured) {
+                            this.expect_follow_up(profile, 1);
+                        }
                         this.output_captures(
                             if mode.saves() {
                                 vec![shot.clone()]
@@ -3904,7 +4141,12 @@ impl CaptureWorkspace {
                             this.begin_pixel_upload(shot, true, cx);
                         }
                     }
-                    Err(error) => this.capture_status = format!("Image editing failed: {error:#}"),
+                    Err(error) => {
+                        this.capture_status = format!("Image editing failed: {error:#}");
+                        if this.control.is_none() {
+                            this.show_control(cx);
+                        }
+                    }
                 }
                 this.finish_quit_if_idle(cx);
                 cx.notify();
@@ -3949,6 +4191,7 @@ impl CaptureWorkspace {
             }
         }
         if self.preview_active {
+            tracing::warn!("selection canceled: display topology changed");
             self.capture_status = "Selection canceled: display geometry changed. Try again.".into();
             let generation = (self.capture_generation, self.topology_generation);
             let owner = cx.entity().downgrade();
@@ -3999,6 +4242,7 @@ impl CaptureWorkspace {
         self.capture_display_generation = None;
         self.native_capture_cancel = None;
         self.capturing = false;
+        self.remove_hidden_message(cx);
         self.request_history_thumbs(cx);
     }
 
@@ -4971,6 +5215,7 @@ impl CaptureWorkspace {
         let export_format = self.export_format;
         let filename_template = self.filename_template.clone();
         let strip_metadata_on_upload = self.strip_metadata_on_upload;
+        let preferences = self.preferences.clone();
         if self.page != ControlPage::Settings
             || self.settings_loading
             || self.settings_saving
@@ -5004,7 +5249,7 @@ impl CaptureWorkspace {
                         .with_capture_delay(capture_delay_seconds)?
                         .with_upload_task_defaults(defaults)?
                         .with_output_task_profiles(output_task_profiles)
-                        .with_strip_metadata_on_upload(strip_metadata_on_upload);
+                        .with_strip_metadata_on_upload(strip_metadata_on_upload).with_preferences(preferences);
                     app_core::CaptureSettings::ensure_output_directory(&settings.output_directory)?;
                     settings.save()?;
                     Ok::<_, anyhow::Error>(settings.upload_task_defaults)
@@ -5031,6 +5276,9 @@ impl CaptureWorkspace {
     }
 
     fn output_profile_for_task(&self, task: Option<usize>) -> CaptureOutputProfile {
+        if let Some(profile) = self.starting_shortcut_output() {
+            return profile;
+        }
         task.and_then(|index| self.output_task_profiles.get(index).copied().flatten())
             .unwrap_or(self.output_profile)
     }
@@ -5076,6 +5324,7 @@ impl CaptureWorkspace {
         let export_format = self.export_format;
         let filename_template = self.filename_template.clone();
         let strip_metadata_on_upload = self.strip_metadata_on_upload;
+        let preferences = self.preferences.clone();
         if self.page != ControlPage::Settings
             || self.settings_loading
             || self.settings_saving
@@ -5107,7 +5356,7 @@ impl CaptureWorkspace {
                         .with_capture_delay(capture_delay_seconds)?
                         .with_upload_task_defaults(upload_task_defaults)?
                         .with_output_task_profiles(profiles)
-                        .with_strip_metadata_on_upload(strip_metadata_on_upload);
+                        .with_strip_metadata_on_upload(strip_metadata_on_upload).with_preferences(preferences);
                     app_core::CaptureSettings::ensure_output_directory(&settings.output_directory)?;
                     settings.save()?;
                     Ok::<_, anyhow::Error>(settings.output_task_profiles)
@@ -5124,6 +5373,66 @@ impl CaptureWorkspace {
                         Err(error) => format!("Per-task output unchanged: {error:#}"),
                     };
                 }
+                this.finish_quit_if_idle(cx);
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
+        cx.notify();
+    }
+
+    /// Changes one choice of the shared block and keeps the old one if saving fails.
+    fn change_preferences(
+        &mut self,
+        change: impl FnOnce(&mut app_core::CapturePreferences),
+        cx: &mut Context<Self>,
+    ) {
+        if self.settings_loading || self.settings_saving || self.quitting {
+            return;
+        }
+        let mut next = self.preferences.clone();
+        change(&mut next);
+        let Some(directory) = self.output_directory.clone().filter(|_| next != self.preferences)
+        else {
+            return;
+        };
+        let settings = app_core::CaptureSettings::for_directory(directory)
+            .map(|settings| settings.with_theme(theme::selected(cx)))
+            .and_then(|settings| settings.with_hotkeys(self.hotkey_bindings.clone()))
+            .map(|settings| settings.with_output_profile(self.output_profile))
+            .and_then(|settings| settings.with_region_presets(self.region_presets.clone()))
+            .and_then(|settings| settings.with_jpeg_quality(self.jpeg_quality))
+            .map(|settings| settings.with_export_format(self.export_format))
+            .and_then(|settings| settings.with_filename_template(self.filename_template.clone()))
+            .and_then(|settings| settings.with_capture_delay(self.capture_delay_seconds))
+            .and_then(|settings| {
+                settings.with_upload_task_defaults(self.upload_task_defaults.clone())
+            })
+            .map(|settings| {
+                settings
+                    .with_output_task_profiles(self.output_task_profiles)
+                    .with_strip_metadata_on_upload(self.strip_metadata_on_upload)
+                    .with_preferences(next.clone())
+            });
+        self.settings_saving = true;
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move {
+                    let settings = settings?;
+                    app_core::CaptureSettings::ensure_output_directory(&settings.output_directory)?;
+                    settings.save()
+                })
+                .await;
+            this.update(cx, |this, cx| {
+                this.settings_saving = false;
+                this.settings_status = match result {
+                    Ok(()) => {
+                        this.preferences = next;
+                        "Setting saved".into()
+                    }
+                    Err(error) => format!("Setting not saved: {error:#}"),
+                };
                 this.finish_quit_if_idle(cx);
                 cx.notify();
             })
@@ -5156,6 +5465,7 @@ impl CaptureWorkspace {
         let profile = self.output_profile;
         let presets = self.region_presets.clone();
         let upload_task_defaults = self.upload_task_defaults.clone();
+        let preferences = self.preferences.clone();
         let output_task_profiles = self.output_task_profiles;
         self.settings_saving = true;
         self.upload_status = "Saving metadata policy…".into();
@@ -5173,7 +5483,8 @@ impl CaptureWorkspace {
                         .with_capture_delay(capture_delay_seconds)?
                         .with_upload_task_defaults(upload_task_defaults)?
                         .with_output_task_profiles(output_task_profiles)
-                        .with_strip_metadata_on_upload(strip);
+                        .with_strip_metadata_on_upload(strip)
+                        .with_preferences(preferences);
                     app_core::CaptureSettings::ensure_output_directory(&settings.output_directory)?;
                     settings.save()?;
                     Ok::<_, anyhow::Error>(())
@@ -5424,6 +5735,7 @@ impl CaptureWorkspace {
     fn close_upload_forms(&mut self) {
         self.upload_form_open = false;
         self.upload_form_inputs = None;
+        self.storage_form = None;
         self.upload_credential_open = false;
         self.upload_credential_inputs = None;
         self.upload_named_open = false;
@@ -5932,9 +6244,31 @@ impl CaptureWorkspace {
         cx.notify();
     }
 
+    /// The clipboard a finished upload writes its link to, if the user wants that.
+    fn link_clipboard(&self) -> Option<Arc<Mutex<app_core::ImageClipboard>>> {
+        self.preferences
+            .copy_upload_link
+            .then(|| self.clipboard.clone())
+    }
+
+    /// The tray has no status line, so a refusal opens the window that explains it.
+    #[cfg(target_os = "windows")]
+    fn upload_latest_from_tray(&mut self, cx: &mut Context<Self>) {
+        if self.upload_destination.is_none() {
+            self.upload_status = "Not uploaded · Set up a destination first".into();
+            self.show_control(cx);
+        } else if self.last_saved.is_none() && self.last_capture.is_none() {
+            self.upload_status = "Not uploaded · No screenshot since the app started".into();
+            self.show_control(cx);
+        } else {
+            self.start_upload(cx);
+        }
+        cx.notify();
+    }
+
     fn start_upload(&mut self, cx: &mut Context<Self>) {
         if let Some(path) = self.last_saved.clone() {
-            self.begin_upload(Some(path), cx);
+            self.begin_upload(UploadSource::Image(path), cx);
         } else if let Some(shot) = self.last_capture.clone() {
             self.begin_pixel_upload(shot, false, cx);
         }
@@ -5971,6 +6305,7 @@ impl CaptureWorkspace {
         self.upload_generation = self.upload_generation.wrapping_add(1);
         self.upload_cancel_requested = false;
         self.upload_probe = false;
+        self.upload_other = from_editor;
         let generation = self.upload_generation;
         let (reporter, mut progress) = app_core::upload_progress_channel();
         self.clear_upload_links();
@@ -5980,6 +6315,7 @@ impl CaptureWorkspace {
             destination.origin()
         );
         let database = self.history_database.clone();
+        let link_clipboard = self.link_clipboard();
         let progress_filename = filename.clone();
         let history_name = filename.clone();
         cx.spawn(async move |this, cx| {
@@ -6025,6 +6361,7 @@ impl CaptureWorkspace {
                         Some(reporter),
                     )
                     .map(|outcome| {
+                        let copied = copy_link(link_clipboard, &outcome.url);
                         let history_error = database
                             .as_ref()
                             .map(|database| {
@@ -6038,7 +6375,7 @@ impl CaptureWorkspace {
                             .transpose()
                             .err()
                             .map(|error| format!("{error:#}"));
-                        (outcome, history_error)
+                        (outcome, history_error, copied)
                     })
                     .map_err(|error| format!("{error:#}"))
                 })
@@ -6048,9 +6385,8 @@ impl CaptureWorkspace {
                 this.upload_probe = false;
                 if !this.quitting {
                     match result {
-                        Ok((outcome, history_error)) => {
-                            this.upload_status =
-                                format!("Uploaded {filename} · Link ready · Clipboard unchanged");
+                        Ok((outcome, history_error, copied)) => {
+                            this.upload_status = format!("Uploaded {filename} · {copied}");
                             this.upload_url = Some(outcome.url);
                             this.upload_thumbnail = outcome.thumbnail;
                             this.upload_deletion = outcome.deletion;
@@ -6073,6 +6409,7 @@ impl CaptureWorkspace {
                         }
                     }
                 }
+                this.follow_up_upload(false, cx);
                 this.finish_quit_if_idle(cx);
                 cx.notify();
             })
@@ -6095,15 +6432,16 @@ impl CaptureWorkspace {
             files: true,
             directories: false,
             multiple: false,
-            prompt: Some("Upload one image to the current destination".into()),
+            prompt: Some("Upload one file to the current destination".into()),
         });
         cx.spawn(async move |this, cx| {
             let selected = dialog.await;
             this.update(cx, |this, cx| {
                 if let Ok(Ok(Some(mut paths))) = selected
                     && paths.len() == 1
+                    && let Some(path) = paths.pop()
                 {
-                    this.begin_upload(paths.pop(), cx);
+                    this.begin_upload(UploadSource::File(path), cx);
                 } else {
                     this.upload_status = "No file chosen. Nothing uploaded.".into();
                 }
@@ -6115,7 +6453,7 @@ impl CaptureWorkspace {
     }
 
     fn start_destination_probe(&mut self, cx: &mut Context<Self>) {
-        self.begin_upload(None, cx);
+        self.begin_upload(UploadSource::Test, cx);
     }
 
     fn upload_history_image(&mut self, id: i64, revision: u64, cx: &mut Context<Self>) {
@@ -6130,10 +6468,22 @@ impl CaptureWorkspace {
         else {
             return;
         };
-        self.begin_upload(Some(path), cx);
+        self.begin_upload(UploadSource::Image(path), cx);
+        self.upload_other = true;
     }
 
-    fn begin_upload(&mut self, source: Option<PathBuf>, cx: &mut Context<Self>) {
+    /// Sends what is copied right now: one file, a picture or text.
+    fn upload_clipboard(&mut self, cx: &mut Context<Self>) {
+        if self.upload_destination.is_none() {
+            self.upload_status = "Not uploaded · Set up a destination first".into();
+            self.show_control(cx);
+            cx.notify();
+            return;
+        }
+        self.begin_upload(UploadSource::Clipboard, cx);
+    }
+
+    fn begin_upload(&mut self, source: UploadSource, cx: &mut Context<Self>) {
         if self.quitting
             || self.upload_cancel.is_some()
             || self.upload_config_loading
@@ -6150,7 +6500,7 @@ impl CaptureWorkspace {
         let Some(destination) = self.upload_destination.clone() else {
             return;
         };
-        let probe = source.is_none();
+        let probe = matches!(source, UploadSource::Test);
         let strip = !probe && self.strip_metadata_on_upload;
         let cancel = app_core::UploadCancellation::default();
         self.upload_cancel = Some(cancel.clone());
@@ -6159,11 +6509,8 @@ impl CaptureWorkspace {
         self.upload_probe = probe;
         let generation = self.upload_generation;
         let (reporter, mut progress) = app_core::upload_progress_channel();
-        let filename = source
-            .as_ref()
-            .and_then(|path| path.file_name())
-            .map(|name| name.to_string_lossy().into_owned())
-            .unwrap_or_else(|| "Test image".into());
+        let filename = source.name();
+        self.upload_other = matches!(source, UploadSource::File(_) | UploadSource::Clipboard);
         if probe {
             self.upload_status = format!(
                 "Testing destination via {} to {}…",
@@ -6191,6 +6538,7 @@ impl CaptureWorkspace {
         } else {
             self.history_database.clone()
         };
+        let link_clipboard = self.link_clipboard();
         let progress_filename = filename.clone();
         cx.spawn(async move |this, cx| {
             while let Some(progress) = progress.next().await {
@@ -6205,11 +6553,11 @@ impl CaptureWorkspace {
                         }
                         this.upload_status = if progress.prepared == progress.total {
                             format!(
-                                "{progress_filename} · Image data prepared · Awaiting server response"
+                                "{progress_filename} · Data prepared · Awaiting server response"
                             )
                         } else {
                             format!(
-                                "{progress_filename} · Upload request: {} / {} image bytes",
+                                "{progress_filename} · Upload request: {} / {} bytes",
                                 progress.prepared, progress.total
                             )
                         };
@@ -6227,46 +6575,27 @@ impl CaptureWorkspace {
         cx.spawn(async move |this, cx| {
             let result = cx
                 .background_spawn(async move {
-                    match source {
-                        Some(path) => {
-                            let outcome = if strip {
-                                let png = app_core::saved_image_png_without_metadata(&path, || cancel.is_canceled())
-                                    .map_err(|error| format!("{error:#}"))?;
-                                app_core::upload_png_bytes_with_progress(
-                                    &destination,
-                                    png,
-                                    cancel,
-                                    Some(reporter),
-                                )
-                                .map_err(|error| format!("{error:#}"))?
-                            } else {
-                                app_core::upload_saved_image_with_progress(
-                                    &destination,
-                                    &path,
-                                    cancel,
-                                    reporter,
-                                )
-                                .map_err(|error| format!("{error:#}"))?
-                            };
-                            let history_error = database
-                                .as_ref()
-                                .map(|database| {
-                                    app_core::record_uploaded_png(
-                                        database,
-                                        &path,
-                                        &destination.origin(),
-                                        &outcome.url,
-                                    )
-                                })
-                                .transpose()
-                                .err()
-                                .map(|error| format!("{error:#}"));
-                            Ok((outcome, history_error))
-                        }
-                        None => app_core::probe_upload(&destination, cancel, Some(reporter))
-                            .map(|outcome| (outcome, None))
-                            .map_err(|error| format!("{error:#}")),
+                    let (outcome, name) =
+                        upload_source::send(source, &destination, strip, cancel, reporter)
+                            .map_err(|error| format!("{error:#}"))?;
+                    if probe {
+                        return Ok::<_, String>((outcome, None, String::new()));
                     }
+                    let copied = copy_link(link_clipboard, &outcome.url);
+                    let history_error = database
+                        .as_ref()
+                        .map(|database| {
+                            app_core::record_uploaded_png(
+                                database,
+                                &name,
+                                &destination.origin(),
+                                &outcome.url,
+                            )
+                        })
+                        .transpose()
+                        .err()
+                        .map(|error| format!("{error:#}"));
+                    Ok((outcome, history_error, copied))
                 })
                 .await;
             this.update(cx, |this, cx| {
@@ -6275,16 +6604,14 @@ impl CaptureWorkspace {
                 this.upload_probe = false;
                 if !this.quitting {
                     match result {
-                        Ok((outcome, history_error)) => {
+                        Ok((outcome, history_error, copied)) => {
                             if probe {
                                 this.upload_status = format!(
                                     "Destination responded · {} · the server may keep this 1×1 test image · Clipboard unchanged",
                                     outcome.url
                                 );
                             } else {
-                                this.upload_status = format!(
-                                    "Uploaded {filename} · Link ready · Clipboard unchanged"
-                                );
+                                this.upload_status = format!("Uploaded {filename} · {copied}");
                             }
                             this.upload_url = Some(outcome.url);
                             this.upload_thumbnail = outcome.thumbnail;
@@ -6314,6 +6641,7 @@ impl CaptureWorkspace {
                         }
                     }
                 }
+                this.follow_up_upload(probe, cx);
                 this.finish_quit_if_idle(cx);
                 cx.notify();
             })
@@ -6561,8 +6889,11 @@ impl CaptureWorkspace {
             cx.notify();
             return;
         }
-        if profile == CaptureOutputProfile::AnnotateFirst {
-            self.show_prepared_editor(shot, render, false, cx);
+        // A window keeps its own pixels, so its tools open around that image, not the desktop.
+        if profile == CaptureOutputProfile::AnnotateFirst
+            || (shots.len() == 1 && shot.window_id.is_some())
+        {
+            self.show_prepared_editor(shot, render, EditorOrigin::Capture(profile), cx);
             if self.editor.is_none() {
                 self.show_control(cx);
             }
@@ -6582,6 +6913,7 @@ impl CaptureWorkspace {
         if !profile.copies() {
             self.clipboard_status = "Clipboard unchanged (Save only)".into();
         }
+        self.expect_follow_up(profile, shots.len());
         self.output_captures(
             if profile.saves() { shots } else { Vec::new() },
             profile.copies(),
@@ -6618,6 +6950,7 @@ impl CaptureWorkspace {
             return;
         }
         let explicit_png_retry = names.is_some();
+        let month_folders = self.preferences.month_folders;
         let format_catalog = self.format_catalog.clone();
         let filename_template = if saves.is_empty() {
             String::new()
@@ -6685,6 +7018,7 @@ impl CaptureWorkspace {
                             format!("Clipboard failed: {error}")
                         }
                     };
+                    this.follow_up_capture(cx);
                     this.finish_quit_if_idle(cx);
                     cx.notify();
                 })
@@ -6714,6 +7048,12 @@ impl CaptureWorkspace {
                                             .as_ref()
                                             .map_err(|error| anyhow::anyhow!("{error:#}"))?;
                                         shot.png_path = policy.destination(&shot.png_path);
+                                        if month_folders {
+                                            shot.png_path = app_core::month_folder(&shot.png_path);
+                                            app_core::CaptureSettings::ensure_output_directory(
+                                                shot.png_path.parent().context("Save folder is missing")?,
+                                            )?;
+                                        }
                                         let database = history_database.as_ref().context(
                                             "History storage is unavailable; image was not saved",
                                         )?;
@@ -6751,6 +7091,7 @@ impl CaptureWorkspace {
                         return;
                     }
                     this.finish_capture_save_batch(results, failed_render, cx);
+                    this.follow_up_capture(cx);
                     this.finish_quit_if_idle(cx);
                     cx.notify();
                 })
@@ -6838,12 +7179,7 @@ impl CaptureWorkspace {
         if self.capturing || self.copying || self.saving || self.quitting {
             return;
         }
-        let edit_selection = self.edit_selection || profile == CaptureOutputProfile::AnnotateFirst;
         let remembered = app_core::RememberedRegion::from_snapshot(&source, region).ok();
-        // Keep graphics attached while the selected pixels move into the editor.
-        if edit_selection {
-            self.preview_active = false;
-        }
         self.close_overlays(cx);
         self.begin_capturing(cx);
         self.capture_display_generation = Some(self.topology_generation);
@@ -6857,14 +7193,13 @@ impl CaptureWorkspace {
         cx.spawn(async move |this, cx| {
             let result = cx.background_spawn(async move {
                 cancel.check()?;
-                if edit_selection {
-                    // The editor keeps the frozen display so the selection stays adjustable.
-                    let render = render_frame(&source);
-                    return anyhow::Ok((source, render));
-                }
                 let shot = app_core::crop_snapshot(&source, region)?;
                 cancel.check()?;
-                let render = render_thumbnail(&shot);
+                let render = if profile == CaptureOutputProfile::AnnotateFirst {
+                    render_frame(&shot)
+                } else {
+                    render_thumbnail(&shot)
+                };
                 anyhow::Ok((shot, render))
             }).await;
             this.update(cx, |this, cx| {
@@ -6883,13 +7218,6 @@ impl CaptureWorkspace {
                 match result {
                     Ok((shot, render)) => {
                         this.set_last_region(remembered);
-                        if edit_selection {
-                            this.show_editor(shot, render, true, Some(region), cx);
-                            if this.editor.is_none() { this.show_control(cx); }
-                            this.finish_quit_if_idle(cx);
-                            cx.notify();
-                            return;
-                        }
                         tracing::info!(width = shot.width, height = shot.height, path = %shot.png_path.display(), "selection prepared");
                         this.capture_status = format!("Selection {}×{}  {}", shot.width, shot.height, shot.png_path.display());
                         this.finish_quick_capture(vec![shot], render, profile, cx);
@@ -6941,7 +7269,7 @@ impl CaptureWorkspace {
             preview,
             edit_selection,
             profile,
-            exact_region,
+            preset_region,
             repeating_region,
         } = completion;
         let screen_tool = self.screen_tool.take();
@@ -6949,7 +7277,11 @@ impl CaptureWorkspace {
             if let Some(cancellation) = &self.native_capture_cancel {
                 cancellation.check()?;
             }
-            Ok(value)
+            let area = match &preset_region {
+                Some(region) => Some((region.display_id().to_owned(), region.area_on(&value.0)?)),
+                None => None,
+            };
+            Ok((value, area))
         });
         self.finish_capturing(cx);
         if self.quitting {
@@ -6960,11 +7292,8 @@ impl CaptureWorkspace {
             self.restore_control(cx);
         }
         match result {
-            Ok((shots, renders)) => {
+            Ok(((shots, renders), area)) => {
                 if let Some(shot) = shots.last().cloned() {
-                    if let Some(region) = exact_region {
-                        self.set_last_region(Some(region));
-                    }
                     self.capture_status = format!(
                         "{}×{}  {} ms  {}",
                         shot.width,
@@ -6972,26 +7301,14 @@ impl CaptureWorkspace {
                         shot.elapsed_ms,
                         shot.png_path.display()
                     );
-                    if preview && edit_selection {
-                        if let Some(render) = renders.get(&shot.png_path).cloned() {
-                            self.show_prepared_editor(shot, render, true, cx);
-                        }
-                        if self.editor.is_none() {
-                            self.show_control(cx);
-                        }
-                    } else if preview {
-                        self.show_overlays(OverlayMode::Fullscreen, &shots, &renders, cx);
-                        self.edit_selection = edit_selection && self.preview_active;
-                        for handle in &self.overlays {
-                            handle
-                                .update(cx, |overlay, _, cx| {
-                                    overlay.edit_selection = edit_selection;
-                                    overlay.output_profile = profile;
-                                    overlay.tool = screen_tool;
-                                    cx.notify();
-                                })
-                                .ok();
-                        }
+                    if preview {
+                        let setup = SelectionSetup {
+                            tool: screen_tool,
+                            profile,
+                            stay_open: edit_selection,
+                            area,
+                        };
+                        self.show_overlays(OverlayMode::Fullscreen, &shots, &renders, setup, cx);
                         self.load_pick_targets(cx);
                     } else if let Some(render) = renders.get(&shot.png_path).cloned() {
                         self.finish_quick_capture(shots, render, profile, cx);
@@ -7050,13 +7367,14 @@ impl CaptureWorkspace {
         if jobs.is_empty() && focused_display.is_none() {
             return;
         }
-        let repeating_region = jobs
-            .iter()
-            .any(|job| matches!(job, CaptureJob::RepeatRegion(_)));
-        let exact_region = jobs.iter().find_map(|job| match job {
-            CaptureJob::ExactRegion(region) => Some(region.clone()),
-            _ => None,
-        });
+        // A window alone opens in the editor, so it needs the full image and a graphical UI.
+        let edits_result = !preview
+            && (profile == CaptureOutputProfile::AnnotateFirst
+                || focused_display == Some(false)
+                || matches!(
+                    jobs.as_slice(),
+                    [CaptureJob::Window(_) | CaptureJob::ForegroundWindow { .. }]
+                ));
         if !preview
             && profile.requires_single_image()
             && focused_display.is_none()
@@ -7067,12 +7385,17 @@ impl CaptureWorkspace {
             cx.notify();
             return;
         }
-        if !preview && profile == CaptureOutputProfile::AnnotateFirst && !self.graphics {
-            self.attach_ui(UiRequest::Capture(jobs, profile), cx);
+        if edits_result && !self.graphics {
+            self.attach_ui(UiRequest::Capture(jobs, profile, focused_display), cx);
             return;
         }
         // A new capture replaces the preview; keep the control window hidden.
         let edit_selection = std::mem::take(&mut self.edit_selection) && preview;
+        let (preset_region, repeating_region) = self
+            .preset_region
+            .take()
+            .filter(|_| preview)
+            .map_or((None, false), |(region, repeating)| (Some(region), repeating));
         self.preview_active = false;
         self.close_overlays(cx);
         if self.live_overlay_count(cx) > 0 {
@@ -7081,6 +7404,7 @@ impl CaptureWorkspace {
             cx.notify();
             return;
         }
+        self.admit_shortcut_task();
         self.begin_capturing(cx);
         self.capture_display_generation = Some(self.topology_generation);
         self.capture_status = format!("capturing {} job(s)…", jobs.len());
@@ -7091,7 +7415,19 @@ impl CaptureWorkspace {
             .as_ref()
             .expect("capture admission owns a fresh token")
             .clone();
-        let backend = self.backend.clone().with_cancellation(cancellation.clone());
+        let mut backend = self.backend.clone().with_cancellation(cancellation.clone());
+        // Text, QR, color and size read the screen itself, so the pointer would only be in the way.
+        if cfg!(target_os = "windows")
+            && self.preferences.capture_pointer
+            && self.screen_tool.is_none()
+        {
+            backend = backend
+                .with_options(app_core::CaptureOptions {
+                    cursor: app_core::CaptureCursor::Include,
+                    ..Default::default()
+                })
+                .expect("the pointer option is always valid");
+        }
         let control = self.control;
         #[cfg(target_os = "linux")]
         let native_context = native_capture_context(cx);
@@ -7103,6 +7439,8 @@ impl CaptureWorkspace {
             .iter()
             .filter_map(|handle| handle.read(cx).ok().and_then(|overlay| overlay.native))
             .collect();
+        #[cfg(target_os = "windows")]
+        hidden_windows.extend(self.hide_message(cx));
         cx.spawn(async move |this, cx| {
             // Defer until the button/action has released its borrow of the control window.
             let hidden = if let Some(control) = control {
@@ -7241,7 +7579,7 @@ impl CaptureWorkspace {
 
                         renders.insert(
                             shot.png_path.clone(),
-                            if preview || profile == CaptureOutputProfile::AnnotateFirst {
+                            if preview || edits_result {
                                 render_frame(&shot)
                             } else {
                                 render_thumbnail(&shot)
@@ -7265,7 +7603,7 @@ impl CaptureWorkspace {
                         preview,
                         edit_selection,
                         profile,
-                        exact_region,
+                        preset_region,
                         repeating_region,
                     },
                     cx,
@@ -7298,17 +7636,45 @@ fn thumbnail_render_image(mut pixels: image::RgbaImage) -> Arc<gpui::RenderImage
     Arc::new(gpui::RenderImage::new(vec![image::Frame::new(pixels)]))
 }
 
+/// Runs on the upload worker; the returned text states what really happened.
+fn copy_link(clipboard: Option<Arc<Mutex<app_core::ImageClipboard>>>, url: &str) -> String {
+    let Some(clipboard) = clipboard else {
+        return "Link ready · Clipboard unchanged".into();
+    };
+    let copied = clipboard
+        .lock()
+        .map_err(|_| "clipboard unavailable".to_string())
+        .and_then(|mut clipboard| {
+            clipboard
+                .copy_text(url.to_owned())
+                .map_err(|error| format!("{error:#}"))
+        });
+    match copied {
+        Ok(()) => "Link copied".into(),
+        Err(error) => format!("Link ready but not copied: {error}"),
+    }
+}
+
 fn render_thumbnail(shot: &CapturedImage) -> Arc<gpui::RenderImage> {
-    thumbnail_render_image(image::imageops::thumbnail(shot.pixels.as_ref(), 400, 240))
+    let [width, height] = fit_inside([shot.width, shot.height], [960, 720]);
+    thumbnail_render_image(image::imageops::thumbnail(shot.pixels.as_ref(), width, height))
+}
+
+/// Keeps the proportions and never enlarges.
+fn fit_inside([width, height]: [u32; 2], limit: [u32; 2]) -> [u32; 2] {
+    let scale = (f64::from(limit[0]) / f64::from(width.max(1)))
+        .min(f64::from(limit[1]) / f64::from(height.max(1)))
+        .min(1.);
+    [width, height].map(|side| ((f64::from(side) * scale).round() as u32).max(1))
 }
 
 struct Overlay {
     selection_generation: (u64, u64),
-    geometry: capture_lifecycle::SelectionGeometry,
+    geometry: capture_lifecycle::SelectionFence,
     _geometry_subscriptions: [gpui::Subscription; 2],
-    edit_selection: bool,
-    output_profile: CaptureOutputProfile,
+    /// Tools that read the screen pick here; every other selection is drawn by the editor.
     tool: Option<tools::ScreenTool>,
+    editor: Option<gpui::Entity<RedactionEditor>>,
     active: bool,
     #[cfg(target_os = "windows")]
     native: Option<app_core::DesktopWindow>,
@@ -7331,13 +7697,11 @@ impl Overlay {
         bounds: Bounds<Pixels>,
         mode: OverlayMode,
         selection_generation: (u64, u64),
-        snapshot: Option<CapturedImage>,
-        render_image: Option<Arc<gpui::RenderImage>>,
         owner: gpui::WeakEntity<CaptureWorkspace>,
         _window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let geometry = capture_lifecycle::SelectionGeometry::current(_window);
+        let geometry = capture_lifecycle::SelectionFence::new(display_id, bounds, _window);
         let bounds_subscription = cx.observe_window_bounds(_window, |this, window, cx| {
             this.check_geometry(window, cx);
         });
@@ -7349,9 +7713,8 @@ impl Overlay {
             geometry,
             _geometry_subscriptions: [bounds_subscription, display],
             active: true,
-            edit_selection: false,
-            output_profile: CaptureOutputProfile::default(),
             tool: None,
+            editor: None,
             #[cfg(target_os = "windows")]
             native: native_window(_window)
                 .map_err(|error| tracing::error!(%error, "could not obtain overlay HWND"))
@@ -7360,13 +7723,73 @@ impl Overlay {
             bounds,
             mode,
             focus_handle: cx.focus_handle(),
-            snapshot,
-            render_image,
+            snapshot: None,
+            render_image: None,
             drag_start: None,
             drag_end: point(px(0.0), px(0.0)),
             pointer: overlay_pointer(_window),
             targets: Vec::new(),
             owner,
+        }
+    }
+
+    /// Show one frozen display. The pixels move into whichever view uses them.
+    fn present(
+        &mut self,
+        shot: CapturedImage,
+        render: Arc<gpui::RenderImage>,
+        setup: &SelectionSetup,
+        upload_available: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.tool = setup.tool;
+        if setup.tool.is_some() {
+            self.snapshot = Some(shot);
+            self.render_image = Some(render);
+            return;
+        }
+        let area = setup
+            .area
+            .as_ref()
+            .filter(|(display, _)| *display == shot.display_id)
+            .map(|(_, area)| *area);
+        let session = redaction_editor::OverlaySession {
+            generation: self.selection_generation,
+            profile: setup.profile,
+            instant: !setup.stay_open
+                && setup.area.is_none()
+                && setup.profile != CaptureOutputProfile::AnnotateFirst,
+            lead: false,
+        };
+        let owner = self.owner.clone();
+        self.editor = Some(cx.new(|cx| {
+            RedactionEditor::new(
+                shot,
+                render,
+                owner,
+                EditorOrigin::Overlay(session),
+                upload_available,
+                window,
+                cx,
+            )
+            .with_crop(area)
+        }));
+    }
+
+    /// Give back the session's pixels and textures; the native window may be kept for reuse.
+    fn release(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.drag_start = None;
+        self.pointer = None;
+        self.targets = Vec::new();
+        self.snapshot = None;
+        if let Some(render) = self.render_image.take() {
+            if let Err(error) = window.drop_image(render) {
+                tracing::warn!(%error, "could not release overlay image atlas entry");
+            }
+        }
+        if let Some(editor) = self.editor.take() {
+            editor.read(cx).release_images(window);
         }
     }
 
@@ -7410,15 +7833,27 @@ impl Overlay {
     }
 
     fn check_geometry(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
-        if self.geometry == capture_lifecycle::SelectionGeometry::current(window) {
-            return self.active;
+        let now = capture_lifecycle::SelectionGeometry::current(window);
+        match self.geometry.check(now) {
+            capture_lifecycle::GeometryCheck::Unchanged => return self.active,
+            capture_lifecycle::GeometryCheck::Settling => {
+                self.drag_start = None;
+                self.pointer = overlay_pointer(window);
+                if let Some(editor) = &self.editor {
+                    editor.update(cx, |editor, cx| editor.settle(window, cx));
+                }
+                cx.notify();
+                return self.active;
+            }
+            capture_lifecycle::GeometryCheck::Changed => {}
         }
+        tracing::warn!(
+            before = ?self.geometry,
+            ?now,
+            "selection canceled: overlay geometry changed"
+        );
         self.active = false;
-        self.drag_start = None;
-        self.snapshot = None;
-        if let Some(image) = self.render_image.take() {
-            window.drop_image(image).ok();
-        }
+        self.release(window, cx);
         let owner = self.owner.clone();
         let generation = self.selection_generation;
         cx.defer(move |cx| {
@@ -7451,7 +7886,9 @@ impl Overlay {
             return;
         }
         cx.notify();
-        let (Some(snapshot), Some(clicked)) = (self.snapshot.clone(), clicked) else {
+        let (Some(tool), Some(snapshot), Some(clicked)) =
+            (self.tool, self.snapshot.clone(), clicked)
+        else {
             return;
         };
         // A click takes the outlined window, or the display over empty desktop.
@@ -7463,8 +7900,6 @@ impl Overlay {
             )
         });
         let owner = self.owner.clone();
-        let profile = self.output_profile;
-        let tool = self.tool;
         let generation = self.selection_generation;
         cx.defer(move |cx| {
             owner
@@ -7472,12 +7907,7 @@ impl Overlay {
                     if this.preview_active
                         && (this.capture_generation, this.topology_generation) == generation
                     {
-                        match tool {
-                            Some(tool) => {
-                                this.run_screen_tool(tool, snapshot, region, clicked, cx)
-                            }
-                            None => this.save_selection(snapshot, region, profile, cx),
-                        }
+                        this.run_screen_tool(tool, snapshot, region, clicked, cx)
                     }
                 })
                 .ok();
@@ -7496,13 +7926,19 @@ impl Drop for Overlay {
 }
 
 impl Focusable for Overlay {
-    fn focus_handle(&self, _: &App) -> FocusHandle {
-        self.focus_handle.clone()
+    fn focus_handle(&self, cx: &App) -> FocusHandle {
+        self.editor.as_ref().map_or_else(
+            || self.focus_handle.clone(),
+            |editor| editor.read(cx).focus_handle(),
+        )
     }
 }
 
 impl Render for Overlay {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        if let Some(editor) = &self.editor {
+            return div().size_full().child(editor.clone()).into_any_element();
+        }
         let theme = crate::theme::current(cx);
         let scale = window.scale_factor();
         let id = u64::from(self.display_id);
@@ -7647,22 +8083,8 @@ impl Render for Overlay {
                 picking && at.is_some() && self.drag_start.is_none(),
                 |view| {
                     view.child(
-                        selection::chip(cx).relative().mt_4().h(px(32.)).child(
-                            if let Some(tool) = self.tool {
-                                tool.instruction(self.snapshot.as_ref(), at)
-                            } else if self.edit_selection
-                                || self.output_profile == CaptureOutputProfile::AnnotateFirst
-                            {
-                                "Drag an area or click a window to annotate · Esc cancels".into()
-                            } else if self.output_profile == CaptureOutputProfile::CopyOnly {
-                                "Drag an area or click a window to copy, without saving · Esc cancels"
-                                    .into()
-                            } else if self.output_profile == CaptureOutputProfile::SaveOnly {
-                                "Drag an area or click a window to save, without copying · Esc cancels"
-                                    .into()
-                            } else {
-                                "Drag an area or click a window to copy and save · Esc cancels".into()
-                            },
+                        selection::chip(cx).relative().mt_4().h(px(32.)).children(
+                            self.tool.map(|tool| tool.instruction(self.snapshot.as_ref(), at)),
                         ),
                     )
                 },
@@ -7687,6 +8109,7 @@ impl Render for Overlay {
                         self.bounds.size.height
                     ))),
             ))
+            .into_any_element()
     }
 }
 
@@ -7814,6 +8237,9 @@ fn close_application(cx: &mut App) {
             this.cancel_history_export(cx);
             this.cancel_upload(cx);
             this.close_editor(cx);
+            // Saved like with the stop button; quitting waits for the file.
+            #[cfg(target_os = "windows")]
+            this.end_recording();
             this.quitting = true;
             #[cfg(any(target_os = "linux", target_os = "macos"))]
             {
@@ -7868,6 +8294,8 @@ fn close_application(cx: &mut App) {
                     this.cancel_history_thumb_job();
                     this.cancel_history_export(cx);
                     this.cancel_upload(cx);
+                    #[cfg(target_os = "windows")]
+                    this.end_recording();
                     this.quitting = true;
                     #[cfg(any(target_os = "linux", target_os = "macos"))]
                     {
@@ -9330,7 +9758,7 @@ mod tests {
                         let deadline = std::time::Instant::now();
                         loop {
                             if owner
-                                .update(cx, |this, _| this.editor.is_some() && !this.capturing)
+                                .update(cx, |this, _| this.preview_active && !this.capturing)
                                 .map_err(|e| e.to_string())?
                             {
                                 break;
@@ -9342,14 +9770,17 @@ mod tests {
                                 .timer(std::time::Duration::from_millis(20))
                                 .await;
                         }
-                        let editor = owner
-                            .update(cx, |this, _| this.editor.unwrap())
+                        let overlay = owner
+                            .update(cx, |this, _| this.overlays[0])
                             .map_err(|e| e.to_string())?;
                         let deadline = std::time::Instant::now();
                         loop {
-                            if editor
-                                .update(cx, |editor, window, cx| {
-                                    editor.source_effects_probe(window, cx)
+                            if overlay
+                                .update(cx, |overlay, window, cx| {
+                                    let editor = overlay.editor.clone().unwrap();
+                                    editor.update(cx, |editor, cx| {
+                                        editor.source_effects_probe(window, cx)
+                                    })
                                 })
                                 .map_err(|e| e.to_string())??
                             {
@@ -9366,7 +9797,7 @@ mod tests {
                             .timer(std::time::Duration::from_millis(40))
                             .await;
                         owner
-                            .update(cx, |this, cx| this.close_editor(cx))
+                            .update(cx, |this, cx| this.cancel_overlays(cx))
                             .map_err(|e| e.to_string())?;
                         let deadline = std::time::Instant::now();
                         loop {
@@ -9518,6 +9949,7 @@ mod tests {
                                             height: 2,
                                         }],
                                         None,
+                                        None,
                                         Vec::new(),
                                         Vec::new(),
                                         None,
@@ -9551,6 +9983,284 @@ mod tests {
         assert_eq!(std::fs::read(selected_path).unwrap(), selected_original);
         assert_eq!(errors.load(std::sync::atomic::Ordering::Relaxed), 0);
         std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[cfg(target_os = "windows")]
+    #[test]
+    #[ignore = "opens real fullscreen overlays from the tray state with synthetic pixels; no capture, file or clipboard output"]
+    fn first_overlay_from_the_tray_stays_open_and_follows_real_geometry_changes() {
+        tracing_subscriber::fmt()
+            .with_max_level(tracing::Level::INFO)
+            .with_test_writer()
+            .try_init()
+            .unwrap();
+        let result = Arc::new(Mutex::new(None));
+        let report = result.clone();
+        gpui_platform::application()
+            .with_assets(assets::AppAssets)
+            .with_windowing(gpui::WindowingRequest::Headless)
+            .run(move |cx| {
+                cx.set_quit_mode(gpui::QuitMode::Explicit);
+                let controller = cx.new(|cx| CaptureWorkspace::new_controller(None, cx));
+                cx.set_global(ResidentController(controller.clone()));
+                let owner = controller.downgrade();
+                cx.spawn(async move |cx| {
+                    let checked: Result<(), String> = async {
+                        let pause = |cx: &mut gpui::AsyncApp, ms| {
+                            cx.background_executor()
+                                .timer(std::time::Duration::from_millis(ms))
+                        };
+                        // Every round starts without any window, like Print Screen from the tray.
+                        for round in 0..3 {
+                            cx.update(|cx| {
+                                cx.request_windowing(gpui::WindowingRequest::Windowed(
+                                    gpui::GraphicalEnvironment::detect(),
+                                ))
+                            })
+                            .await
+                            .map_err(|e| e.to_string())?;
+                            owner
+                                .update(cx, |this, cx| {
+                                    this.graphics = true;
+                                    let mut renders = HashMap::new();
+                                    let shots: Vec<_> = cx
+                                        .displays()
+                                        .iter()
+                                        .map(|display| {
+                                            let id = u64::from(display.id()).to_string();
+                                            let shot = CapturedImage {
+                                                desktop_layout: None,
+                                                png_path: format!("synthetic-{id}.png").into(),
+                                                display_id: id,
+                                                window_id: None,
+                                                width: 640,
+                                                height: 360,
+                                                pixels: Arc::new(image::RgbaImage::from_pixel(
+                                                    640,
+                                                    360,
+                                                    image::Rgba([60, 110, 170, 255]),
+                                                )),
+                                                elapsed_ms: 0,
+                                                source_format: app_core::PixelFormat::Rgba8UnormSrgb,
+                                                display_geometry: None,
+                                            };
+                                            renders.insert(shot.png_path.clone(), render_frame(&shot));
+                                            shot
+                                        })
+                                        .collect();
+                                    let setup = SelectionSetup {
+                                        // A real click during the test must not finish the selection.
+                                        stay_open: true,
+                                        ..Default::default()
+                                    };
+                                    this.show_overlays(OverlayMode::Fullscreen, &shots, &renders, setup, cx);
+                                })
+                                .map_err(|e| e.to_string())?;
+                            pause(cx, 500).await;
+                            owner
+                                .update(cx, |this, cx| {
+                                    let displays = cx.displays().len();
+                                    if !this.preview_active || this.live_overlay_count(cx) != displays {
+                                        return Err(format!(
+                                            "round {round}: overlay closed itself: {}",
+                                            this.capture_status
+                                        ));
+                                    }
+                                    for handle in &this.overlays {
+                                        handle
+                                            .update(cx, |overlay, window, _| {
+                                                (window.bounds() == overlay.bounds
+                                                    && overlay.editor.is_some())
+                                                .then_some(())
+                                                .ok_or("overlay does not cover its display")
+                                            })
+                                            .map_err(|e| e.to_string())??;
+                                    }
+                                    Ok(())
+                                })
+                                .map_err(|e| e.to_string())??;
+                            // A window that leaves its display extent still ends the selection.
+                            if round == 2 {
+                                owner
+                                    .update(cx, |this, cx| {
+                                        this.overlays[0].update(cx, |_, window, _| {
+                                            window.resize(size(px(800.), px(600.)))
+                                        })
+                                    })
+                                    .map_err(|e| e.to_string())?
+                                    .map_err(|e| e.to_string())?;
+                                pause(cx, 300).await;
+                                let status = owner
+                                    .update(cx, |this, _| {
+                                        (!this.preview_active).then(|| this.capture_status.clone())
+                                    })
+                                    .map_err(|e| e.to_string())?;
+                                if !status.is_some_and(|s| s.contains("display geometry changed")) {
+                                    return Err("resized overlay kept its selection".into());
+                                }
+                            } else {
+                                owner
+                                    .update(cx, |this, cx| this.cancel_overlays(cx))
+                                    .map_err(|e| e.to_string())?;
+                            }
+                            let deadline = std::time::Instant::now();
+                            while !owner
+                                .update(cx, |this, cx| {
+                                    !this.switching_graphics && !this.graphics && cx.windows().is_empty()
+                                })
+                                .map_err(|e| e.to_string())?
+                            {
+                                if deadline.elapsed().as_secs() > 5 {
+                                    return Err("cancel did not return to the tray state".into());
+                                }
+                                pause(cx, 20).await;
+                            }
+                        }
+                        Ok(())
+                    }
+                    .await;
+                    *report.lock().unwrap() = Some(checked);
+                    cx.update(|cx| cx.quit());
+                })
+                .detach();
+            });
+        result
+            .lock()
+            .unwrap()
+            .take()
+            .expect("tray overlay test did not finish")
+            .unwrap();
+    }
+
+    #[cfg(target_os = "windows")]
+    #[test]
+    #[ignore = "optimized timing of reused fullscreen overlays with synthetic pixels; no capture, file or clipboard output"]
+    fn overlay_toolbar_presentation_cost() {
+        let result = Arc::new(Mutex::new(None));
+        let report = result.clone();
+        gpui_platform::application()
+            .with_assets(assets::AppAssets)
+            .run(move |cx| {
+                cx.set_quit_mode(gpui::QuitMode::Explicit);
+                let controller = cx.new(|cx| CaptureWorkspace::new_controller(None, cx));
+                // Keep the hidden windows between rounds, as with an open control window.
+                controller.update(cx, |this, _| {
+                    this.resident = false;
+                    this.graphics = true;
+                });
+                cx.spawn(async move |cx| {
+                    let checked: Result<[Vec<f64>; 2], String> = async {
+                        let mut samples = [Vec::new(), Vec::new()];
+                        for round in 0..42 {
+                            let kind = round % 2;
+                            let probe = RegionLatencyProbe {
+                                started: std::time::Instant::now(),
+                                events: Arc::new(Mutex::new(Vec::new())),
+                            };
+                            let (pixels, displays) = cx.update(|cx| {
+                                let mut renders = HashMap::new();
+                                let shots: Vec<_> = cx
+                                    .displays()
+                                    .iter()
+                                    .map(|display| {
+                                        let id = u64::from(display.id()).to_string();
+                                        let shot = CapturedImage {
+                                            desktop_layout: None,
+                                            png_path: format!("synthetic-{id}.png").into(),
+                                            display_id: id,
+                                            window_id: None,
+                                            width: 2560,
+                                            height: 1440,
+                                            pixels: Arc::new(image::RgbaImage::from_pixel(
+                                                2560,
+                                                1440,
+                                                image::Rgba([60, 110, 170, 255]),
+                                            )),
+                                            elapsed_ms: 0,
+                                            source_format: app_core::PixelFormat::Rgba8UnormSrgb,
+                                            display_geometry: None,
+                                        };
+                                        renders.insert(shot.png_path.clone(), render_frame(&shot));
+                                        shot
+                                    })
+                                    .collect();
+                                let pixels = Arc::downgrade(&shots[0].pixels);
+                                let started = RegionLatencyProbe {
+                                    started: std::time::Instant::now(),
+                                    ..probe.clone()
+                                };
+                                cx.set_global(started);
+                                controller.update(cx, |this, cx| {
+                                    let setup = SelectionSetup {
+                                        tool: (kind == 0).then_some(tools::ScreenTool::Measure),
+                                        stay_open: true,
+                                        ..Default::default()
+                                    };
+                                    this.show_overlays(
+                                        OverlayMode::Fullscreen,
+                                        &shots,
+                                        &renders,
+                                        setup,
+                                        cx,
+                                    )
+                                });
+                                (pixels, shots.len())
+                            });
+                            let deadline = std::time::Instant::now();
+                            loop {
+                                let done: Vec<_> = probe
+                                    .events
+                                    .lock()
+                                    .unwrap()
+                                    .iter()
+                                    .filter(|(stage, _)| *stage == "overlay_second_callback")
+                                    .map(|(_, at)| *at)
+                                    .collect();
+                                if done.len() == displays {
+                                    // The first round of each kind also creates windows or shaders.
+                                    if round > 1 {
+                                        samples[kind].push(done.into_iter().fold(0., f64::max));
+                                    }
+                                    break;
+                                }
+                                if deadline.elapsed().as_secs() > 5 {
+                                    return Err(format!("round {round} was not presented"));
+                                }
+                                cx.background_executor()
+                                    .timer(std::time::Duration::from_millis(2))
+                                    .await;
+                            }
+                            controller.update(cx, |this, cx| this.close_overlays(cx));
+                            cx.background_executor()
+                                .timer(std::time::Duration::from_millis(60))
+                                .await;
+                            if pixels.upgrade().is_some() {
+                                return Err(format!("round {round} kept its frozen pixels"));
+                            }
+                        }
+                        Ok(samples)
+                    }
+                    .await;
+                    *report.lock().unwrap() = Some(checked);
+                    cx.update(|cx| cx.quit());
+                })
+                .detach();
+            });
+        let samples = result
+            .lock()
+            .unwrap()
+            .take()
+            .expect("timing did not finish")
+            .unwrap();
+        for (name, mut values) in ["picking only", "with toolbar"].into_iter().zip(samples) {
+            values.sort_by(f64::total_cmp);
+            println!(
+                "{name}: n={} p50={:.1} max={:.1} ms to the second frame",
+                values.len(),
+                values[values.len() / 2],
+                values[values.len() - 1]
+            );
+        }
     }
 
     #[cfg(target_os = "windows")]
@@ -9715,10 +10425,11 @@ mod tests {
                         let overlays = owner.update(cx, |this, _| this.overlays.clone()).map_err(|e| e.to_string())?;
                         if overlays.len() != displays.len() { return Err("missing display overlay".to_string()); }
                         for handle in &overlays {
-                            let valid = handle.update(cx, |overlay, window, _| {
-                                let Some(snapshot) = &overlay.snapshot else { return false; };
+                            let valid = handle.update(cx, |overlay, window, cx| {
+                                let Some(editor) = &overlay.editor else { return false; };
+                                let snapshot = &editor.read(cx).source;
                                 let viewport = window.viewport_size();
-                                overlay.active && overlay.render_image.is_some()
+                                overlay.active
                                     && (f32::from(viewport.width) * window.scale_factor() - snapshot.width as f32).abs() <= 1.0
                                     && (f32::from(viewport.height) * window.scale_factor() - snapshot.height as f32).abs() <= 1.0
                                     && window.bounds().origin == overlay.bounds.origin
@@ -10685,7 +11396,8 @@ mod tests {
         };
         let render = render_thumbnail(&source);
         let bytes = render.as_bytes(0).unwrap();
-        assert_eq!(bytes.len(), 400 * 240 * 4);
+        // Small pictures keep their size; larger ones are covered by `fit_inside`.
+        assert_eq!(bytes.len(), 800 * 480 * 4);
         assert_eq!(&bytes[..4], &[56, 34, 12, 255]);
         assert_eq!(source.pixels.get_pixel(0, 0).0, [12, 34, 56, 255]);
     }
@@ -10871,7 +11583,8 @@ mod tests {
                                             && this.live_overlay_count(cx) == 0
                                             && this.overlays.iter().all(|handle| {
                                                 handle.read(cx).is_ok_and(|overlay| {
-                                                    overlay.snapshot.is_none()
+                                                    overlay.editor.is_none()
+                                                        && overlay.snapshot.is_none()
                                                         && overlay.drag_start.is_none()
                                                 })
                                             })

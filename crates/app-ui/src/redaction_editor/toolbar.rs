@@ -181,7 +181,7 @@ impl RedactionEditor {
     }
 
     pub(super) fn output_blocked(&self) -> bool {
-        (self.unchanged() && !self.direct_capture)
+        (self.unchanged() && self.origin == EditorOrigin::Image)
             || self.drag.is_some()
             || self.text_draft.is_some()
             || self.text_loading
@@ -195,7 +195,7 @@ impl RedactionEditor {
     }
 
     /// Problems and running work; always shown because they change what the user can do.
-    pub(super) fn notice(&self) -> Option<String> {
+    pub(crate) fn notice(&self) -> Option<String> {
         if let Some(error) = &self.text_error {
             return Some(error.clone());
         }
@@ -236,7 +236,14 @@ impl RedactionEditor {
         match self.tool {
             Tool::Select if self.selected.is_some() => "Drag to move, arrow keys nudge",
             Tool::Select => "Click a mark to change it",
-            Tool::Crop if self.direct_capture && self.edits.crop.is_none() => {
+            Tool::Crop if self.finishes_on_release() => match self.confirm_mode() {
+                OutputMode::SaveOnly => "Drag or click a window to save · Ctrl keeps it open",
+                OutputMode::SaveAndCopy => {
+                    "Drag or click a window to copy and save · Ctrl keeps it open"
+                }
+                _ => "Drag or click a window to copy · Ctrl keeps it open",
+            },
+            Tool::Crop if self.in_overlay() && self.edits.crop.is_none() => {
                 "Drag an area or click a window"
             }
             Tool::Crop if self.edits.crop.is_some() => "Drag the edges to adjust",
@@ -259,7 +266,7 @@ impl RedactionEditor {
         let theme = crate::theme::current(cx);
         pill(cx)
             .children(TOOLBAR_TOOLS.into_iter().map(|(tool, id, label, divided)| {
-                let label = if tool == Tool::Crop && self.direct_capture {
+                let label = if tool == Tool::Crop && self.in_overlay() {
                     "Select area (C)"
                 } else {
                     label
@@ -282,7 +289,10 @@ impl RedactionEditor {
                                 tool_icon(cx, tool)
                             })
                             .on_click(
-                                cx.listener(move |this, _, _, cx| this.select_tool(tool, cx)),
+                                cx.listener(move |this, _, _, cx| {
+                                    this.keep_open();
+                                    this.select_tool(tool, cx)
+                                }),
                             ),
                         selected,
                     ))
@@ -315,7 +325,7 @@ impl RedactionEditor {
                         && self.edits.past.is_empty()),
                 cx.listener(|this, _, window, cx| this.reset_edits(window, cx)),
             ))
-            .when(self.direct_capture, |view| {
+            .when(self.in_overlay(), |view| {
                 view.child(action(
                     cx,
                     "move-overlay-toolbar",
@@ -616,7 +626,7 @@ impl RedactionEditor {
                     row.child(separator(cx)).child(capture_button(
                         cx,
                         "crop-full-image",
-                        if self.direct_capture { "Select again" } else { "Full image" },
+                        if self.in_overlay() { "Select again" } else { "Full image" },
                         self.drag.is_some(),
                         cx.listener(|this, _, _, cx| {
                             this.edits.set_crop(None);
@@ -625,7 +635,7 @@ impl RedactionEditor {
                         }),
                     ))
                 })
-                .when(self.direct_capture, |row| {
+                .when(self.in_overlay(), |row| {
                     self.orientation_buttons(cx)
                         .into_iter()
                         .chain(self.zoom_buttons(view, cx))
@@ -731,6 +741,10 @@ impl RedactionEditor {
 
     fn output_buttons(&self, cx: &mut Context<Self>) -> Vec<Button> {
         let blocked = self.output_blocked();
+        let label = |text: &str, mode: OutputMode| {
+            let enter = if self.confirm_mode() == mode { " · Enter" } else { "" };
+            format!("{text}{enter}")
+        };
         let output = |mode: OutputMode| {
             cx.listener(move |this, _: &gpui::ClickEvent, _, cx| this.export(mode, cx))
         };
@@ -744,12 +758,12 @@ impl RedactionEditor {
                 output(OutputMode::CopyOnly),
             )
             .with_size(gpui::component::Size::Small)
-            .tooltip("Copy without saving (Ctrl+C)"),
+            .tooltip(label("Copy without saving (Ctrl+C)", OutputMode::CopyOnly)),
             action(
                 cx,
                 "export-save-only",
                 Glyph::Save,
-                "Save without copying (Ctrl+S)",
+                label("Save without copying (Ctrl+S)", OutputMode::SaveOnly),
                 blocked,
                 output(OutputMode::SaveOnly),
             )
@@ -758,7 +772,7 @@ impl RedactionEditor {
                 cx,
                 "export-save-copy",
                 Glyph::SaveAll,
-                "Save and copy",
+                label("Save and copy", OutputMode::SaveAndCopy),
                 blocked,
                 output(OutputMode::SaveAndCopy),
             ),
@@ -858,7 +872,7 @@ impl RedactionEditor {
         )
     }
 
-    fn reset_edits(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn reset_edits(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.edits.reset();
         self.pen_trace.clear();
         self.pen_limit_hit = false;

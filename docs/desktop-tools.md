@@ -1,0 +1,66 @@
+# Desktop tools in the app
+
+What the window, the tray and the global shortcuts offer beyond taking one picture.
+The command line keeps its own, separately documented contracts.
+
+| Tool | Where | Systems |
+| --- | --- | --- |
+| Result message | after a capture while the app window is closed | Windows window; notification elsewhere |
+| Upload after capture | Settings → Upload destinations, **off** by default | all |
+| Text from screen | Tools, tray, shortcut | Windows' own recognition; `tesseract` elsewhere |
+| Pin a region or image | Tools, image menu, message, shortcut | all |
+| Scrolling capture | Tools, tray, shortcut | Windows |
+| Record video or GIF | Tools, tray, shortcut | Windows |
+| Upload any file or the clipboard | Upload, shortcut | all |
+| S3, FTP and cloud destinations | Settings → Upload destinations | all |
+| Up to 16 extra shortcuts | Settings → Shortcuts | Windows |
+
+## Result message
+
+**Settings → Capture → Desktop message** sets the preview (off, small, medium, large), how long the
+message stays (3 to 60 seconds or until closed) and its corner. It waits while the mouse is on it.
+Clicking the preview opens the editor. Only a reduced picture of at most 960 × 720 pixels is used for it.
+The graphics stay loaded while a message is open, so **Until closed** keeps that memory in use.
+
+## Scrolling capture
+
+Choose the part that scrolls. The app brings that window to the front, puts the mouse in the middle of
+the area and turns the wheel (`SendInput`) until two steps change nothing. Moving the mouse stops early
+and keeps the picture; Esc discards it. `scroll_join.rs` finds how far each step moved by comparing rows.
+It ignores a strip at the right edge (scrollbars) and keeps fixed headers and footers once.
+
+Limits: 400 steps, 120 seconds, 256 MiB of pixels. A fixed column beside the moving content prevents a
+match, so choose the area without it. Windows running as administrator ignore the wheel. If nothing
+moved, there is no picture but a message. If the content changed so much that nothing matches, the
+picture ends there and the app says so.
+
+## Recording
+
+Choose an area; recording starts at once. A red line marks it, and a small bar shows the time with
+**Stop** and **Discard**. Neither is visible in the recording. The same shortcut or tray entry also stops.
+The mouse pointer is always recorded. Files go to the screenshot folder, not into the image library.
+
+- **Video**: MP4 with H.264 from Windows (Media Foundation), up to 30 pictures per second, no sound,
+  64 × 64 to 4096 × 2304 pixels, at most 60 minutes. Windows N editions need the Media Feature Pack.
+- **GIF**: up to 12 pictures per second, at most 60 seconds, repeats forever. Only changed parts are
+  stored. If choosing colors falls behind, pictures are left out and the timing stays right.
+
+One worker thread runs during a recording and none otherwise. A video keeps one picture plus the encoder's
+own queue in memory; a GIF keeps the last picture and at most two waiting ones. The file is written under a
+temporary name in the same folder and renamed when it is complete. A crash can leave a
+`.recording-*.mp4` or `.recording-*.gif` file behind. Quitting the app stops and saves the recording.
+
+## Upload destinations
+
+S3 and FTP use the transfers of the command line. Logins go to the system's credential store, not into
+the settings file. FTP without encryption is offered with that warning. SFTP appears only when the
+bundled curl supports it, which the Windows build currently does not. The cloud destination needs a
+pasted token; there is no sign-in yet, and both the token and its links expire.
+
+## Checks
+
+Automated: joining drawn pages with headers, footers and scrollbars; an encoded video read back with
+its orientation, colors and times; GIF changes and timing. The ignored test
+`an_own_window_is_recorded_and_the_frame_is_not` records only a window it opens itself.
+Not checked: real browsers and other apps while scrolling, displays with different scaling, long
+recordings, processor and memory use, and real S3, FTP or cloud servers.

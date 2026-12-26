@@ -56,6 +56,15 @@ pub(crate) fn upload_prepared_with_cancellation(
     path: &Path,
     cancel: app_core::UploadCancellation,
 ) -> Result<serde_json::Value> {
+    upload_object(profile, path, "bin", cancel)
+}
+
+pub(crate) fn upload_object(
+    profile: &app_core::S3Profile,
+    path: &Path,
+    extension: &str,
+    cancel: app_core::UploadCancellation,
+) -> Result<serde_json::Value> {
     ensure!(
         !cancel.is_canceled(),
         "S3 upload canceled before credential lookup"
@@ -80,7 +89,7 @@ pub(crate) fn upload_prepared_with_cancellation(
         .context("Stored S3 credentials have an unsupported format")?;
     let credentials = app_core::S3Credentials::from_json(json)?;
     drop(payload);
-    let outcome = app_core::upload_s3_file_with_cancellation(profile, path, credentials, cancel)?;
+    let outcome = app_core::upload_s3_object(profile, path, credentials, extension, cancel)?;
     let public = profile.public_url(&outcome.key)?;
     let mut result =
         serde_json::json!({"bucket":outcome.bucket,"key":outcome.key,"etag":outcome.etag});
@@ -90,7 +99,7 @@ pub(crate) fn upload_prepared_with_cancellation(
     Ok(result)
 }
 
-fn credential_payload(bytes: &[u8]) -> Result<Zeroizing<Vec<u8>>> {
+pub(crate) fn credential_payload(bytes: &[u8]) -> Result<Zeroizing<Vec<u8>>> {
     let credentials = app_core::S3Credentials::from_json(bytes)?;
     let mut payload = Zeroizing::new(Vec::with_capacity(4096));
     payload.extend_from_slice(PREFIX);

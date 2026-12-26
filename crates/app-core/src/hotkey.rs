@@ -18,6 +18,30 @@ pub struct CaptureHotkey<M: ShortcutManager = GlobalHotKeyManager> {
 
 pub use crate::capture_command::CaptureCommand;
 
+/// Every configured shortcut with its command, the fixed ones first.
+fn wanted(
+    settings: &crate::CaptureHotkeys,
+    extra: &[crate::CustomShortcut],
+) -> Result<Vec<(String, CaptureCommand)>> {
+    let fixed = settings.validated()?.0.into_iter().zip([
+        CaptureCommand::Primary,
+        CaptureCommand::Region,
+        CaptureCommand::EditRegion,
+        CaptureCommand::ActiveWindow,
+        CaptureCommand::RepeatRegion,
+        CaptureCommand::ActiveDisplay,
+    ]);
+    let extra = crate::CustomShortcut::validated(extra.to_vec())?;
+    Ok(fixed
+        .chain(
+            extra
+                .into_iter()
+                .zip(0..)
+                .map(|(entry, index)| (entry.keys, CaptureCommand::Custom(index))),
+        )
+        .collect())
+}
+
 fn shortcut_label(key: HotKey) -> String {
     let name = key.key.to_string();
     let name = name
@@ -120,27 +144,25 @@ impl<M: ShortcutManager> CaptureHotkey<M> {
     }
     /// Startup admits each configured command independently; never substitutes defaults.
     pub fn register_settings(&mut self, settings: &crate::CaptureHotkeys) -> Result<()> {
+        self.register_all(settings, &[])
+    }
+
+    pub fn register_all(
+        &mut self,
+        settings: &crate::CaptureHotkeys,
+        extra: &[crate::CustomShortcut],
+    ) -> Result<()> {
         ensure!(
             self.keys.is_empty() && self.pending.is_empty() && self.prepared.is_none(),
             "Shortcuts already initialized"
         );
-        let settings = settings.validated()?;
         let mut status = Vec::new();
-        for (index, command) in [
-            CaptureCommand::Primary,
-            CaptureCommand::Region,
-            CaptureCommand::EditRegion,
-            CaptureCommand::ActiveWindow,
-            CaptureCommand::RepeatRegion,
-            CaptureCommand::ActiveDisplay,
-        ]
-        .into_iter()
-        .enumerate()
-        {
-            let value = &settings.0[index];
-            let label = crate::CaptureHotkeys::LABELS[index];
+        for (value, command) in wanted(settings, extra)? {
+            let label = command.label();
             if value.is_empty() {
-                status.push(format!("{label}: disabled"));
+                if !matches!(command, CaptureCommand::Custom(_)) {
+                    status.push(format!("{label}: disabled"));
+                }
                 continue;
             }
             let key: HotKey = value.parse()?;
@@ -157,22 +179,27 @@ impl<M: ShortcutManager> CaptureHotkey<M> {
     }
     /// Reserve new keys while retaining the working bindings until settings are saved.
     pub fn prepare(&mut self, settings: &crate::CaptureHotkeys) -> Result<()> {
+        self.prepare_all(settings, &[])
+    }
+
+    pub fn prepare_all(
+        &mut self,
+        settings: &crate::CaptureHotkeys,
+        extra: &[crate::CustomShortcut],
+    ) -> Result<()> {
         ensure!(
             !self.cleanup_failed && self.prepared.is_none() && self.pending.is_empty(),
             "Shortcut change or cleanup is pending; restart to retry"
         );
-        let settings = settings.validated()?;
-        let mut desired = Vec::new();
-        for (value, command) in settings.0.iter().zip([
-            CaptureCommand::Primary,
-            CaptureCommand::Region,
-            CaptureCommand::EditRegion,
-            CaptureCommand::ActiveWindow,
-            CaptureCommand::RepeatRegion,
-            CaptureCommand::ActiveDisplay,
-        ]) {
+        let mut desired: Vec<(HotKey, CaptureCommand)> = Vec::new();
+        for (value, command) in wanted(settings, extra)? {
             if !value.is_empty() {
-                desired.push((value.parse::<HotKey>()?, command));
+                let key = value.parse::<HotKey>()?;
+                ensure!(
+                    desired.iter().all(|(taken, _)| *taken != key),
+                    "Two commands cannot use the same shortcut"
+                );
+                desired.push((key, command));
             }
         }
         for &(key, command) in &desired {

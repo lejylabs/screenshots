@@ -1310,8 +1310,9 @@ limitations explicit; this slice does not establish non-Windows hotkey support.
 Implemented in the working tree (2026-11-12): Settings → Capture output offers
 Copy only, Save only, Save and copy (legacy default) and Annotate first. The saved
 choice applies to quick/delayed region, display and window captures, including
-tray/hotkey commands. New screenshot still opens the frozen editor, whose outputs
-remain explicit. Region sessions snapshot their choice; ordinary jobs snapshot it
+tray/hotkey commands. Since 2026-12-26 every selection shows the editor tools and the
+profile also decides what Enter does; see [the capture overlay](docs/ui-redesign.md#one-capture-overlay).
+New screenshot stays open and its outputs remain explicit. Region sessions snapshot their choice; ordinary jobs snapshot it
 before worker dispatch. Settings changes commit only after persistence succeeds,
 and folder/theme/hotkey saves preserve the profile. No profile starts an upload.
 

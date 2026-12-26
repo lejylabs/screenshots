@@ -116,6 +116,14 @@ impl DesktopWindow {
         Ok(())
     }
 
+    /// The window stays visible on the screen but is missing from pictures and recordings.
+    pub fn exclude_from_capture(&self) -> bool {
+        use windows_sys::Win32::UI::WindowsAndMessaging::{
+            SetWindowDisplayAffinity, WDA_EXCLUDEFROMCAPTURE,
+        };
+        unsafe { SetWindowDisplayAffinity(self.0 as _, WDA_EXCLUDEFROMCAPTURE) != 0 }
+    }
+
     /// Wait on the capture worker, keeping the UI thread free to process the request.
     pub fn wait_until_hidden(&self) -> Result<()> {
         let started = std::time::Instant::now();

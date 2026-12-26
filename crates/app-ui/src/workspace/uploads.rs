@@ -115,7 +115,10 @@ impl CaptureWorkspace {
             .flex_col()
             .gap_3()
             .child(match &self.upload_destination {
-                Some(destination) => div().text_sm().child(destination.origin()),
+                Some(destination) => div().text_sm().child(match destination.storage_target() {
+                    Some(storage) => format!("{} · {}", storage.label(), destination.origin()),
+                    None => destination.origin(),
+                }),
                 None => hint(
                     cx,
                     "Not set up. Enter the address of your image host, or import a ShareX uploader (.sxcu).",
@@ -140,6 +143,24 @@ impl CaptureWorkspace {
                         !connected && !self.upload_form_open,
                         cx.listener(|this, _, _, cx| {
                             this.open_destination_form(!this.upload_form_open, cx)
+                        }),
+                    ))
+                    .child(ui_button(
+                        cx,
+                        "setup-storage",
+                        if self.storage_form.is_some() {
+                            "Cancel setup"
+                        } else {
+                            "S3, FTP or cloud…"
+                        },
+                        blocked,
+                        false,
+                        cx.listener(|this, _, window, cx| {
+                            let kind = this
+                                .storage_form
+                                .is_none()
+                                .then_some(storage_form::StorageKind::S3);
+                            this.open_storage_form(kind, window, cx)
                         }),
                     ))
                     .child(ui_button(
@@ -198,6 +219,7 @@ impl CaptureWorkspace {
                     }),
             )
             .children(self.render_upload_form(cx))
+            .children(self.render_storage_form(cx))
             .when(!self.upload_status.is_empty(), |view| {
                 view.child(hint(cx, self.upload_status.clone()))
             })
@@ -253,6 +275,17 @@ impl CaptureWorkspace {
             .upload_destination
             .as_ref()
             .and_then(|value| value.credential_target());
+        if self
+            .upload_destination
+            .as_ref()
+            .and_then(|value| value.storage_target())
+            .is_some_and(|storage| !matches!(storage, app_core::StorageTarget::Cloud {}))
+        {
+            return hint(
+                cx,
+                "This destination already has its login. Set it up again to change it.",
+            );
+        }
         if !cfg!(target_os = "windows") || !connected {
             return hint(
                 cx,
@@ -356,7 +389,11 @@ impl CaptureWorkspace {
                 false,
                 cx.listener(|this, _, _, cx| this.import_upload_configuration(cx)),
             ))
-            .when(self.upload_destination.is_some(), |row| {
+            .when(
+                self.upload_destination
+                    .as_ref()
+                    .is_some_and(|value| value.storage_target().is_none()),
+                |row| {
                 row.child(ui_button(
                     cx,
                     "export-sharex-destination",
@@ -642,9 +679,9 @@ impl CaptureWorkspace {
             .child(hint(
                 cx,
                 if names.is_empty() {
-                    "Save a destination with a name first. Capturing never uploads on its own."
+                    "Save a destination with a name first."
                 } else {
-                    "Selected when that command starts. Capturing never uploads on its own."
+                    "Selected when that command starts. This alone does not upload anything."
                 },
             ))
             .children(rows)

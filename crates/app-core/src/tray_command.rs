@@ -6,6 +6,13 @@ pub enum TrayCommand {
     ActiveWindow,
     ActiveDisplay,
     RepeatRegion,
+    ScreenText,
+    ScreenColor,
+    Scroll,
+    RecordVideo,
+    RecordGif,
+    OpenFolder,
+    UploadLatest,
     Show,
     Quit,
 }

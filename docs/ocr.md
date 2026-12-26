@@ -1,5 +1,8 @@
 # Explicit OCR
 
+This is the command line. In the app, Windows uses its own recognition without any installation; see
+[desktop tools](desktop-tools.md).
+
 `screenshots ocr INPUT [--language LANG]` recognizes a PNG/JPEG/WebP,
 [supported truecolor BMP](bmp-input.md) or [supported classic TIFF](tiff-input.md)
 file through an optional, already-installed `tesseract` executable. The default language is

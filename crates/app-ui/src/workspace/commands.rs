@@ -27,11 +27,19 @@ pub(in crate::workspace) enum Cmd {
     ScreenQr,
     ScreenColor,
     ScreenMeasure,
+    PinRegion,
+    #[cfg(target_os = "windows")]
+    ScrollCapture,
+    #[cfg(target_os = "windows")]
+    RecordVideo,
+    #[cfg(target_os = "windows")]
+    RecordGif,
     OpenImage,
     PasteImage,
     AddImages,
     UploadLatest,
     UploadFile,
+    UploadClipboard,
     UploadHistory,
     AddDestination,
     ImportShareX,
@@ -63,6 +71,13 @@ impl Cmd {
         Self::ScreenQr,
         Self::ScreenColor,
         Self::ScreenMeasure,
+        Self::PinRegion,
+        #[cfg(target_os = "windows")]
+        Self::ScrollCapture,
+        #[cfg(target_os = "windows")]
+        Self::RecordVideo,
+        #[cfg(target_os = "windows")]
+        Self::RecordGif,
         Self::OpenImage,
         Self::PasteImage,
         Self::AddImages,
@@ -70,6 +85,7 @@ impl Cmd {
     const UPLOAD: &'static [Self] = &[
         Self::UploadLatest,
         Self::UploadFile,
+        Self::UploadClipboard,
         Self::UploadHistory,
         Self::AddDestination,
         Self::ImportShareX,
@@ -107,11 +123,19 @@ impl Cmd {
             Self::ScreenQr => "Read QR code from screen".into(),
             Self::ScreenColor => "Pick a color".into(),
             Self::ScreenMeasure => "Measure in pixels".into(),
+            Self::PinRegion => "Pin a region to the screen".into(),
+            #[cfg(target_os = "windows")]
+            Self::ScrollCapture => "Scrolling capture".into(),
+            #[cfg(target_os = "windows")]
+            Self::RecordVideo => "Record video".into(),
+            #[cfg(target_os = "windows")]
+            Self::RecordGif => "Record GIF".into(),
             Self::OpenImage => "Open image in editor…".into(),
             Self::PasteImage => "Edit image from clipboard".into(),
             Self::AddImages => "Add images to library…".into(),
             Self::UploadLatest => "Upload latest screenshot".into(),
-            Self::UploadFile => "Upload image file…".into(),
+            Self::UploadFile => "Upload file…".into(),
+            Self::UploadClipboard => "Upload clipboard".into(),
             Self::UploadHistory => "Upload history".into(),
             Self::AddDestination => "Add destination…".into(),
             Self::ImportShareX => "Import ShareX uploader…".into(),
@@ -136,10 +160,15 @@ impl Cmd {
             Self::ScreenQr => "screen-qr",
             Self::ScreenColor => "screen-color",
             Self::ScreenMeasure => "screen-measure",
+            Self::PinRegion => "pin-region",
+            #[cfg(target_os = "windows")]
+            Self::ScrollCapture => "scroll-capture",
+            #[cfg(target_os = "windows")]
+            Self::RecordVideo | Self::RecordGif => "record-screen",
             Self::OpenImage => "edit-history-file",
             Self::PasteImage => "paste-image",
             Self::AddImages => "add-images",
-            Self::UploadLatest | Self::UploadFile => "nav-uploads",
+            Self::UploadLatest | Self::UploadFile | Self::UploadClipboard => "nav-uploads",
             Self::UploadHistory => "upload-history",
             Self::AddDestination | Self::ImportShareX => "add-destination",
             Self::Images => "nav-library",
@@ -167,6 +196,13 @@ impl Cmd {
             Self::ScreenQr => &["barcode", "scan"],
             Self::ScreenColor => &["picker", "hex", "pipette"],
             Self::ScreenMeasure => &["ruler", "size", "distance"],
+            Self::PinRegion => &["stick", "always on top", "float"],
+            #[cfg(target_os = "windows")]
+            Self::ScrollCapture => &["long", "page", "whole"],
+            #[cfg(target_os = "windows")]
+            Self::RecordVideo => &["mp4", "screen recording", "movie"],
+            #[cfg(target_os = "windows")]
+            Self::RecordGif => &["animation", "screen recording"],
             Self::AddImages => &["import"],
             Self::AddDestination => &["host", "server", "uploader"],
             Self::ImportShareX => &["sxcu"],
@@ -228,7 +264,13 @@ impl Cmd {
             Self::ScreenText | Self::ScreenQr => {
                 !app.image_input_busy() && !app.tool_busy && tools::installed()
             }
-            Self::ScreenColor | Self::ScreenMeasure => !app.image_input_busy() && !app.tool_busy,
+            Self::ScreenColor | Self::ScreenMeasure | Self::PinRegion => {
+                !app.image_input_busy() && !app.tool_busy
+            }
+            #[cfg(target_os = "windows")]
+            Self::ScrollCapture | Self::RecordVideo | Self::RecordGif => {
+                !app.image_input_busy() && !app.tool_busy
+            }
             Self::OpenImage | Self::PasteImage => !app.image_input_busy(),
             Self::AddImages => ready && !app.history_loading,
             Self::UploadLatest => {
@@ -237,7 +279,9 @@ impl Cmd {
                     && app.upload_destination.is_some()
                     && (app.last_saved.is_some() || app.last_capture.is_some())
             }
-            Self::UploadFile => ready && uploads && app.upload_destination.is_some(),
+            Self::UploadFile | Self::UploadClipboard => {
+                ready && uploads && app.upload_destination.is_some()
+            }
             Self::AddDestination | Self::ImportShareX => uploads && !app.quitting,
             Self::OpenFolder => app.output_directory.is_some(),
             Self::UploadHistory
@@ -273,6 +317,13 @@ impl Cmd {
             Self::ScreenQr => app.start_screen_tool(ScreenTool::Qr, cx),
             Self::ScreenColor => app.start_screen_tool(ScreenTool::Color, cx),
             Self::ScreenMeasure => app.start_screen_tool(ScreenTool::Measure, cx),
+            Self::PinRegion => app.start_screen_tool(ScreenTool::Pin, cx),
+            #[cfg(target_os = "windows")]
+            Self::ScrollCapture => app.start_screen_tool(ScreenTool::Scroll, cx),
+            #[cfg(target_os = "windows")]
+            Self::RecordVideo => app.start_screen_tool(ScreenTool::Video, cx),
+            #[cfg(target_os = "windows")]
+            Self::RecordGif => app.start_screen_tool(ScreenTool::Gif, cx),
             Self::OpenImage => app.open_image(cx),
             Self::PasteImage => app.paste_image(cx),
             Self::AddImages => {
@@ -281,6 +332,7 @@ impl Cmd {
             }
             Self::UploadLatest => app.start_upload(cx),
             Self::UploadFile => app.upload_file(cx),
+            Self::UploadClipboard => app.upload_clipboard(cx),
             Self::UploadHistory => app.show_page(ControlPage::Uploads, cx),
             Self::AddDestination => app.add_destination(cx),
             Self::ImportShareX => {

@@ -19,7 +19,7 @@ explicit output/cancellation contracts are reused.
   region; `uploads.rs`: upload history and destinations; `settings.rs`: Kit Settings pages.
 - `tools.rs`: screen text, QR, color and measuring; the desktop app installs the workers.
 - `selection.rs`: window targets, crop grips, dimming, magnifier and size label shared
-  by the capture overlay and the frozen editor.
+  by the screen tools and the editor.
 - `redaction_editor.rs`: the in-memory image canvas; `redaction_editor/toolbar.rs`: its
   tool, option and output controls.
 - `ui_gallery.rs`: ignored Windows test that saves pictures of the app's own windows with
@@ -27,6 +27,35 @@ explicit output/cancellation contracts are reused.
 - `caption.rs`: bounded document-label editing and native alpha-mask rasterization;
   its 512-byte/four-line admission and pixel geometry remain domain constraints.
 - `app-core`: capture, image operations, SQLite, credentials, exports and uploads.
+
+## One capture overlay
+
+Every selection uses the same overlay per display and hosts the existing editor in it; there is
+no second editor or toolbar. The overlay window owns lifecycle and geometry checks, the editor
+owns the frozen pixels, and closing the overlay releases both. Behavior follows ShareX where the
+product goals leave it open.
+
+| Started with | Opens |
+|---|---|
+| Region, Region with countdown | Overlay; releasing a drag or clicking a window finishes at once |
+| New screenshot | Overlay that stays open until Copy, Save, Upload or Cancel |
+| Last region, exact region | Overlay with that area already chosen; Enter finishes |
+| Window, active window | The window's own pixels in the editor window, so nothing covering it is included |
+| Whole display(s) | No tools, straight to the configured action; Annotate first opens the editor |
+
+- Taking a tool, drawing, holding Ctrl on release or Annotate first keeps the overlay open. The
+  area can then be moved and resized, and marks stay where they were drawn.
+- Enter and a double click in the area run the configured action, Space takes the whole display.
+- Right click ends the current entry or drag, else removes the mark, else the area under the
+  pointer, else cancels. Escape cancels a text entry or pen stroke first, then the capture.
+- One display carries the tools. They follow the pointer until something is being edited there;
+  other displays stay dimmed. An area cannot span displays.
+- Screen text, QR, color and measuring keep their own simple picking without the toolbar.
+
+The ignored `overlay_toolbar_presentation_cost` compares reused fullscreen overlays with
+synthetic 2560×1440 pixels. On 2026-12-26 (development build, one display, 20 rounds each) the
+second frame came after 9.7 ms without and 10.1 ms with the toolbar (medians). This is not an
+end-to-end capture measurement.
 
 The application has one UI-framework dependency. Optional JavaScript extensions,
 speech, syntax engines, profilers and capture streams are not enabled. Cargo.lock

@@ -1,0 +1,400 @@
+//! Images pinned above all other windows. Each one keeps only its own pixels and closes with them.
+use super::*;
+
+/// A bound for memory, not a feature limit anyone should notice.
+const MAX: usize = 12;
+
+#[derive(Default)]
+pub(super) struct Pins {
+    open: usize,
+    /// An image is being prepared; the graphics must stay attached for it.
+    preparing: usize,
+}
+
+impl Pins {
+    pub(super) fn active(&self) -> bool {
+        self.open + self.preparing > 0
+    }
+}
+
+/// Where the picture was on the screen, if it was just taken from there.
+struct Origin {
+    display: String,
+    region: app_core::PixelRegion,
+    display_width: u32,
+}
+
+impl CaptureWorkspace {
+    pub(super) fn pin_region(
+        &mut self,
+        source: CapturedImage,
+        region: app_core::PixelRegion,
+        cx: &mut Context<Self>,
+    ) {
+        let origin = Origin {
+            display: source.display_id.clone(),
+            region,
+            display_width: source.width,
+        };
+        self.prepare_pin(
+            move || {
+                let shot = app_core::crop_snapshot(&source, region)
+                    .map_err(|error| format!("{error:#}"))?;
+                drop(source);
+                Ok(Arc::unwrap_or_clone(shot.pixels))
+            },
+            Some(origin),
+            cx,
+        );
+        self.close_overlays(cx);
+        self.finish_quit_if_idle(cx);
+    }
+
+    pub(super) fn pin_file(&mut self, path: PathBuf, cx: &mut Context<Self>) {
+        self.prepare_pin(
+            move || {
+                app_core::load_saved_image(&path, || false).map_err(|error| format!("{error:#}"))
+            },
+            None,
+            cx,
+        );
+    }
+
+    pub(super) fn pin_latest(&mut self, cx: &mut Context<Self>) {
+        if let Some(shot) = &self.last_capture {
+            let pixels = shot.pixels.clone();
+            self.prepare_pin(move || Ok(Arc::unwrap_or_clone(pixels)), None, cx);
+        } else if let Some(path) = self.last_saved.clone() {
+            self.pin_file(path, cx);
+        }
+    }
+
+    fn prepare_pin(
+        &mut self,
+        load: impl FnOnce() -> Result<image::RgbaImage, String> + Send + 'static,
+        origin: Option<Origin>,
+        cx: &mut Context<Self>,
+    ) {
+        if self.quitting {
+            return;
+        }
+        if self.pins.open + self.pins.preparing >= MAX {
+            self.capture_status = format!("Not pinned · Close one of the {MAX} pinned images first");
+            cx.notify();
+            return;
+        }
+        self.pins.preparing += 1;
+        cx.spawn(async move |this, cx| {
+            let picture = cx
+                .background_spawn(async move { load().map(thumbnail_render_image) })
+                .await;
+            this.update(cx, |this, cx| match picture {
+                Ok(picture) if !this.quitting => this.open_pin(picture, origin, cx),
+                result => {
+                    this.pins.preparing -= 1;
+                    if let Err(error) = result {
+                        this.capture_status = format!("Not pinned: {error}");
+                        if this.control.is_none() {
+                            tools::notify("Not pinned", error, cx);
+                        }
+                    }
+                    this.finish_quit_if_idle(cx);
+                    cx.notify();
+                }
+            })
+            .ok();
+        })
+        .detach();
+    }
+
+    fn open_pin(
+        &mut self,
+        picture: Arc<gpui::RenderImage>,
+        origin: Option<Origin>,
+        cx: &mut Context<Self>,
+    ) {
+        let owner = cx.entity().downgrade();
+        let displays = cx.displays();
+        let from = origin
+            .as_ref()
+            .and_then(|origin| {
+                displays
+                    .iter()
+                    .find(|display| u64::from(display.id()).to_string() == origin.display)
+            })
+            .cloned();
+        let placed = from.is_some();
+        let Some(display) = from.or_else(|| cx.primary_display()) else {
+            self.pins.preparing -= 1;
+            self.finish_quit_if_idle(cx);
+            return;
+        };
+        let pixels = picture.size(0);
+        let pixels = [pixels.width.0 as f32, pixels.height.0 as f32];
+        let (bounds, scale) = match origin.filter(|_| placed) {
+            Some(origin) => {
+                let area = display.bounds();
+                let scale = origin.display_width as f32 / f32::from(area.size.width);
+                let corner = area.origin
+                    + point(
+                        px(origin.region.x as f32 / scale),
+                        px(origin.region.y as f32 / scale),
+                    );
+                (
+                    Bounds::new(corner, size(px(pixels[0] / scale), px(pixels[1] / scale))),
+                    scale,
+                )
+            }
+            None => {
+                let area = display.visible_bounds();
+                let fit = (f32::from(area.size.width) * 0.6 / pixels[0])
+                    .min(f32::from(area.size.height) * 0.6 / pixels[1])
+                    .min(1.);
+                let extent = size(px(pixels[0] * fit), px(pixels[1] * fit));
+                (Bounds::centered_at(area.center(), extent), 1. / fit)
+            }
+        };
+        let options = WindowOptions {
+            window_bounds: Some(WindowBounds::Windowed(bounds)),
+            display_id: Some(display.id()),
+            titlebar: None,
+            focus: false,
+            show: true,
+            kind: WindowKind::PopUp,
+            is_movable: true,
+            is_resizable: false,
+            is_minimizable: false,
+            ..Default::default()
+        };
+        // Its first frame must not read this controller while it is being updated.
+        cx.defer(move |cx| {
+            let pin_owner = owner.clone();
+            let opened = cx.open_kit_window(options, move |window, cx| {
+                cx.new(|cx| Pin::new(pin_owner, picture, scale, window, cx))
+            });
+            owner
+                .update(cx, |this, cx| {
+                    this.pins.preparing -= 1;
+                    match opened {
+                        Ok(_) => this.pins.open += 1,
+                        Err(error) => {
+                            tracing::warn!(%error, "could not pin the image");
+                            this.capture_status = "Not pinned: no window available".into();
+                        }
+                    }
+                    this.finish_quit_if_idle(cx);
+                    cx.notify();
+                })
+                .ok();
+        });
+    }
+}
+
+pub(super) struct Pin {
+    owner: gpui::WeakEntity<CaptureWorkspace>,
+    picture: Arc<gpui::RenderImage>,
+    /// Image pixels per window unit.
+    scale: f32,
+    hovered: bool,
+    copied: bool,
+    focus: FocusHandle,
+}
+
+impl Pin {
+    fn new(
+        owner: gpui::WeakEntity<CaptureWorkspace>,
+        picture: Arc<gpui::RenderImage>,
+        scale: f32,
+        _: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        cx.on_release(|this: &mut Self, cx| {
+            let owner = this.owner.clone();
+            cx.defer(move |cx| {
+                owner
+                    .update(cx, |owner, cx| {
+                        owner.pins.open = owner.pins.open.saturating_sub(1);
+                        owner.finish_quit_if_idle(cx);
+                    })
+                    .ok();
+            });
+        })
+        .detach();
+        Self {
+            owner,
+            picture,
+            scale,
+            hovered: false,
+            copied: false,
+            focus: cx.focus_handle(),
+        }
+    }
+
+    fn zoom(&mut self, steps: f32, window: &mut Window) {
+        let image = self.picture.size(0);
+        let [width, height] = [image.width.0 as f32, image.height.0 as f32];
+        // Keep at least a visible corner and never more than eight times the pixels.
+        let smallest = (width.min(height) / 48.).max(0.125);
+        self.scale = (self.scale * 1.1_f32.powf(-steps)).clamp(0.125, smallest);
+        window.resize(size(px(width / self.scale), px(height / self.scale)));
+    }
+
+    fn copy(&mut self, cx: &mut Context<Self>) {
+        let Some(owner) = self.owner.upgrade() else {
+            return;
+        };
+        let clipboard = owner.read(cx).clipboard.clone();
+        let picture = self.picture.clone();
+        cx.spawn(async move |this, cx| {
+            let copied = cx
+                .background_spawn(async move {
+                    let size = picture.size(0);
+                    let mut pixels = picture.as_bytes(0).unwrap_or_default().to_vec();
+                    for pixel in pixels.chunks_exact_mut(4) {
+                        pixel.swap(0, 2);
+                    }
+                    let image =
+                        image::RgbaImage::from_raw(size.width.0 as u32, size.height.0 as u32, pixels)
+                            .ok_or("the picture is incomplete")?;
+                    clipboard
+                        .lock()
+                        .map_err(|error| error.to_string())?
+                        .copy_image(&image)
+                        .map_err(|error| format!("{error:#}"))
+                })
+                .await;
+            this.update(cx, |this, cx| {
+                match copied {
+                    Ok(_) => this.copied = true,
+                    Err(error) => tools::notify("Not copied", error, cx),
+                }
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
+    }
+}
+
+impl Render for Pin {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        use gpui::component::ActiveTheme as _;
+        use workspace::ui_button;
+        let colors = cx.theme().colors;
+        let this = cx.entity().downgrade();
+        div()
+            .id("pin")
+            .track_focus(&self.focus)
+            .relative()
+            .size_full()
+            .overflow_hidden()
+            .bg(colors.background)
+            .cursor_move()
+            // Windows moves the window itself from a caption area.
+            .window_control_area(gpui::WindowControlArea::Drag)
+            .on_mouse_down(
+                gpui::MouseButton::Left,
+                cx.listener(|this, _, window, cx| {
+                    window.focus(&this.focus, cx);
+                    if cfg!(not(target_os = "windows")) {
+                        window.start_window_move();
+                    }
+                }),
+            )
+            .on_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, window, cx| {
+                match event.keystroke.key.as_str() {
+                    "escape" => window.remove_window(),
+                    "c" if event.keystroke.modifiers.secondary(cx) => this.copy(cx),
+                    _ => {}
+                }
+            }))
+            .on_scroll(cx.listener(|this, event: &gpui::ScrollEvent, window, _| {
+                let y = f32::from(event.delta.pixel_delta(px(20.)).y);
+                if y != 0. {
+                    this.zoom(y.signum(), window);
+                }
+            }))
+            .on_hover(cx.listener(|this, hovered: &bool, _, cx| {
+                this.hovered = *hovered;
+                this.copied = false;
+                cx.notify();
+            }))
+            .child(
+                gpui::img(gpui::ImageSource::Render(self.picture.clone()))
+                    .size_full()
+                    .object_fit(gpui::ObjectFit::Fill),
+            )
+            .when(self.hovered, |view| {
+                view.child(
+                    div()
+                        .absolute()
+                        .top_1()
+                        .right_1()
+                        .occlude()
+                        .flex()
+                        .gap_1()
+                        .p_1()
+                        .rounded_md()
+                        .bg(colors.background)
+                        .child(ui_button(
+                            cx,
+                            "pin-copy",
+                            if self.copied { "Copied" } else { "Copy" },
+                            false,
+                            false,
+                            move |_, _, cx| {
+                                this.update(cx, |this, cx| this.copy(cx)).ok();
+                            },
+                        ))
+                        .child(ui_button(
+                            cx,
+                            "pin-close",
+                            "Close",
+                            false,
+                            false,
+                            |_, window, _| window.remove_window(),
+                        )),
+                )
+            })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[gpui::test]
+    fn a_pinned_file_opens_zooms_and_releases_the_graphics(cx: &mut gpui::TestAppContext) {
+        let handle = ui_tests::open_workspace(cx);
+        handle
+            .update(cx, |this, _, cx| {
+                this.prepare_pin(|| Ok(image::RgbaImage::new(200, 100)), None, cx);
+                assert!(this.pins.active());
+            })
+            .unwrap();
+        cx.run_until_parked();
+        let pin = cx
+            .windows()
+            .into_iter()
+            .find(|window| *window != gpui::AnyWindowHandle::from(handle))
+            .expect("pin window");
+        handle
+            .update(cx, |this, _, _| assert_eq!((this.pins.open, this.pins.preparing), (1, 0)))
+            .unwrap();
+        pin.update(cx, |_, window, _| window.remove_window()).unwrap();
+        cx.run_until_parked();
+        handle
+            .update(cx, |this, _, cx| {
+                assert!(!this.pins.active());
+                this.prepare_pin(|| Err("broken".into()), None, cx);
+            })
+            .unwrap();
+        cx.run_until_parked();
+        handle
+            .update(cx, |this, _, _| {
+                assert!(!this.pins.active());
+                assert_eq!(this.capture_status, "Not pinned: broken");
+            })
+            .unwrap();
+    }
+}

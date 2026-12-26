@@ -42,12 +42,6 @@ impl<V: 'static> UiWindow<V> {
             content: PhantomData,
         })
     }
-    pub fn from_window(window: &Window) -> Self {
-        Self {
-            handle: window.window_handle(),
-            content: PhantomData,
-        }
-    }
     pub fn update<C: AppContext, R>(
         self,
         cx: &mut C,
