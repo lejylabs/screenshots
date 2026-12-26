@@ -16,6 +16,7 @@ const PRIVATE_KEY: &str = "release-keys/update-private.pk8";
 const PUBLIC_KEY: &str = "config/update-public-key.txt";
 const TARGET: &str = "x86_64-pc-windows-msvc";
 const PROGRAM: &str = "screenshots-windows-x64.exe";
+const SETUP: &str = "screenshots-windows-x64-setup.exe";
 
 fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap().to_owned()
@@ -46,11 +47,12 @@ pub fn key_main(args: &[String]) -> Result<()> {
     Ok(())
 }
 
-pub fn main(args: &[String]) -> Result<()> {
+/// The program to release, after checking that it is the version of this source tree.
+fn program(args: &[String]) -> Result<PathBuf> {
     let binary = match args {
         [] => root().join("target/release/screenshots.exe"),
-        [flag, path] if flag == "--binary" => PathBuf::from(path),
-        _ => bail!("usage: cargo xtask update-release [--binary <screenshots.exe>]"),
+        [flag, path] if flag == "--binary" => std::path::absolute(path)?,
+        _ => bail!("expected only [--binary <screenshots.exe>]"),
     };
     let version = app_core::version();
     let reported = Command::new(&binary)
@@ -61,12 +63,51 @@ pub fn main(args: &[String]) -> Result<()> {
         String::from_utf8_lossy(&reported.stdout).trim() == format!("screenshots {version}"),
         "The program is not version {version}; build it again"
     );
+    Ok(binary)
+}
+
+fn compiler() -> Result<PathBuf> {
+    ["ProgramFiles(x86)", "ProgramFiles", "LOCALAPPDATA"]
+        .into_iter()
+        .filter_map(std::env::var_os)
+        .flat_map(|folder| ["Inno Setup 6", "Programs/Inno Setup 6"].map(|name| Path::new(&folder).join(name).join("ISCC.exe")))
+        .find(|path| path.is_file())
+        .context("Install Inno Setup 6 first: https://jrsoftware.org/isdl.php")
+}
+
+/// Wraps the finished program into the setup, without changing it.
+pub fn setup_main(args: &[String]) -> Result<()> {
+    let binary = program(args)?;
+    let status = Command::new(compiler()?)
+        .arg("/Qp")
+        .arg(format!("/DVersion={}", app_core::version()))
+        .arg(format!("/DProgram={}", binary.display()))
+        .arg(format!("/O{}", binary.parent().context("Invalid program path")?.display()))
+        .arg(root().join("packaging/windows/setup.iss"))
+        .status()?;
+    ensure!(status.success(), "Inno Setup failed");
+    println!("Created {}", binary.with_file_name("screenshots-setup.exe").display());
+    Ok(())
+}
+
+pub fn main(args: &[String]) -> Result<()> {
+    let binary = program(args)?;
+    let version = app_core::version();
+    let setup = fs::read(binary.with_file_name("screenshots-setup.exe")).context("No setup beside the program; run cargo xtask windows-setup")?;
+    ensure!(is_setup_of(&setup, version), "The setup is not version {version}; run cargo xtask windows-setup again");
     let output = root().join(format!("target/update-release/v{version}"));
     write_release(&binary, &output, version, &fs::read(root().join(PRIVATE_KEY)).context("No signing key; see docs/releasing.md")?, &fs::read_to_string(root().join(PUBLIC_KEY))?)?;
+    fs::write(output.join(SETUP), setup)?;
     let preview = if version.contains('-') { " --prerelease" } else { "" };
     println!("Signed files are in {}", output.display());
     println!("Publish them with:\n  gh release create v{version} --title \"v{version}\"{preview} --notes-file <notes.md> {}\\*", output.display());
     Ok(())
+}
+
+/// Looks for the description that setup.iss puts into the version resource.
+fn is_setup_of(setup: &[u8], version: &str) -> bool {
+    let text: Vec<u8> = format!("Screenshots {version} Setup").encode_utf16().flat_map(u16::to_le_bytes).collect();
+    setup.windows(text.len()).any(|part| part == text)
 }
 
 fn write_release(binary: &Path, output: &Path, version: &str, private: &[u8], public: &str) -> Result<()> {

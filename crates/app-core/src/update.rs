@@ -516,6 +516,58 @@ fn persistently(limit: Duration, mut action: impl FnMut() -> std::io::Result<()>
     }
 }
 
+/// Written by packaging/windows/setup.iss.
+#[cfg(target_os = "windows")]
+const UNINSTALL: &str = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\lejylabs.screenshots_is1";
+
+/// Windows lists the version that setup installed; an update replaces only the program.
+/// Changes nothing unless `program` is the installed copy.
+#[cfg(target_os = "windows")]
+fn show_installed_version(key: &str, program: &Path, version: &str) {
+    use windows_sys::Win32::System::Registry::{
+        HKEY_CURRENT_USER, REG_SZ, RRF_RT_REG_SZ, RegGetValueW, RegSetKeyValueW,
+    };
+    let wide = |value: &str| value.encode_utf16().chain(Some(0)).collect::<Vec<u16>>();
+    let key = wide(key);
+    let mut folder = [0u16; 1024];
+    let mut bytes = size_of_val(&folder) as u32;
+    // SAFETY: names are NUL-terminated and `bytes` is the size of `folder`.
+    let status = unsafe {
+        RegGetValueW(
+            HKEY_CURRENT_USER,
+            key.as_ptr(),
+            wide("InstallLocation").as_ptr(),
+            RRF_RT_REG_SZ,
+            std::ptr::null_mut(),
+            folder.as_mut_ptr().cast(),
+            &mut bytes,
+        )
+    };
+    let length = (bytes as usize / 2).saturating_sub(1);
+    let same = || {
+        let installed = fs::canonicalize(String::from_utf16_lossy(&folder[..length])).ok()?;
+        Some(installed == fs::canonicalize(program.parent()?).ok()?)
+    };
+    if status != 0 || length == 0 || same() != Some(true) {
+        return;
+    }
+    let version = wide(version);
+    // SAFETY: the value is NUL-terminated and its size is passed in bytes.
+    let status = unsafe {
+        RegSetKeyValueW(
+            HKEY_CURRENT_USER,
+            key.as_ptr(),
+            wide("DisplayVersion").as_ptr(),
+            REG_SZ,
+            version.as_ptr().cast(),
+            size_of_val(&version[..]) as u32,
+        )
+    };
+    if status != 0 {
+        tracing::warn!(status, "installed version could not be updated");
+    }
+}
+
 #[cfg(target_os = "windows")]
 fn wait_for_exit(process: u32, limit: Duration) -> bool {
     use windows_sys::Win32::{
@@ -620,6 +672,12 @@ impl UpdateState {
     /// Call once the window works: this is what tells the helper to keep the new version.
     pub fn started() -> Result<Option<UpdateOutcome>> {
         let outcome = Self::started_at(&Self::path()?, crate::version())?;
+        #[cfg(target_os = "windows")]
+        if outcome.is_some()
+            && let Ok(program) = std::env::current_exe()
+        {
+            show_installed_version(UNINSTALL, &program, crate::version());
+        }
         if outcome.is_none()
             && cfg!(target_os = "windows")
             && let Ok(files) = std::env::current_exe().map_err(Into::into).and_then(|path| Files::beside(&path))

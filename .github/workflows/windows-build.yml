@@ -1,0 +1,108 @@
+name: Windows build
+
+# Builds the shipped Windows program for a version tag, and every night if main has changed.
+# It publishes nothing and has no signing key: releases are signed on the release computer
+# (docs/releasing.md), and nightly builds are plain artifacts that no installed copy is offered.
+on:
+  push:
+    tags: ["v*"]
+  schedule:
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-build-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      build: ${{ steps.decide.outputs.build }}
+    steps:
+      - id: decide
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          build=true
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            passed=$(gh run list --workflow rust.yml --branch main --commit "$GITHUB_SHA" --status success --json databaseId --jq length)
+            if [ "$passed" = 0 ]; then
+              echo "::error::The Rust workflow has not passed on main for this commit. Re-run this job once it has."
+              exit 1
+            fi
+          elif [ "$GITHUB_EVENT_NAME" = schedule ]; then
+            # Scheduled runs can start late, so look back a little further than a day.
+            since=$(date -u -d '26 hours ago' +%Y-%m-%dT%H:%M:%SZ)
+            changed=$(gh api "repos/$GH_REPO/commits?sha=$GITHUB_SHA&since=$since&per_page=1" --jq length)
+            [ "$changed" != 0 ] || build=false
+          fi
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: check
+    if: needs.check.outputs.build == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      # The vendored cosmic-text fonts are Git LFS objects.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          lfs: true
+          persist-credentials: false
+      - name: Read the version
+        id: version
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' crates/app-core/Cargo.toml | head -n 1)
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+              echo "::error::Tag $GITHUB_REF_NAME does not match version $version in crates/app-core/Cargo.toml"
+              exit 1
+            fi
+            name="screenshots-v$version"
+          else
+            name="screenshots-nightly-${GITHUB_SHA::8}"
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+      - name: Install the pinned toolchain
+        run: rustup show active-toolchain
+      # No dependency cache: a release must not contain anything restored from another run.
+      - name: Build the program
+        run: cargo build --locked --release -p screenshots
+      - name: Check that it starts and reports its version
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          reported=$(target/release/screenshots.exe --version | tr -d '\r')
+          if [ "$reported" != "screenshots $VERSION" ]; then
+            echo "::error::Unexpected version: $reported"
+            exit 1
+          fi
+      - name: Build the setup
+        run: cargo xtask windows-setup
+      - name: Install, update over it and uninstall
+        shell: pwsh
+        run: packaging/windows/check-setup.ps1 -Setup target/release/screenshots-setup.exe
+      - name: Print checksums
+        run: (cd target/release && sha256sum screenshots.exe screenshots-setup.exe) | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.version.outputs.name }}
+          path: |
+            target/release/screenshots.exe
+            target/release/screenshots-setup.exe
+          if-no-files-found: error
+          retention-days: ${{ github.ref_type == 'tag' && 90 || 14 }}

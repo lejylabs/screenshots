@@ -1,5 +1,14 @@
 # Releases and updates
 
+Windows users choose between two downloads that contain the same program:
+
+- `screenshots-windows-x64.exe`, the standalone version: runs from any folder, installs nothing.
+- `screenshots-windows-x64-setup.exe`: installs for the current user without administrator rights
+  (`%LOCALAPPDATA%\Programs\Screenshots` by default), with a Start menu entry and an entry under
+  installed apps. Uninstalling keeps settings, history and images.
+
+Both use the same settings folder and update themselves the same way.
+
 The Windows app updates itself from this repository's GitHub releases. It trusts a release only
 if `release.json` is signed with the key whose public half is compiled in from
 `config/update-public-key.txt`. Linux and macOS check the same releases and open the download page.
@@ -14,15 +23,34 @@ refuses to replace it.
 ## Publishing a version
 
 1. Raise `version` in `crates/app-core/Cargo.toml`: `0.1.0-alpha.2`, `0.1.0-beta.1`, `0.1.0-rc.1`
-   or `0.1.0`. Other forms are not recognized. Run `cargo check` so `Cargo.lock` follows, and commit.
-2. `cargo build --locked --release -p screenshots`
-3. `cargo xtask update-release` signs the program and writes the three files to
-   `target/update-release/v<version>/`. It publishes nothing.
-4. Create the GitHub release `v<version>` with exactly these files; the command prints the call.
+   or `0.1.0`. Other forms are not recognized. Run `cargo check` so `Cargo.lock` follows, commit and
+   push to `main`.
+2. When the Rust workflow has passed for that commit, tag it and push the tag:
+   `git tag v<version>`, then `git push origin v<version>`. The "Windows build" workflow refuses a
+   tag that does not match the version or whose commit has not passed.
+3. Download the program and its setup from the finished run and try both:
+   `gh run download <run id> --name screenshots-v<version> --dir target/ci-release`
+4. With the tagged commit checked out, `cargo xtask update-release --binary target/ci-release/screenshots.exe`
+   signs the program and writes it, the setup beside it and the signature files to `target/update-release/v<version>/`. It publishes
+   nothing and never replaces an existing folder.
+5. Create the GitHub release `v<version>` with exactly these files; the command prints the call.
    Do not change a file afterwards, its signature or checksum would no longer match.
+
+The private key is deliberately not a GitHub secret: access to the repository alone must not be
+enough to ship an update.
 
 A release without `release.json` and `release.json.sig` is ignored, so a release that is still
 being uploaded is never offered.
+
+To build locally instead: `cargo build --locked --release -p screenshots`, then
+`cargo xtask windows-setup` (needs Inno Setup 6) and `cargo xtask update-release`.
+`packaging/windows/check-setup.ps1` installs and uninstalls a setup as a test.
+
+## Nightly builds
+
+The same workflow builds `main` every night if it has changed, or on request. The program is an
+unsigned artifact of that run, together with its setup, kept for 14 days; downloading it needs a GitHub login. It reports the
+version set in `crates/app-core/Cargo.toml`, is never offered as an update, and is meant for testing only.
 
 ## What the app does
 

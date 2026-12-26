@@ -424,7 +424,7 @@ fn resident_region_preview_with_queued_show(
         .unwrap();
     cx.update(|cx| {
         cx.set_quit_mode(gpui::QuitMode::Explicit);
-        cx.bind_keys([KeyBinding::new("escape", CloseOverlay, Some("Overlay"))]);
+        cx.bind_keys([KeyBinding::new("escape", CloseOverlay, None)]);
     });
     owner.update(cx, |this, cx| this.retire_ui(cx));
     cx.run_until_parked();

@@ -22,7 +22,9 @@ const USAGE: &str = "usage: cargo xtask <command>
   dependency-policy-controls --tool .. --evidence .. --policy .. --advisory-db-root ..
   measure-idle [--seconds <10..600>] [--mode normal|empty|headless|resident|resident-after-ui]  (Windows)
   update-key  (Windows, once: creates the update signing key)
-  update-release [--binary <screenshots.exe>]  (Windows, signs the files for a GitHub release)
+  update-release [--binary <screenshots.exe>]  (Windows, signs the files for a GitHub release;
+                 expects screenshots-setup.exe beside the program)
+  windows-setup [--binary <screenshots.exe>]  (Windows, writes screenshots-setup.exe beside the program)
   native-tests uploads|x11  (Linux, private keyring or X server)";
 
 fn main() {
@@ -39,6 +41,8 @@ fn main() {
         Some("update-key") => release::key_main(&args[1..]),
         #[cfg(windows)]
         Some("update-release") => release::main(&args[1..]),
+        #[cfg(windows)]
+        Some("windows-setup") => release::setup_main(&args[1..]),
         #[cfg(target_os = "linux")]
         Some("native-tests") => native_tests::main(&args[1..]),
         Some("ci") => ci::main(&args[1..]),

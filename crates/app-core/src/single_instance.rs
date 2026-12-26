@@ -31,6 +31,7 @@ impl Drop for Handle {
 
 pub struct SingleInstance {
     _ownership: Handle,
+    _running: Option<Handle>,
     show: Arc<Handle>,
     stop: Arc<Handle>,
     listener: Option<JoinHandle<()>>,
@@ -39,10 +40,16 @@ pub struct SingleInstance {
 impl SingleInstance {
     /// None means the existing instance was signaled; no second app should start.
     pub fn acquire() -> Result<Option<Self>> {
-        Self::acquire_named(&format!(
+        let mut instance = Self::acquire_named(&format!(
             "Local\\lejylabs.screenshots.{}",
             current_user_sid()?
-        ))
+        ))?;
+        if let Some(instance) = &mut instance {
+            // A fixed name for packaging/windows/setup.iss, which cannot know the user's SID.
+            let name: Vec<u16> = "Local\\lejylabs.screenshots.running\0".encode_utf16().collect();
+            instance._running = Handle::new(unsafe { CreateMutexW(std::ptr::null(), 0, name.as_ptr()) }).ok();
+        }
+        Ok(instance)
     }
 
     fn acquire_named(name: &str) -> Result<Option<Self>> {
@@ -72,6 +79,7 @@ impl SingleInstance {
         })?);
         Ok(Some(Self {
             _ownership: ownership,
+            _running: None,
             show,
             stop,
             listener: None,

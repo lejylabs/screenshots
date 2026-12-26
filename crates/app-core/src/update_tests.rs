@@ -167,3 +167,33 @@ fn requests_and_packaged_copies_are_refused() {
     assert!(replaceable(&program).is_err());
     fs::remove_dir_all(folder).unwrap();
 }
+
+#[cfg(target_os = "windows")]
+#[test]
+fn only_the_installed_copy_changes_the_version_windows_shows() {
+    use windows_sys::Win32::System::Registry::*;
+    let wide = |value: &str| value.encode_utf16().chain(Some(0)).collect::<Vec<u16>>();
+    let key = format!(r"Software\lejylabs-screenshots-test-{}", uuid::Uuid::new_v4());
+    let set = |name: &str, value: &str| {
+        let value = wide(value);
+        let bytes = size_of_val(&value[..]) as u32;
+        assert_eq!(unsafe { RegSetKeyValueW(HKEY_CURRENT_USER, wide(&key).as_ptr(), wide(name).as_ptr(), REG_SZ, value.as_ptr().cast(), bytes) }, 0);
+    };
+    let shown = || {
+        let mut value = [0u16; 64];
+        let mut bytes = size_of_val(&value) as u32;
+        let status = unsafe { RegGetValueW(HKEY_CURRENT_USER, wide(&key).as_ptr(), wide("DisplayVersion").as_ptr(), RRF_RT_REG_SZ, std::ptr::null_mut(), value.as_mut_ptr().cast(), &mut bytes) };
+        (status == 0).then(|| String::from_utf16_lossy(&value[..bytes as usize / 2 - 1]))
+    };
+    let program = std::env::current_exe().unwrap();
+    show_installed_version(&key, &program, "0.2.0");
+    assert_eq!(shown(), None);
+    set("DisplayVersion", "0.1.0");
+    set("InstallLocation", &format!("{}\\", std::env::temp_dir().display()));
+    show_installed_version(&key, &program, "0.2.0");
+    assert_eq!(shown().as_deref(), Some("0.1.0"));
+    set("InstallLocation", &format!("{}\\", program.parent().unwrap().display()));
+    show_installed_version(&key, &program, "0.2.0");
+    assert_eq!(shown().as_deref(), Some("0.2.0"));
+    unsafe { RegDeleteTreeW(HKEY_CURRENT_USER, wide(&key).as_ptr()) };
+}
