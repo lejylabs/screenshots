@@ -1,6 +1,11 @@
 //! Current-user Open With registration; existing default handlers are untouched.
 
 use super::*;
+use ::windows::{
+    Data::Xml::Dom::XmlDocument,
+    UI::Notifications::{ToastNotification, ToastNotificationManager},
+    core::{HSTRING, h},
+};
 use std::{os::windows::ffi::OsStrExt, ptr};
 use windows_sys::Win32::{
     Foundation::{ERROR_FILE_NOT_FOUND, ERROR_MORE_DATA, ERROR_PATH_NOT_FOUND, ERROR_SUCCESS},
@@ -329,9 +334,53 @@ pub(super) fn notification_id() -> Result<String> {
     select_notification_id(None, package_absent, registered)
 }
 
+fn toast_document(title: &str, body: &str) -> ::windows::core::Result<XmlDocument> {
+    let document = XmlDocument::new()?;
+    document.LoadXml(h!(
+        r#"<toast><visual><binding template="ToastGeneric"><text/><text/></binding></visual></toast>"#
+    ))?;
+    let fields = document.GetElementsByTagName(h!("text"))?;
+    // User text enters only through XML text nodes, never through markup.
+    for (index, value) in [title, body].into_iter().enumerate() {
+        fields
+            .Item(index as u32)?
+            .AppendChild(&document.CreateTextNode(&HSTRING::from(value))?)?;
+    }
+    Ok(document)
+}
+
+/// Submit through WinRT on a worker, so an unresponsive notification platform cannot
+/// hold this command beyond its deadline. Errors never contain the message text.
+pub(super) fn notify(title: &str, body: &str) -> Result<()> {
+    let identity = HSTRING::from(notification_id()?);
+    let (title, body) = (title.to_owned(), body.to_owned());
+    let (sender, receiver) = std::sync::mpsc::sync_channel(1);
+    std::thread::spawn(move || {
+        let submit = || {
+            let toast = ToastNotification::CreateToastNotification(&toast_document(&title, &body)?)?;
+            ToastNotificationManager::CreateToastNotifierWithId(&identity)?.Show(&toast)
+        };
+        let _ = sender.send(submit().map_err(|error| error.code()));
+    });
+    match receiver.recv_timeout(Duration::from_secs(5)) {
+        Ok(Ok(())) => Ok(()),
+        Ok(Err(code)) => bail!("Notification was not confirmed submitted ({code})"),
+        Err(_) => bail!("Notification was not confirmed submitted before its deadline"),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn toast_text_stays_data_and_never_becomes_markup() {
+        let (title, body) = ("A $`<text>", "B<&\"'\nsecond");
+        let document = toast_document(title, body).unwrap();
+        let fields = document.GetElementsByTagName(h!("text")).unwrap();
+        assert_eq!(fields.Length().unwrap(), 2);
+        assert_eq!(fields.Item(0).unwrap().InnerText().unwrap(), title);
+        assert_eq!(fields.Item(1).unwrap().InnerText().unwrap(), body);
+    }
     #[test]
     fn notifications_keep_packaged_aumid_and_require_registered_unpacked_identity() {
         assert_eq!(

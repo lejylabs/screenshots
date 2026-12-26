@@ -1,6 +1,8 @@
 //! Release tooling, run as `cargo xtask <command>`.
 mod advisory;
 mod ci;
+#[cfg(windows)]
+mod measure_idle;
 mod package;
 mod package_app;
 mod policy_controls;
@@ -13,7 +15,8 @@ const USAGE: &str = "usage: cargo xtask <command>
   package-smoke <archive>
   vendored-advisory-view prepare --metadata .. --selected .. --provenance .. --root .. --policy .. --advisory-db-root .. --output ..
   vendored-advisory-view verify-selection <before> <after>
-  dependency-policy-controls --tool .. --evidence .. --policy .. --advisory-db-root ..";
+  dependency-policy-controls --tool .. --evidence .. --policy .. --advisory-db-root ..
+  measure-idle [--seconds <10..600>] [--mode normal|empty|headless|resident|resident-after-ui]  (Windows)";
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -23,6 +26,8 @@ fn main() {
         Some("package-smoke") => package::smoke_main(&args[1..]),
         Some("vendored-advisory-view") => advisory::main(&args[1..]),
         Some("dependency-policy-controls") => policy_controls::main(&args[1..]),
+        #[cfg(windows)]
+        Some("measure-idle") => measure_idle::main(&args[1..]),
         Some("ci") => ci::main(&args[1..]),
         _ => {
             eprintln!("{USAGE}");

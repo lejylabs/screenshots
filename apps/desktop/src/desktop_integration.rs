@@ -1,13 +1,9 @@
 //! Explicit user desktop integration; no work is started by normal idle rendering.
 
 use anyhow::{Context, Result, bail, ensure};
-use std::{
-    ffi::OsString,
-    io::Write,
-    path::Path,
-    process::Command,
-    time::{Duration, Instant},
-};
+use std::{ffi::OsString, io::Write, path::Path, time::Duration};
+#[cfg(not(target_os = "windows"))]
+use std::{process::Command, time::Instant};
 
 const ID: &str = "me.lejy.screenshots";
 const MAX_ENTRY: u64 = 16 * 1024;
@@ -65,6 +61,7 @@ pub(crate) fn run(args: &[OsString]) -> Result<()> {
     }
 }
 
+#[cfg(not(target_os = "windows"))]
 fn helper(command: Command) -> Result<()> {
     let deadline = Instant::now() + Duration::from_secs(5);
     #[cfg(unix)]
@@ -73,17 +70,7 @@ fn helper(command: Command) -> Result<()> {
         crate::record::unix::engine(command, false, &cancellation, deadline)
             .map(|_| ()).map_err(|_| anyhow::anyhow!("Desktop helper failed, exceeded its deadline, or returned excessive diagnostics"))
     }
-    #[cfg(target_os = "windows")]
-    {
-        crate::record_windows::engine(command, None, deadline)
-            .map(|_| ())
-            .map_err(|_| {
-                anyhow::anyhow!(
-                    "Desktop helper failed, exceeded its deadline, or returned excessive output"
-                )
-            })
-    }
-    #[cfg(not(any(unix, target_os = "windows")))]
+    #[cfg(not(unix))]
     {
         let _ = command;
         let _ = deadline;
@@ -91,6 +78,7 @@ fn helper(command: Command) -> Result<()> {
     }
 }
 
+#[cfg(any(target_os = "linux", test))]
 fn markup(value: &str) -> String {
     value
         .replace('&', "&amp;")
@@ -98,6 +86,7 @@ fn markup(value: &str) -> String {
         .replace('>', "&gt;")
 }
 
+#[cfg(not(target_os = "windows"))]
 fn notification_command(title: &str, body: &str) -> Command {
     #[cfg(target_os = "linux")]
     {
@@ -121,35 +110,20 @@ fn notification_command(title: &str, body: &str) -> Command {
         command.args(["-e", "on run argv\ndisplay notification (item 2 of argv) with title (item 1 of argv)\nend run", "--", title, body]);
         command
     }
-    #[cfg(target_os = "windows")]
-    {
-        let mut command = Command::new("powershell.exe");
-        // Text stays in environment values, never in PowerShell source or XML markup.
-        command.args(["-NoLogo", "-NoProfile", "-NonInteractive", "-Command", "$ErrorActionPreference='Stop';[Windows.UI.Notifications.ToastNotificationManager,Windows.UI.Notifications,ContentType=WindowsRuntime]>$null;[Windows.Data.Xml.Dom.XmlDocument,Windows.Data.Xml.Dom.XmlDocument,ContentType=WindowsRuntime]>$null;$x=New-Object Windows.Data.Xml.Dom.XmlDocument;$x.LoadXml('<toast><visual><binding template=\"ToastGeneric\"><text/><text/></binding></visual></toast>');$n=$x.GetElementsByTagName('text');$n.Item(0).AppendChild($x.CreateTextNode($env:SCREENSHOTS_NOTIFICATION_TITLE))>$null;$n.Item(1).AppendChild($x.CreateTextNode($env:SCREENSHOTS_NOTIFICATION_BODY))>$null;$t=[Windows.UI.Notifications.ToastNotification]::new($x);[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier($env:SCREENSHOTS_NOTIFICATION_AUMID).Show($t)"]);
-        command
-            .env("SCREENSHOTS_NOTIFICATION_TITLE", title)
-            .env("SCREENSHOTS_NOTIFICATION_BODY", body);
-        command
-    }
-    #[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "windows")))]
+    #[cfg(not(any(target_os = "linux", target_os = "macos")))]
     {
         let _ = (title, body);
         Command::new("screenshots-unsupported-desktop")
     }
 }
 
+#[cfg(not(target_os = "windows"))]
 fn submit_notification(title: &str, body: &str) -> Result<()> {
-    let command = notification_command(title, body);
-    #[cfg(target_os = "windows")]
-    let command = {
-        let mut command = command;
-        command.env(
-            "SCREENSHOTS_NOTIFICATION_AUMID",
-            windows::notification_id()?,
-        );
-        command
-    };
-    helper(command).context("Notification was not confirmed submitted")
+    helper(notification_command(title, body)).context("Notification was not confirmed submitted")
+}
+#[cfg(target_os = "windows")]
+fn submit_notification(title: &str, body: &str) -> Result<()> {
+    windows::notify(title, body)
 }
 
 #[cfg(target_os = "linux")]
@@ -394,12 +368,11 @@ mod linux {
 mod tests {
     use super::*;
     #[test]
-    fn notification_body_escapes_markup_and_never_becomes_script() {
+    fn notification_body_escapes_markup() {
         assert_eq!(markup("<tag>&$`'\""), "&lt;tag&gt;&amp;$`'\"");
+        #[cfg(target_os = "linux")]
         let command = notification_command("A $`<", "B<&");
         #[cfg(target_os = "linux")]
         assert_eq!(command.get_args().last().unwrap(), "B&lt;&amp;");
-        #[cfg(target_os = "windows")]
-        assert!(!command.get_args().any(|arg| arg == "A $`<"));
     }
 }

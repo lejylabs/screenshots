@@ -672,7 +672,9 @@ fn copy_file_path_requires_a_saved_capture_and_reports_worker_failure(cx: &mut T
 
 #[cfg(target_os = "windows")]
 #[gpui::test]
-fn copy_file_rejects_missing_source_without_changing_clipboard_or_capture(cx: &mut TestAppContext) {
+// The native worker owns the missing-file check and is not installed here; this covers
+// that any failed copy is reported and leaves the capture and history untouched.
+fn copy_file_failure_is_reported_without_changing_clipboard_or_capture(cx: &mut TestAppContext) {
     let handle = open_workspace(cx);
     let missing =
         std::env::temp_dir().join(format!("missing-file-copy-{}.png", std::process::id()));
@@ -695,7 +697,7 @@ fn copy_file_rejects_missing_source_without_changing_clipboard_or_capture(cx: &m
             assert!(!this.copying);
             assert!(
                 this.clipboard_status
-                    .starts_with("Could not copy file: Saved file is unavailable")
+                    .starts_with("Could not copy file: ")
             );
             assert_eq!(this.last_saved.as_ref(), Some(&missing));
             assert!(this.last_capture.is_none());
@@ -736,7 +738,7 @@ fn copy_file_rejects_missing_source_without_changing_clipboard_or_capture(cx: &m
             assert!(!this.copying);
             assert!(
                 this.history_action_status
-                    .starts_with("Could not copy file: Saved file is unavailable")
+                    .starts_with("Could not copy file: ")
             );
             assert_eq!(this.history_entries.len(), 1);
         })

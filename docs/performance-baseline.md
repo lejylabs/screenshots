@@ -29,4 +29,4 @@ This high-end development PC is not the modest reference machine. One short run 
 
 Next, attribute private allocations and thread stacks, compare startup with/without eagerly created control-window rendering resources, and measure post-capture return-to-idle behavior. GPUI/driver overhead is a hypothesis to profile, not a proven cause. Do not relax the budget or force-trim the working set to disguise committed memory.
 
-Reproduce with `scripts/measure-idle.ps1 -Seconds 30` or `-Seconds 300`, after building release and closing other instances. Raw samples/logs are local ignored artifacts under `target/performance/`; subsequent runs overwrite those local files. The committed numbers above retain this run's summary.
+Reproduce with `cargo xtask measure-idle --seconds 30` or `--seconds 300` (this run used its removed PowerShell predecessor), after building release and closing other instances. Raw samples/logs are local ignored artifacts under `target/performance/`; subsequent runs overwrite those local files. The committed numbers above retain this run's summary.

@@ -47,7 +47,7 @@ gpui-kit = "=0.9.1" # Kit pins a matching GPUI family; optional JS, speech and s
 anyhow = "1.0.104"
 base64 = "0.23.1"
 arboard = "3.7.0"
-jiff = { version = "1.0.0", default-features = false, features = ["std", "js"] }
+jiff = { version = "1.0.1", default-features = false, features = ["std", "js"] }
 directories = "6.0.0"
 global-hotkey = "0.10.0"
 image = "0.25.10"

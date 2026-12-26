@@ -387,21 +387,21 @@ Plain image exports use exclusive staging and no-replace publication after encod
 
 Display/window lists load in the background at startup and on manual refresh; repeated refresh requests coalesce while one is active. Captures no longer refresh diagnostic metadata automatically. Use Fensterliste aktualisieren for newly opened/closed windows; monitor-hotplug refresh is not yet automatic.
 
-Release idle measurement (Windows PowerShell 5.1):
+Release idle measurement:
 
 ```powershell
 cargo build --release -p screenshots
-powershell -NoProfile -File scripts/measure-idle.ps1 -Seconds 30
+cargo xtask measure-idle --seconds 30
 ```
 
-Close other screenshots instances first and do not trigger captures or menu actions during sampling. The probe owns only the process it starts, hides its control window, waits five seconds, then samples CPU time/Private Bytes/working set once per second and closes the process normally. Results, binary hash and hardware/source context are written to `target/performance/idle-normal.json`; logs are beside it. CPU is expressed as a percentage of one logical core. Use `-Seconds 300` for the planned five-minute idle duration. A short run on the development PC is exploratory, not a reference-hardware acceptance pass; GPU resources, wakeups, energy and post-capture retention need separate measurement. The script never force-kills an unresponsive process.
+Close other screenshots instances first and do not trigger captures or menu actions during sampling. The probe owns only the process it starts, hides its control window, waits five seconds, then samples CPU time/Private Bytes/working set once per second and closes the process normally. Results, binary hash and hardware/source context are written to `target/performance/idle-normal.json`; logs are beside it. CPU is expressed as a percentage of one logical core. Use `--seconds 300` for the planned five-minute idle duration. A short run on the development PC is exploratory, not a reference-hardware acceptance pass; GPU resources, wakeups, energy and post-capture retention need separate measurement. The probe never force-kills an unresponsive process.
 
 Resource attribution probes use the same executable without the normal app services:
 
 ```powershell
-powershell -NoProfile -File scripts/measure-idle.ps1 -Seconds 30 -Mode headless
-powershell -NoProfile -File scripts/measure-idle.ps1 -Seconds 30 -Mode empty
-powershell -NoProfile -File scripts/measure-idle.ps1 -Seconds 30 -Mode normal
+cargo xtask measure-idle --seconds 30 --mode headless
+cargo xtask measure-idle --seconds 30 --mode empty
+cargo xtask measure-idle --seconds 30 --mode normal
 ```
 
 Headless explicitly skips attaching the GPU/window system and creates no tray/hotkeys/capture shell; empty attaches GPUI and creates an empty control-sized window but no app services. These are diagnostics, not fully functional alternative application modes. Each probe exits on a bounded one-shot diagnostic deadline. Windowed modes get one second to render before hiding; all modes then warm for five seconds before sampling. Reports are `target/performance/idle-<mode>.json`, with thread/handle counts and the binary hash. Run modes sequentially; differing first-frame/hide timing and driver warmup can affect results, so do not attribute all differences to one allocation source.
@@ -412,8 +412,8 @@ Windows resident lifecycle verification:
 
 ```powershell
 cargo test -p app-ui resident_capture_reopen_and_graphics_detach -- --ignored --nocapture --test-threads=1
-powershell -NoProfile -File scripts/measure-idle.ps1 -Seconds 300 -Mode resident
-powershell -NoProfile -File scripts/measure-idle.ps1 -Seconds 30 -Mode resident-after-ui
+cargo xtask measure-idle --seconds 300 --mode resident
+cargo xtask measure-idle --seconds 30 --mode resident-after-ui
 ```
 
 The explicit GUI test captures the real desktop, replaces clipboard contents, reopens/closes the control window (including native WM_CLOSE), and cancels region selection. Run with no other app instance and leave the clipboard untouched. `resident` measures the actual tray/hotkey controller; `resident-after-ui` opens and closes its control window before sampling. Both use an explicit diagnostic exit deadline, absent from ordinary launches. See [resident measurements](docs/performance-resident.md).

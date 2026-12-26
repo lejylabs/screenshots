@@ -78,18 +78,17 @@ service. No automatic post-capture hook is implied by this command.
 Linux uses the installed `notify-send` executable (Freedesktop Notifications)
 with separate arguments and plain-text body markup escaping. macOS uses the
 system `osascript` with a fixed `on run argv` script and separate title/body
-arguments. Windows uses the installed system PowerShell with a fixed script,
-WinRT ToastNotificationManager, XML text nodes (no string interpolation into
-markup/script) and the invoking application's native AUMID, queried before
-starting the helper. A packaged app retains its actual family `!Screenshots`
+arguments. Windows calls WinRT ToastNotificationManager in-process, with XML text nodes
+(no string interpolation into markup) and the invoking application's native
+AUMID, queried before submission. A packaged app retains its actual family `!Screenshots`
 identity. Only an unpackaged process with the owned registration may fall back
 to `me.lejy.screenshots`; a packaged process whose identity cannot be read fails
 closed. Missing tools/identity/denied
 service fail explicitly. Never invoke a shell containing user strings.
 
-Run the notification helper in an operation-scoped process with null stdin,
+On Linux and macOS, run the notification helper in an operation-scoped process with null stdin,
 bounded/discarded stdout and diagnostics, <=5 second deadline, child cleanup
-and no retries. There is no resident process, timer or notification watcher.
+and no retries. Windows submits on a worker thread under the same deadline. There is no resident process, timer or notification watcher.
 Success means the helper accepted submission, not proof the user saw a toast;
 OS policy, Focus Assist/Do Not Disturb and notification permission can suppress
 presentation. Result JSON is `{status:"submitted", platform}` and does not echo

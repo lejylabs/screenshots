@@ -9518,39 +9518,67 @@ mod tests {
         window_id: &str,
     ) -> Result<(), String> {
         std::fs::create_dir_all(directory).map_err(|e| e.to_string())?; // XCap excludes this process; target only our synthetic HWND.
-        let script = r#"
-Add-Type -AssemblyName System.Drawing
-Add-Type @'
-using System;
-using System.Runtime.InteropServices;
-public static class UiWindowProbe {
-    [StructLayout(LayoutKind.Sequential)] public struct Rect { public int Left, Top, Right, Bottom; }
-    [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out Rect r);
-    [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr dc, uint flags);
-}
-'@
-$handle = [IntPtr]::new([Int64]$env:SCREENSHOTS_UI_PROBE_HWND)
-$rect = New-Object UiWindowProbe+Rect
-if (![UiWindowProbe]::GetWindowRect($handle, [ref]$rect)) { throw 'Synthetic window missing' }
-$bitmap = New-Object Drawing.Bitmap ($rect.Right-$rect.Left), ($rect.Bottom-$rect.Top)
-$graphics = [Drawing.Graphics]::FromImage($bitmap)
-try {
-    $dc = $graphics.GetHdc()
-    try { if (![UiWindowProbe]::PrintWindow($handle, $dc, 2)) { throw 'Synthetic window capture failed' } }
-    finally { $graphics.ReleaseHdc($dc) }
-    $bitmap.Save($env:SCREENSHOTS_UI_PROBE_PATH, [Drawing.Imaging.ImageFormat]::Png)
-} finally { $graphics.Dispose(); $bitmap.Dispose() }
-"#;
-        let status = std::process::Command::new("powershell")
-            .args(["-NoProfile", "-NonInteractive", "-Command", script])
-            .env("SCREENSHOTS_UI_PROBE_HWND", window_id)
-            .env("SCREENSHOTS_UI_PROBE_PATH", directory.join(filename))
-            .status()
-            .map_err(|e| e.to_string())?;
-        if !status.success() {
-            return Err("synthetic window capture failed".to_string());
-        }
-        Ok::<_, String>(())
+        use windows_sys::Win32::{
+            Foundation::RECT,
+            Graphics::Gdi::{
+                BI_RGB, BITMAPINFO, BITMAPINFOHEADER, CreateCompatibleDC, CreateDIBSection,
+                DIB_RGB_COLORS, DeleteDC, DeleteObject, GdiFlush, SelectObject,
+            },
+            Storage::Xps::PrintWindow,
+            UI::WindowsAndMessaging::GetWindowRect,
+        };
+        const PW_RENDERFULLCONTENT: u32 = 2;
+        let handle = window_id.parse::<isize>().map_err(|e| e.to_string())? as *mut _;
+        // SAFETY: GDI objects are owned here, checked before use and released on every path;
+        // the DIB section holds exactly width * height 32-bit pixels.
+        let pixels = unsafe {
+            let mut rect: RECT = std::mem::zeroed();
+            if GetWindowRect(handle, &mut rect) == 0 {
+                return Err("synthetic window missing".into());
+            }
+            let (width, height) = (rect.right - rect.left, rect.bottom - rect.top);
+            if width <= 0 || height <= 0 {
+                return Err("synthetic window is empty".into());
+            }
+            let mut info: BITMAPINFO = std::mem::zeroed();
+            info.bmiHeader = BITMAPINFOHEADER {
+                biSize: size_of::<BITMAPINFOHEADER>() as u32,
+                biWidth: width,
+                biHeight: -height, // top-down rows
+                biPlanes: 1,
+                biBitCount: 32,
+                biCompression: BI_RGB,
+                ..std::mem::zeroed()
+            };
+            let dc = CreateCompatibleDC(std::ptr::null_mut());
+            let mut bits = std::ptr::null_mut();
+            let bitmap =
+                CreateDIBSection(dc, &info, DIB_RGB_COLORS, &mut bits, std::ptr::null_mut(), 0);
+            let mut captured = None;
+            if !dc.is_null() && !bitmap.is_null() && !bits.is_null() {
+                let previous = SelectObject(dc, bitmap);
+                if PrintWindow(handle, dc, PW_RENDERFULLCONTENT) != 0 {
+                    GdiFlush();
+                    let length = width as usize * height as usize * 4;
+                    let mut bytes =
+                        std::slice::from_raw_parts(bits.cast::<u8>(), length).to_vec();
+                    for pixel in bytes.chunks_exact_mut(4) {
+                        pixel.swap(0, 2);
+                        pixel[3] = 255;
+                    }
+                    captured = image::RgbaImage::from_raw(width as u32, height as u32, bytes);
+                }
+                SelectObject(dc, previous);
+            }
+            if !bitmap.is_null() {
+                DeleteObject(bitmap);
+            }
+            if !dc.is_null() {
+                DeleteDC(dc);
+            }
+            captured.ok_or("synthetic window capture failed")?
+        };
+        pixels.save(directory.join(filename)).map_err(|e| e.to_string())
     }
 
     #[cfg(target_os = "windows")]

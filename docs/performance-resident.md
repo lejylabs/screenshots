@@ -12,7 +12,7 @@ The explicit `resident_capture_reopen_and_graphics_detach` test exercises real d
 
 ## Measurement scope
 
-Release measurements use `scripts/measure-idle.ps1` on the development PC (Ryzen 9800X3D / Radeon RX 9070 XT / Windows 10.0.26300.0), five seconds of warmup and one-second samples. CPU uses process user+kernel time as a percentage of one logical core. Private Bytes and working set are separate metrics. Raw samples remain under `target/performance/`; the compact tracked report records exact counts and executable hashes.
+Release measurements used `scripts/measure-idle.ps1` (since replaced by `cargo xtask measure-idle`) on the development PC (Ryzen 9800X3D / Radeon RX 9070 XT / Windows 10.0.26300.0), five seconds of warmup and one-second samples. CPU uses process user+kernel time as a percentage of one logical core. Private Bytes and working set are separate metrics. Raw samples remain under `target/performance/`; the compact tracked report records exact counts and executable hashes.
 
 These results do not establish reference-hardware acceptance. Zero additional measured CPU ticks does not mean literally zero CPU activity. GPU/driver memory, idle wakeups/energy, 500-cycle retention, post-capture retention and first-usable UI/overlay p95 latency remain unmeasured. Renderer attachment introduces work on the first UI action and must be timed before claiming instant responsiveness. Other platforms retain the previous windowed prototype.
 
