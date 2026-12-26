@@ -1,7 +1,6 @@
 //! Left column: capture first, then what happens afterwards. Every entry opens beside itself.
+use super::flyout::{Entry, Menu};
 use super::*;
-
-type Menu = gpui::component::menu::PopupMenu;
 
 /// Copy, save and annotate as switches; the stored value stays one of the four profiles.
 fn profile_from(copy: bool, save: bool) -> Option<CaptureOutputProfile> {
@@ -82,32 +81,30 @@ impl CaptureWorkspace {
     pub(super) fn render_nav(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let colors = cx.theme().colors;
         let dense = theme::current(cx).workbench || theme::current(cx).classic;
-        let flyout = |button: Button,
-                      build: fn(
-            Menu,
-            &gpui::WeakEntity<Self>,
-            &mut Window,
-            &mut Context<Menu>,
-        ) -> Menu| {
-            let owner = cx.entity().downgrade();
-            button.dropdown_menu_with_anchor(
-                gpui::Anchor::LeftCenter,
-                move |menu, window, cx| build(menu.min_w(px(250.)), &owner, window, cx),
-            )
-        };
-        let capture = flyout(
+        let capture = self.render_menu_flyout(
+            "capture-flyout",
+            Entry::Capture,
             nav_button(cx, "nav-capture", "select-region", "Capture", None, true),
             capture_menu,
+            cx,
         );
-        let upload = flyout(
+        let upload = self.render_menu_flyout(
+            "upload-flyout",
+            Entry::Upload,
             nav_button(cx, "nav-upload", "nav-uploads", "Upload", None, true),
             upload_menu,
+            cx,
         );
-        let tools = flyout(
+        let tools = self.render_menu_flyout(
+            "tools-flyout",
+            Entry::Tools,
             nav_button(cx, "nav-tools", "nav-tools", "Tools", None, true),
             tools_menu,
+            cx,
         );
-        let destination = flyout(
+        let destination = self.render_menu_flyout(
+            "destination-flyout",
+            Entry::Destination,
             nav_button(
                 cx,
                 "nav-destination",
@@ -117,6 +114,7 @@ impl CaptureWorkspace {
                 true,
             ),
             destination_menu,
+            cx,
         );
         div()
             .id("workspace-nav")
@@ -174,23 +172,29 @@ impl CaptureWorkspace {
 
     fn render_after_capture(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let owner = cx.entity().downgrade();
-        Popover::new("after-capture")
-            .anchor(gpui::Anchor::LeftCenter)
-            .trigger(nav_button(
-                cx,
-                "nav-after-capture",
-                "nav-after",
-                "After capture",
-                Some(profile_summary(self.output_profile).into()),
-                true,
-            ))
-            .content(move |_, _, cx| {
-                owner
-                    .update(cx, |this, cx| {
-                        this.render_after_capture_options(cx).into_any_element()
-                    })
-                    .unwrap_or_else(|_| div().into_any_element())
-            })
+        let trigger = nav_button(
+            cx,
+            "nav-after-capture",
+            "nav-after",
+            "After capture",
+            Some(profile_summary(self.output_profile).into()),
+            true,
+        );
+        self.render_flyout(
+            "after-capture",
+            Entry::AfterCapture,
+            trigger,
+            cx,
+            move |popover| {
+                popover.content(move |_, _, cx| {
+                    owner
+                        .update(cx, |this, cx| {
+                            this.render_after_capture_options(cx).into_any_element()
+                        })
+                        .unwrap_or_else(|_| div().into_any_element())
+                })
+            },
+        )
     }
 
     /// The same three choices in the menu and on the settings page.

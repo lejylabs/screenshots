@@ -309,12 +309,12 @@ pub struct CaptureWorkspace {
     upload_task_defaults: [String; 6],
     output_task_profiles: [Option<CaptureOutputProfile>; 6],
     strip_metadata_on_upload: bool,
-    #[cfg(any(target_os = "windows", target_os = "linux", target_os = "macos"))]
-    hotkey_inputs: Option<[gpui::Entity<gpui::component::input::InputState>; 6]>,
+    shortcuts: workspace::ShortcutFields,
     history_database: Option<PathBuf>,
     history_visible: bool,
     history_filter: app_core::HistoryFilter,
     history_query: String,
+    flyouts: workspace::Flyouts,
     history_search_input: Option<gpui::Entity<gpui::component::input::InputState>>,
     history_search_subscription: Option<gpui::Subscription>,
     history_revision: u64,
@@ -637,10 +637,7 @@ impl CaptureWorkspace {
         self.capture_delay_input = None;
         self.close_upload_forms();
         self.exact_region_status.clear();
-        #[cfg(any(target_os = "windows", target_os = "linux", target_os = "macos"))]
-        {
-            self.hotkey_inputs = None;
-        }
+        self.shortcuts = Default::default();
         self.hide_history(cx);
         self.hide_upload_history();
         self.last_render = None;
@@ -923,8 +920,7 @@ impl CaptureWorkspace {
             upload_task_defaults: std::array::from_fn(|_| String::new()),
             output_task_profiles: [None; 6],
             strip_metadata_on_upload: false,
-            #[cfg(any(target_os = "windows", target_os = "linux", target_os = "macos"))]
-            hotkey_inputs: None,
+            shortcuts: Default::default(),
             history_database: if cfg!(test) {
                 None
             } else {
@@ -933,6 +929,7 @@ impl CaptureWorkspace {
             history_visible: false,
             history_filter: app_core::HistoryFilter::All,
             history_query: String::new(),
+            flyouts: Default::default(),
             history_search_input: None,
             history_search_subscription: None,
             history_revision: 0,
@@ -1127,6 +1124,7 @@ impl CaptureWorkspace {
                                         .hotkey
                                         .as_ref()
                                         .and_then(|hotkey| hotkey.command(event))
+                                        .filter(|command| !this.record_active_shortcut(*command, cx))
                                     {
                                         Some(app_core::CaptureCommand::Primary) => {
                                             this.capture_primary(cx)
@@ -1579,7 +1577,6 @@ impl CaptureWorkspace {
                             this.capture_delay_input = None;
                             #[cfg(any(target_os = "windows", target_os = "linux", target_os = "macos"))]
                             {
-                                this.hotkey_inputs = None;
                                 #[cfg(target_os = "windows")]
                                 if let Some(hotkey) = this.hotkey.as_ref() {
                                     this.hotkey_status = hotkey.status().to_string();
@@ -2002,6 +1999,7 @@ impl CaptureWorkspace {
         }
         self.hide_history(cx);
         self.hide_upload_history();
+        self.flyouts = Default::default();
         self.page = page;
         self.close_upload_forms();
         self.capture_delay_input = None;
@@ -2012,10 +2010,7 @@ impl CaptureWorkspace {
         self.exact_region_inputs = None;
         self.region_preset_name = None;
         self.exact_region_status.clear();
-        #[cfg(any(target_os = "windows", target_os = "linux", target_os = "macos"))]
-        {
-            self.hotkey_inputs = None;
-        }
+        self.shortcuts = Default::default();
         if page == ControlPage::Uploads && self.control.is_some() {
             self.upload_history_visible = true;
             self.refresh_upload_history(None, cx);
@@ -2099,8 +2094,6 @@ impl CaptureWorkspace {
                     (Err(error), Ok(())) => format!("Shortcuts unchanged; settings were not saved: {error:#}"),
                     (save, Err(error)) => format!("Shortcut cleanup failed: {error:#}. Settings saved: {}. Active bindings are listed below; restart to retry cleanup.", save.is_ok()),
                 };
-                // Rebuild drafts only if the settings page is still mounted.
-                this.hotkey_inputs = None;
                 this.finish_quit_if_idle(cx);
                 cx.notify();
             }).ok();

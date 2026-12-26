@@ -1,13 +1,17 @@
 //! Kit-based workspace presentation; jobs, persistence and pixels belong to the controller.
 mod commands;
+mod flyout;
 mod library;
 mod nav;
 mod settings;
+mod shortcuts;
 mod sources;
 mod uploads;
 
 pub(super) use commands::PaletteMode;
+pub(super) use flyout::Flyouts;
 pub(super) use settings::SettingsSection;
+pub(super) use shortcuts::ShortcutFields;
 
 use super::*;
 use commands::{Cmd, commands};
@@ -331,28 +335,7 @@ impl Render for CaptureWorkspace {
             self.exact_region_inputs = None;
             self.region_preset_name = None;
         }
-        #[cfg(any(target_os = "windows", target_os = "linux", target_os = "macos"))]
-        if self.page == ControlPage::Settings
-            && !self.settings_loading
-            && self.hotkey_inputs.is_none()
-        {
-            self.hotkey_inputs = Some(std::array::from_fn(|index| {
-                cx.new(|cx| {
-                    gpui::component::input::InputState::new(window, cx)
-                        .default_value(self.hotkey_bindings.0[index].clone())
-                        .placeholder("Disabled")
-                        .validate(|value, _| {
-                            value.len() <= 64
-                                && value.is_ascii()
-                                && !value.chars().any(char::is_control)
-                        })
-                })
-            }));
-        }
-        #[cfg(any(target_os = "windows", target_os = "linux", target_os = "macos"))]
-        if self.page != ControlPage::Settings {
-            self.hotkey_inputs = None;
-        }
+
         let window_id = window.window_handle().window_id();
         if self.focus_guard.as_ref().map(|(id, _)| *id) != Some(window_id) {
             let guard = cx.on_focus_lost(window, |this, window, cx| {
@@ -416,6 +399,8 @@ impl Render for CaptureWorkspace {
             .id("capture-home")
             .font_family(crate::theme::font(cx))
             .track_focus(&self.focus_handle)
+            .on_hover(cx.listener(|this, over: &bool, _, cx| this.flyout_over_window(*over, cx)))
+            .hover_listener_mode(gpui::HoverListenerMode::InputModalityIndependent)
             .key_context("CaptureWorkspace")
             .flex()
             .flex_col()
@@ -585,7 +570,8 @@ impl CaptureWorkspace {
                             .aria_label(page_title(self.page))
                             .child(page_title(self.page)),
                     )
-                    .child(
+                    // Occluded, or the drag area below would turn the click into a window move.
+                    .child(div().flex_none().occlude().child(
                         Button::new("search-commands")
                             .ghost()
                             .small()
@@ -605,7 +591,7 @@ impl CaptureWorkspace {
                             .on_click(cx.listener(|this, _, window, cx| {
                                 this.open_palette(PaletteMode::Commands, window, cx)
                             })),
-                    ),
+                    )),
             )
     }
 

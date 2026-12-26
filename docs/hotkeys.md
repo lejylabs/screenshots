@@ -31,9 +31,10 @@ physical hotkey/focus/display capture or resource acceptance.
 
 ## Behavior and ownership
 
-Settings exposes six named Kit inputs for Primary display, Quick region,
-Capture and annotate, Active window, Repeat last region and Active display. Save shortcuts applies all six; an empty value disables
-that command. Restore defaults saves Ctrl+Shift+S/R/E and disables Active window, Repeat last region and Active display. Input supports Ctrl, Alt,
+Settings shows six fields that record pressed keys, for Primary display, Quick region,
+Capture and annotate, Active window, Repeat last region and Active display. Clicking a field listens until a valid key, Escape or loss of focus; a valid key is
+saved at once and Backspace disables that command. While a field records, an active
+global shortcut fills it instead of capturing. Restore defaults saves Ctrl+Shift+S/R/E and disables Active window, Repeat last region and Active display. Input supports Ctrl, Alt,
 Shift and Super with letters, digits, F1–F24 or PrintScreen. Letters/digits need
 Ctrl, Alt or Super. Each string is limited to 64 bytes; normalization precedes
 duplicate detection. Arbitrary command assignment remains future work. Per-task

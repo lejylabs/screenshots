@@ -555,6 +555,7 @@ impl CaptureWorkspace {
         if window.has_active_dialog(cx) || self.quitting {
             return;
         }
+        self.dismiss_flyout(window, cx);
         if mode != PaletteMode::Commands {
             self.refresh_xcap_lists(cx);
         }

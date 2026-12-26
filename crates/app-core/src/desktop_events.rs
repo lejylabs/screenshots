@@ -41,13 +41,50 @@ pub fn desktop_events() -> mpsc::Receiver<DesktopEvent> {
         tray_icon::menu::MenuEvent::set_event_handler(Some(|event| {
             deliver(DesktopEvent::Menu(event))
         }));
+        tray_icon::TrayIconEvent::set_event_handler(Some(|event| {
+            if opens_window(&event) {
+                request_reopen();
+            }
+        }));
     });
     receiver
+}
+
+/// One left click; pointer movement and the rest of a double-click need no second wakeup.
+fn opens_window(event: &tray_icon::TrayIconEvent) -> bool {
+    use tray_icon::{MouseButton, MouseButtonState, TrayIconEvent};
+    matches!(
+        event,
+        TrayIconEvent::Click {
+            button: MouseButton::Left,
+            button_state: MouseButtonState::Up,
+            ..
+        }
+    )
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn only_a_released_left_click_on_the_tray_icon_opens_the_window() {
+        use tray_icon::{MouseButton, MouseButtonState, TrayIconEvent};
+        let click = |button, button_state| TrayIconEvent::Click {
+            id: "tray".into(),
+            position: Default::default(),
+            rect: Default::default(),
+            button,
+            button_state,
+        };
+        assert!(opens_window(&click(MouseButton::Left, MouseButtonState::Up)));
+        assert!(!opens_window(&click(MouseButton::Left, MouseButtonState::Down)));
+        assert!(!opens_window(&click(MouseButton::Right, MouseButtonState::Up)));
+        assert!(!opens_window(&TrayIconEvent::Move {
+            id: "tray".into(),
+            position: Default::default(),
+            rect: Default::default(),
+        }));
+    }
     #[test]
     fn bridge_delivers_and_stays_bounded() {
         let mut receiver = desktop_events();

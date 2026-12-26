@@ -7,6 +7,11 @@ query with Skrifa's cmap lookup, retaining missing-glyph rejection. The dependen
 Review SVG text, embedded icons and emoji fallback and measure resources;
 dependency resolution alone is not verification.
 
+## Windows console policy
+
+The Windows manifest sets `consoleAllocationPolicy` to `detached`: from Windows 11 24H2 on,
+the application opens no console window on a double-click, while a terminal still shows its output.
+
 ## Clipboard/drop platform seams
 
 The local platform/window/event interfaces additionally expose focused encoded

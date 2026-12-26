@@ -177,7 +177,6 @@ fn manage(action: &str, path: &Path, expected: &[u8]) -> Result<&'static str> {
     }
 }
 
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 /// Reads or changes only the entry that starts this executable.
 pub fn state(action: &str) -> Result<(&'static str, PathBuf)> {
     let home = std::env::var_os("HOME").context("HOME is not set")?;
@@ -187,6 +186,7 @@ pub fn state(action: &str) -> Result<(&'static str, PathBuf)> {
     Ok((status, path))
 }
 
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub fn run(action: &str) -> Result<()> {
     let (status, path) = state(action)?;
     let result = serde_json::json!({"scope":"managed_user_entry", "status":status, "path":path.to_string_lossy(), "path_encoding":"lossy-native"});

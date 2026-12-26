@@ -129,8 +129,9 @@ Capture all, display tiles, window tiles and Probe overlays keep the session
 profile.
 
 On Windows, **Settings → Global shortcuts** configures Primary display, Quick
-region, New screenshot, Active window, Last region again and Active display. Enter a combination such as `Ctrl+Alt+Q`, leave
-it empty to disable the command, then choose **Save shortcuts**. **Restore defaults**
+region, New screenshot, Active window, Last region again and Active display. Click a
+shortcut and press the new keys; they are saved at once. Backspace or the button beside it
+turns the shortcut off, Escape cancels. **Restore defaults**
 saves the original Ctrl+Shift+S/R/E bindings and disables Active window, Last region again and Active display. Supported keys are letters, digits,
 F1–F24 and PrintScreen; modifiers are Ctrl, Alt, Shift and Super (Windows key).
 Letters/digits require Ctrl, Alt or Super. Duplicate bindings and OS conflicts
@@ -337,7 +338,7 @@ cargo build --locked -p screenshots
 cargo run --locked -p screenshots
 ```
 
-On Windows the app starts in the system tray without a control window or GPU renderer. Right-click the camera icon (possibly under hidden icons) and choose **Open screenshots**. Use `cargo run --locked -p screenshots -- --show` to open it immediately. Closing the control window returns to the tray and detaches the renderer; **Quit** in the tray or Ctrl+Q exits. Other platforms retain the windowed Phase 0 spike.
+On Windows the app starts in the system tray without a control window or GPU renderer. Click the camera icon (possibly under hidden icons) to open the window; right-click it for the menu. Use `cargo run --locked -p screenshots -- --show` to open it immediately. Closing the control window returns to the tray and detaches the renderer; **Quit** in the tray or Ctrl+Q exits. Other platforms retain the windowed Phase 0 spike.
 
 See [Phase 0 evidence and remaining checks](docs/phase-0.md).
 

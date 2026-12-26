@@ -1936,25 +1936,98 @@ fn capture_delay_validates_applies_snapshots_and_releases_input(cx: &mut TestApp
 
 #[cfg(target_os = "windows")]
 #[gpui::test]
-fn shortcut_fields_are_named_and_released_with_settings(cx: &mut TestAppContext) {
+fn shortcut_fields_record_pressed_keys(cx: &mut TestAppContext) {
+    use gpui::test::TestEventExt;
     let handle = open_workspace(cx);
     let window: AnyWindowHandle = handle.into();
     show_settings(handle, workspace::SettingsSection::Shortcuts, cx);
     cx.update_window(window, |_, window, cx| {
         window.render_frame(cx);
         for (index, expected) in app_core::CaptureHotkeys::default().0.iter().enumerate() {
-            assert_eq!(
-                window.find(("capture-hotkey", index)).value(),
-                Some(expected.as_str())
-            );
+            let expected = if expected.is_empty() { "Off" } else { expected };
+            let field = window.find(("capture-hotkey", index));
+            assert!(field.label().unwrap().ends_with(expected));
+            // Isolated UI tests own no native hotkey manager or settings destination.
+            assert_eq!(field.disabled(), Some(true));
         }
-        // Isolated UI tests own no native hotkey manager or settings destination.
-        assert_eq!(window.find("save-hotkeys").disabled(), Some(true));
-        window.press(&shortcut("1"), cx);
-        window.render_frame(cx);
     })
     .unwrap();
-    cx.update(|cx| assert!(handle.read(cx).unwrap().hotkey_inputs.is_none()));
+    // Focus changes are only reported in the active window.
+    cx.update_window(window, |_, window, _| window.activate_window())
+        .unwrap();
+    cx.run_until_parked();
+    let record = |task: usize, cx: &mut TestAppContext| {
+        handle
+            .update(cx, |this, window, cx| this.record_shortcut(task, window, cx))
+            .unwrap();
+        cx.run_until_parked();
+    };
+    let press = |keys: &str, cx: &mut TestAppContext| {
+        cx.update_window(window, |_, window, cx| window.press(keys, cx))
+            .unwrap();
+        cx.run_until_parked();
+        handle
+            .update(cx, |this, _, _| {
+                assert_eq!(this.page, ControlPage::Settings, "{keys} must not navigate");
+                this.shortcut_test_state()
+            })
+            .unwrap()
+    };
+    // A key of this window is recorded instead of switching pages.
+    record(3, cx);
+    assert_eq!(press(&shortcut("1"), cx), (None, Some((3, None))));
+
+    // Refused keys explain themselves and leave the field waiting.
+    record(1, cx);
+    let (recording, note) = press("ctrl-shift-s", cx);
+    assert_eq!(recording, Some(1));
+    assert!(note.unwrap().1.unwrap().contains("Primary display"));
+    let (recording, note) = press("q", cx);
+    assert_eq!(recording, Some(1));
+    assert!(note.unwrap().1.unwrap().contains("need Ctrl"));
+    assert_eq!(press("escape", cx), (None, None));
+
+    // An active global shortcut arrives as a command and must not start a capture.
+    record(3, cx);
+    handle
+        .update(cx, |this, _, cx| {
+            assert!(this.record_active_shortcut(app_core::CaptureCommand::Region, cx));
+            assert!(this.shortcut_test_state().1.unwrap().1.unwrap().contains("Region"));
+            assert!(!this.capturing);
+        })
+        .unwrap();
+    assert_eq!(press("backspace", cx), (None, None));
+
+    // Windows sends Print Screen only as a release.
+    record(4, cx);
+    cx.update_window(window, |_, window, cx| window.key_up("printscreen", cx))
+        .unwrap();
+    handle
+        .update(cx, |this, window, cx| {
+            assert_eq!(this.shortcut_test_state(), (None, Some((4, None))));
+            assert!(!this.record_active_shortcut(app_core::CaptureCommand::Region, cx));
+            // Leaving the field ends recording.
+            this.record_shortcut(2, window, cx);
+        })
+        .unwrap();
+    cx.run_until_parked();
+    cx.update_window(window, |_, window, cx| window.render_frame(cx))
+        .unwrap();
+    handle
+        .update(cx, |this, window, cx| window.focus(&this.focus_handle.clone(), cx))
+        .unwrap();
+    cx.run_until_parked();
+    cx.update_window(window, |_, window, cx| {
+        window.render_frame(cx);
+        window.press(&shortcut("1"), cx);
+    })
+    .unwrap();
+    handle
+        .update(cx, |this, _, _| {
+            assert_eq!(this.shortcut_test_state(), (None, None));
+            assert_eq!(this.page, ControlPage::History);
+        })
+        .unwrap();
 }
 
 #[gpui::test]
@@ -5258,6 +5331,129 @@ fn after_capture_switches_never_turn_everything_off(cx: &mut TestAppContext) {
         assert_ne!(window.find("after-capture-save").disabled(), Some(true));
     })
     .unwrap();
+}
+
+/// On Windows the title bar around the button is a drag area that swallows clicks.
+#[gpui::test]
+fn title_bar_search_takes_the_click_instead_of_moving_the_window(cx: &mut TestAppContext) {
+    use gpui::component::WindowExt as _;
+    use gpui::test::TestEventExt;
+    let handle = open_workspace(cx);
+    cx.update_window(handle.into(), |_, window, cx| {
+        window.render_frame(cx);
+        let target = window.find("search-commands").bounds().center();
+        let moved = target + gpui::point(px(2.), px(0.));
+        window.pointer_move(target, None, cx);
+        window.pointer_down(target, gpui::MouseButton::Left, cx);
+        // The test window panics when asked to move.
+        window.pointer_move(moved, Some(gpui::MouseButton::Left), cx);
+        window.pointer_up(moved, gpui::MouseButton::Left, cx);
+        assert!(window.has_active_dialog(cx));
+    })
+    .unwrap();
+}
+
+#[gpui::test]
+fn sidebar_menus_follow_the_pointer(cx: &mut TestAppContext) {
+    use gpui::component::WindowExt as _;
+    use gpui::test::TestEventExt;
+    use std::time::Duration;
+    let handle = open_workspace(cx);
+    let window: AnyWindowHandle = handle.into();
+    let go = |cx: &mut TestAppContext, to: gpui::Point<gpui::Pixels>, wait: u64| {
+        cx.update_window(window, |_, window, cx| window.pointer_move(to, None, cx))
+            .unwrap();
+        cx.executor().advance_clock(Duration::from_millis(wait));
+        cx.run_until_parked();
+    };
+    let entry = |cx: &mut TestAppContext, id: &'static str| {
+        cx.update_window(window, |_, window, cx| {
+            window.render_frame(cx);
+            window.find(id).bounds().center()
+        })
+        .unwrap()
+    };
+    let item = |cx: &mut TestAppContext, label: &str| {
+        cx.update_window(window, |_, window, cx| {
+            window.render_frame(cx);
+            window
+                .try_find_by_label(label)
+                .map(|item| item.bounds().center())
+        })
+        .unwrap()
+    };
+    let click = |cx: &mut TestAppContext, at: gpui::Point<gpui::Pixels>| {
+        cx.update_window(window, |_, window, cx| {
+            window.pointer_down(at, gpui::MouseButton::Left, cx);
+            window.pointer_up(at, gpui::MouseButton::Left, cx);
+        })
+        .unwrap();
+        cx.run_until_parked();
+    };
+    const UPLOAD: &str = "Upload history";
+    const TOOLS: &str = "Edit image from clipboard";
+    cx.update_window(window, |_, window, _| window.activate_window())
+        .unwrap();
+    cx.run_until_parked();
+    let (upload, tools) = (entry(cx, "nav-upload"), entry(cx, "nav-tools"));
+    let outside = gpui::point(px(800.), px(500.));
+
+    // Crossing an entry opens nothing, resting on it does, the next entry takes over.
+    go(cx, upload, 50);
+    go(cx, outside, 1000);
+    assert!(item(cx, UPLOAD).is_none());
+    go(cx, upload, 200);
+    assert!(item(cx, UPLOAD).is_some());
+    go(cx, tools, 200);
+    assert!(item(cx, UPLOAD).is_none());
+    let inside = item(cx, TOOLS).unwrap();
+
+    // The menu stays while the pointer is in it, and goes once it has left.
+    go(cx, inside, 2000);
+    assert!(item(cx, TOOLS).is_some());
+    go(cx, outside, 100);
+    assert!(item(cx, TOOLS).is_some());
+    go(cx, outside, 400);
+    assert!(item(cx, TOOLS).is_none());
+    handle
+        .update(cx, |this, window, _| {
+            assert!(this.focus_handle.is_focused(window), "shortcuts must keep working");
+        })
+        .unwrap();
+
+    // A click right after hovering keeps the menu, the next click closes it.
+    go(cx, tools, 200);
+    click(cx, tools);
+    assert!(item(cx, TOOLS).is_some());
+    go(cx, outside, 1000);
+    assert!(item(cx, TOOLS).is_some());
+    go(cx, tools, 0);
+    click(cx, tools);
+    assert!(item(cx, TOOLS).is_none());
+
+    // Escape closes it for good, although the pointer still rests on the entry.
+    go(cx, outside, 1000);
+    go(cx, tools, 200);
+    cx.update_window(window, |_, window, cx| window.press("escape", cx))
+        .unwrap();
+    go(cx, tools + gpui::point(px(1.), px(0.)), 1000);
+    assert!(item(cx, TOOLS).is_none());
+
+    // The search closes an open menu and gives focus back to the window afterwards.
+    go(cx, outside, 1000);
+    go(cx, upload, 200);
+    assert!(item(cx, UPLOAD).is_some());
+    cx.update_window(window, |_, window, cx| window.press(&shortcut("k"), cx))
+        .unwrap();
+    cx.run_until_parked();
+    cx.update_window(window, |_, window, cx| {
+        window.render_frame(cx);
+        assert!(window.has_active_dialog(cx));
+    })
+    .unwrap();
+    handle
+        .update(cx, |this, _, _| assert!(this.flyouts_closed()))
+        .unwrap();
 }
 
 #[gpui::test]

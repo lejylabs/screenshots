@@ -14,5 +14,8 @@ cache or timer is added.
 The notification uses the Windows 0.62.2 binding signature: a direct `HWND`
 and optional `WPARAM`/`LPARAM` arguments.
 
+`VK_SNAPSHOT` is named `printscreen`, so a shortcut field can record it. Windows sends
+only its key-up to applications.
+
 Remove this override once the pinned upstream backend contains the equivalent
 fix. Keep renderer-detach and repeated native-window lifecycle regressions.

@@ -1,7 +1,9 @@
 //! Finite raw-video side channel within the existing native job/admission family.
 use super::{SharedJob, lock, protocol, transport};
 use anyhow::{Context, Result, ensure};
-use app_core::{CaptureError, MacVideoRequest, NativeCaptureCall, NativeCaptureReply};
+#[cfg(any(test, target_os = "macos"))]
+use app_core::MacVideoRequest;
+use app_core::{CaptureError, NativeCaptureCall, NativeCaptureReply};
 #[cfg(any(test, target_os = "macos"))]
 use std::io::Write;
 use std::{

@@ -1614,6 +1614,7 @@ fn parse_immutable(vkey: VIRTUAL_KEY) -> Option<String> {
             VK_INSERT => "insert",
             VK_DELETE => "delete",
             VK_APPS => "menu",
+            VK_SNAPSHOT => "printscreen",
             VK_F1 => "f1",
             VK_F2 => "f2",
             VK_F3 => "f3",

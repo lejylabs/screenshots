@@ -114,6 +114,11 @@ impl CaptureWorkspace {
     }
     fn unix_native_action(&mut self, action: app_core::UnixDesktopAction, cx: &mut Context<Self>) {
         use app_core::{CaptureCommand as C, TrayCommand as T, UnixDesktopAction as A};
+        if let A::Capture(command) = &action
+            && self.record_active_shortcut(*command, cx)
+        {
+            return;
+        }
         match action {
             A::Tray(T::Show) => self.unix_reopen(cx),
             A::Tray(T::Quit) => cx.defer(close_application),
@@ -308,7 +313,6 @@ impl CaptureWorkspace {
                     (Err(error), Ok(())) => format!("Shortcuts unchanged; settings were not saved: {error:#}"),
                     (save, Err(error)) => format!("Shortcut cleanup failed: {error}. Settings saved: {}. Active status is listed below; restart to retry cleanup.", save.is_ok()),
                 };
-                this.hotkey_inputs = None;
                 this.finish_quit_if_idle(cx);
                 cx.notify();
             }).ok();

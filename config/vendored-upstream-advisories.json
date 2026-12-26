@@ -205,9 +205,9 @@
       "published_manifest_sha256": "bc447800775eecc6d4abea6871735e1e1cc1c29f8f077a140bd89a38c5a01c39",
       "published_checksum_api": "https://crates.io/api/v1/crates/gpui-pre/0.3.12",
       "local_source": {
-        "sha256": "58657fdd0259a026e12fa3958675a5b5cdd50f34a793a35856a890b97006ffb0",
+        "sha256": "19d74baba03e4806f46af84f135f608dcf8a11aab1f1061dd1427cba9b74022f",
         "files": 173,
-        "bytes": 9013855
+        "bytes": 9014209
       }
     },
     {
@@ -283,9 +283,9 @@
       "published_manifest_sha256": "487f6fb8650782588e18ea6ca3f5dd704fc9e7d54a6a4e0cce19ca4d40769d66",
       "published_checksum_api": "https://crates.io/api/v1/crates/gpui-pre-windows/0.3.12",
       "local_source": {
-        "sha256": "7c2d11a25361bc48afece256720f127e5c67d50e6311a2c53d10db5e2829a56e",
+        "sha256": "d2c1de7c136f9d9818686013886b251fd88be3abe50982a7bdcf547923e6ff7e",
         "files": 43,
-        "bytes": 789622
+        "bytes": 789785
       }
     },
     {

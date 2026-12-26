@@ -59,6 +59,8 @@ impl SpikeTray {
             .with_tooltip("screenshots")
             .with_icon(Icon::from_rgba(pixels, 32, 32)?)
             .with_menu(Box::new(menu))
+            // A left click opens the window; the menu belongs to the right button.
+            .with_menu_on_left_click(false)
             .build()?;
         Ok(Self {
             _icon: icon,

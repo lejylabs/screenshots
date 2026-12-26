@@ -49,7 +49,7 @@ fn repeated_minimize_and_reopen_releases_the_control_thumbnail_atlas_entry(
             .update(cx, |this, _, cx| {
                 this.last_capture = Some(capture);
                 this.last_render = Some(render.clone());
-                this.page = ControlPage::Captures;
+                this.page = ControlPage::History;
                 cx.notify();
             })
             .unwrap();

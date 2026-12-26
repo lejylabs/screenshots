@@ -416,7 +416,7 @@ impl CaptureWorkspace {
             .gap_3()
             .child(hint(
                 cx,
-                "Global shortcuts work while the app is in the background. Leave a field empty to turn it off. Example: Ctrl+Shift+4 or PrintScreen.",
+                "Click a shortcut and press the new keys. They work while the app is in the background.",
             ))
             .child(
                 div()
@@ -439,14 +439,7 @@ impl CaptureWorkspace {
                                 .items_center()
                                 .gap_2()
                                 .child(div().flex_1().min_w(px(150.)).text_sm().child(label))
-                                .children(self.hotkey_inputs.iter().map(|inputs| {
-                                    div().w(px(180.)).child(
-                                        Input::new(&inputs[task])
-                                            .id(("capture-hotkey", task))
-                                            .aria_label(label)
-                                            .disabled(disabled),
-                                    )
-                                }))
+                                .child(self.render_shortcut_field(task, disabled, cx))
                                 .child(div().w(px(150.)).child(choice_menu(
                                     cx,
                                     ("capture-output-task", task),
@@ -458,6 +451,14 @@ impl CaptureWorkspace {
                                         this.choose_output_task_profile(task, index, cx)
                                     },
                                 )))
+                                .children(self.shortcut_note(task).map(|note| {
+                                    div()
+                                        .id(("shortcut-note", task))
+                                        .test_support()
+                                        .aria_label(note.clone())
+                                        .w_full()
+                                        .child(hint(cx, note).text_xs())
+                                }))
                         },
                     )),
             )
@@ -480,22 +481,6 @@ impl CaptureWorkspace {
                         disabled,
                         cx.listener(|this, _, _, cx| {
                             this.save_hotkeys(app_core::CaptureHotkeys::default(), cx)
-                        }),
-                    ))
-                    .child(ui_button(
-                        cx,
-                        "save-hotkeys",
-                        "Save shortcuts",
-                        disabled,
-                        false,
-                        cx.listener(|this, _, _, cx| {
-                            if let Some(inputs) = &this.hotkey_inputs {
-                                let bindings =
-                                    app_core::CaptureHotkeys(std::array::from_fn(|index| {
-                                        inputs[index].read(cx).value().to_string()
-                                    }));
-                                this.save_hotkeys(bindings, cx);
-                            }
                         }),
                     )),
             )
