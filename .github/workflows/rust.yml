@@ -24,7 +24,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-24.04, macos-15]
+        # The app needs newer PipeWire headers than Ubuntu 24.04 provides.
+        os: [windows-latest, ubuntu-26.04, macos-15]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     steps:
@@ -41,7 +42,8 @@ jobs:
             libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libxcb-randr0-dev \
             libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev \
             libvulkan-dev libegl1-mesa-dev libgbm-dev libdrm-dev \
-            libpipewire-0.3-dev libcups2-dev xvfb
+            libpipewire-0.3-dev libcups2-dev xvfb \
+            ffmpeg openssl dbus gnome-keyring
       - name: Install the pinned toolchain
         run: rustup show active-toolchain
       - uses: actions/cache@v4
@@ -55,14 +57,25 @@ jobs:
       - name: Run workspace tests
         run: cargo test --locked --workspace --profile release-fast --no-fail-fast -- --skip linked_provider_library_has_sftp_support
       - name: Print to a private loopback IPP server
-        if: runner.os != 'Windows'
+        if: ${{ !cancelled() && runner.os != 'Windows' }}
         run: cargo test --locked --profile release-fast -p screenshots --test print_image_ipp -- --ignored
       - name: Upload over private loopback TLS
-        if: runner.os == 'Linux'
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
         run: cargo test --locked --profile release-fast -p screenshots --test upload_profiles -- --ignored
       - name: Filter formats through the installed SPA
-        if: runner.os == 'Linux'
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
         run: cargo test --locked --profile release-fast -p screenshots --test capture_portal managed_format_offers_use_real_spa_mandatory_filtering -- --ignored
+      - name: Decode exported images with FFmpeg
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
+        run: cargo test --locked --profile release-fast -p screenshots --test independent_decode -- --ignored
+      - name: Capture on private X servers
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
+        run: |
+          cargo test --locked --profile release-fast -p screenshots --test x11_capture -- --ignored
+          cargo xtask native-tests x11
+      - name: Upload to private servers with a private keyring
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
+        run: cargo xtask native-tests uploads
       - name: Capture a synthetic window on a private X server
-        if: runner.os == 'Linux'
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
         run: xvfb-run -a cargo test --locked --profile release-fast -p app-core --lib captures_only_its_synthetic_x11_window -- --ignored

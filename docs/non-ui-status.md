@@ -15,22 +15,30 @@ Replaced in Rust:
 - The loopback TLS upload server, the synthetic X11 window and the SPA format filter,
   inside their existing tests.
 
-Coverage removed without a Rust replacement:
+Ported afterwards (`apps/desktop/tests/` unless noted):
 
-- Linux end-to-end drivers on private Xvfb/Sway/D-Bus (capture catalog, scheduling,
-  scrolling, task host, drop, clipboard, lifecycle, resident resources). Some ignored
-  Rust tests still need such an owned environment and have no driver now.
-- FTP/SFTP, S3, OAuth and full SXCU uploads against private servers.
-- Fault injection through C preloads (fsync, ENOSPC) for images and history.
-- Independent FFmpeg decoding of BMP, TIFF, GIF, strip and editor output. Rust
-  integration tests for these commands remain.
-- The Windows OLE drop, XPS spool and macOS window capture fixtures.
+- `history_lifecycle.rs`: paging, trash, restore, purge, retention and interrupted commits.
+- `storage_faults.rs` (Linux): ENOSPC, fsync, unlink and publish faults. Its preload is
+  Rust too: `fixtures/fault_preload.rs`.
+- `independent_decode.rs`: FFmpeg decoding of BMP, TIFF and GIF output.
+- `x11_capture.rs`: regions, desktop, color sampling and scrolling on a private Xvfb.
+- `upload_servers.rs`: S3 signatures, OAuth logins, FTP/FTPS and SXCU against private
+  servers. `cargo xtask native-tests uploads` supplies a private keyring.
+- `cargo xtask native-tests x11` runs the guarded X11 tests of `app-core`.
+
+Still without a Rust replacement:
+
+- Windows OLE drop, XPS spool and macOS window capture fixtures.
+- Wayland startup and clipboard, Xdnd drop, X11 window policy, Task host, scheduling,
+  capture catalog, recorded cursor, app lifecycle and resident resource drivers.
+- SFTP uploads against a private server, and the SXCU installation upgrade case.
+- FFmpeg decoding of strip and editor output; the capture performance comparisons.
 - Regeneration of the color reference data; the generated data remains in use.
 
 Still not Rust: C libraries compiled by dependencies (SQLite, libcurl, libwebp, zlib,
 AWS-LC), small inline `/bin/sh` stand-ins for external tools in Unix tests, and
 operating-system tools such as `osascript` and `notify-send`.
-The replaced Unix tests have not run yet; CI must execute them.
+The Unix tests were only type-checked so far; CI must execute them.
 
 Date: 2026-11-19
 Scope: the user's complete major-feature list, with final GPUI redesign and new

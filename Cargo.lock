@@ -7747,6 +7747,7 @@ dependencies = [
  "ashpd 0.14.0",
  "async-io",
  "atspi-common",
+ "base64 0.23.1",
  "crc32fast",
  "crossbeam-queue",
  "curl-sys",
@@ -10656,6 +10657,7 @@ dependencies = [
  "tokio",
  "toml 1.2.1+spec-1.1.0",
  "windows-sys 0.61.2",
+ "x11rb",
 ]
 
 [[package]]
