@@ -1124,10 +1124,9 @@ mod tests {
         video::Plan::new(request,Box::new(move|group,input,flag,deadline,ready|{
             let result=(||->Result<()>{
                 let cancellation=crate::record::unix::Cancellation::with_flag(flag)?;
-                let mut encoder=Command::new("python3");encoder.args(["-c","import os,sys,pathlib; p=pathlib.Path(sys.argv[1]); p.with_suffix('.peer').write_text(str(os.getpid())); data=sys.stdin.buffer.read(); assert os.getpgrp()==int(sys.argv[2]); assert data==b''.join(bytes(p)*4 for p in [(0,0,255,255),(0,255,0,255),(255,0,0,255)]); p.write_bytes(data)"])
-                    .arg(&marker).arg(group.to_string());
+                let mut encoder=crate::test_peer::command("exact-frames");encoder.arg(&marker).arg(group.to_string());
                 crate::record::unix::borrowed_group_engine(encoder,false,&cancellation,deadline,None,crate::record::unix::BorrowedGroup{group,stdin:Some(input),ready:Some(ready)})?;
-                let mut probe=Command::new("python3");probe.args(["-c","import os,sys,time,pathlib; p=pathlib.Path(sys.argv[2]); p.with_suffix('.probe').write_text(str(os.getpid())); assert os.getpgrp()==int(sys.argv[1]); os.kill(int(sys.argv[1]),0); time.sleep(30 if p.with_suffix('.hold-probe').exists() else .1); os.kill(int(sys.argv[1]),0); print('{}')"]).arg(group.to_string()).arg(&marker);
+                let mut probe=crate::test_peer::command("probe");probe.arg(&marker).arg(group.to_string());
                 crate::record::unix::borrowed_group_engine(probe,true,&cancellation,deadline,None,crate::record::unix::BorrowedGroup{group,stdin:None,ready:None})?;Ok(())
             })();result.map_err(|_|CaptureError::Backend("Private encoder/probe failed".into()))
         })).unwrap()
@@ -2667,7 +2666,7 @@ mod native_drop_probe_tests {
         execute_command(command, call, check, timeout)
     }
     #[test]
-    #[ignore = "real GPUI X11→owned Xdnd source→production isolated worker; scripts/test-native-unix-drop.py only"]
+    #[ignore = "real GPUI X11→owned Xdnd source→production isolated worker; requires an owned drop source on a private X server"]
     fn native_x11_drop_end_to_end() {
         assert_eq!(
             std::env::var("SCREENSHOTS_NATIVE_DROP_PRIVATE").as_deref(),

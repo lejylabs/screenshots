@@ -1,43 +1,49 @@
 // Included by the owned private portal fixture; these are metadata-only SDK checks.
-fn native_filter_binary(root: &Path) -> Result<PathBuf> {
-    let source = root.join("spa-filter.c");
-    std::fs::write(
-        &source,
-        include_str!(concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/tests/fixtures/spa-pod-filter.c"
-        )),
-    )?;
-    let mut pkg = Command::new("pkg-config");
-    pkg.args(["--cflags", "libspa-0.2"])
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped());
-    parent_death(&mut pkg);
-    let flags = run(&mut pkg, Duration::from_secs(3))?;
-    ensure!(
-        flags.status.success() && flags.stdout.len() <= 4096,
-        "Private SPA headers unavailable"
-    );
-    let output = root.join("spa-filter");
-    let mut cc = Command::new("cc");
-    cc.args(["-std=gnu11", "-O2", "-Wall", "-Wextra"])
-        .arg(&source)
-        .arg("-o")
-        .arg(&output)
-        .args(std::str::from_utf8(&flags.stdout)?.split_whitespace())
-        .arg("-lm")
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped());
-    parent_death(&mut cc);
-    let result = run(&mut cc, Duration::from_secs(15))?;
-    ensure!(
-        result.status.success(),
-        "Private native SPA oracle compile failed: {}",
-        String::from_utf8_lossy(&result.stderr)
-    );
-    Ok(output)
+/// Run the installed SPA's own filter; `None` means it refused the pair.
+fn native_filter(source: &[u8], offer: &[u8], reverse: bool) -> Result<Option<Vec<u8>>> {
+    use pipewire::spa::sys;
+    const CAPACITY: usize = 64 * 1024;
+    // SPA pods are 8-byte aligned.
+    let load = |bytes: &[u8]| -> Result<Vec<u64>> {
+        let header = size_of::<sys::spa_pod>();
+        ensure!(
+            (header..=CAPACITY).contains(&bytes.len())
+                && u32::from_ne_bytes(bytes[..4].try_into()?) as usize <= bytes.len() - header,
+            "Invalid private pod"
+        );
+        let mut words = vec![0u64; bytes.len().div_ceil(8)];
+        for (word, chunk) in words.iter_mut().zip(bytes.chunks(8)) {
+            let mut value = [0; 8];
+            value[..chunk.len()].copy_from_slice(chunk);
+            *word = u64::from_ne_bytes(value);
+        }
+        Ok(words)
+    };
+    let (source, offer) = (load(source)?, load(offer)?);
+    let (first, second) = if reverse { (&offer, &source) } else { (&source, &offer) };
+    let mut output = vec![0u64; CAPACITY / 8];
+    // SAFETY: both inputs are aligned pods whose declared size lies inside their buffers;
+    // the builder writes only into `output`, which outlives every returned pointer.
+    unsafe {
+        let mut builder: sys::spa_pod_builder = std::mem::zeroed();
+        builder.data = output.as_mut_ptr().cast();
+        builder.size = CAPACITY as u32;
+        let mut result: *mut sys::spa_pod = std::ptr::null_mut();
+        if sys::spa_pod_filter(
+            &mut builder,
+            &mut result,
+            first.as_ptr().cast(),
+            second.as_ptr().cast(),
+        ) < 0
+        {
+            return Ok(None);
+        }
+        ensure!(!result.is_null(), "Native filter returned no pod");
+        let size = (*result).size as usize + size_of::<sys::spa_pod>();
+        ensure!(size <= CAPACITY, "Native filter exceeded its buffer");
+        sys::spa_pod_object_fixate(result.cast());
+        Ok(Some(std::slice::from_raw_parts(result.cast::<u8>(), size).to_vec()))
+    }
 }
 fn source_format_pod(
     video: pipewire::spa::param::video::VideoFormat,
@@ -153,8 +159,6 @@ fn dual_source_format_pod() -> Result<Vec<u8>> {
 #[ignore = "explicit native installed-SPA header oracle; generated metadata only"]
 fn managed_format_offers_use_real_spa_mandatory_filtering() -> Result<()> {
     use pipewire::spa;
-    let root = Folder::new();
-    let binary = native_filter_binary(&root.0)?;
     let offers = negotiated_formats::offers(None)?;
     let full = [
         spa::sys::SPA_VIDEO_COLOR_RANGE_0_255,
@@ -189,30 +193,17 @@ fn managed_format_offers_use_real_spa_mandatory_filtering() -> Result<()> {
                 vec![false, true, false],
             ),
         ] {
-            let source = root.0.join("source.pod");
-            std::fs::write(&source, source_format_pod(video, color)?)?;
+            let source = source_format_pod(video, color)?;
             for (index, offer) in offers.iter().enumerate() {
-                let file = root.0.join("offer.pod");
-                std::fs::write(&file, offer)?;
-                let mut command = Command::new(&binary);
-                command
-                    .arg(&source)
-                    .arg(&file)
-                    .arg(if reverse { "reverse" } else { "forward" })
-                    .stdin(Stdio::null())
-                    .stdout(Stdio::piped())
-                    .stderr(Stdio::piped());
-                parent_death(&mut command);
-                let result = run(&mut command, Duration::from_secs(3))?;
+                let result = native_filter(&source, offer, reverse)?;
                 ensure!(
-                    result.status.success() == expected[index]
-                        && (result.status.success() || result.status.code() == Some(10)),
+                    result.is_some() == expected[index],
                     "Native SPA filter mismatch: {name}, offer {index}, reverse={reverse}"
                 );
-                if result.status.success() {
+                if let Some(result) = result {
                     let mut info = spa::param::video::VideoInfoRaw::new();
                     info.parse(
-                        spa::pod::Pod::from_bytes(&result.stdout)
+                        spa::pod::Pod::from_bytes(&result)
                             .context("Native filter returned invalid pod")?,
                     )?;
                     ensure!(
@@ -237,31 +228,18 @@ fn managed_format_offers_use_real_spa_mandatory_filtering() -> Result<()> {
             }
         }
     }
-    let source = root.0.join("dual-source.pod");
-    std::fs::write(&source, dual_source_format_pod()?)?;
+    let source = dual_source_format_pod()?;
     for reverse in [false, true] {
         for (index, offer) in offers.iter().enumerate() {
-            let file = root.0.join("offer.pod");
-            std::fs::write(&file, offer)?;
-            let mut command = Command::new(&binary);
-            command
-                .arg(&source)
-                .arg(&file)
-                .arg(if reverse { "reverse" } else { "forward" })
-                .stdin(Stdio::null())
-                .stdout(Stdio::piped())
-                .stderr(Stdio::piped());
-            parent_death(&mut command);
-            let result = run(&mut command, Duration::from_secs(3))?;
+            let result = native_filter(&source, offer, reverse)?;
             ensure!(
-                result.status.success() == (index == 2)
-                    && (result.status.success() || result.status.code() == Some(10)),
+                result.is_some() == (index == 2),
                 "Dual source did not filter exclusively to legacy RGB8"
             );
-            if result.status.success() {
+            if let Some(result) = result {
                 let mut info = spa::param::video::VideoInfoRaw::new();
                 info.parse(
-                    spa::pod::Pod::from_bytes(&result.stdout)
+                    spa::pod::Pod::from_bytes(&result)
                         .context("Invalid filtered dual pod")?,
                 )?;
                 ensure!(
@@ -283,31 +261,16 @@ fn managed_format_offers_use_real_spa_mandatory_filtering() -> Result<()> {
         spa::sys::SPA_FORMAT_VIDEO_colorPrimaries,
         spa::sys::SPA_FORMAT_VIDEO_transferFunction,
     ] {
-        let source = root.0.join("missing-one.pod");
-        std::fs::write(
-            &source,
-            source_format_pod_fields(
+        let source = source_format_pod_fields(
                 spa::param::video::VideoFormat::RGBA_F16,
                 Some(full),
                 Some(omit),
-            )?,
-        )?;
+            )?;
         for reverse in [false, true] {
             for offer in &offers {
-                let file = root.0.join("offer.pod");
-                std::fs::write(&file, offer)?;
-                let mut command = Command::new(&binary);
-                command
-                    .arg(&source)
-                    .arg(&file)
-                    .arg(if reverse { "reverse" } else { "forward" })
-                    .stdin(Stdio::null())
-                    .stdout(Stdio::piped())
-                    .stderr(Stdio::piped());
-                parent_death(&mut command);
-                let result = run(&mut command, Duration::from_secs(3))?;
+                let result = native_filter(&source, offer, reverse)?;
                 ensure!(
-                    result.status.code() == Some(10),
+                    result.is_none(),
                     "Native filtering accepted a missing mandatory source property {omit}"
                 );
             }

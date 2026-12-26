@@ -202,14 +202,8 @@ fn mock(mode: &str) -> Command {
     if std::env::var_os("SCREENSHOTS_PRINT_TEST_TRACE").is_some() {
         eprintln!("OWNED print mock mode={mode}");
     }
-    let python = std::env::var_os("SCREENSHOTS_PRINT_TEST_PYTHON")
-        .unwrap_or_else(|| "/usr/bin/python3".into());
-    let mut command = Command::new(python);
+    let mut command = crate::test_peer::command("print");
     command
-        .arg(
-            std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-                .join("tests/fixtures/print_image/fake_worker.py"),
-        )
         .arg(mode)
         .env_clear()
         .env("LC_ALL", "C");

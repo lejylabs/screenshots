@@ -223,7 +223,7 @@ fn capture_window_legacy(window: &xcap::Window, options: &CaptureOptions) -> Res
 mod tests {
     use super::*;
     #[test]
-    #[ignore = "requires scripts/test-screen-tools.py authenticated private split Xvfb"]
+    #[ignore = "requires an owned authenticated private split Xvfb"]
     fn private_x11_physical_region_bounds_do_not_read_the_adjacent_raster() {
         use std::os::unix::fs::MetadataExt;
         assert_eq!(
@@ -268,7 +268,7 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "requires scripts/test-x11-native-pixels.py owned authenticated depth16/24/30 Xvfb"]
+    #[ignore = "requires an owned authenticated depth16/24/30 Xvfb"]
     fn private_x11_truecolor_root_region_and_window_pixels() {
         use std::os::unix::fs::MetadataExt;
         assert_eq!(

@@ -146,9 +146,8 @@ fn control_ends_before_finish(ending: Ending) -> Result<()> {
         .context("Private raw input missing")?
         .into();
     let encoder_marker = folder.0.join("encoder");
-    let mut encoder = Command::new("python3");
+    let mut encoder = crate::test_peer::command("encoder");
     encoder
-        .args(["-c", "import os,sys,time,pathlib; assert os.getpgrp()==int(sys.argv[2]); pathlib.Path(sys.argv[1]).write_text(str(os.getpid())); data=sys.stdin.buffer.read(); time.sleep(30) if sys.argv[3]=='hold' else None; assert len(data)==48"])
         .arg(&encoder_marker)
         .arg(group.to_string())
         .arg(if matches!(ending, Ending::BeforeStart) { "hold" } else { "finish" })
@@ -172,9 +171,8 @@ fn control_ends_before_finish(ending: Ending) -> Result<()> {
                 "Private encoder failed"
             );
             let probe_marker = folder.0.join("probe");
-            let mut probe = Command::new("python3");
+            let mut probe = crate::test_peer::command("linger");
             probe
-                .args(["-c", "import os,sys,time,pathlib; assert os.getpgrp()==int(sys.argv[2]); pathlib.Path(sys.argv[1]).write_text(str(os.getpid())); time.sleep(30)"])
                 .arg(&probe_marker)
                 .arg(group.to_string())
                 .process_group(group)

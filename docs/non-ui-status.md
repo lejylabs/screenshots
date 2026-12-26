@@ -1,5 +1,37 @@
 # Non-UI delivery: current checklist
 
+## Checkpoint 2026-12-26: no first-party Python, PowerShell, C, C++, Swift or Objective-C
+
+All first-party files in these languages are removed; `scripts/`, `tools/` and
+`verification/` no longer exist. Older documents still name them as the evidence
+of their dated runs. Those files are last present in commit `4992fcf`, and the
+commands that call them no longer work.
+
+Replaced in Rust:
+
+- Windows notifications (WinRT), the editor window probe and `cargo xtask measure-idle`.
+- The CI print check: `apps/desktop/tests/print_image_ipp.rs`.
+- Peer processes of the Unix print and video tests: `apps/desktop/src/test_peer.rs`.
+- The loopback TLS upload server, the synthetic X11 window and the SPA format filter,
+  inside their existing tests.
+
+Coverage removed without a Rust replacement:
+
+- Linux end-to-end drivers on private Xvfb/Sway/D-Bus (capture catalog, scheduling,
+  scrolling, task host, drop, clipboard, lifecycle, resident resources). Some ignored
+  Rust tests still need such an owned environment and have no driver now.
+- FTP/SFTP, S3, OAuth and full SXCU uploads against private servers.
+- Fault injection through C preloads (fsync, ENOSPC) for images and history.
+- Independent FFmpeg decoding of BMP, TIFF, GIF, strip and editor output. Rust
+  integration tests for these commands remain.
+- The Windows OLE drop, XPS spool and macOS window capture fixtures.
+- Regeneration of the color reference data; the generated data remains in use.
+
+Still not Rust: C libraries compiled by dependencies (SQLite, libcurl, libwebp, zlib,
+AWS-LC), small inline `/bin/sh` stand-ins for external tools in Unix tests, and
+operating-system tools such as `osascript` and `notify-send`.
+The replaced Unix tests have not run yet; CI must execute them.
+
 Date: 2026-11-19
 Scope: the user's complete major-feature list, with final GPUI redesign and new
 UI controls excluded. The workstation stays on. The full backlog is **open**.
@@ -63,12 +95,6 @@ Not verified or open:
   was not run locally.
 - The `uuid` 1.29.3 requirement violates the repository's 3-day minimum publish
   age; builds currently need `CARGO_RESOLVER_INCOMPATIBLE_PUBLISH_AGE=allow`.
-- Remaining non-Rust files: about 45 Python end-to-end scripts (not run by CI;
-  `test-sharex-upload.py` and `test-task-clipboard-private.py` still reference
-  removed tooling), `verify-image-print-virtual-ipp.py` (macOS CI), the oracle
-  generators, the C fault preloads and SPA fixture, the Objective-C pasteboard
-  fixture, the Swift `MacCaptureFixture`, the C++ `WindowsDropTopology` and
-  `verification/*` fixtures, and PowerShell runners.
 - The interpreter's resident cost was not re-measured; earlier helper evidence
   in [sharing](sharex-runtime.md) describes the former .NET helper.
 

@@ -478,7 +478,7 @@ mod tests {
         assert!(!frame_matches(&client, &frame, [u32::MAX; 4]));
     }
     #[test]
-    #[ignore = "requires scripts/test-native-window-policy.py authenticated private owned-window fixture"]
+    #[ignore = "requires an authenticated private owned-window fixture"]
     fn private_x11_policy_rejects_changes_after_readback_and_cancels_decoding() -> Result<()> {
         use std::{cell::Cell, os::unix::fs::MetadataExt};
         use x11rb::{

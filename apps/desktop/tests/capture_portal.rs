@@ -2410,17 +2410,8 @@ fn cli_queued_freshness_case(root: &Path, address: &str, portal: &Portal) -> Res
 if [ "$2" = "-h" ]; then
     : > "$SCREENSHOTS_PRIVATE_SOURCE/ready-entered"
     attempt=0
-    while ! python3 - "$SCREENSHOTS_PRIVATE_SOURCE" <<'SOURCE_GENERATION'
-import json,sys
-from pathlib import Path
-root=Path(sys.argv[1])
-try:
-    expected=(root/'freshness-mode').read_text()
-    observed=json.loads((root/'old-queued.json').read_text())
-    sys.exit(0 if observed.get('generation') == expected else 1)
-except (OSError,ValueError):
-    sys.exit(1)
-SOURCE_GENERATION
+    while ! { expected=$(cat "$SCREENSHOTS_PRIVATE_SOURCE/freshness-mode") \
+        && grep -Eq "\"generation\": *\"$expected\"" "$SCREENSHOTS_PRIVATE_SOURCE/old-queued.json"; } 2>/dev/null
     do
         attempt=$((attempt + 1))
         [ "$attempt" -le 500 ] || exit 71

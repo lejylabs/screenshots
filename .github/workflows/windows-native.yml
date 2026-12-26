@@ -1,0 +1,28 @@
+name: Windows native acceptance
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  CARGO_BUILD_JOBS: "2"
+  RUSTFLAGS: --cfg screenshots_native_drop_acceptance --check-cfg=cfg(screenshots_native_drop_acceptance)
+defaults:
+  run:
+    shell: bash
+jobs:
+  native:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup show active-toolchain
+      - name: Verify owned GDI raster and controlled document faults
+        run: cargo test --locked --profile release-fast -p app-core --lib windows_owned_gdi_ -- --ignored --test-threads=1 --nocapture
+      - name: Verify private clipboard formats and blocked payload containment
+        run: cargo test --locked --profile release-fast -p screenshots --bin screenshots file_clipboard::windows_tests -- --ignored --test-threads=1 --nocapture
+      - name: Verify the print job boundary with an owned mock worker
+        run: |
+          mkdir -p target/owned-print-fixture
+          rustc --edition 2024 -O apps/desktop/tests/fixtures/print_image/fake_worker_windows.rs -o target/owned-print-fixture/fake-worker.exe
+          export SCREENSHOTS_PRINT_TEST_HELPER="$(cygpath -w "$PWD/target/owned-print-fixture/fake-worker.exe")"
+          cargo test --locked --profile release-fast -p screenshots --bin screenshots windows_owned_job_acceptance_rejection_timeout_and_cancel -- --ignored

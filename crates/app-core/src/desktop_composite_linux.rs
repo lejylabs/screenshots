@@ -295,7 +295,7 @@ fn validate_sources(sources: &[Source], displays: &[DisplayInfo]) -> Result<()> 
 mod tests {
     use super::*;
     #[test]
-    #[ignore = "requires scripts/test-linux-desktop-composite.py owned authenticated Xvfb"]
+    #[ignore = "requires an owned authenticated Xvfb"]
     fn private_x11_restored_monitor_change_invalidates_desktop() {
         use std::os::unix::fs::MetadataExt;
         assert_eq!(

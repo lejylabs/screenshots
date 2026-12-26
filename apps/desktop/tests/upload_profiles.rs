@@ -349,7 +349,7 @@ fn non_utf8_profile_name_keeps_native_extension_selection() {
 
 #[cfg(target_os = "linux")]
 #[test]
-#[ignore = "requires Python3/OpenSSL for isolated loopback TLS; no system trust changes"]
+#[ignore = "requires OpenSSL for isolated loopback TLS; no system trust changes"]
 fn sharex_profiles_upload_exact_bytes_and_batch_ndjson_over_loopback_tls() {
     let f = Fixture::new();
     let cert = f.path("localhost-cert.pem");
@@ -380,33 +380,16 @@ fn sharex_profiles_upload_exact_bytes_and_batch_ndjson_over_loopback_tls() {
             .arg(&cert),
     );
     assert!(output.status.success(), "{:?}", output);
-    let server_script = f.path("server.py");
-    std::fs::write(&server_script, TLS_SERVER).unwrap();
     let log = f.path("requests.jsonl");
-    let errors = f.path("server.stderr");
-    let mut server = ChildGuard(
-        Command::new("python3")
-            .arg(&server_script)
-            .arg(&cert)
-            .arg(&key)
-            .stdin(Stdio::null())
-            .stdout(File::create(&log).unwrap())
-            .stderr(File::create(&errors).unwrap())
-            .spawn()
-            .unwrap(),
-    );
-    let deadline = Instant::now() + Duration::from_secs(5);
-    let port = loop {
-        let bytes = read_bounded(&log);
-        if let Some(line) = bytes.split(|byte| *byte == b'\n').next()
-            && let Ok(ready) = serde_json::from_slice::<Value>(line)
-        {
-            break ready["port"].as_u64().unwrap();
-        }
-        assert!(server.0.try_wait().unwrap().is_none(), "TLS server exited");
-        assert!(Instant::now() < deadline, "TLS server did not become ready");
-        std::thread::sleep(Duration::from_millis(10));
-    };
+    let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+    let address = listener.local_addr().unwrap();
+    let port = address.port();
+    let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let server = std::thread::spawn({
+        let (cert, key, stop) = (cert.clone(), key.clone(), stop.clone());
+        let log = File::create(&log).unwrap();
+        move || serve_tls(listener, &cert, &key, log, &stop)
+    });
     let url = format!("https://127.0.0.1:{port}/upload");
     let image = f.image();
     let png = std::fs::read(&image).unwrap();
@@ -496,7 +479,6 @@ fn sharex_profiles_upload_exact_bytes_and_batch_ndjson_over_loopback_tls() {
     let records: Vec<Value> = read_bounded(&log)
         .split(|byte| *byte == b'\n')
         .filter(|line| !line.is_empty())
-        .skip(1)
         .map(|line| serde_json::from_slice(line).unwrap())
         .collect();
     assert_eq!(records.len(), expected.len());
@@ -541,7 +523,6 @@ fn sharex_profiles_upload_exact_bytes_and_batch_ndjson_over_loopback_tls() {
         let records: Vec<Value> = read_bounded(&log)
             .split(|byte| *byte == b'\n')
             .filter(|line| !line.is_empty())
-            .skip(1)
             .map(|line| serde_json::from_slice(line).unwrap())
             .collect();
         assert_eq!(records.len(), request_count);
@@ -577,53 +558,85 @@ fn sharex_profiles_upload_exact_bytes_and_batch_ndjson_over_loopback_tls() {
         }
         assert_eq!(std::fs::read(profile).unwrap(), original);
     }
-    assert!(read_bounded(&errors).is_empty());
+    stop.store(true, std::sync::atomic::Ordering::SeqCst);
+    drop(std::net::TcpStream::connect(address).unwrap());
+    server.join().unwrap();
     assert_eq!(std::fs::read(image).unwrap(), png);
     assert_eq!(std::fs::read(file).unwrap(), binary);
     f.assert_no_state();
 }
 
+/// Loopback TLS server: appends one JSON record per request to `log`, until `stop`.
 #[cfg(target_os = "linux")]
-const TLS_SERVER: &str = r#"
-import json, socket, ssl, sys, time
-context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
-context.load_cert_chain(sys.argv[1], sys.argv[2])
-listener = socket.socket()
-listener.bind(('127.0.0.1', 0))
-listener.listen(1)
-listener.settimeout(1)
-print(json.dumps({'port': listener.getsockname()[1]}), flush=True)
-deadline = time.monotonic() + 60
-count = 0
-while time.monotonic() < deadline:
-    try:
-        raw, _ = listener.accept()
-    except socket.timeout:
-        continue
-    raw.settimeout(5)
-    with context.wrap_socket(raw, server_side=True) as connection:
-        request = connection.makefile('rb')
-        line = request.readline(16385)
-        assert 0 < len(line) <= 16384
-        method, path, version = line.decode('ascii').strip().split()
-        headers = {}
-        header_bytes = len(line)
-        while True:
-            line = request.readline(16385)
-            header_bytes += len(line)
-            assert line and header_bytes <= 16384
-            if line == b'\r\n':
-                break
-            key, value = line.decode('ascii').split(':', 1)
-            headers[key.lower()] = value.strip()
-        length = int(headers['content-length'])
-        assert 0 <= length <= 1024 * 1024
-        body = request.read(length)
-        assert len(body) == length
-        print(json.dumps({'method':method, 'path':path, 'headers':headers, 'body':list(body)}), flush=True)
-        count += 1
-        response = ('https://example.invalid/result/' + str(count)).encode('ascii')
-        connection.sendall(b'HTTP/1.1 200 OK\r\nContent-Length: ' + str(len(response)).encode('ascii') + b'\r\nConnection: close\r\n\r\n' + response)
-        request.close()
-listener.close()
-"#;
+fn serve_tls(
+    listener: TcpListener,
+    cert: &Path,
+    key: &Path,
+    mut log: File,
+    stop: &std::sync::atomic::AtomicBool,
+) {
+    use rustls::pki_types::{CertificateDer, PrivateKeyDer, pem::PemObject};
+    use std::{
+        io::{BufRead, BufReader, Write},
+        sync::{Arc, atomic::Ordering},
+    };
+    let provider = Arc::new(rustls::crypto::aws_lc_rs::default_provider());
+    let config = rustls::ServerConfig::builder_with_provider(provider)
+        .with_safe_default_protocol_versions()
+        .unwrap()
+        .with_no_client_auth()
+        .with_single_cert(
+            vec![CertificateDer::from_pem_file(cert).unwrap()],
+            PrivateKeyDer::from_pem_file(key).unwrap(),
+        )
+        .unwrap();
+    let config = Arc::new(config);
+    let mut count = 0;
+    for raw in listener.incoming() {
+        if stop.load(Ordering::SeqCst) {
+            return;
+        }
+        let raw = raw.unwrap();
+        raw.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+        raw.set_write_timeout(Some(Duration::from_secs(5))).unwrap();
+        let session = rustls::ServerConnection::new(config.clone()).unwrap();
+        let mut reader = BufReader::new(rustls::StreamOwned::new(session, raw));
+        let mut budget = 16384;
+        let mut line = || {
+            let mut line = String::new();
+            budget -= (&mut reader).take(budget).read_line(&mut line).unwrap() as u64;
+            line.strip_suffix("\r\n")
+                .expect("bounded CRLF line")
+                .to_owned()
+        };
+        let request = line();
+        let mut request = request.split(' ');
+        let (method, path) = (request.next().unwrap(), request.next().unwrap());
+        let mut headers = serde_json::Map::new();
+        loop {
+            let header = line();
+            if header.is_empty() {
+                break;
+            }
+            let (name, value) = header.split_once(':').unwrap();
+            headers.insert(name.to_ascii_lowercase(), json!(value.trim()));
+        }
+        let length: usize = headers["content-length"].as_str().unwrap().parse().unwrap();
+        assert!(length <= 1024 * 1024);
+        let mut body = vec![0; length];
+        reader.read_exact(&mut body).unwrap();
+        let record = json!({"method":method, "path":path, "headers":headers, "body":body});
+        writeln!(log, "{record}").unwrap();
+        count += 1;
+        let result = format!("https://example.invalid/result/{count}");
+        let stream = reader.get_mut();
+        write!(
+            stream,
+            "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{result}",
+            result.len()
+        )
+        .unwrap();
+        stream.conn.send_close_notify();
+        stream.flush().unwrap();
+    }
+}

@@ -192,8 +192,8 @@ to leave registration, notifications or local upgrade logic unimplemented.
 Owned source: `apps/desktop/src/desktop_integration.rs` and, if useful, private
 `desktop_integration_windows.rs`; new `apps/desktop/tests/desktop_integration.rs`.
 Root owns main/CLI/Open-image routing. Packaging changes owned here:
-`apps/installer`, `scripts/test-install-user.py`, bundle helper
-`xtask/src/package_app.rs`, `scripts/test-package-app.py` and generated native
+`apps/installer`, `apps/installer/tests`, bundle helper
+`xtask/src/package_app.rs`, `xtask/src/package_tests.rs` and generated native
 manifests. `cargo xtask package` includes the standalone installer and this
 contract; `.github/workflows/rust.yml` runs installer/native package tests and
 builds the corresponding native artifacts.

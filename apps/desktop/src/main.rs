@@ -56,6 +56,8 @@ mod sharing_provider_worker;
 mod task;
 mod task_clipboard;
 mod task_host;
+#[cfg(all(test, unix))]
+mod test_peer;
 mod upload_batch;
 mod upload_file;
 mod upload_files;

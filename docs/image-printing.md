@@ -185,8 +185,7 @@ remain unverified. Metadata checking and private Unix success do not accept them
    CLI registration and both platform branches. Run only the focused core and
    owned-helper test cases first. The native tests must not inherit a default
    queue, CUPS server, client options or credentials.
-2. On Unix CI, run `scripts/verify-image-print-virtual-ipp.py` with the explicit
-   optimized executable. It listens only on an ephemeral 127.0.0.1 socket,
+2. On Unix CI, run the ignored `print_image_ipp` integration test. It listens only on an ephemeral 127.0.0.1 socket,
    accepts CUPS requests for its owned synthetic destination, stores one page
    only in test memory, and has no printer/queue provisioning or forwarding.
    Its missing-queue case must receive exactly one named query and no submission,
@@ -266,7 +265,8 @@ Both exact optimized ignored GDI cases executed and passed in Windows job1347041
 
 ## Owned real-spool fixture proposal
 
-`verification/windows-spool-native-fixture/README.md` describes an explicitly
+The former `verification/windows-spool-native-fixture` (removed; last present in
+commit 4992fcf) described an explicitly
 instrumented disposable-host fixture for the real CLI/helper, Winspool,
 Microsoft-signed builtin XPS driver and owned Local Port output. Normal builds
 still reject that file port; the fixture requires a same-queue normal-binary

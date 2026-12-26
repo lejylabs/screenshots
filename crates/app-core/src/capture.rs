@@ -2534,78 +2534,58 @@ mod tests {
 
     #[cfg(target_os = "linux")]
     #[test]
-    #[ignore = "requires an X11/XWayland desktop, Python 3 and libX11; creates/captures only its own synthetic external window in RAM"]
+    #[ignore = "requires an X11/XWayland desktop; creates/captures only its own synthetic external window in RAM"]
     fn captures_only_its_synthetic_x11_window() -> anyhow::Result<()> {
-        use std::{
-            io::{BufRead, BufReader},
-            process::{Child, Command, Stdio},
-            time::Duration,
-        };
-        struct Fixture(Child);
-        impl Drop for Fixture {
-            fn drop(&mut self) {
-                let _ = self.0.kill();
-                let _ = self.0.wait();
-            }
-        }
+        use std::time::Duration;
         // Only this client's window properties are written; root/other clients are untouched.
-        let script = r#"
-import ctypes as c, ctypes.util, os, sys
-x = c.CDLL(ctypes.util.find_library('X11'))
-def bind(name, result, *args):
-    fn = getattr(x, name); fn.restype = result; fn.argtypes = args; return fn
-ptr, ul, ui, integer = c.c_void_p, c.c_ulong, c.c_uint, c.c_int
-open_display = bind('XOpenDisplay', ptr, c.c_char_p)
-root_window = bind('XDefaultRootWindow', ul, ptr)
-create_window = bind('XCreateSimpleWindow', ul, ptr, ul, integer, integer, ui, ui, ui, ul, ul)
-atom = bind('XInternAtom', ul, ptr, c.c_char_p, integer)
-change = bind('XChangeProperty', integer, ptr, ul, ul, ul, integer, integer, ptr, integer)
-store_name = bind('XStoreName', integer, ptr, ul, c.c_char_p)
-map_window = bind('XMapWindow', integer, ptr, ul)
-clear_window = bind('XClearWindow', integer, ptr, ul)
-sync = bind('XSync', integer, ptr, integer)
-destroy = bind('XDestroyWindow', integer, ptr, ul)
-close = bind('XCloseDisplay', integer, ptr)
-d = open_display(None)
-if not d: raise RuntimeError('Synthetic fixture cannot connect to DISPLAY')
-w = create_window(d, root_window(d), 40, 40, 96, 64, 0, 0, 0x123456)
-def prop(name, kind, values):
-    data = (ul * len(values))(*values)
-    change(d, w, atom(d, name.encode(), 0), atom(d, kind.encode(), 0), 32, 0, data, len(values))
-store_name(d, w, b'Screenshots synthetic X11 fixture')
-prop('_NET_WM_PID', 'CARDINAL', [os.getpid()])
-prop('_NET_WM_USER_TIME', 'CARDINAL', [0])
-prop('_MOTIF_WM_HINTS', '_MOTIF_WM_HINTS', [2, 0, 0, 0, 0])
-prop('_NET_WM_STATE', 'ATOM', [])
-map_window(d, w); clear_window(d, w); sync(d, 0)
-print(w, flush=True)
-for line in sys.stdin:
-    command = line.strip().split()
-    if command[0] == 'pid': prop('_NET_WM_PID', 'CARDINAL', [int(command[1])])
-    elif command[0] == 'hidden': prop('_NET_WM_STATE', 'ATOM', [atom(d, b'_NET_WM_STATE_HIDDEN', 0)])
-    elif command[0] == 'normal': prop('_NET_WM_STATE', 'ATOM', [])
-    elif command[0] == 'close': destroy(d, w); w = 0
-    sync(d, 0); print('ready', flush=True)
-    if not w: break
-if w: destroy(d, w)
-close(d)
-"#;
-        let mut fixture = Fixture(
-            Command::new("python3")
-                .args(["-u", "-c", script])
-                .stdin(Stdio::piped())
-                .stdout(Stdio::piped())
-                .spawn()?,
-        );
-        let mut input = fixture.0.stdin.take().unwrap();
-        let mut output = BufReader::new(fixture.0.stdout.take().unwrap());
-        let mut id = String::new();
-        output.read_line(&mut id)?;
-        let id = id.trim().to_owned();
-        assert!(
-            id.parse::<u32>().is_ok(),
-            "Fixture did not return a window ID"
-        );
+        use x11rb::{
+            connection::Connection,
+            protocol::xproto::{AtomEnum, ConnectionExt as _, CreateWindowAux, PropMode, WindowClass},
+            wrapper::ConnectionExt as _,
+        };
+        let (connection, screen) = x11rb::connect(None)?;
+        let screen = &connection.setup().roots[screen];
+        let window = connection.generate_id()?;
+        connection.create_window(
+            x11rb::COPY_DEPTH_FROM_PARENT,
+            window,
+            screen.root,
+            40,
+            40,
+            96,
+            64,
+            0,
+            WindowClass::INPUT_OUTPUT,
+            x11rb::COPY_FROM_PARENT,
+            &CreateWindowAux::new().background_pixel(0x123456),
+        )?;
+        let atom = |name: &str| -> anyhow::Result<u32> {
+            Ok(connection.intern_atom(false, name.as_bytes())?.reply()?.atom)
+        };
+        let set = |name: &str, kind: u32, values: &[u32]| -> anyhow::Result<()> {
+            connection.change_property32(PropMode::REPLACE, window, atom(name)?, kind, values)?;
+            connection.sync()?;
+            Ok(())
+        };
+        connection.change_property8(
+            PropMode::REPLACE,
+            window,
+            AtomEnum::WM_NAME,
+            AtomEnum::STRING,
+            b"Screenshots synthetic X11 fixture",
+        )?;
+        // The window claims another live process, because the backend refuses its own.
+        let foreign = std::os::unix::process::parent_id();
+        let cardinal = u32::from(AtomEnum::CARDINAL);
+        let state = u32::from(AtomEnum::ATOM);
+        set("_NET_WM_PID", cardinal, &[foreign])?;
+        set("_NET_WM_USER_TIME", cardinal, &[0])?;
+        set("_MOTIF_WM_HINTS", atom("_MOTIF_WM_HINTS")?, &[2, 0, 0, 0, 0])?;
+        set("_NET_WM_STATE", state, &[])?;
+        connection.map_window(window)?;
+        connection.clear_area(false, window, 0, 0, 0, 0)?;
+        connection.sync()?;
+        let id = window.to_string();
         let directory =
             std::env::temp_dir().join(format!("screenshots-x11-fixture-{}", uuid::Uuid::new_v4()));
         let backend = XcapBackend::new(&directory);
@@ -2632,29 +2612,22 @@ close(d)
         );
         assert!(!directory.exists() && !shot.png_path.exists());
         drop(shot);
-        let mut send = |command: &str| -> anyhow::Result<()> {
-            writeln!(input, "{command}")?;
-            input.flush()?;
-            let mut response = String::new();
-            output.read_line(&mut response)?;
-            anyhow::ensure!(response.trim() == "ready", "Fixture command failed");
-            Ok(())
-        };
-        send(&format!("pid {}", std::process::id()))?;
+        set("_NET_WM_PID", cardinal, &[std::process::id()])?;
         assert!(matches!(
             backend.capture_window(&id),
             Err(CaptureError::Unsupported(
                 "capturing this application's own window"
             ))
         ));
-        send(&format!("pid {}", fixture.0.id()))?;
-        send("hidden")?;
+        set("_NET_WM_PID", cardinal, &[foreign])?;
+        set("_NET_WM_STATE", state, &[atom("_NET_WM_STATE_HIDDEN")?])?;
         assert!(matches!(
             backend.capture_window(&id),
             Err(CaptureError::Unsupported("capturing a minimized window"))
         ));
-        send("normal")?;
-        send("close")?;
+        set("_NET_WM_STATE", state, &[])?;
+        connection.destroy_window(window)?;
+        connection.sync()?;
         assert!(backend.capture_window(&id).is_err());
         assert!(!directory.exists());
         Ok(())
