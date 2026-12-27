@@ -2,7 +2,7 @@
 
 Downloads for every version are on the [releases page](https://github.com/lejylabs/screenshots/releases).
 
-## 0.1.0-alpha.6
+## 0.1.0-alpha.5
 
 **Recording**
 

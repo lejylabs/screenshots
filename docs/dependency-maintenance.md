@@ -1,6 +1,6 @@
 # Maintained native dependency families
 
-Update for 0.1.0-alpha.6 (2026-12-27): every direct dependency is on its latest release that is at
+Update for 0.1.0-alpha.5 (2026-12-27): every direct dependency is on its latest release that is at
 least 24 hours old, except those listed here. app-core now uses one SHA-2 version instead of two.
 
 - rusqlite stays at 0.43, which the latest rusqlite_migration (2.9) requires.
