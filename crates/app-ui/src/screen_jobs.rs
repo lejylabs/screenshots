@@ -2,6 +2,7 @@
 //! While it runs, the app counts as capturing and keeps its own window out of the way.
 use super::*;
 use app_core::{RecordingControl, RecordingFormat, ScreenArea};
+use workspace::{clock, file_size};
 
 /// The textures of the editor cannot be taller.
 const TALLEST_FOR_EDITOR: u32 = 16_384;
@@ -23,20 +24,6 @@ fn desktop_area(source: &CapturedImage, region: app_core::PixelRegion) -> Result
         width: region.width,
         height: region.height,
     })
-}
-
-fn clock(length: std::time::Duration) -> String {
-    let seconds = length.as_secs();
-    format!("{}:{:02}", seconds / 60, seconds % 60)
-}
-
-fn file_size(bytes: u64) -> String {
-    let megabytes = bytes as f64 / (1024. * 1024.);
-    if megabytes < 1. {
-        format!("{} KB", bytes.div_ceil(1024))
-    } else {
-        format!("{megabytes:.1} MB")
-    }
 }
 
 impl CaptureWorkspace {
@@ -222,6 +209,7 @@ impl CaptureWorkspace {
             self.filename_template.clone()
         };
         let month_folders = self.preferences.month_folders;
+        let database = self.history_database.clone();
         cx.spawn(async move |this, cx| {
             let result = cx
                 .background_spawn(async move {
@@ -235,7 +223,21 @@ impl CaptureWorkspace {
                         }
                         app_core::record_screen_area(area, format, path, &control)
                     };
-                    record().map_err(|error: anyhow::Error| format!("{error:#}"))
+                    let file = record().map_err(|error: anyhow::Error| format!("{error:#}"))?;
+                    Ok::<_, String>(file.map(|file| {
+                        let listed = match &database {
+                            Some(database) => app_core::record_saved_recording(
+                                database,
+                                &file.path,
+                                file.width,
+                                file.height,
+                                file.bytes,
+                            )
+                            .map_err(|error| format!("{error:#}")),
+                            None => Err("History storage is unavailable".to_owned()),
+                        };
+                        (file, listed)
+                    }))
                 })
                 .await;
             this.update(cx, |this, cx| {
@@ -244,7 +246,7 @@ impl CaptureWorkspace {
                 if !this.quitting {
                     this.restore_control(cx);
                     match result {
-                        Ok(Some(file)) => {
+                        Ok(Some((file, listed))) => {
                             let detail = format!(
                                 "{} × {} · {} · {}",
                                 file.width,
@@ -258,6 +260,12 @@ impl CaptureWorkspace {
                             };
                             this.capture_status = format!("{title} · {detail}");
                             this.show_file_message(title, file.path, detail, cx);
+                            match listed {
+                                Ok(()) => this.refresh_history(None, cx),
+                                Err(error) => this.capture_status.push_str(&format!(
+                                    " · Not added to the library: {error}"
+                                )),
+                            }
                         }
                         Ok(None) => this.capture_status = "Recording discarded".into(),
                         Err(error) => this.screen_job_failed("Not recorded", error, cx),

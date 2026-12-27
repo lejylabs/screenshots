@@ -9,7 +9,7 @@ use upload_source::{TrackedUploadReader, UploadSourceGuard, verify_transfer};
 #[path = "upload_source_tests.rs"]
 mod source_tests;
 
-#[derive(Clone, Copy, Default)]
+#[derive(Clone, Copy, Default, Debug, PartialEq)]
 pub struct UploadProgress {
     pub prepared: u64,
     pub total: u64,

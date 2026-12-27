@@ -25,8 +25,8 @@ screenshots history-query uploads /path/history.sqlite3 --order newest --cursor 
 ```
 
 Supported options are `--order newest|oldest|date-newest|date-oldest`, `--cursor ID`, `--from DATE`,
-`--through DATE`, `--search TEXT` and `--source all|captures|imports`. Each option
-may occur once; `--source captures|imports` applies only to capture queries.
+`--through DATE`, `--search TEXT` and `--source all|captures|imports|recordings`. Each option
+may occur once; `--source captures|imports|recordings` applies only to capture queries.
 The existing `history` command and UI queries retain their prior behavior.
 
 Capture text retains the existing literal word-prefix FTS semantics: at most

@@ -1,5 +1,6 @@
 //! All images in one place: a picture grid and, for the chosen image, what to do with it.
 use super::*;
+use crate::upload_source::{CardUpload, UploadTarget};
 use gpui::component::{
     empty::{Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyMediaVariant, EmptyTitle},
     menu::{ContextMenuExt as _, PopupMenu},
@@ -8,7 +9,7 @@ use gpui::component::{
 const CARD_WIDTH: f32 = 176.;
 const THUMB_HEIGHT: f32 = 112.;
 /// Fixed, because a scrolling grid would otherwise squeeze its rows.
-const CARD_HEIGHT: f32 = THUMB_HEIGHT + 52.;
+const CARD_HEIGHT: f32 = THUMB_HEIGHT + 68.;
 const DETAIL_WIDTH: f32 = 248.;
 /// Below this content width the detail panel moves above the grid.
 const SIDE_BY_SIDE: f32 = 620.;
@@ -48,7 +49,25 @@ fn image_menu(
     let busy = app.busy();
     let upload_blocked = blocked || app.upload_destination.is_none() || app.uploads_blocked();
     let tools_blocked = app.tool_busy || !crate::tools::installed();
-    let groups: [&[(&'static str, HistoryCommand, bool)]; 4] = [
+    let recording = app
+        .history_entries
+        .iter()
+        .any(|entry| entry.id == id && entry.is_recording());
+    let recording_groups: [&[(&'static str, HistoryCommand, bool)]; 4] = [
+        &[
+            ("Open in default app", HistoryCommand::Open, false),
+            ("Upload file", HistoryCommand::Upload, upload_blocked),
+        ],
+        &[("Copy SHA-256", HistoryCommand::Hash, tools_blocked)],
+        &[
+            ("Show in folder", HistoryCommand::Reveal, false),
+            #[cfg(target_os = "windows")]
+            ("Copy file", HistoryCommand::CopyFile, blocked),
+            ("Copy file path", HistoryCommand::CopyPath, blocked),
+        ],
+        &[("Remove from library", HistoryCommand::Remove, blocked)],
+    ];
+    let image_groups: [&[(&'static str, HistoryCommand, bool)]; 4] = [
         &[
             ("Edit a copy", HistoryCommand::Edit, busy),
             ("Copy image", HistoryCommand::CopyImage, busy),
@@ -73,6 +92,7 @@ fn image_menu(
             ("Remove from library", HistoryCommand::Remove, blocked),
         ],
     ];
+    let groups = if recording { recording_groups } else { image_groups };
     let mut menu = menu.min_w(px(210.));
     for (index, group) in groups.into_iter().enumerate() {
         if index > 0 {
@@ -245,10 +265,12 @@ impl CaptureWorkspace {
     }
 
     fn render_library_bar(&self, page: Page, cx: &mut Context<Self>) -> gpui::Div {
-        const FILTERS: [(&str, app_core::HistoryFilter); 3] = [
-            ("All images", app_core::HistoryFilter::All),
+        const FILTERS: &[(&str, app_core::HistoryFilter)] = &[
+            ("Everything", app_core::HistoryFilter::All),
             ("Captures", app_core::HistoryFilter::Captures),
             ("Added images", app_core::HistoryFilter::Imports),
+            #[cfg(target_os = "windows")]
+            ("Recordings", app_core::HistoryFilter::Recordings),
         ];
         let blocked = page.unavailable || self.preview_active;
         let owner = cx.entity().downgrade();
@@ -272,7 +294,7 @@ impl CaptureWorkspace {
                 cx,
                 ("history-filter", 0),
                 "Show".into(),
-                FILTERS.map(|(label, _)| label.into()).to_vec(),
+                FILTERS.iter().map(|(label, _)| (*label).into()).collect(),
                 FILTERS
                     .iter()
                     .position(|(_, filter)| *filter == self.history_filter)
@@ -428,8 +450,13 @@ impl CaptureWorkspace {
                     .flex_none()
                     .h(px(THUMB_HEIGHT))
                     .bg(colors.background)
+                    .relative()
                     .children(self.last_render.clone().map(|render| {
                         img(render).size_full().object_fit(gpui::ObjectFit::Contain)
+                    }))
+                    .children(self.last_capture.as_ref().and_then(|shot| {
+                        let target = UploadTarget::Pixels(Arc::downgrade(&shot.pixels));
+                        self.render_card_upload(&target, cx)
                     })),
             )
             .child(
@@ -463,6 +490,12 @@ impl CaptureWorkspace {
         let selecting = !self.history_selected.is_empty();
         let thumb = self.history_thumbs.get(&id).cloned();
         let failed = self.history_thumb_failed.contains(&id);
+        let recording = entry.is_recording();
+        let upload = self.render_card_upload(&UploadTarget::File(entry.path.clone()), cx);
+        let badge = match self.history_lengths.get(&id) {
+            Some(length) => format!("{} · {}", entry.format_name(), clock(*length)),
+            None => entry.format_name().to_owned(),
+        };
         let name = file_name(&entry.path);
         let group = gpui::SharedString::from(format!("image-card-{id}"));
         let (menu_owner, context_owner) = (cx.entity().downgrade(), cx.entity().downgrade());
@@ -478,7 +511,8 @@ impl CaptureWorkspace {
                     return;
                 }
                 this.focus_entry(id, cx);
-                if this.history_thumb_failed.contains(&id) {
+                let open = recording && event.click_count() >= 2;
+                if this.history_thumb_failed.contains(&id) && !open {
                     this.preview_history_image(id, revision, cx);
                 } else if event.click_count() >= 2 && !this.busy() {
                     this.run_history_command(id, revision, HistoryCommand::Edit, cx);
@@ -527,7 +561,21 @@ impl CaptureWorkspace {
                                         }
                                     })),
                             ),
-                    ),
+                    )
+                    .map(|view| match upload {
+                        Some(upload) => view.child(upload),
+                        None => view.child(
+                            div()
+                                .absolute()
+                                .bottom_1()
+                                .right_1()
+                                .px_1()
+                                .rounded(px(theme.radius))
+                                .bg(colors.group_box.opacity(0.88))
+                                .text_xs()
+                                .child(badge),
+                        ),
+                    }),
             )
             .child(
                 div()
@@ -542,6 +590,13 @@ impl CaptureWorkspace {
                             .flex()
                             .flex_col()
                             .child(div().text_sm().text_ellipsis().child(name))
+                            .child(
+                                div()
+                                    .text_xs()
+                                    .text_color(colors.muted_foreground)
+                                    .text_ellipsis()
+                                    .child(size_facts(entry)),
+                            )
                             .child(
                                 div()
                                     .text_xs()
@@ -566,6 +621,43 @@ impl CaptureWorkspace {
             .context_menu(move |menu, _, cx| {
                 image_menu(menu, &context_owner, id, revision, cx)
             })
+    }
+
+    /// A strip along the lower edge of the picture; nothing when there is no upload to report.
+    fn render_card_upload(&self, target: &UploadTarget, cx: &App) -> Option<impl IntoElement + use<>> {
+        let colors = cx.theme().colors;
+        let (text, percent, error) = match self.card_uploads.of(target)? {
+            CardUpload::Failed(error) => ("Upload failed".to_owned(), None, Some(error.to_owned())),
+            CardUpload::Running(progress) => upload_progress(progress),
+        };
+        let failed = error.is_some();
+        Some(
+            div()
+                .id("card-upload")
+                .test_support()
+                .aria_label(text.clone())
+                .absolute()
+                .bottom_0()
+                .left_0()
+                .right_0()
+                .px_2()
+                .py_1()
+                .flex()
+                .flex_col()
+                .gap_1()
+                .bg(colors.group_box.opacity(0.92))
+                .text_xs()
+                .when(failed, |view| view.text_color(colors.danger))
+                .child(text)
+                .children(percent.map(|percent| {
+                    gpui::component::progress::Progress::new("card-upload-progress").value(percent)
+                }))
+                .when_some(error, |view, error| {
+                    view.tooltip(move |window, cx| {
+                        gpui::component::tooltip::Tooltip::new(error.clone()).build(window, cx)
+                    })
+                }),
+        )
     }
 
     fn render_paging(&self, cx: &mut Context<Self>) -> gpui::Div {
@@ -694,6 +786,9 @@ impl CaptureWorkspace {
                     saved.map_or_else(|| "Latest screenshot".into(), file_name),
                     [
                         size,
+                        self.focused_entry().map(|entry| {
+                            format!("{} · {}", entry.format_name(), file_size(entry.bytes))
+                        }),
                         Some(if saved.is_some() { "saved" } else { "not saved" }.to_owned()),
                     ]
                     .into_iter()
@@ -705,12 +800,17 @@ impl CaptureWorkspace {
             Subject::Saved(entry) => (
                 self.history_thumbs.get(&entry.id).cloned(),
                 file_name(&entry.path),
-                format!(
-                    "{} × {} · {}",
-                    entry.width,
-                    entry.height,
-                    age(&entry.created_at)
-                ),
+                [
+                    self.history_lengths.get(&entry.id).map(|length| clock(*length)),
+                    Some(format!("{} × {}", entry.width, entry.height)),
+                    Some(entry.format_name().to_owned()),
+                    Some(file_size(entry.bytes)),
+                    Some(age(&entry.created_at)),
+                ]
+                .into_iter()
+                .flatten()
+                .collect::<Vec<_>>()
+                .join(" · "),
             ),
         };
         let actions = match &subject {
@@ -814,11 +914,12 @@ impl CaptureWorkspace {
                 this.run_history_command(id, revision, command, cx)
             }
         };
+        let recording = entry.is_recording();
         action_row()
             .child(ui_button(
                 cx,
                 "edit-history-file",
-                "Edit",
+                if recording { "Open" } else { "Edit" },
                 page.busy,
                 true,
                 cx.listener(run(HistoryCommand::Edit)),
@@ -826,7 +927,7 @@ impl CaptureWorkspace {
             .child(ui_button(
                 cx,
                 "copy-history-file",
-                "Copy",
+                if recording { "Copy file" } else { "Copy" },
                 page.busy,
                 false,
                 cx.listener(run(HistoryCommand::CopyImage)),
@@ -1027,6 +1128,36 @@ impl CaptureWorkspace {
         self.export_dimension_input = None;
         self.export_height_input = None;
         cx.notify();
+    }
+}
+
+fn size_facts(entry: &app_core::HistoryEntry) -> String {
+    format!("{} × {} · {}", entry.width, entry.height, file_size(entry.bytes))
+}
+
+/// The label, and how much of the request was handed over while that is known.
+fn upload_progress(progress: app_core::UploadProgress) -> (String, Option<f32>, Option<String>) {
+    if progress.total == 0 {
+        return ("Uploading…".into(), None, None);
+    }
+    if progress.prepared >= progress.total {
+        return ("Waiting for the server…".into(), Some(100.), None);
+    }
+    let percent = (progress.prepared as f64 / progress.total as f64 * 100.) as f32;
+    (format!("Uploading {} %", percent as u32), Some(percent), None)
+}
+
+pub(crate) fn clock(length: std::time::Duration) -> String {
+    let seconds = length.as_secs();
+    format!("{}:{:02}", seconds / 60, seconds % 60)
+}
+
+pub(crate) fn file_size(bytes: u64) -> String {
+    let megabytes = bytes as f64 / (1024. * 1024.);
+    if megabytes < 1. {
+        format!("{} KB", bytes.div_ceil(1024))
+    } else {
+        format!("{megabytes:.1} MB")
     }
 }
 

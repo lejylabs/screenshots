@@ -784,6 +784,8 @@ fn copy_file_failure_is_reported_without_changing_clipboard_or_capture(cx: &mut 
                 width: 1,
                 height: 1,
                 created_at: "2026-11-12".into(),
+                mime_type: "image/png".into(),
+                bytes: 2048,
             }];
             this.run_history_command(
                 42,
@@ -2160,6 +2162,8 @@ fn stale_library_menu_cannot_mutate_a_new_page(cx: &mut TestAppContext) {
                 width: 2,
                 height: 3,
                 created_at: "2026-11-11".into(),
+                mime_type: "image/png".into(),
+                bytes: 2048,
             }];
         })
         .unwrap();
@@ -2276,6 +2280,8 @@ fn library_decodes_visible_page_thumbnails_and_releases_them(cx: &mut TestAppCon
                 width: 3,
                 height: 2,
                 created_at: "2026-11-14".into(),
+                mime_type: "image/png".into(),
+                bytes: 2048,
             }];
             this.preview_history_image(99, this.history_revision, cx);
             assert!(this.capturing);
@@ -2429,6 +2435,8 @@ fn library_thumbnail_quit_cancels_and_waits_for_the_queued_worker(cx: &mut TestA
                     width: 2,
                     height: 3,
                     created_at: "fixture".into(),
+                    mime_type: "image/png".into(),
+                    bytes: 2048,
                 }];
                 this.request_history_thumbs(cx);
                 this.history_thumb_cancel.clone().unwrap()
@@ -4434,6 +4442,8 @@ fn library_copy_path_routes_menu_and_discards_stale_status(cx: &mut TestAppConte
                 width: 2,
                 height: 3,
                 created_at: "2026-11-12".into(),
+                mime_type: "image/png".into(),
+                bytes: 2048,
             }];
             let revision = this.history_revision;
             this.run_history_command(42, revision.wrapping_add(1), HistoryCommand::CopyPath, cx);
@@ -4618,6 +4628,8 @@ fn library_checkbox_keeps_controlled_selection_and_disabled_state(cx: &mut TestA
                 width: 2,
                 height: 3,
                 created_at: "2026-11-11".into(),
+                mime_type: "image/png".into(),
+                bytes: 2048,
             }];
         })
         .unwrap();
@@ -5044,6 +5056,8 @@ fn history_previews_preserve_all_failed_capture_sources(cx: &mut TestAppContext)
                     width: 3,
                     height: 2,
                     created_at: "fixture".into(),
+                    mime_type: "image/png".into(),
+                    bytes: 2048,
                 },
                 app_core::HistoryEntry {
                     id: 2,
@@ -5051,6 +5065,8 @@ fn history_previews_preserve_all_failed_capture_sources(cx: &mut TestAppContext)
                     width: 3,
                     height: 2,
                     created_at: "fixture".into(),
+                    mime_type: "image/png".into(),
+                    bytes: 2048,
                 },
             ];
             this.clipboard_status = "Clipboard: prior completed copy".into();
@@ -5392,6 +5408,8 @@ fn library_entries(count: i64) -> Vec<app_core::HistoryEntry> {
             width: 2,
             height: 3,
             created_at: "2026-11-11".into(),
+            mime_type: "image/png".into(),
+            bytes: 2048,
         })
         .collect()
 }
@@ -5444,6 +5462,65 @@ fn choosing_an_image_by_mouse_and_keys_changes_the_detail_panel(cx: &mut TestApp
         .update(cx, |this, _, _| {
             assert_eq!(this.history_focus, Some(99 - columns as i64));
             assert!(!this.history_mutating && this.history_entries.len() == 20);
+        })
+        .unwrap();
+}
+
+#[gpui::test]
+fn cards_show_uploads_and_recordings_only_offer_what_works(cx: &mut TestAppContext) {
+    use upload_source::UploadTarget;
+    let handle = open_workspace(cx);
+    cx.update_window(handle.into(), |_, window, cx| {
+        window.press(&shortcut("1"), cx)
+    })
+    .unwrap();
+    cx.run_until_parked();
+    let target = handle
+        .update(cx, |this, _, _| {
+            this.history_entries = library_entries(2);
+            let clip = &mut this.history_entries[0];
+            clip.path = PathBuf::from("C:/Saved captures/Demo.mp4");
+            clip.mime_type = "video/mp4".into();
+            this.history_lengths.insert(100, std::time::Duration::from_secs(75));
+            let target = UploadTarget::File(clip.path.clone());
+            this.card_uploads.start(Some(target.clone()));
+            this.card_uploads
+                .progress(app_core::UploadProgress { prepared: 42, total: 100 });
+            target
+        })
+        .unwrap();
+    let shown = |cx: &mut TestAppContext| {
+        cx.update_window(handle.into(), |_, window, cx| {
+            window.render_frame(cx);
+            window.find("card-upload").label().map(|label| label.to_string())
+        })
+        .unwrap()
+    };
+    assert_eq!(shown(cx).as_deref(), Some("Uploading 42 %"));
+    handle
+        .update(cx, |this, _, cx| {
+            this.card_uploads.end(Some("The server is offline"));
+            cx.notify();
+        })
+        .unwrap();
+    assert_eq!(shown(cx).as_deref(), Some("Upload failed"));
+    handle
+        .update(cx, |this, _, cx| {
+            this.card_uploads.start(Some(target));
+            this.card_uploads.end(None);
+            // Image tools must not start for a video.
+            let revision = this.history_revision;
+            for command in [
+                HistoryCommand::ReadText,
+                HistoryCommand::ReadQr,
+                HistoryCommand::Pin,
+                HistoryCommand::Export,
+                HistoryCommand::Relink,
+            ] {
+                this.run_history_command(100, revision, command, cx);
+            }
+            assert!(!this.tool_busy && !this.saving && !this.history_mutating);
+            assert!(this.editor.is_none() && this.history_selected.is_empty());
         })
         .unwrap();
 }

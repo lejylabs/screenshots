@@ -40,6 +40,9 @@ never changes annotation colors, masks or exported pixels.
   content width the panel moves above the grid. A click chooses, a double click edits,
   a right click or ⋯ shows everything else. Arrow keys, Enter, Ctrl+C and Delete work
   on the grid. An unsaved latest capture is the first card and is marked "Not saved".
+- Every card names format, resolution and file size. Recordings also show their length;
+  they open in the default app and offer no image tools. An upload reports its progress
+  on the card it belongs to, and "Upload failed" stays there until the next attempt.
 - Selection actions appear only with a selection. Running uploads, exports and
   countdowns show a banner that can be canceled.
 - Secondary pages (exact region, upload history) have a way back to Images.

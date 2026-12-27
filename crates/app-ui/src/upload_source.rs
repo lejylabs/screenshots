@@ -26,6 +26,75 @@ impl UploadSource {
     }
 }
 
+/// Which library card an upload belongs to.
+#[derive(Clone)]
+pub(super) enum UploadTarget {
+    File(PathBuf),
+    /// A capture that is not saved; the pixels may go away while it is sent.
+    Pixels(std::sync::Weak<image::RgbaImage>),
+}
+
+impl UploadTarget {
+    fn is(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Self::File(a), Self::File(b)) => a == b,
+            (Self::Pixels(a), Self::Pixels(b)) => a.ptr_eq(b),
+            _ => false,
+        }
+    }
+}
+
+#[derive(Debug, PartialEq)]
+pub(super) enum CardUpload<'a> {
+    Running(app_core::UploadProgress),
+    Failed(&'a str),
+}
+
+/// What the library cards show about uploads of this session.
+#[derive(Default)]
+pub(super) struct CardUploads {
+    running: Option<(UploadTarget, app_core::UploadProgress)>,
+    failed: Vec<(UploadTarget, String)>,
+}
+
+impl CardUploads {
+    /// A new attempt replaces the failure of the last one.
+    pub(super) fn start(&mut self, target: Option<UploadTarget>) {
+        if let Some(target) = &target {
+            self.failed.retain(|(failed, _)| !failed.is(target));
+        }
+        self.running = target.map(|target| (target, Default::default()));
+    }
+
+    pub(super) fn progress(&mut self, now: app_core::UploadProgress) {
+        if let Some((_, progress)) = &mut self.running {
+            *progress = now;
+        }
+    }
+
+    pub(super) fn end(&mut self, failure: Option<&str>) {
+        let running = self.running.take();
+        if let (Some((target, _)), Some(error)) = (running, failure) {
+            if self.failed.len() == 20 {
+                self.failed.remove(0);
+            }
+            self.failed.push((target, error.to_owned()));
+        }
+    }
+
+    pub(super) fn of(&self, target: &UploadTarget) -> Option<CardUpload<'_>> {
+        if let Some((running, progress)) = &self.running
+            && running.is(target)
+        {
+            return Some(CardUpload::Running(*progress));
+        }
+        self.failed
+            .iter()
+            .find(|(failed, _)| failed.is(target))
+            .map(|(_, error)| CardUpload::Failed(error))
+    }
+}
+
 fn is_image(path: &std::path::Path) -> bool {
     matches!(
         app_core::upload_extension(path).as_str(),
@@ -107,5 +176,41 @@ fn read_clipboard(cancel: &app_core::UploadCancellation) -> anyhow::Result<Copie
     match inspect(Kind::Text) {
         Ok(ClipboardSnapshot::Text { text }) if !text.trim().is_empty() => Ok(Copied::Text(text)),
         _ => anyhow::bail!("The clipboard has no file, picture or text"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_card_shows_its_own_upload_until_the_next_attempt() {
+        let file = |name: &str| UploadTarget::File(name.into());
+        let progress = app_core::UploadProgress { prepared: 1, total: 4 };
+        let mut uploads = CardUploads::default();
+        uploads.start(Some(file("a.png")));
+        uploads.progress(progress);
+        assert_eq!(uploads.of(&file("a.png")), Some(CardUpload::Running(progress)));
+        assert_eq!(uploads.of(&file("b.png")), None);
+        uploads.end(Some("offline"));
+        assert_eq!(uploads.of(&file("a.png")), Some(CardUpload::Failed("offline")));
+        // Something without a card, then the same file again.
+        uploads.start(None);
+        uploads.progress(progress);
+        uploads.end(Some("offline"));
+        assert_eq!(uploads.failed.len(), 1);
+        uploads.start(Some(file("a.png")));
+        uploads.end(None);
+        assert_eq!(uploads.of(&file("a.png")), None);
+        for index in 0..30 {
+            uploads.start(Some(file(&index.to_string())));
+            uploads.end(Some("offline"));
+        }
+        assert_eq!(uploads.failed.len(), 20);
+
+        let (pixels, others) = (Arc::new(image::RgbaImage::new(1, 1)), Arc::default());
+        uploads.start(Some(UploadTarget::Pixels(Arc::downgrade(&pixels))));
+        assert!(uploads.of(&UploadTarget::Pixels(Arc::downgrade(&pixels))).is_some());
+        assert!(uploads.of(&UploadTarget::Pixels(Arc::downgrade(&others))).is_none());
     }
 }

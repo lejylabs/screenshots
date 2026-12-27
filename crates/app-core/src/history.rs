@@ -36,6 +36,40 @@ pub struct HistoryEntry {
     pub width: u32,
     pub height: u32,
     pub created_at: String,
+    pub mime_type: String,
+    /// Size of the file when it was added.
+    pub bytes: u64,
+}
+
+impl HistoryEntry {
+    /// A video or GIF of the screen; image actions do not apply to it.
+    pub fn is_recording(&self) -> bool {
+        matches!(self.mime_type.as_str(), "video/mp4" | "image/gif")
+    }
+
+    pub fn format_name(&self) -> &'static str {
+        match self.mime_type.as_str() {
+            "image/png" => "PNG",
+            "image/jpeg" => "JPEG",
+            "image/webp" => "WebP",
+            "image/gif" => "GIF",
+            "video/mp4" => "MP4",
+            _ => "File",
+        }
+    }
+}
+
+/// Reads the columns `id,file_path,width,height,created_at,mime_type,file_size`.
+fn history_entry(row: &rusqlite::Row<'_>) -> rusqlite::Result<HistoryEntry> {
+    Ok(HistoryEntry {
+        id: row.get(0)?,
+        path: PathBuf::from(row.get::<_, String>(1)?),
+        width: row.get(2)?,
+        height: row.get(3)?,
+        created_at: row.get(4)?,
+        mime_type: row.get(5)?,
+        bytes: row.get::<_, i64>(6)?.max(0) as u64,
+    })
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -44,9 +78,21 @@ pub enum HistoryFilter {
     All,
     Captures,
     Imports,
+    Recordings,
 }
 
-const SOURCE_PAGE_SQL: &str = "SELECT id,file_path,width,height,created_at FROM captures WHERE source=?2 AND id < ?1 ORDER BY id DESC LIMIT 21";
+impl HistoryFilter {
+    pub(crate) fn source(self) -> Option<&'static str> {
+        match self {
+            Self::All => None,
+            Self::Captures => Some("capture"),
+            Self::Imports => Some("import"),
+            Self::Recordings => Some("recording"),
+        }
+    }
+}
+
+const SOURCE_PAGE_SQL: &str = "SELECT id,file_path,width,height,created_at,mime_type,file_size FROM captures WHERE source=?2 AND id < ?1 ORDER BY id DESC LIMIT 21";
 
 pub struct ImportReport {
     pub added: usize,
@@ -399,6 +445,36 @@ pub fn record_saved_capture(database: &Path, path: &Path) -> Result<()> {
     Ok(())
 }
 
+/// Call on a worker, only after the recording has its final name. Its own source keeps it out of
+/// image-only file operations and retention, also in versions that do not know recordings.
+pub fn record_saved_recording(
+    database: &Path,
+    path: &Path,
+    width: u32,
+    height: u32,
+    bytes: u64,
+) -> Result<()> {
+    let text = path
+        .to_str()
+        .context("Recording path cannot be stored as UTF-8")?;
+    ensure!(
+        path.is_absolute() && text.len() <= 4096 && !text.chars().any(char::is_control),
+        "Invalid recording path"
+    );
+    let mime = match path.extension().and_then(|extension| extension.to_str()) {
+        Some("mp4") => "video/mp4",
+        Some("gif") => "image/gif",
+        _ => anyhow::bail!("Recordings are MP4 or GIF files"),
+    };
+    crate::validate_image_size(width, height)?;
+    let mut connection = open(database)?;
+    let transaction = connection.transaction()?;
+    let info = (width, height, i64::try_from(bytes)?, mime);
+    insert_capture(&transaction, path, info, "recording")?;
+    transaction.commit()?;
+    Ok(())
+}
+
 /// Keyset pagination; at most 21 metadata rows, never decoded image buffers.
 pub fn capture_history_page(database: &Path, before: Option<i64>) -> Result<Vec<HistoryEntry>> {
     capture_history_page_filtered(database, before, HistoryFilter::All, || false)
@@ -411,17 +487,9 @@ pub fn lookup_history_entry(database: &Path, id: i64) -> Result<Option<HistoryEn
     let connection = crate::storage::open_read_only(database)?;
     let entry = connection
         .query_row(
-            "SELECT id,CASE WHEN typeof(file_path)='text' AND length(CAST(file_path AS BLOB))<=4096 THEN file_path END,width,height,CASE WHEN typeof(created_at)='text' AND length(CAST(created_at AS BLOB))<=64 THEN created_at END FROM captures WHERE id=?1",
+            "SELECT id,CASE WHEN typeof(file_path)='text' AND length(CAST(file_path AS BLOB))<=4096 THEN file_path END,width,height,CASE WHEN typeof(created_at)='text' AND length(CAST(created_at AS BLOB))<=64 THEN created_at END,CASE WHEN typeof(mime_type)='text' AND length(CAST(mime_type AS BLOB))<=64 THEN mime_type END,file_size FROM captures WHERE id=?1",
             [id],
-            |row| {
-                Ok(HistoryEntry {
-                    id: row.get(0)?,
-                    path: PathBuf::from(row.get::<_, String>(1)?),
-                    width: row.get(2)?,
-                    height: row.get(3)?,
-                    created_at: row.get(4)?,
-                })
-            },
+            history_entry,
         )
         .optional()?;
     if let Some(entry) = &entry {
@@ -448,31 +516,18 @@ pub fn capture_history_page_filtered(
     ensure!(!cancelled(), "History request canceled");
     let connection = open(database)?;
     ensure!(!cancelled(), "History request canceled");
-    let source = match filter {
-        HistoryFilter::All => None,
-        HistoryFilter::Captures => Some("capture"),
-        HistoryFilter::Imports => Some("import"),
-    };
+    let source = filter.source();
     let sql = if source.is_some() {
         SOURCE_PAGE_SQL
     } else {
-        "SELECT id,file_path,width,height,created_at FROM captures WHERE id < ?1 ORDER BY id DESC LIMIT 21"
+        "SELECT id,file_path,width,height,created_at,mime_type,file_size FROM captures WHERE id < ?1 ORDER BY id DESC LIMIT 21"
     };
     let mut query = connection.prepare(sql)?;
-    let map = |row: &rusqlite::Row<'_>| {
-        Ok(HistoryEntry {
-            id: row.get(0)?,
-            path: PathBuf::from(row.get::<_, String>(1)?),
-            width: row.get(2)?,
-            height: row.get(3)?,
-            created_at: row.get(4)?,
-        })
-    };
     let before = before.unwrap_or(i64::MAX);
     let rows = if let Some(source) = source {
-        query.query_map(params![before, source], map)?
+        query.query_map(params![before, source], history_entry)?
     } else {
-        query.query_map([before], map)?
+        query.query_map([before], history_entry)?
     };
     let mut entries = Vec::with_capacity(21);
     for row in rows {
@@ -482,7 +537,7 @@ pub fn capture_history_page_filtered(
     Ok(entries)
 }
 
-const SEARCH_PAGE_SQL: &str = "SELECT c.id,c.file_path,c.width,c.height,c.created_at
+const SEARCH_PAGE_SQL: &str = "SELECT c.id,c.file_path,c.width,c.height,c.created_at,c.mime_type,c.file_size
     FROM captures_search JOIN captures c ON c.id=captures_search.rowid
     WHERE captures_search MATCH ?1 AND captures_search.rowid < ?2
     AND (?3 IS NULL OR c.source=?3) ORDER BY captures_search.rowid DESC LIMIT 21";
@@ -530,23 +585,11 @@ pub fn search_capture_history(
         }),
     )?;
     ensure!(!cancel.load(Ordering::Relaxed), "History request canceled");
-    let source = match filter {
-        HistoryFilter::All => None,
-        HistoryFilter::Captures => Some("capture"),
-        HistoryFilter::Imports => Some("import"),
-    };
+    let source = filter.source();
     let mut query = connection.prepare(SEARCH_PAGE_SQL)?;
     let rows = query.query_map(
         params![expression, before.unwrap_or(i64::MAX), source],
-        |row| {
-            Ok(HistoryEntry {
-                id: row.get(0)?,
-                path: PathBuf::from(row.get::<_, String>(1)?),
-                width: row.get(2)?,
-                height: row.get(3)?,
-                created_at: row.get(4)?,
-            })
-        },
+        history_entry,
     )?;
     let mut entries = Vec::with_capacity(21);
     for row in rows {
@@ -954,6 +997,51 @@ mod tests {
         assert_eq!(std::fs::read(&imported)?, import_bytes);
         assert_eq!(std::fs::read(&replacement)?, replacement_bytes);
         assert_eq!(std::fs::read(&invalid)?, b"not a PNG");
+        std::fs::remove_dir_all(root)?;
+        Ok(())
+    }
+
+    #[test]
+    fn recordings_are_listed_but_left_alone_by_image_retention() -> Result<()> {
+        let root = std::env::temp_dir().join(format!(
+            "screenshots-history-recording-{}",
+            uuid::Uuid::new_v4()
+        ));
+        std::fs::create_dir_all(&root)?;
+        let database = root.join("history.sqlite3");
+        let (video, picture) = (root.join("Demo.mp4"), root.join("shot.png"));
+        std::fs::write(&video, b"video")?;
+        image::RgbaImage::new(2, 3).save(&picture)?;
+        assert!(record_saved_recording(&database, &picture, 640, 480, 5).is_err());
+        record_saved_recording(&database, &video, 640, 480, 5)?;
+        record_saved_capture(&database, &picture)?;
+        let entries = capture_history_page(&database, None)?;
+        let [shot, clip] = entries.as_slice() else {
+            panic!("two entries");
+        };
+        assert_eq!((shot.format_name(), shot.is_recording()), ("PNG", false));
+        assert_eq!(shot.bytes, picture.metadata()?.len());
+        assert_eq!((clip.format_name(), clip.is_recording(), clip.bytes), ("MP4", true, 5));
+        let only = capture_history_page_filtered(&database, None, HistoryFilter::Recordings, || {
+            false
+        })?;
+        assert_eq!(only.len(), 1);
+        assert_eq!(search(&database, None, HistoryFilter::All, "demo")?[0].id, clip.id);
+        assert_eq!(lookup_history_entry(&database, clip.id)?.unwrap().bytes, 5);
+
+        open(&database)?.execute("UPDATE captures SET created_at='2020-01-01T00:00:00Z'", [])?;
+        let policy = RetentionPolicy {
+            version: 1,
+            trash_directory: Some(root.clone()),
+            capture_days: Some(1),
+            purge_days: None,
+            include_imports: true,
+            limit: 20,
+        };
+        assert_eq!(plan_retention(&database, &policy)?.capture_ids, [shot.id]);
+        assert!(remove_missing_history_entries(&database, &[clip.id]).is_err());
+        std::fs::remove_file(&video)?;
+        assert_eq!(remove_missing_history_entries(&database, &[clip.id])?, 1);
         std::fs::remove_dir_all(root)?;
         Ok(())
     }

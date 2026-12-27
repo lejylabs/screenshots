@@ -386,10 +386,10 @@ fn date_sort_is_read_only_on_legacy_schemas() -> Result<()> {
     let fixture = Fixture::new(0)?;
     let database = fixture.root.join("legacy.sqlite3");
     let connection = Connection::open(&database)?;
-    connection.execute_batch("CREATE TABLE captures(id INTEGER PRIMARY KEY,file_path TEXT,width INTEGER,height INTEGER,created_at TEXT,source TEXT); PRAGMA user_version=1;")?;
+    connection.execute_batch("CREATE TABLE captures(id INTEGER PRIMARY KEY,file_path TEXT,width INTEGER,height INTEGER,created_at TEXT,source TEXT,mime_type TEXT DEFAULT 'image/png',file_size INTEGER DEFAULT 1); PRAGMA user_version=1;")?;
     for (id, timestamp) in [(1, "2024-03-01"), (2, "2024-02-29T23:59:59.0000000001Z")] {
         connection.execute(
-            "INSERT INTO captures VALUES(?1,?2,2,3,?3,'capture')",
+            "INSERT INTO captures(id,file_path,width,height,created_at,source) VALUES(?1,?2,2,3,?3,'capture')",
             params![
                 id,
                 fixture.root.join(format!("{id}.png")).to_str().unwrap(),
@@ -662,10 +662,10 @@ fn legacy_numeric_payload_guards_reject_foreign_ids_and_keep_exact_keyset_bounda
         let database = fixture.root.join(format!("numeric-{version}.sqlite3"));
         let connection = Connection::open(&database)?;
         // DESC prevents SQLite's INTEGER PRIMARY KEY rowid alias: affinity is not a type guarantee.
-        connection.execute_batch("CREATE TABLE captures(id INTEGER PRIMARY KEY DESC,file_path TEXT,width INTEGER NOT NULL,height INTEGER NOT NULL,created_at TEXT,source TEXT); CREATE INDEX captures_source_id ON captures(source,id DESC); CREATE TABLE uploads(id INTEGER PRIMARY KEY DESC,filename TEXT,origin TEXT,url TEXT,created_at TEXT);")?;
+        connection.execute_batch("CREATE TABLE captures(id INTEGER PRIMARY KEY DESC,file_path TEXT,width INTEGER NOT NULL,height INTEGER NOT NULL,created_at TEXT,source TEXT,mime_type TEXT DEFAULT 'image/png',file_size INTEGER DEFAULT 1); CREATE INDEX captures_source_id ON captures(source,id DESC); CREATE TABLE uploads(id INTEGER PRIMARY KEY DESC,filename TEXT,origin TEXT,url TEXT,created_at TEXT);")?;
         connection.pragma_update(None, "user_version", version)?;
         connection.execute(
-            "INSERT INTO captures VALUES(1,?1,2,3,'2024-03-01','capture')",
+            "INSERT INTO captures(id,file_path,width,height,created_at,source) VALUES(1,?1,2,3,'2024-03-01','capture')",
             [fixture.root.join("legacy.png").to_str().unwrap()],
         )?;
         connection.execute("INSERT INTO uploads VALUES(1,'legacy.png','https://example.invalid','https://example.invalid/1','2024-03-01')", [])?;
@@ -728,7 +728,7 @@ fn legacy_numeric_payload_guards_reject_foreign_ids_and_keep_exact_keyset_bounda
     }
     let database = fixture.root.join("duplicate-ids.sqlite3");
     let connection = Connection::open(&database)?;
-    connection.execute_batch("CREATE TABLE captures(id INTEGER,file_path TEXT,width INTEGER,height INTEGER,created_at TEXT,source TEXT); PRAGMA user_version=1;")?;
+    connection.execute_batch("CREATE TABLE captures(id INTEGER,file_path TEXT,width INTEGER,height INTEGER,created_at TEXT,source TEXT,mime_type TEXT DEFAULT 'image/png',file_size INTEGER DEFAULT 1); PRAGMA user_version=1;")?;
     // The existing subset-column admission does not prove uniqueness. Date paging must.
     let before = std::fs::read(&database)?;
     assert!(
@@ -747,10 +747,10 @@ fn genuine_legacy_numeric_dimensions_fail_without_sorting_foreign_payloads() -> 
             .root
             .join(format!("rowid-numeric-{version}.sqlite3"));
         let connection = Connection::open(&database)?;
-        connection.execute_batch("CREATE TABLE captures(id INTEGER PRIMARY KEY,file_path TEXT,width INTEGER NOT NULL,height INTEGER NOT NULL,created_at TEXT,source TEXT); CREATE INDEX captures_source_id ON captures(source,id DESC); CREATE TABLE uploads(id INTEGER PRIMARY KEY,filename TEXT,origin TEXT,url TEXT,created_at TEXT);")?;
+        connection.execute_batch("CREATE TABLE captures(id INTEGER PRIMARY KEY,file_path TEXT,width INTEGER NOT NULL,height INTEGER NOT NULL,created_at TEXT,source TEXT,mime_type TEXT DEFAULT 'image/png',file_size INTEGER DEFAULT 1); CREATE INDEX captures_source_id ON captures(source,id DESC); CREATE TABLE uploads(id INTEGER PRIMARY KEY,filename TEXT,origin TEXT,url TEXT,created_at TEXT);")?;
         connection.pragma_update(None, "user_version", version)?;
         connection.execute(
-            "INSERT INTO captures VALUES(1,?1,2,3,'2024-03-01','capture')",
+            "INSERT INTO captures(id,file_path,width,height,created_at,source) VALUES(1,?1,2,3,'2024-03-01','capture')",
             [fixture.root.join("legacy.png").to_str().unwrap()],
         )?;
         validate_date_primary_key(&connection, Kind::Captures)?;

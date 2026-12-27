@@ -597,7 +597,8 @@ fn history_query(args: &[OsString]) -> Result<()> {
                     "all" => app_core::HistoryFilter::All,
                     "captures" => app_core::HistoryFilter::Captures,
                     "imports" => app_core::HistoryFilter::Imports,
-                    _ => bail!("Source must be all, captures or imports"),
+                    "recordings" => app_core::HistoryFilter::Recordings,
+                    _ => bail!("Source must be all, captures, imports or recordings"),
                 }
             }
             _ => bail!("Unknown history-query option"),

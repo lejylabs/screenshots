@@ -362,6 +362,8 @@ pub struct CaptureWorkspace {
     history_preview_status: String,
     history_thumbs: HashMap<i64, Arc<gpui::RenderImage>>,
     history_thumb_failed: HashSet<i64>,
+    /// Known once the picture of a recording was read.
+    history_lengths: HashMap<i64, std::time::Duration>,
     history_thumb_cancel: Option<Arc<std::sync::atomic::AtomicBool>>,
     history_thumb_loading: Option<i64>,
     history_export_cancel: Option<Arc<std::sync::atomic::AtomicBool>>,
@@ -370,6 +372,7 @@ pub struct CaptureWorkspace {
     storage_form: Option<workspace::StorageForm>,
     /// The running or last upload is not the latest capture.
     upload_other: bool,
+    card_uploads: upload_source::CardUploads,
     upload_form_inputs: Option<[gpui::Entity<gpui::component::input::InputState>; 3]>,
     upload_form_method: app_core::UploadMethod,
     upload_form_json: bool,
@@ -1024,6 +1027,7 @@ impl CaptureWorkspace {
             history_preview_status: String::new(),
             history_thumbs: HashMap::new(),
             history_thumb_failed: HashSet::new(),
+            history_lengths: HashMap::new(),
             history_thumb_cancel: None,
             history_thumb_loading: None,
             history_export_cancel: None,
@@ -1031,6 +1035,7 @@ impl CaptureWorkspace {
             upload_form_open: false,
             storage_form: None,
             upload_other: false,
+            card_uploads: Default::default(),
             upload_form_inputs: None,
             upload_form_method: app_core::UploadMethod::Post,
             upload_form_json: false,
@@ -2313,6 +2318,23 @@ impl CaptureWorkspace {
             return;
         };
         let path = entry.path.clone();
+        // Keys and double clicks keep a useful meaning for a video or GIF.
+        let command = match command {
+            HistoryCommand::Edit if entry.is_recording() => HistoryCommand::Open,
+            #[cfg(target_os = "windows")]
+            HistoryCommand::CopyImage if entry.is_recording() => HistoryCommand::CopyFile,
+            HistoryCommand::CopyImage
+            | HistoryCommand::ReadText
+            | HistoryCommand::ReadQr
+            | HistoryCommand::Pin
+            | HistoryCommand::Export
+            | HistoryCommand::Relink
+                if entry.is_recording() =>
+            {
+                return;
+            }
+            command => command,
+        };
         match command {
             HistoryCommand::Edit => self.open_history_editor(path, cx),
             HistoryCommand::CopyImage => self.copy_history_capture(path, cx),
@@ -2425,6 +2447,9 @@ impl CaptureWorkspace {
                                     app_core::HistoryFilter::Imports => {
                                         "No imported images in history"
                                     }
+                                    app_core::HistoryFilter::Recordings => {
+                                        "No recordings in history"
+                                    }
                                 }
                                 .into()
                             } else {
@@ -2435,6 +2460,9 @@ impl CaptureWorkspace {
                                     }
                                     app_core::HistoryFilter::Imports => {
                                         "Imported images · newest first"
+                                    }
+                                    app_core::HistoryFilter::Recordings => {
+                                        "Recordings · newest first"
                                     }
                                 }
                                 .into()
@@ -4327,6 +4355,7 @@ impl CaptureWorkspace {
         self.cancel_history_thumb_job();
         // The callback releases admission after the canceled worker actually stops.
         self.history_thumb_failed.clear();
+        self.history_lengths.clear();
         let images: Vec<_> = self
             .history_thumbs
             .drain()
@@ -4364,7 +4393,7 @@ impl CaptureWorkspace {
             return;
         };
         let id = entry.id;
-        let path = entry.path.clone();
+        let entry = entry.clone();
         let revision = self.history_revision;
         let cancel = Arc::new(std::sync::atomic::AtomicBool::new(false));
         self.history_thumb_cancel = Some(cancel.clone());
@@ -4373,14 +4402,11 @@ impl CaptureWorkspace {
             let flag = cancel.clone();
             let result = cx
                 .background_spawn(async move {
-                    app_core::load_image_thumbnail(&path, || {
-                        flag.load(std::sync::atomic::Ordering::Relaxed)
-                    })
-                    .map(thumbnail_render_image)
-                    .map_err(|error| format!("{error:#}"))
+                    load_card_picture(&entry, &flag)
                 })
                 .await;
             this.update(cx, |this, cx| {
+                let (result, length) = split_card_picture(result);
                 let stale = this.history_thumb_loading != Some(id)
                     || !this
                         .history_thumb_cancel
@@ -4404,6 +4430,7 @@ impl CaptureWorkspace {
                     match result {
                         Ok(render) => {
                             this.history_thumbs.insert(id, render);
+                            this.history_lengths.extend(length.map(|length| (id, length)));
                         }
                         Err(_) => {
                             this.history_thumb_failed.insert(id);
@@ -4466,11 +4493,11 @@ impl CaptureWorkspace {
         {
             return;
         }
-        let Some(path) = self
+        let Some(entry) = self
             .history_entries
             .iter()
             .find(|entry| entry.id == id)
-            .map(|entry| entry.path.clone())
+            .cloned()
         else {
             return;
         };
@@ -4484,14 +4511,11 @@ impl CaptureWorkspace {
             let flag = cancel.clone();
             let result = cx
                 .background_spawn(async move {
-                    app_core::load_image_thumbnail(&path, || {
-                        flag.load(std::sync::atomic::Ordering::Relaxed)
-                    })
-                    .map(thumbnail_render_image)
-                    .map_err(|error| format!("{error:#}"))
+                    load_card_picture(&entry, &flag)
                 })
                 .await;
             this.update(cx, |this, cx| {
+                let (result, length) = split_card_picture(result);
                 this.history_preview_cancel = None;
                 if !this.quitting
                     && this.history_visible
@@ -4501,6 +4525,7 @@ impl CaptureWorkspace {
                     match result {
                         Ok(render) => {
                             this.history_thumbs.insert(id, render.clone());
+                            this.history_lengths.extend(length.map(|length| (id, length)));
                             this.history_preview = Some((id, render));
                             this.history_preview_status =
                                 "Preview only · Image and clipboard unchanged".into();
@@ -6382,6 +6407,10 @@ impl CaptureWorkspace {
         self.upload_cancel_requested = false;
         self.upload_probe = false;
         self.upload_other = from_editor;
+        self.card_uploads.start(
+            (!from_editor)
+                .then(|| upload_source::UploadTarget::Pixels(Arc::downgrade(&shot.pixels))),
+        );
         let generation = self.upload_generation;
         let (reporter, mut progress) = app_core::upload_progress_channel();
         self.clear_upload_links();
@@ -6405,6 +6434,7 @@ impl CaptureWorkspace {
                         {
                             return false;
                         }
+                        this.card_uploads.progress(progress);
                         this.upload_status = if progress.prepared == progress.total {
                             format!(
                                 "{progress_filename} · PNG data prepared · Awaiting server response"
@@ -6459,6 +6489,9 @@ impl CaptureWorkspace {
             this.update(cx, |this, cx| {
                 this.upload_cancel = None;
                 this.upload_probe = false;
+                // Canceling is a decision, not a failure.
+                let failure = result.as_ref().err().filter(|_| !this.upload_cancel_requested);
+                this.card_uploads.end(failure.map(String::as_str));
                 if !this.quitting {
                     match result {
                         Ok((outcome, history_error, copied)) => {
@@ -6587,6 +6620,12 @@ impl CaptureWorkspace {
         let (reporter, mut progress) = app_core::upload_progress_channel();
         let filename = source.name();
         self.upload_other = matches!(source, UploadSource::File(_) | UploadSource::Clipboard);
+        self.card_uploads.start(match &source {
+            UploadSource::Image(path) | UploadSource::File(path) => {
+                Some(upload_source::UploadTarget::File(path.clone()))
+            }
+            UploadSource::Test | UploadSource::Clipboard => None,
+        });
         if probe {
             self.upload_status = format!(
                 "Testing destination via {} to {}…",
@@ -6627,6 +6666,7 @@ impl CaptureWorkspace {
                         {
                             return false;
                         }
+                        this.card_uploads.progress(progress);
                         this.upload_status = if progress.prepared == progress.total {
                             format!(
                                 "{progress_filename} · Data prepared · Awaiting server response"
@@ -6678,6 +6718,9 @@ impl CaptureWorkspace {
                 let probe = this.upload_probe;
                 this.upload_cancel = None;
                 this.upload_probe = false;
+                // Canceling is a decision, not a failure.
+                let failure = result.as_ref().err().filter(|_| !this.upload_cancel_requested);
+                this.card_uploads.end(failure.map(String::as_str));
                 if !this.quitting {
                     match result {
                         Ok((outcome, history_error, copied)) => {
@@ -7711,6 +7754,34 @@ fn thumbnail_render_image(mut pixels: image::RgbaImage) -> Arc<gpui::RenderImage
         pixel.0.swap(0, 2);
     }
     Arc::new(gpui::RenderImage::new(vec![image::Frame::new(pixels)]))
+}
+
+type CardPicture = (Arc<gpui::RenderImage>, Option<std::time::Duration>);
+
+/// Runs on a worker; the length exists only for recordings.
+fn load_card_picture(
+    entry: &app_core::HistoryEntry,
+    cancel: &std::sync::atomic::AtomicBool,
+) -> Result<CardPicture, String> {
+    let canceled = || cancel.load(std::sync::atomic::Ordering::Relaxed);
+    let picture = if entry.is_recording() {
+        app_core::load_recording_preview(&entry.path, entry.width, entry.height, canceled)
+            .map(|(pixels, length)| (pixels, Some(length)))
+    } else {
+        app_core::load_image_thumbnail(&entry.path, canceled).map(|pixels| (pixels, None))
+    };
+    picture
+        .map(|(pixels, length)| (thumbnail_render_image(pixels), length))
+        .map_err(|error| format!("{error:#}"))
+}
+
+fn split_card_picture(
+    loaded: Result<CardPicture, String>,
+) -> (Result<Arc<gpui::RenderImage>, String>, Option<std::time::Duration>) {
+    match loaded {
+        Ok((render, length)) => (Ok(render), length),
+        Err(error) => (Err(error), None),
+    }
 }
 
 /// Runs on the upload worker; the returned text states what really happened.
@@ -9674,6 +9745,8 @@ mod tests {
                                 width: 3,
                                 height: 2,
                                 created_at: String::new(),
+                                mime_type: "image/png".into(),
+                                bytes: 2048,
                             }];
                             this.upload_history_image(7, 0, cx);
                             this.upload_history_image(999, 1, cx);
@@ -11089,6 +11162,8 @@ mod tests {
                                                 width: 1920,
                                                 height: 1080,
                                                 created_at: "2026-11-09 14:32".into(),
+                                                mime_type: "image/png".into(),
+                                                bytes: 2048,
                                             })
                                             .collect();
                                         this.history_selected = vec![1];

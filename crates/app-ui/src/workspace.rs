@@ -2,6 +2,8 @@
 mod commands;
 mod flyout;
 mod library;
+#[cfg(target_os = "windows")]
+pub(crate) use library::{clock, file_size};
 mod nav;
 mod settings;
 mod shortcuts;

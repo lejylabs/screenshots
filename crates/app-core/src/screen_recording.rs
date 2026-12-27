@@ -20,7 +20,10 @@ use std::{
 use windows::{
     Win32::{
         Media::MediaFoundation::*,
-        System::Com::{COINIT_MULTITHREADED, CoInitializeEx, CoUninitialize},
+        System::{
+            Com::{COINIT_MULTITHREADED, CoInitializeEx, CoUninitialize},
+            Variant::VT_UI8,
+        },
     },
     core::HSTRING,
 };
@@ -278,6 +281,84 @@ impl Drop for Media {
     }
 }
 
+/// The first picture and the length of a video, read by Windows.
+/// `width` and `height` cut off the rows that H.264 adds to fill its blocks.
+pub(crate) fn first_picture(
+    path: &Path,
+    width: u32,
+    height: u32,
+) -> Result<(image::RgbaImage, Duration)> {
+    let _media = Media::start()?;
+    unsafe {
+        let mut options = None;
+        MFCreateAttributes(&mut options, 1)?;
+        let options = options.context("Windows cannot read the video")?;
+        options.SetUINT32(&MF_SOURCE_READER_ENABLE_VIDEO_PROCESSING, 1)?;
+        let reader = MFCreateSourceReaderFromURL(&HSTRING::from(path), &options)?;
+        let stream = MF_SOURCE_READER_FIRST_VIDEO_STREAM.0 as u32;
+        let length = reader.GetPresentationAttribute(
+            MF_SOURCE_READER_MEDIASOURCE.0 as u32,
+            &MF_PD_DURATION,
+        )?;
+        ensure!(length.Anonymous.Anonymous.vt == VT_UI8, "The video has no length");
+        let length = length.Anonymous.Anonymous.Anonymous.uhVal;
+        let kind = MFCreateMediaType()?;
+        kind.SetGUID(&MF_MT_MAJOR_TYPE, &MFMediaType_Video)?;
+        kind.SetGUID(&MF_MT_SUBTYPE, &MFVideoFormat_RGB32)?;
+        reader.SetCurrentMediaType(stream, None, &kind)?;
+        let actual = reader.GetCurrentMediaType(stream)?;
+        let size = actual.GetUINT64(&MF_MT_FRAME_SIZE)?;
+        let (full_width, full_height) = ((size >> 32) as u32, size as u32);
+        crate::validate_image_size(full_width, full_height)?;
+        let stride = actual.GetUINT32(&MF_MT_DEFAULT_STRIDE)? as i32;
+        // The first reads may only report a change; anything longer is not one of our videos.
+        for _ in 0..100 {
+            let (mut flags, mut sample) = (0, None);
+            reader.ReadSample(stream, 0, None, Some(&mut flags), None, Some(&mut sample))?;
+            if let Some(sample) = sample {
+                let buffer: IMFMediaBuffer = sample.ConvertToContiguousBuffer()?;
+                let (mut data, mut filled) = (std::ptr::null_mut(), 0);
+                buffer.Lock(&mut data, None, Some(&mut filled))?;
+                let picture = upright(
+                    std::slice::from_raw_parts(data, filled as usize),
+                    stride,
+                    full_height,
+                    (width.min(full_width), height.min(full_height)),
+                );
+                buffer.Unlock()?;
+                return Ok((picture?, Duration::from_nanos(length.saturating_mul(100))));
+            }
+            if flags & MF_SOURCE_READERF_ENDOFSTREAM.0 as u32 != 0 {
+                break;
+            }
+        }
+    }
+    anyhow::bail!("The video has no picture")
+}
+
+/// Turns blue, green, red and an unused byte into an image; a negative stride starts below.
+fn upright(
+    data: &[u8],
+    stride: i32,
+    rows: u32,
+    (width, height): (u32, u32),
+) -> Result<image::RgbaImage> {
+    let step = stride.unsigned_abs() as usize;
+    let row_bytes = width as usize * 4;
+    ensure!(
+        step >= row_bytes && height <= rows && data.len() >= step * rows as usize,
+        "The video picture is incomplete"
+    );
+    let mut pixels = Vec::with_capacity(row_bytes * height as usize);
+    for y in 0..height as usize {
+        let row = if stride < 0 { rows as usize - 1 - y } else { y };
+        for pixel in data[row * step..][..row_bytes].chunks_exact(4) {
+            pixels.extend_from_slice(&[pixel[2], pixel[1], pixel[0], 255]);
+        }
+    }
+    image::RgbaImage::from_raw(width, height, pixels).context("The video picture is incomplete")
+}
+
 struct VideoFile {
     writer: IMFSinkWriter,
     stream: u32,
@@ -438,56 +519,6 @@ fn pump() {
 mod tests {
     use super::*;
 
-    /// Reads the first picture and the length back through Windows.
-    fn read_back(path: &Path) -> Result<(Vec<u8>, i32, Duration)> {
-        let _media = Media::start()?;
-        unsafe {
-            let mut options = None;
-            MFCreateAttributes(&mut options, 1)?;
-            let options = options.context("attributes")?;
-            options.SetUINT32(&MF_SOURCE_READER_ENABLE_VIDEO_PROCESSING, 1)?;
-            let reader = MFCreateSourceReaderFromURL(&HSTRING::from(path), &options)?;
-            let stream = MF_SOURCE_READER_FIRST_VIDEO_STREAM.0 as u32;
-            let kind = MFCreateMediaType()?;
-            kind.SetGUID(&MF_MT_MAJOR_TYPE, &MFMediaType_Video)?;
-            kind.SetGUID(&MF_MT_SUBTYPE, &MFVideoFormat_RGB32)?;
-            reader.SetCurrentMediaType(stream, None, &kind)?;
-            let actual = reader.GetCurrentMediaType(stream)?;
-            let stride = actual.GetUINT32(&MF_MT_DEFAULT_STRIDE)? as i32;
-            let (mut first, mut last) = (None, 0);
-            loop {
-                let (mut flags, mut at, mut sample) = (0, 0, None);
-                reader.ReadSample(
-                    stream,
-                    0,
-                    None,
-                    Some(&mut flags),
-                    Some(&mut at),
-                    Some(&mut sample),
-                )?;
-                if let Some(sample) = sample {
-                    last = at;
-                    if first.is_none() {
-                        let buffer: IMFMediaBuffer = sample.ConvertToContiguousBuffer()?;
-                        let (mut data, mut length) = (std::ptr::null_mut(), 0);
-                        buffer.Lock(&mut data, None, Some(&mut length))?;
-                        first =
-                            Some(std::slice::from_raw_parts(data, length as usize).to_vec());
-                        buffer.Unlock()?;
-                    }
-                }
-                if flags & MF_SOURCE_READERF_ENDOFSTREAM.0 as u32 != 0 {
-                    break;
-                }
-            }
-            Ok((
-                first.context("no picture")?,
-                stride,
-                Duration::from_nanos(last as u64 * 100),
-            ))
-        }
-    }
-
     #[test]
     fn a_drawn_video_is_encoded_upright_with_its_colors_and_times() -> Result<()> {
         let path = std::env::temp_dir().join(format!("recording-{}.mp4", uuid::Uuid::new_v4()));
@@ -511,12 +542,12 @@ mod tests {
             video.push(&picture, Duration::from_millis(at))?;
         }
         video.finish()?;
-        let (shot, stride, last) = read_back(&path)?;
-        let row = |y: usize| if stride < 0 { height - 1 - y } else { y };
-        let at = |y: usize| &shot[(row(y) * width + width / 2) * 4..][..3];
-        assert!(at(20)[2] > 180 && at(20)[0] < 80, "top {:?}", at(20));
-        assert!(at(180)[0] > 180 && at(180)[2] < 80, "bottom {:?}", at(180));
-        assert!(last.as_millis().abs_diff(1900) < 60, "{last:?}");
+        let (shot, length) = first_picture(&path, width as u32, height as u32)?;
+        assert_eq!(shot.dimensions(), (320, 200));
+        let at = |y: u32| shot.get_pixel(160, y).0;
+        assert!(at(20)[0] > 180 && at(20)[2] < 80, "top {:?}", at(20));
+        assert!(at(180)[2] > 180 && at(180)[0] < 80, "bottom {:?}", at(180));
+        assert!(length.as_millis().abs_diff(1933) < 80, "{length:?}");
         drop(staging);
         assert!(!path.exists());
         Ok(())
@@ -608,12 +639,12 @@ mod tests {
         let video = video?.context("video")?;
         assert_eq!((video.width, video.height), (160, 120));
         assert!(video.length.as_millis().abs_diff(1500) < 300, "{video:?}");
-        let (shot, _, last) = read_back(&video.path)?;
-        assert!(last.as_millis() > 1200, "{last:?}");
+        let (shot, length) = first_picture(&video.path, 160, 120)?;
+        assert!(length.as_millis() > 1200, "{length:?}");
         // The edges are the first place where the red line would show.
         for (x, y) in [(1, 1), (158, 1), (80, 60), (1, 118)] {
-            let pixel = &shot[(y * 160 + x) * 4..][..3];
-            assert!(pixel[1] > 180 && pixel[2] < 90, "{x} {y} {pixel:?}");
+            let pixel = shot.get_pixel(x, y).0;
+            assert!(pixel[1] > 180 && pixel[0] < 90, "{x} {y} {pixel:?}");
         }
         let gif = gif?.context("gif")?;
         assert!(gif.bytes > 100);

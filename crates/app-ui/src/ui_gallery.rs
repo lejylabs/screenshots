@@ -208,6 +208,23 @@ fn gallery() {
     let sizes = [(1920, 1080), (900, 1200), (1280, 720), (1600, 500)];
     for index in 0..11u32 {
         let (width, height) = sizes[index as usize % sizes.len()];
+        if index == 9 {
+            let path = work.join("Recording 2026-12-19.gif");
+            let mut gif = image::codecs::gif::GifEncoder::new(std::fs::File::create(&path).unwrap());
+            for part in 0..2 {
+                gif.encode_frame(image::Frame::from_parts(
+                    synthetic(index + part, width, height),
+                    0,
+                    0,
+                    image::Delay::from_saturating_duration(std::time::Duration::from_secs(12)),
+                ))
+                .unwrap();
+            }
+            drop(gif);
+            let bytes = path.metadata().unwrap().len();
+            app_core::record_saved_recording(&database, &path, width, height, bytes).unwrap();
+            continue;
+        }
         let path = work.join(format!("2026-12-{:02}_14-2{}-07.png", 10 + index, index % 10));
         synthetic(index, width, height).save(&path).unwrap();
         app_core::record_saved_capture(&database, &path).unwrap();
@@ -328,7 +345,27 @@ fn gallery() {
                             !state.history_loading && state.history_thumbs.len() == 11
                         })
                         .await?;
+                        handle
+                            .update(cx, |state, _, _| {
+                                let card = |index: usize| {
+                                    Some(upload_source::UploadTarget::File(
+                                        state.history_entries[index].path.clone(),
+                                    ))
+                                };
+                                let (failed, running) = (card(3), card(2));
+                                state.card_uploads.start(failed);
+                                state.card_uploads.end(Some("The server did not answer"));
+                                state.card_uploads.start(running);
+                                state.card_uploads.progress(app_core::UploadProgress {
+                                    prepared: 42,
+                                    total: 100,
+                                });
+                            })
+                            .map_err(|e| e.to_string())?;
                         snapshot(any, &output, format!("{prefix}-1-images.png"), cx).await?;
+                        handle
+                            .update(cx, |state, _, _| state.card_uploads = Default::default())
+                            .map_err(|e| e.to_string())?;
                         handle
                             .update(cx, |state, window, cx| window.focus(&state.grid_focus, cx))
                             .map_err(|e| e.to_string())?;

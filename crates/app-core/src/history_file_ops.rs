@@ -197,7 +197,18 @@ fn capture_row(connection: &Connection, id: i64) -> Result<CaptureRow> {
 }
 
 pub(super) fn selected_path(connection: &Connection, id: i64) -> Result<PathBuf> {
-    Ok(PathBuf::from(capture_row(connection, id)?.file_path))
+    // Recordings are referenced too, so this must not require an image format.
+    let path: String = connection
+        .query_row(
+            "SELECT CASE WHEN typeof(file_path)='text' AND length(CAST(file_path AS BLOB))<=4096 THEN file_path END FROM captures WHERE id=?1",
+            [id],
+            |row| row.get(0),
+        )
+        .optional()?
+        .context("History capture ID was not found")?;
+    let path = PathBuf::from(path);
+    path_text(&path)?;
+    Ok(path)
 }
 
 fn operation_id(value: &str) -> Result<()> {

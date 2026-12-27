@@ -20,7 +20,7 @@ Choose an area; recording starts at once. A red line marks it and a small bar sh
 | Pictures per second | up to 30 | up to 12 |
 | Longest recording | 60 minutes | 60 seconds |
 
-Recordings go to the screenshot folder, not into the library. Windows N editions need the Media Feature Pack for video.
+Recordings go to the screenshot folder and appear in the library. Windows N editions need the Media Feature Pack for video.
 
 ## Read from the screen
 

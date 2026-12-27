@@ -38,7 +38,8 @@ picture ends there and the app says so.
 
 Choose an area; recording starts at once. A red line marks it, and a small bar shows the time with
 **Stop** and **Discard**. Neither is visible in the recording. The same shortcut or tray entry also stops.
-The mouse pointer is always recorded. Files go to the screenshot folder, not into the image library.
+The mouse pointer is always recorded. Files go to the screenshot folder and are
+listed in the library with a preview and their length. Trash, move and retention skip or reject them.
 
 - **Video**: MP4 with H.264 from Windows (Media Foundation), up to 30 pictures per second, no sound,
   64 × 64 to 4096 × 2304 pixels, at most 60 minutes. Windows N editions need the Media Feature Pack.

@@ -217,7 +217,7 @@ Policies are regular JSON files of at most 4 KiB; unknown/duplicate fields fail.
 Capture/purge days are independently optional; at least one explicit action is
 required. Days are 1–36,500. Capture retention selects records older than that
 many completed UTC calendar days. Imports remain excluded unless explicitly
-included. Purge selects existing trash older than the specified elapsed days.
+included. Screen recordings are never selected. Purge selects existing trash older than the specified elapsed days.
 Each phase selects at most `limit` entries (1–100, default 20) using bounded
 pages/indexed metadata. Preview returns IDs and `has_more` without filesystem
 changes or migrations.

@@ -165,7 +165,7 @@ fn open_query(
         "Unsupported history schema version"
     );
     let (table, columns) = match kind {
-        Kind::Captures => ("captures", "id,file_path,width,height,created_at,source"),
+        Kind::Captures => ("captures", "id,file_path,width,height,created_at,source,mime_type,file_size"),
         Kind::Uploads => {
             ensure!(version >= 4, "Upload history requires schema version 4");
             ("uploads", "id,filename,origin,url,created_at")
@@ -256,7 +256,7 @@ fn query_sql_ordered(
     };
     let mut sql = match kind {
         Kind::Captures => format!(
-            "SELECT {selected_id},{},{},{},{} FROM captures c{} WHERE 1=1",
+            "SELECT {selected_id},{},{},{},{},{},c.file_size FROM captures c{} WHERE 1=1",
             bounded_text("c.file_path", 4096),
             bounded_text("c.created_at", 64),
             if chronological {
@@ -269,6 +269,7 @@ fn query_sql_ordered(
             } else {
                 "c.height".into()
             },
+            bounded_text("c.mime_type", 64),
             if expression.is_some() {
                 // Date admission proves c.id aliases the fixed-width INTEGER rowid.
                 " JOIN captures_search ON captures_search.rowid=c.id".into()
@@ -317,12 +318,7 @@ fn query_sql_ordered(
         }
     }
     if matches!(kind, Kind::Captures) {
-        let source = match query.filter {
-            HistoryFilter::All => None,
-            HistoryFilter::Captures => Some("capture"),
-            HistoryFilter::Imports => Some("import"),
-        };
-        if let Some(source) = source {
+        if let Some(source) = query.filter.source() {
             values.push(Value::Text(source.into()));
             sql.push_str(&format!(" AND c.source=?{}", values.len()));
         }
@@ -443,6 +439,8 @@ fn capture_row(row: &Row<'_>) -> Result<HistoryEntry> {
         created_at: row.get(2)?,
         width: row.get(3)?,
         height: row.get(4)?,
+        mime_type: row.get(5)?,
+        bytes: row.get::<_, i64>(6)?.max(0) as u64,
     };
     ensure!(
         entry.id > 0
@@ -989,7 +987,7 @@ mod tests {
         assert_eq!(std::fs::read(&fixture.database)?, before);
         let legacy = fixture.root.join("legacy.sqlite3");
         let connection = Connection::open(&legacy)?;
-        connection.execute_batch("CREATE TABLE captures(id INTEGER PRIMARY KEY,file_path TEXT,width INTEGER,height INTEGER,created_at TEXT,source TEXT); PRAGMA user_version=1;")?;
+        connection.execute_batch("CREATE TABLE captures(id INTEGER PRIMARY KEY,file_path TEXT,width INTEGER,height INTEGER,created_at TEXT,source TEXT,mime_type TEXT DEFAULT 'image/png',file_size INTEGER DEFAULT 1); PRAGMA user_version=1;")?;
         drop(connection);
         let before = std::fs::read(&legacy)?;
         assert!(

@@ -815,7 +815,8 @@ pub fn plan_retention(database: &Path, policy: &RetentionPolicy) -> Result<Reten
                 &query,
                 std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
             )?;
-            for entry in page.entries {
+            // Trash operations verify images; recordings stay where they are.
+            for entry in page.entries.into_iter().filter(|entry| !entry.is_recording()) {
                 if plan.capture_ids.len() == policy.limit {
                     plan.has_more = true;
                     break;
