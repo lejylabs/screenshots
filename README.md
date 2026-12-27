@@ -1,8 +1,10 @@
 # screenshots
 
+[![release][release badge]][releases] [![guide][guide badge]][guide] [![CI][ci badge]][ci link] [![Windows 10 and 11][windows badge]][releases] [![license][license badge]](LICENSE) ![rust 1.100][rust badge] [![Ko-fi][kofi badge]][kofi]
+
 A fast, open-source screenshot tool for Windows: capture, annotate, copy, save and share, without an account and without anything running in the background that you did not ask for. Written in Rust with a native, GPU-drawn interface.
 
-[**Download**](https://github.com/lejylabs/screenshots/releases) · [Guide](https://lejylabs.github.io/screenshots/) · [Report a problem](https://github.com/lejylabs/screenshots/issues) · [Support on Ko-fi](https://ko-fi.com/lejy)
+[**Download**][releases] the app, read the [**Guide**][guide] or [report a problem][issues].
 
 > **Alpha.** Usable every day on Windows, but expect rough edges. Linux and macOS can be built from source and have no downloads yet.
 
@@ -10,7 +12,7 @@ A fast, open-source screenshot tool for Windows: capture, annotate, copy, save a
 
 ## Install
 
-Windows 11, or Windows 10 version 2004 and later, 64-bit (x64). Pick one file from the newest entry on the [releases page](https://github.com/lejylabs/screenshots/releases):
+Windows 11, or Windows 10 version 2004 and later, 64-bit (x64). Pick one file from the newest entry on the [releases page][releases]:
 
 | File | For |
 | --- | --- |
@@ -88,3 +90,16 @@ Bug reports and pull requests are welcome. Please include the version from the s
 ## License
 
 [MIT](LICENSE). Bundled components are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+[release badge]: https://img.shields.io/github/v/release/lejylabs/screenshots?style=for-the-badge&include_prereleases&logo=github&label=release
+[releases]: https://github.com/lejylabs/screenshots/releases
+[guide badge]: https://img.shields.io/badge/guide-screenshots_docs-1f6feb.svg?style=for-the-badge
+[guide]: https://lejylabs.github.io/screenshots/
+[ci badge]: https://img.shields.io/github/actions/workflow/status/lejylabs/screenshots/rust.yml?style=for-the-badge&branch=main&logo=github&label=CI
+[ci link]: https://github.com/lejylabs/screenshots/actions/workflows/rust.yml
+[windows badge]: https://img.shields.io/badge/windows-10_%7C_11-0078D4.svg?style=for-the-badge
+[license badge]: https://img.shields.io/badge/license-MIT-blue.svg?style=for-the-badge
+[rust badge]: https://img.shields.io/badge/rust-1.100-93450a.svg?style=for-the-badge&logo=rust
+[kofi badge]: https://img.shields.io/badge/ko--fi-support-FF5E5B.svg?style=for-the-badge&logo=kofi&logoColor=white
+[kofi]: https://ko-fi.com/lejy
+[issues]: https://github.com/lejylabs/screenshots/issues
