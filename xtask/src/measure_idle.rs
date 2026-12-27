@@ -250,7 +250,7 @@ pub fn main(args: &[String]) -> Result<()> {
         "empty" | "headless" => {
             command.arg(format!("--resource-probe={mode}")).arg(format!("--probe-seconds={deadline}"))
         }
-        "resident" => command.arg(format!("--exit-after={deadline}")),
+        "resident" => command.arg("--tray").arg(format!("--exit-after={deadline}")),
         _ => command.arg("--show").arg(format!("--exit-after={deadline}")),
     };
     let mut child = command

@@ -10,9 +10,10 @@ These explicit commands manage only the `Screenshots` value under
 `HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run`. They do not
 start the application, open a window, capture pixels or require administrator
 privileges. `enable` registers the canonical absolute path of the invoking
-executable, quoted as one command with no arguments. The normal Windows launch
-starts the existing resident tray/hotkey application; it does not request a
-window with `--show`. Login processing and Startup Apps policy remain controlled
+executable, quoted, followed by `--tray`, which starts the resident tray/hotkey
+application without opening its window. Versions up to 0.1.0-alpha.3 registered
+no argument; that entry counts as our own, and the app rewrites it when its
+window first appears. Login processing and Startup Apps policy remain controlled
 by Windows. Microsoft documents that [Run entries can be delayed](https://learn.microsoft.com/en-us/windows/win32/setupapi/run-and-runonce-registry-keys),
 so registration does not guarantee immediate or successful login-time startup.
 

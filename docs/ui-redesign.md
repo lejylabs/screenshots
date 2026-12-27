@@ -1,8 +1,8 @@
 # GPUI Kit workspace rewrite
 
 The full presentation layer now uses GPUI Kit 0.9.1 and its pinned GPUI 0.3.12
-snapshot. Dark remains the minimal default; Oldschool retains compact navigation
-and colorful function icons; Classic is an opt-in One Dark chrome mapping. The Rust capture/image/storage/upload core and its
+snapshot. Dark is the minimal appearance; Oldschool retains compact navigation
+and colorful function icons; Classic, the default since 0.1.0-alpha.4, is a One Dark chrome mapping. The Rust capture/image/storage/upload core and its
 explicit output/cancellation contracts are reused.
 
 ## Ownership
@@ -18,7 +18,7 @@ explicit output/cancellation contracts are reused.
 - `workspace/nav.rs`: left column; `library.rs`: grid and detail panel; `sources.rs`: exact
   region; `uploads.rs`: upload history and destinations; `settings.rs`: Kit Settings pages.
 - `tools.rs`: screen text, QR, color and measuring; the desktop app installs the workers.
-- `selection.rs`: window targets, crop grips, dimming, magnifier and size label shared
+- `selection.rs`: window and control targets, crop grips, dimming, magnifier and size label shared
   by the screen tools and the editor.
 - `redaction_editor.rs`: the in-memory image canvas; `redaction_editor/toolbar.rs`: its
   tool, option and output controls.

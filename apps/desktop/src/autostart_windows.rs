@@ -119,7 +119,32 @@ fn inspect(key: &OwnedKey, name: &str, expected: &[u16]) -> Result<Entry> {
     Ok(Entry::Owned)
 }
 
-fn quoted_command(executable: &Path) -> Result<Vec<u16>> {
+/// Like `inspect`, but also accepts the command without arguments that versions up to
+/// 0.1.0-alpha.3 wrote. Returns whether it was that one.
+fn inspect_own(key: &OwnedKey, command: &Command) -> Result<(Entry, bool)> {
+    match inspect(key, VALUE_NAME, &command.current)? {
+        Entry::Conflict if inspect(key, VALUE_NAME, &command.old)? == Entry::Owned => {
+            Ok((Entry::Owned, true))
+        }
+        entry => Ok((entry, false)),
+    }
+}
+
+struct Command {
+    current: Vec<u16>,
+    old: Vec<u16>,
+}
+
+impl Command {
+    fn new(executable: &Path) -> Result<Self> {
+        Ok(Self {
+            current: quoted_command(executable, " --tray")?,
+            old: quoted_command(executable, "")?,
+        })
+    }
+}
+
+fn quoted_command(executable: &Path, arguments: &str) -> Result<Vec<u16>> {
     ensure!(
         executable.is_absolute(),
         "Autostart executable must be an absolute path"
@@ -136,6 +161,7 @@ fn quoted_command(executable: &Path) -> Result<Vec<u16>> {
     let mut command = vec![b'"' as u16];
     command.extend(path);
     command.push(b'"' as u16);
+    command.extend(arguments.encode_utf16());
     command.push(0);
     ensure!(
         command.len() <= 260,
@@ -162,29 +188,35 @@ fn set_value(key: &OwnedKey, name: &str, value: &[u16]) -> Result<()> {
     )
 }
 
-fn manage(action: &str, key_path: &str, expected: &[u16]) -> Result<&'static str> {
+/// `migrate` only rewrites an entry of an older version.
+fn manage(action: &str, key_path: &str, command: &Command) -> Result<&'static str> {
     ensure!(
-        matches!(action, "status" | "enable" | "disable"),
+        matches!(action, "status" | "enable" | "disable" | "migrate"),
         "Invalid autostart action"
     );
     let Some(key) = open_key(key_path, action != "status", action == "enable")? else {
         return Ok("disabled");
     };
-    match (action, inspect(&key, VALUE_NAME, expected)?) {
-        ("status", Entry::Conflict) => Ok("conflict"),
-        ("status" | "enable", Entry::Owned) => Ok("enabled"),
-        ("status" | "disable", Entry::Missing) => Ok("disabled"),
+    let (entry, old) = inspect_own(&key, command)?;
+    match (action, entry) {
+        ("status" | "migrate", Entry::Conflict) => Ok("conflict"),
+        ("enable" | "migrate", Entry::Owned) if old => {
+            set_value(&key, VALUE_NAME, &command.current)?;
+            Ok("enabled")
+        }
+        ("status" | "enable" | "migrate", Entry::Owned) => Ok("enabled"),
+        ("status" | "disable" | "migrate", Entry::Missing) => Ok("disabled"),
         ("enable", Entry::Missing) => {
             ensure!(
-                inspect(&key, VALUE_NAME, expected)? == Entry::Missing,
+                inspect(&key, VALUE_NAME, &command.current)? == Entry::Missing,
                 "Autostart value changed before creation; preserved"
             );
-            set_value(&key, VALUE_NAME, expected)?;
+            set_value(&key, VALUE_NAME, &command.current)?;
             Ok("enabled")
         }
         ("disable", Entry::Owned) => {
             ensure!(
-                inspect(&key, VALUE_NAME, expected)? == Entry::Owned,
+                inspect_own(&key, command)?.0 == Entry::Owned,
                 "Autostart value changed before removal; preserved"
             );
             let name = wide(VALUE_NAME);
@@ -205,7 +237,7 @@ fn manage(action: &str, key_path: &str, expected: &[u16]) -> Result<&'static str
 /// Reads or changes only the entry that starts this executable.
 pub fn state(action: &str) -> Result<&'static str> {
     let executable = std::env::current_exe()?.canonicalize()?;
-    manage(action, RUN_KEY, &quoted_command(&executable)?)
+    manage(action, RUN_KEY, &Command::new(&executable)?)
 }
 
 pub fn run(action: &str) -> Result<()> {
@@ -229,7 +261,7 @@ mod tests {
     fn quoted_command_keeps_unicode_spaces_shell_characters_and_backslashes_literal() {
         let path = Path::new(r"C:\Programs and tools\Grüße $`% & !\screenshots.exe");
         assert_eq!(
-            quoted_command(path).unwrap(),
+            quoted_command(path, "").unwrap(),
             wide(&format!("\"{}\"", path.display()))
         );
         for path in [
@@ -239,12 +271,12 @@ mod tests {
             "C:\\bad\"file.exe",
             "C:\\directory\\",
         ] {
-            assert!(quoted_command(Path::new(path)).is_err());
+            assert!(quoted_command(Path::new(path), "").is_err());
         }
-        assert!(quoted_command(Path::new(&format!("C:\\{}.exe", "x".repeat(260)))).is_err());
+        assert!(quoted_command(Path::new(&format!("C:\\{}.exe", "x".repeat(260))), "").is_err());
         let prefixed = Path::new(r"\\?\C:\Program Files\Screenshots\screenshots.exe");
         assert_eq!(
-            quoted_command(prefixed).unwrap(),
+            quoted_command(prefixed, "").unwrap(),
             wide(&format!("\"{}\"", prefixed.display()))
         );
     }
@@ -259,9 +291,7 @@ mod tests {
             },
         };
         let executable = std::env::current_exe().unwrap().canonicalize().unwrap();
-        let mut command = quoted_command(&executable).unwrap();
-        command.pop();
-        command.extend(" --list".encode_utf16().chain(Some(0)));
+        let mut command = quoted_command(&executable, " --list").unwrap();
         let startup = STARTUPINFOW {
             cb: std::mem::size_of::<STARTUPINFOW>() as u32,
             ..Default::default()
@@ -306,7 +336,8 @@ mod tests {
     }
 
     fn isolated_checks(key_path: &str) -> Result<()> {
-        let expected = quoted_command(Path::new(r"C:\Test\Screenshots.exe"))?;
+        let expected = Command::new(Path::new(r"C:\Test\Screenshots.exe"))?;
+        assert_eq!(manage("migrate", key_path, &expected)?, "disabled");
         assert_eq!(manage("status", key_path, &expected)?, "disabled");
         assert_eq!(manage("disable", key_path, &expected)?, "disabled");
         assert!(open_key(key_path, false, false)?.is_none());
@@ -317,7 +348,7 @@ mod tests {
         set_value(&key, "OtherProgram", &wide("leave this value"))?;
         for (label, kind, data) in [
             ("edited", REG_SZ, wide("edited command")),
-            ("wrong type", REG_BINARY, expected.clone()),
+            ("wrong type", REG_BINARY, expected.current.clone()),
             ("oversized", REG_SZ, vec![0u16; MAX_VALUE_BYTES / 2 + 1]),
             ("embedded NUL", REG_SZ, wide("edited\0hidden command")),
         ] {
@@ -341,6 +372,7 @@ mod tests {
                 "conflict",
                 "{label}"
             );
+            assert_eq!(manage("migrate", key_path, &expected)?, "conflict");
             assert!(manage("enable", key_path, &expected).is_err());
             assert!(manage("disable", key_path, &expected).is_err());
             assert_eq!(raw_value(&key)?, stored, "{label} must remain unchanged");
@@ -349,7 +381,18 @@ mod tests {
                 Entry::Owned
             );
         }
-        set_value(&key, VALUE_NAME, &expected)?;
+        // Entries of older versions count as our own and are brought up to date.
+        for action in ["enable", "migrate"] {
+            set_value(&key, VALUE_NAME, &expected.old)?;
+            assert_eq!(manage("status", key_path, &expected)?, "enabled");
+            assert_eq!(inspect(&key, VALUE_NAME, &expected.old)?, Entry::Owned);
+            assert_eq!(manage(action, key_path, &expected)?, "enabled");
+            assert_eq!(inspect(&key, VALUE_NAME, &expected.current)?, Entry::Owned);
+        }
+        set_value(&key, VALUE_NAME, &expected.old)?;
+        assert_eq!(manage("disable", key_path, &expected)?, "disabled");
+        assert_eq!(manage("migrate", key_path, &expected)?, "disabled");
+        set_value(&key, VALUE_NAME, &expected.current)?;
         assert_eq!(manage("disable", key_path, &expected)?, "disabled");
         assert_eq!(manage("disable", key_path, &expected)?, "disabled");
         assert_eq!(

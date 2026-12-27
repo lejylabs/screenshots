@@ -1238,7 +1238,7 @@ impl Tool {
         }
     }
 }
-fn nudge_delta(key: &str, shift: bool) -> Option<[f32; 2]> {
+pub(super) fn nudge_delta(key: &str, shift: bool) -> Option<[f32; 2]> {
     let step = if shift { 10.0 } else { 1.0 };
     match key {
         "left" => Some([-step, 0.0]),
@@ -1306,6 +1306,8 @@ pub(super) struct RedactionEditor {
     edits: RectEdits,
     drag: Option<[f32; 2]>,
     end: [f32; 2],
+    /// Space is held while an area is drawn: the area moves instead of growing.
+    carrying: bool,
     crop_grip: Option<crate::selection::Grip>,
     hovered_grip: Option<crate::selection::Grip>,
     pointer: Option<gpui::Point<gpui::Pixels>>,
@@ -2620,6 +2622,7 @@ impl RedactionEditor {
             toolbar_height: std::rc::Rc::new(std::cell::Cell::new(0.0)),
             edits: RectEdits::default(),
             drag: None,
+            carrying: false,
             end: [0.0; 2],
             crop_grip: None,
             hovered_grip: None,
@@ -2824,7 +2827,7 @@ impl RedactionEditor {
                 }
             }))
             .child(img(self.render_image.clone()).absolute().top_0().left_0().size_full())
-            .child(div().absolute().top_0().left_0().size_full().bg(rgba(0x00000080)))
+            .child(div().absolute().top_0().left_0().size_full().bg(rgba(crate::selection::DIM)))
             .when(self.elsewhere, |view| {
                 view.child(
                     crate::selection::chip(cx)
@@ -3130,6 +3133,10 @@ impl Render for RedactionEditor {
                         if !event.is_held { this.confirm(cx); }
                         cx.stop_propagation(); return;
                     }
+                    "space" if in_overlay && this.tool == Tool::Crop && this.drag.is_some() => {
+                        this.carrying = this.crop_grip.is_none();
+                        cx.stop_propagation(); return;
+                    }
                     // The whole display, whatever is under the pointer.
                     "space" if in_overlay && !modifiers.modified() && this.tool == Tool::Crop && this.focus.is_focused(window) => {
                         if !event.is_held { this.export_area(Some(whole), this.confirm_mode(), cx); }
@@ -3150,12 +3157,27 @@ impl Render for RedactionEditor {
                         cx.stop_propagation(); return;
                     }
                 }
+                if in_overlay && this.tool == Tool::Crop && this.focus.is_focused(window) {
+                    if let Some(delta) = nudge_delta(key, modifiers.shift) {
+                        match this.edits.crop.filter(|_| this.drag.is_none()) {
+                            Some(area) => {
+                                this.edits.set_crop(Some(crate::selection::adjust(area, [0, 0], delta, [this.source.width, this.source.height])));
+                                cx.notify();
+                            }
+                            None => crate::selection::step_pointer(delta),
+                        }
+                        cx.stop_propagation(); return;
+                    }
+                }
                 if this.tool == Tool::Select && this.drag.is_none() {
                     if let (Some(selected),Some(delta)) = (this.selected,nudge_delta(key,modifiers.shift)) {
                         this.edits.transform_selected(selected,None,delta,[this.source.width,this.source.height]);
                         cx.stop_propagation(); cx.notify();
                     }
                 }
+            }))
+            .on_key_up(cx.listener(|this, event: &gpui::KeyUpEvent, _, _| {
+                if event.keystroke.key == "space" { this.carrying = false; }
             }))
             .on_action(cx.listener(|this, _: &CloseOverlay, window, cx| {if this.text_draft.is_some(){this.cancel_text(window,cx);}else if this.tool==Tool::Pen && this.drag.is_some(){this.cancel_pen(cx);}else{this.cancel(cx);}}))
             .on_action(cx.listener(|this, _: &DeleteAnnotation, _, cx| this.delete_selection(cx)))
@@ -3278,6 +3300,14 @@ impl Render for RedactionEditor {
                                 this.pan = pan;
                                 return;
                             }
+                            // At its usual size the image has nowhere to scroll to.
+                            if picking && this.zoom.is_none() {
+                                if delta.y != px(0.) {
+                                    crate::selection::zoom_magnifier(delta.y > px(0.));
+                                    cx.notify();
+                                }
+                                return;
+                            }
                             if event.modifiers.shift {
                                 this.pan[0] += f32::from(delta.y) + f32::from(delta.x);
                             } else {
@@ -3366,6 +3396,7 @@ impl Render for RedactionEditor {
                                             return;
                                         }
                                         this.pointer = Some(event.position);
+                                        this.carrying = false;
                                         this.drag = Some(position);
                                         this.end = position;
                                         cx.notify();
@@ -3376,10 +3407,14 @@ impl Render for RedactionEditor {
                                 move |this, event: &gpui::MouseMoveEvent, _, cx| {
                                     if this.tool != Tool::Select && this.tool!=Tool::Pen && this.drag.is_some() {
                                         if event.dragging() {
-                                            this.end = [
+                                            let end = [
                                                 f32::from(event.position.x) - origin[0],
                                                 f32::from(event.position.y) - origin[1],
                                             ];
+                                            if this.carrying {
+                                                this.drag = this.drag.map(|start| crate::selection::carry(start, this.end, end, size));
+                                            }
+                                            this.end = end;
                                         } else {
                                             this.drag = None;
                                         }
@@ -3502,7 +3537,7 @@ impl Render for RedactionEditor {
                             }))
                             // The pointer is on the toolbar or not here yet: the overlay stays visible.
                             .when(picking && outlined.is_none(), |view| {
-                                view.child(div().absolute().top_0().left_0().size_full().bg(rgba(0x00000080)))
+                                view.child(div().absolute().top_0().left_0().size_full().bg(rgba(crate::selection::DIM)))
                             })
                             .children(outlined.map(|area| {
                                 gpui::canvas(|_, _, _| (), move |bounds, _, window, cx| {
@@ -3957,6 +3992,69 @@ mod tests {
             .unwrap();
         drag(cx, [20., 150.], [20., 150.]);
         assert_eq!(crop(cx), Some([0, 0, 400, 300]), "empty desktop is the display");
+
+        // Holding Space moves the area being drawn, releasing it resizes again.
+        handle
+            .update(cx, |this, _, cx| {
+                this.edits.set_crop(None);
+                cx.notify();
+            })
+            .unwrap();
+        cx.update_window(handle.into(), |_, window, cx| {
+            window.render_frame(cx);
+            let viewport = window.viewport_size();
+            let scale = (f32::from(viewport.width) / 400.).min(f32::from(viewport.height) / 300.);
+            let at = |x: f32, y: f32| {
+                gpui::point(
+                    px((f32::from(viewport.width) - 400. * scale) / 2. + x * scale),
+                    px((f32::from(viewport.height) - 300. * scale) / 2. + y * scale),
+                )
+            };
+            let button = MouseButton::Left;
+            let space = gpui::Keystroke::parse("space").unwrap();
+            let moved = |x, y| {
+                PlatformInput::MouseMove(MouseMoveEvent {
+                    position: at(x, y),
+                    pressed_button: Some(button),
+                    ..Default::default()
+                })
+            };
+            for event in [
+                PlatformInput::MouseDown(MouseDownEvent {
+                    button,
+                    position: at(100., 100.),
+                    click_count: 1,
+                    ..Default::default()
+                }),
+                moved(150., 140.),
+                PlatformInput::KeyDown(gpui::KeyDownEvent {
+                    keystroke: space.clone(),
+                    is_held: false,
+                    prefer_character_input: false,
+                }),
+                moved(180., 160.),
+                PlatformInput::KeyUp(gpui::KeyUpEvent { keystroke: space }),
+                moved(200., 200.),
+                PlatformInput::MouseUp(MouseUpEvent {
+                    button,
+                    position: at(200., 200.),
+                    click_count: 1,
+                    ..Default::default()
+                }),
+            ] {
+                window.dispatch_event(event, cx);
+                window.render_frame(cx);
+            }
+        })
+        .unwrap();
+        assert_eq!(crop(cx), Some([130, 120, 70, 80]));
+        // Arrow keys then place it exactly.
+        cx.update_window(handle.into(), |_, window, cx| {
+            window.press("right", cx);
+            window.press("shift-up", cx);
+        })
+        .unwrap();
+        assert_eq!(crop(cx), Some([131, 110, 70, 80]));
     }
 
     #[test]

@@ -387,6 +387,16 @@ impl CaptureWorkspace {
         cx.notify();
     }
 
+    /// Entries of versions up to 0.1.0-alpha.3 would open the window at every login.
+    #[cfg(target_os = "windows")]
+    pub(super) fn migrate_autostart() {
+        if let Some(tools) = TOOLS.get()
+            && let Err(error) = (tools.autostart)("migrate")
+        {
+            tracing::warn!(%error, "login entry could not be updated");
+        }
+    }
+
     /// Reads or changes the login entry; the switch shows only what the system confirmed.
     pub(super) fn query_autostart(&mut self, action: &'static str, cx: &mut Context<Self>) {
         let Some(tools) = TOOLS.get().copied() else {

@@ -4,18 +4,22 @@ use app_core::{CapturedImage, PixelRegion, WindowInfo};
 use gpui::component::ActiveTheme as _;
 use gpui::{App, Bounds, IntoElement, Pixels, Point, Window, div, point, prelude::*, px, rgb, rgba, size};
 use gpui_kit as gpui;
+use std::sync::atomic::{AtomicI64, Ordering};
 
 /// Pointer travel below this distance is a click, not a drag.
 pub(super) const CLICK_DISTANCE: f32 = 4.0;
-const MAGNIFIER_CELLS: i64 = 15;
-const MAGNIFIER_CELL: f32 = 8.0;
-const MAGNIFIER_EDGE: f32 = MAGNIFIER_CELLS as f32 * MAGNIFIER_CELL;
+const MAGNIFIER_EDGE: f32 = 120.0;
+/// Source pixels along one edge of the magnifier, always odd. Kept until the program ends.
+static MAGNIFIER_CELLS: AtomicI64 = AtomicI64::new(15);
+/// Laid over everything outside the area; light enough to still read what is there.
+pub(super) const DIM: u32 = 0x00000059;
 const MAGNIFIER_LABEL: f32 = 26.0;
 const MAGNIFIER_OFFSET: f32 = 24.0;
-const MAX_TARGETS: usize = 256;
+const MAX_TARGETS: usize = 2048;
 const HANDLE: f32 = 8.0;
 
-/// Visible windows on the captured display, topmost first, in source pixels.
+/// Visible windows on the captured display and their controls, in source pixels. The order stays:
+/// the first one containing a point is the one to offer.
 pub(super) fn window_targets(
     windows: &[WindowInfo],
     source: &CapturedImage,
@@ -56,7 +60,7 @@ pub(super) fn window_targets(
         .collect()
 }
 
-/// The topmost window under a source pixel, or the whole display over empty desktop.
+/// The control or window under a source pixel, or the whole display over empty desktop.
 pub(super) fn target_at(targets: &[PixelRegion], at: [f32; 2], image: [u32; 2]) -> PixelRegion {
     targets
         .iter()
@@ -181,7 +185,7 @@ pub(super) fn paint_area(
     scale: f32,
     handles: bool,
 ) {
-    let dim = rgba(0x00000080);
+    let dim = rgba(DIM);
     let inner = area_bounds(area, image.origin, scale).intersect(&image);
     let (left, top, right, bottom) = (inner.left(), inner.top(), inner.right(), inner.bottom());
     // With no window under the pointer the whole display is offered. Nothing is outside it to
@@ -220,6 +224,27 @@ pub(super) fn paint_area(
     }
 }
 
+/// The mouse wheel shows fewer pixels larger, or more of them.
+pub(super) fn zoom_magnifier(closer: bool) {
+    let cells = MAGNIFIER_CELLS.load(Ordering::Relaxed);
+    let cells = (cells + if closer { -2 } else { 2 }).clamp(7, 29);
+    MAGNIFIER_CELLS.store(cells, Ordering::Relaxed);
+}
+
+/// Where a drag starts after its whole area moved with the pointer, kept inside the display.
+pub(super) fn carry(start: [f32; 2], from: [f32; 2], to: [f32; 2], limit: [f32; 2]) -> [f32; 2] {
+    std::array::from_fn(|axis| {
+        (start[axis] + to[axis] - from[axis]).clamp(0.0, limit[axis].max(0.0))
+    })
+}
+
+/// Arrow keys move the real pointer, so hovering, dragging and the magnifier follow by themselves.
+pub(super) fn step_pointer(_delta: [f32; 2]) {
+    // Tests must not touch the mouse of whoever runs them.
+    #[cfg(all(target_os = "windows", not(test)))]
+    app_core::move_pointer(_delta[0] as i32, _delta[1] as i32);
+}
+
 fn magnifier_origin(pointer: Point<Pixels>, viewport: gpui::Size<Pixels>) -> Point<Pixels> {
     let place = |at: Pixels, extent: f32, limit: Pixels| {
         let after = at + px(MAGNIFIER_OFFSET);
@@ -251,6 +276,8 @@ pub(super) fn magnifier(
     let pixels = source.pixels.clone();
     let [red, green, blue, _] = pixels.get_pixel(center[0] as u32, center[1] as u32).0;
     let origin = magnifier_origin(pointer, viewport);
+    let cells = MAGNIFIER_CELLS.load(Ordering::Relaxed);
+    let edge = MAGNIFIER_EDGE / cells as f32;
     div()
         .absolute()
         .left(origin.x)
@@ -267,14 +294,14 @@ pub(super) fn magnifier(
                     let cell = |column: i64, row: i64| Bounds {
                         origin: bounds.origin
                             + point(
-                                px(column as f32 * MAGNIFIER_CELL),
-                                px(row as f32 * MAGNIFIER_CELL),
+                                px(column as f32 * edge),
+                                px(row as f32 * edge),
                             ),
-                        size: size(px(MAGNIFIER_CELL), px(MAGNIFIER_CELL)),
+                        size: size(px(edge), px(edge)),
                     };
-                    let middle = MAGNIFIER_CELLS / 2;
-                    for row in 0..MAGNIFIER_CELLS {
-                        for column in 0..MAGNIFIER_CELLS {
+                    let middle = cells / 2;
+                    for row in 0..cells {
+                        for column in 0..cells {
                             let (x, y) = (center[0] + column - middle, center[1] + row - middle);
                             let color = u32::try_from(x)
                                 .ok()
@@ -287,8 +314,8 @@ pub(super) fn magnifier(
                             window.paint_quad(gpui::fill(cell(column, row), rgb(color)));
                         }
                     }
-                    for line in 1..MAGNIFIER_CELLS {
-                        let offset = px(line as f32 * MAGNIFIER_CELL);
+                    for line in 1..cells {
+                        let offset = px(line as f32 * edge);
                         for (from, extent) in [
                             (point(offset, px(0.)), size(px(1.), px(MAGNIFIER_EDGE))),
                             (point(px(0.), offset), size(px(MAGNIFIER_EDGE), px(1.))),
@@ -458,6 +485,25 @@ mod tests {
         assert_eq!(adjust(start, [-1, 0], [50., 0.], image), area(60, 30, 10, 20));
         assert_eq!(adjust(start, [1, 0], [-40., 0.], image).width, 1);
         assert_eq!(adjust(start, [0, 0], [f32::NAN, f32::INFINITY], image), start);
+    }
+
+    #[test]
+    fn a_carried_area_keeps_its_size_until_it_meets_the_edge() {
+        let limit = [100., 80.];
+        assert_eq!(carry([20., 20.], [50., 40.], [60., 35.], limit), [30., 15.]);
+        assert_eq!(carry([5., 70.], [50., 40.], [30., 60.], limit), [0., 80.]);
+    }
+
+    #[test]
+    fn magnifier_zoom_stays_odd_and_bounded() {
+        for closer in [true, false] {
+            for _ in 0..20 {
+                zoom_magnifier(closer);
+            }
+            let cells = MAGNIFIER_CELLS.load(Ordering::Relaxed);
+            assert_eq!(cells, if closer { 7 } else { 29 });
+        }
+        MAGNIFIER_CELLS.store(15, Ordering::Relaxed);
     }
 
     #[test]

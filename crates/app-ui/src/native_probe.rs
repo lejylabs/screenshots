@@ -201,7 +201,7 @@ fn native_kit_workspace_and_editor() {
                             app_core::CaptureSettings::load().expect("isolated saved settings")
                         })
                         .await;
-                    assert_eq!(stored.theme, app_core::UiTheme::Default);
+                    assert_eq!(stored.theme, app_core::UiTheme::Dark);
                     AnyWindowHandle::from(handle)
                         .update(cx, |_, window, _| window.resize(size(px(680.), px(480.))))
                         .map_err(|e| e.to_string())?;

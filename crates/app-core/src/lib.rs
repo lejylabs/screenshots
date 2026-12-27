@@ -145,9 +145,13 @@ pub use export::{ExportReport, export_saved_pngs, export_saved_pngs_with_metadat
 #[cfg(target_os = "windows")]
 mod desktop_events;
 #[cfg(target_os = "windows")]
+mod window_controls;
+#[cfg(target_os = "windows")]
+pub use window_controls::{move_pointer, with_window_controls};
+#[cfg(target_os = "windows")]
 mod single_instance;
 #[cfg(target_os = "windows")]
-pub use desktop_events::{DesktopEvent, desktop_events, request_reopen};
+pub use desktop_events::{DesktopEvent, desktop_events, double_click_time, request_reopen};
 #[cfg(target_os = "windows")]
 pub use single_instance::SingleInstance;
 #[cfg(any(target_os = "linux", target_os = "macos"))]

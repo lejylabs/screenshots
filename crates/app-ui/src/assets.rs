@@ -56,6 +56,9 @@ assets::icon_assets!(
         ImagePlus,
         Clock,
         Keyboard,
+        Bug,
+        Pin,
+        Video,
     ]
 );
 pub(super) struct AppAssets;
@@ -107,6 +110,40 @@ mod tests {
                 "Embedded icon rendered empty: {path}"
             );
         }
+    }
+
+    /// An icon that is missing from the list above compiles, but shows nothing.
+    #[test]
+    fn every_icon_named_in_the_source_is_embedded() {
+        fn names(folder: &std::path::Path, found: &mut std::collections::BTreeSet<String>) {
+            for entry in std::fs::read_dir(folder).unwrap() {
+                let path = entry.unwrap().path();
+                if path.is_dir() {
+                    names(&path, found);
+                } else if path.extension().is_some_and(|extension| extension == "rs") {
+                    let source = std::fs::read_to_string(&path).unwrap();
+                    for prefix in ["Glyph::", "IconName::"] {
+                        found.extend(source.split(prefix).skip(1).map(|rest| {
+                            rest.chars()
+                                .take_while(char::is_ascii_alphanumeric)
+                                .collect::<String>()
+                        }));
+                    }
+                }
+            }
+        }
+        let mut used = std::collections::BTreeSet::new();
+        names(
+            &std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src"),
+            &mut used,
+        );
+        let missing: Vec<_> = assets::IconName::ALL
+            .iter()
+            .filter(|icon| used.contains(&format!("{icon:?}")))
+            .filter(|icon| !matches!(AppAssets.load(&icon.path()), Ok(Some(_))))
+            .collect();
+        assert!(used.contains("Bug"));
+        assert!(missing.is_empty(), "Not embedded: {missing:?}");
     }
 
     struct TestFonts;

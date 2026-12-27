@@ -95,6 +95,19 @@ impl StatusLine {
     }
 }
 
+/// The settings list every shortcut; the status line only names those that do not work.
+fn shortcut_problems(status: &str) -> String {
+    status
+        .split(" | ")
+        .filter(|part| {
+            ["unavailable", "Could not", "failed"]
+                .iter()
+                .any(|word| part.contains(word))
+        })
+        .collect::<Vec<_>>()
+        .join(" | ")
+}
+
 fn age(created_at: &str) -> String {
     shared::timestamp::age_of(created_at).unwrap_or_else(|| created_at.to_owned())
 }
@@ -373,12 +386,13 @@ impl Render for CaptureWorkspace {
         let colors = cx.theme().colors;
         let busy = self.busy();
         let unavailable = self.work_blocked();
+        let shortcut_problems = shortcut_problems(&self.hotkey_status);
         self.status.update([
             &self.capture_status,
             &self.settings_status,
             &self.history_preview_status,
             &self.upload_status,
-            &self.hotkey_status,
+            &shortcut_problems,
             &self.history_action_status,
             &self.clipboard_status,
             &self.save_status,
@@ -567,7 +581,6 @@ impl CaptureWorkspace {
     fn render_window_titlebar(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let colors = cx.theme().colors;
         let workbench = crate::theme::current(cx).workbench;
-        let version = gpui::SharedString::from(format!("v{}", app_core::version()));
         TitleBar::new()
             .when(workbench, |bar| bar.h(px(33.)).bg(colors.title_bar))
             .child(
@@ -583,16 +596,6 @@ impl CaptureWorkspace {
                             .text_sm()
                             .font_weight(gpui::FontWeight::SEMIBOLD)
                             .child("screenshots"),
-                    )
-                    .child(
-                        div()
-                            .id("app-version")
-                            .test_support()
-                            .flex_none()
-                            .text_xs()
-                            .text_color(colors.muted_foreground)
-                            .aria_label(version.clone())
-                            .child(version),
                     )
                     .child(
                         div()
@@ -652,9 +655,18 @@ impl CaptureWorkspace {
             .unwrap_or_else(|| "Loading save folder…".into());
         let message = gpui::SharedString::from(self.status.latest.clone());
         let working = self.busy() || self.tool_busy || self.upload_cancel.is_some();
+        let version = gpui::SharedString::from(format!("v{}", app_core::version()));
         div().id("status-bar").test_support().flex_none().child(
             StatusBar::new()
                 .h(px(26.))
+                .left(
+                    div()
+                        .id("app-version")
+                        .test_support()
+                        .flex_none()
+                        .aria_label(version.clone())
+                        .child(version),
+                )
                 .when(working, |bar| {
                     bar.left(ui_icon(cx, "working", 12.).text_color(cx.theme().foreground))
                 })

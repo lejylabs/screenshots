@@ -471,7 +471,7 @@ fn transparent_overlays_keep_their_alpha_surface_across_theme_changes(cx: &mut T
         let window: AnyWindowHandle = handle.into();
         for appearance in [
             app_core::UiTheme::Oldschool,
-            app_core::UiTheme::Default,
+            app_core::UiTheme::Dark,
             app_core::UiTheme::Classic,
         ] {
             theme::apply(appearance, cx);
@@ -515,7 +515,7 @@ fn classic_appearance_projects_one_dark_onto_kit_and_does_not_stick_to_dark(
             theme.highlight_theme.style.editor_background,
             Some(rgb(0x282c33).into())
         );
-        theme::apply(app_core::UiTheme::Default, cx);
+        theme::apply(app_core::UiTheme::Dark, cx);
         let theme = gpui::component::Theme::global(cx);
         assert_eq!(theme.colors.background, rgb(0x141414).into());
         assert_eq!(theme.colors.primary, rgb(0xdedede).into());
@@ -5470,7 +5470,7 @@ fn after_capture_switches_never_turn_everything_off(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-fn title_bar_shows_the_version_and_opens_the_bug_reports(cx: &mut TestAppContext) {
+fn status_bar_shows_the_version_and_the_title_bar_opens_the_bug_reports(cx: &mut TestAppContext) {
     use gpui::test::TestEventExt;
     let handle = open_workspace(cx);
     cx.update_window(handle.into(), |_, window, cx| {
@@ -5487,6 +5487,30 @@ fn title_bar_shows_the_version_and_opens_the_bug_reports(cx: &mut TestAppContext
     })
     .unwrap();
     assert_eq!(cx.opened_url(), Some(app_core::issues_page()));
+}
+
+#[gpui::test]
+fn status_line_names_only_shortcuts_that_do_not_work(cx: &mut TestAppContext) {
+    let handle = open_workspace(cx);
+    let mut shown = |status: &str| {
+        handle
+            .update(cx, |this, _, cx| {
+                this.hotkey_status = status.into();
+                cx.notify();
+            })
+            .unwrap();
+        cx.update_window(handle.into(), |_, window, cx| {
+            window.render_frame(cx);
+            window.find("status-message").label().unwrap().to_owned()
+        })
+        .unwrap()
+    };
+    let before = shown("");
+    assert_eq!(shown("Ctrl+Shift+S: Primary display | Ctrl+Shift+R: Region"), before);
+    assert_eq!(
+        shown("Ctrl+Shift+S: Primary display | Region: Ctrl+Shift+R unavailable: in use"),
+        "Region: Ctrl+Shift+R unavailable: in use"
+    );
 }
 
 /// On Windows the title bar around the button is a drag area that swallows clicks.

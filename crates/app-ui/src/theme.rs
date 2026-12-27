@@ -74,11 +74,11 @@ pub fn apply(theme: UiTheme, cx: &mut App) {
     }
 }
 
-pub const APPEARANCES: [UiTheme; 3] = [UiTheme::Default, UiTheme::Oldschool, UiTheme::Classic];
+pub const APPEARANCES: [UiTheme; 3] = [UiTheme::Dark, UiTheme::Oldschool, UiTheme::Classic];
 
 pub fn appearance_index(theme: UiTheme) -> usize {
     match theme {
-        UiTheme::Default => 0,
+        UiTheme::Dark => 0,
         UiTheme::Oldschool => 1,
         UiTheme::Classic => 2,
     }
@@ -334,7 +334,7 @@ fn apply_classic_kit_colors(c: &mut ThemeColor, p: Palette) {
 
 pub fn palette(theme: UiTheme) -> Palette {
     match theme {
-        UiTheme::Default => Palette {
+        UiTheme::Dark => Palette {
             classic: false,
             workbench: false,
             background: 0x141414,
@@ -434,7 +434,7 @@ pub fn icon_color(cx: &App, id: &str) -> gpui::Hsla {
 #[cfg(test)]
 pub fn name(theme: UiTheme) -> &'static str {
     match theme {
-        UiTheme::Default => "Dark",
+        UiTheme::Dark => "Dark",
         UiTheme::Oldschool => "Oldschool",
         UiTheme::Classic => "Classic",
     }
@@ -485,7 +485,7 @@ mod tests {
         let p = palette(UiTheme::Classic);
         assert!(!p.classic);
         assert!(p.workbench);
-        assert!(!palette(UiTheme::Default).workbench);
+        assert!(!palette(UiTheme::Dark).workbench);
         assert!(!palette(UiTheme::Oldschool).workbench);
         assert_eq!(p.background, 0x282c33);
         assert_eq!(p.surface, 0x2f343e);
@@ -504,13 +504,13 @@ mod tests {
         assert_eq!(p.panel_radius, 4.);
         assert_eq!(appearance_index(UiTheme::Classic), 2);
         assert_eq!(appearance_at(2), UiTheme::Classic);
-        assert_eq!(appearance_at(99), UiTheme::Default);
+        assert_eq!(appearance_at(99), UiTheme::Classic);
         assert_eq!(name(UiTheme::Classic), "Classic");
     }
 
     #[test]
     fn themes_keep_text_actions_and_focus_legible() {
-        for theme in [UiTheme::Default, UiTheme::Oldschool] {
+        for theme in [UiTheme::Dark, UiTheme::Oldschool] {
             let p = palette(theme);
             for bg in [p.background, p.surface, p.control, p.hover, p.selection] {
                 for fg in [p.text, p.muted] {

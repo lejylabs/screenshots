@@ -1,9 +1,14 @@
 //! Bounded native-event bridge; receiving does not require a Tokio runtime.
-use std::sync::{Mutex, Once, OnceLock};
+use std::sync::{
+    Mutex, Once, OnceLock,
+    atomic::{AtomicBool, Ordering},
+};
 use tokio::sync::mpsc;
 
 pub enum DesktopEvent {
     Reopen,
+    /// One left click on the tray icon; a second one can still make it a double-click.
+    TrayClick,
     Hotkey(global_hotkey::GlobalHotKeyEvent),
     Menu(tray_icon::menu::MenuEvent),
 }
@@ -42,32 +47,53 @@ pub fn desktop_events() -> mpsc::Receiver<DesktopEvent> {
             deliver(DesktopEvent::Menu(event))
         }));
         tray_icon::TrayIconEvent::set_event_handler(Some(|event| {
-            if opens_window(&event) {
-                request_reopen();
+            static DOUBLE: AtomicBool = AtomicBool::new(false);
+            if let Some(event) = tray_click(&event, &DOUBLE) {
+                deliver(event);
             }
         }));
     });
     receiver
 }
 
-/// One left click; pointer movement and the rest of a double-click need no second wakeup.
-fn opens_window(event: &tray_icon::TrayIconEvent) -> bool {
+/// How long after a click a second one still counts as a double-click, as set in Windows.
+pub fn double_click_time() -> std::time::Duration {
+    // Reads one user setting and has no preconditions.
+    let milliseconds =
+        unsafe { windows_sys::Win32::UI::Input::KeyboardAndMouse::GetDoubleClickTime() };
+    std::time::Duration::from_millis(milliseconds.into())
+}
+
+/// Windows reports a double-click as down, up, double-click, up: `double` drops that last up.
+/// Pointer movement and other buttons need no wakeup.
+fn tray_click(event: &tray_icon::TrayIconEvent, double: &AtomicBool) -> Option<DesktopEvent> {
     use tray_icon::{MouseButton, MouseButtonState, TrayIconEvent};
-    matches!(
-        event,
+    match event {
         TrayIconEvent::Click {
             button: MouseButton::Left,
-            button_state: MouseButtonState::Up,
+            button_state,
             ..
+        } => {
+            let ends_double = double.swap(false, Ordering::Relaxed);
+            (*button_state == MouseButtonState::Up && !ends_double)
+                .then_some(DesktopEvent::TrayClick)
         }
-    )
+        TrayIconEvent::DoubleClick {
+            button: MouseButton::Left,
+            ..
+        } => {
+            double.store(true, Ordering::Relaxed);
+            Some(DesktopEvent::Reopen)
+        }
+        _ => None,
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     #[test]
-    fn only_a_released_left_click_on_the_tray_icon_opens_the_window() {
+    fn the_tray_icon_tells_one_left_click_from_two() {
         use tray_icon::{MouseButton, MouseButtonState, TrayIconEvent};
         let click = |button, button_state| TrayIconEvent::Click {
             id: "tray".into(),
@@ -76,14 +102,49 @@ mod tests {
             button,
             button_state,
         };
-        assert!(opens_window(&click(MouseButton::Left, MouseButtonState::Up)));
-        assert!(!opens_window(&click(MouseButton::Left, MouseButtonState::Down)));
-        assert!(!opens_window(&click(MouseButton::Right, MouseButtonState::Up)));
-        assert!(!opens_window(&TrayIconEvent::Move {
+        let down = || click(MouseButton::Left, MouseButtonState::Down);
+        let up = || click(MouseButton::Left, MouseButtonState::Up);
+        let double = |button| TrayIconEvent::DoubleClick {
             id: "tray".into(),
             position: Default::default(),
             rect: Default::default(),
-        }));
+            button,
+        };
+        let state = AtomicBool::new(false);
+        let seen = |events: &[TrayIconEvent]| {
+            events
+                .iter()
+                .filter_map(|event| tray_click(event, &state))
+                .map(|event| match event {
+                    DesktopEvent::TrayClick => "click",
+                    DesktopEvent::Reopen => "open",
+                    _ => "other",
+                })
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(seen(&[down(), up()]), ["click"]);
+        assert_eq!(
+            seen(&[down(), up(), double(MouseButton::Left), up()]),
+            ["click", "open"]
+        );
+        assert_eq!(seen(&[down(), up()]), ["click"]);
+        // A double-click released elsewhere does not swallow the next click.
+        assert_eq!(
+            seen(&[double(MouseButton::Left), down(), up()]),
+            ["open", "click"]
+        );
+        assert!(
+            seen(&[
+                click(MouseButton::Right, MouseButtonState::Up),
+                double(MouseButton::Right),
+                TrayIconEvent::Move {
+                    id: "tray".into(),
+                    position: Default::default(),
+                    rect: Default::default(),
+                },
+            ])
+            .is_empty()
+        );
     }
     #[test]
     fn bridge_delivers_and_stays_bounded() {

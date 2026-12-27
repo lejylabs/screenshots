@@ -31,7 +31,7 @@ pub struct SpikeTray {
 impl SpikeTray {
     pub fn new() -> Result<Self> {
         #[cfg(target_os = "windows")]
-        crate::apply_native_menus(crate::UiTheme::Default.is_dark());
+        crate::apply_native_menus(crate::UiTheme::Dark.is_dark());
         let menu = Menu::new();
         let capture = MenuItem::new("Primary display", true, None);
         let region = MenuItem::new("Region", true, None);
@@ -91,7 +91,7 @@ impl SpikeTray {
             .with_tooltip("screenshots")
             .with_icon(Icon::from_rgba(pixels, 32, 32)?)
             .with_menu(Box::new(menu))
-            // A left click opens the window; the menu belongs to the right button.
+            // Left clicks take a screenshot or open the window; the menu belongs to the right button.
             .with_menu_on_left_click(false)
             .build()?;
         Ok(Self {

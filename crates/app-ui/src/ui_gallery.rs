@@ -227,7 +227,7 @@ fn gallery() {
     };
     let themes: Vec<_> = match std::env::var("UI_GALLERY_THEME").as_deref() {
         Ok("all") => theme::APPEARANCES.to_vec(),
-        _ => vec![app_core::UiTheme::Default],
+        _ => vec![app_core::UiTheme::default()],
     };
     let result = Arc::new(Mutex::new(None));
     let report = result.clone();

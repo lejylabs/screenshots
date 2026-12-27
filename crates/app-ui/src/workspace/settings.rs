@@ -151,7 +151,7 @@ impl CaptureWorkspace {
         div().child(
             RadioGroup::new("appearance")
                 .layout(gpui::Axis::Horizontal)
-                .children(["Dark (default)", "Oldschool", "Classic"])
+                .children(["Dark", "Oldschool", "Classic (default)"])
                 .selected_index(Some(theme::appearance_index(theme::selected(cx))))
                 .disabled(
                     self.settings_loading

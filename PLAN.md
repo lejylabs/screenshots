@@ -40,7 +40,7 @@ This section records the UI continuation brief from 2026-11-12. Current non-UI s
 ### User decisions to preserve
 
 - Continue the UI/UX work now; it is the foundation for further features, not a final-release cosmetic task. The current layout is an initial implementation, not an approved final design.
-- **Use an independent native workbench.** Keep a compact task sidebar and a separate workspace. Dark is the default; Oldschool remains available as the compact alternative; Classic is an opt-in third appearance with One Dark colors plus Zed-like workbench chrome (33px titlebar, Kit pane tabs, 240px dock, segmented status bar). Decorated windows paint Kit `TitleBar` from the active appearance. The product goal is a clear, polished capture experience; platform and resource acceptance remain tracked below.
+- **Use an independent native workbench.** Keep a compact task sidebar and a separate workspace. Classic is the default since 0.1.0-alpha.4; Dark and the compact Oldschool remain available. Classic has One Dark colors plus Zed-like workbench chrome (33px titlebar, Kit pane tabs, 240px dock, segmented status bar). Decorated windows paint Kit `TitleBar` from the active appearance. The product goal is a clear, polished capture experience; platform and resource acceptance remain tracked below.
 - Keep all appearances consistent through the main window, editor and text input. Define all UI colors in `crates/app-ui/src/theme.rs`; screenshot/annotation colors remain separate document data.
 - All app-owned UI is **English**. User conversation may remain German. Native OS dialog/error language follows the OS.
 - All screenshot editing tools must remain available **before final output in the frozen overlay**, as well as in the standalone editor. Never save/copy/upload an unedited source implicitly.
@@ -2282,7 +2282,7 @@ The overlay should be quick, unobtrusive, and easy to use.
 
 ### UX principles
 
-Visual direction: use a minimal neutral Dark appearance by default, with Oldschool as the compact alternative and Classic as an opt-in third appearance. Main window, editor, overlay toolbar and text input share semantic palettes in `crates/app-ui/src/theme.rs`; image/annotation colors remain document data. Palette changes add no runtime service, dependency, cache or idle work.
+Visual direction: use the Classic appearance by default, with a minimal neutral Dark and the compact Oldschool as alternatives. Main window, editor, overlay toolbar and text input share semantic palettes in `crates/app-ui/src/theme.rs`; image/annotation colors remain document data. Palette changes add no runtime service, dependency, cache or idle work.
 
 English is the default application language at launch, independently of the OS locale. All app-owned labels, menus, prompts, status text and errors must start in English. Localization may be added later; native OS dialog chrome and system error messages follow the OS language.
 

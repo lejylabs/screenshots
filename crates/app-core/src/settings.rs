@@ -253,17 +253,19 @@ impl CustomShortcut {
 #[serde(rename_all = "snake_case")]
 pub enum UiTheme {
     Oldschool,
-    #[serde(alias = "zed")]
-    Classic,
+    /// Saved as "default" since it was the default once, so whoever uses it keeps it.
+    #[serde(rename = "default")]
+    Dark,
+    /// Also what a missing, retired or unknown name means.
     #[default]
     #[serde(other)]
-    Default,
+    Classic,
 }
 
 impl UiTheme {
     /// Every shipped appearance is dark; native Windows menus follow this flag.
     pub fn is_dark(self) -> bool {
-        matches!(self, Self::Default | Self::Oldschool | Self::Classic)
+        matches!(self, Self::Dark | Self::Oldschool | Self::Classic)
     }
 }
 
@@ -916,7 +918,7 @@ mod tests {
             assert_eq!(loaded.jpeg_quality, 73);
             assert_eq!(loaded.export_format, crate::ImageExportFormat::WebP);
             assert_eq!(loaded.filename_template, "Shot-{date}");
-            loaded.with_theme(UiTheme::Default).save_at(&path)?;
+            loaded.with_theme(UiTheme::Dark).save_at(&path)?;
             assert_eq!(
                 CaptureSettings::load_at(&path, root.clone())?.capture_delay_seconds,
                 seconds
@@ -1072,7 +1074,7 @@ mod tests {
             assert_eq!(loaded.jpeg_quality, quality);
             assert_eq!(loaded.region_presets, [preset.clone()]);
             assert_eq!(loaded.output_profile, CaptureOutputProfile::CopyOnly);
-            loaded.with_theme(UiTheme::Default).save_at(&config)?;
+            loaded.with_theme(UiTheme::Dark).save_at(&config)?;
             assert_eq!(
                 CaptureSettings::load_at(&config, root.clone())?.jpeg_quality,
                 quality
@@ -1425,9 +1427,9 @@ mod tests {
         let path = dir.join("settings.json");
         assert_eq!(
             CaptureSettings::load_at(&path, dir.clone())?.theme,
-            UiTheme::Default
+            UiTheme::Classic
         );
-        for theme in [UiTheme::Default, UiTheme::Oldschool, UiTheme::Classic] {
+        for theme in [UiTheme::Dark, UiTheme::Oldschool, UiTheme::Classic] {
             assert!(theme.is_dark());
             CaptureSettings::for_directory(dir.clone())?
                 .with_theme(theme)
@@ -1438,14 +1440,15 @@ mod tests {
         }
         let saved = serde_json::from_slice::<serde_json::Value>(&fs::read(&path)?)?;
         assert_eq!(saved["theme"], "classic");
-        let mut alias = serde_json::json!({"version": 1, "output_directory": dir});
-        alias["theme"] = "zed".into();
-        fs::write(&path, serde_json::to_vec(&alias)?)?;
+        // Written by versions in which Dark was the default.
+        let mut dark = serde_json::json!({"version": 1, "output_directory": dir});
+        dark["theme"] = "default".into();
+        fs::write(&path, serde_json::to_vec(&dark)?)?;
         assert_eq!(
             CaptureSettings::load_at(&path, dir.clone())?.theme,
-            UiTheme::Classic
+            UiTheme::Dark
         );
-        for theme in [None, Some("future_theme"), Some("safelight")] {
+        for theme in [None, Some("zed"), Some("future_theme"), Some("safelight")] {
             let mut value = serde_json::json!({"version": 1, "output_directory": dir});
             if let Some(theme) = theme {
                 value["theme"] = theme.into();
@@ -1453,7 +1456,7 @@ mod tests {
             fs::write(&path, serde_json::to_vec(&value)?)?;
             assert_eq!(
                 CaptureSettings::load_at(&path, dir.clone())?.theme,
-                UiTheme::Default
+                UiTheme::Classic
             );
         }
         fs::remove_dir_all(dir)?;
@@ -1543,7 +1546,7 @@ mod tests {
         assert!(imported.output_task_profiles[1].is_none());
         assert!(!imported.strip_metadata_on_upload);
         let moved = CaptureSettings::for_directory(other.clone())?
-            .with_theme(UiTheme::Default)
+            .with_theme(UiTheme::Dark)
             .with_output_profile(CaptureOutputProfile::SaveOnly)
             .with_jpeg_quality(40)?
             .with_capture_delay(4)?;
@@ -1605,11 +1608,11 @@ mod tests {
         assert_eq!(loaded.upload_task_defaults[5], "Display");
         assert_eq!(loaded.theme, UiTheme::Oldschool);
         assert_eq!(loaded.jpeg_quality, 73);
-        loaded.with_theme(UiTheme::Default).save_at(&path)?;
+        loaded.with_theme(UiTheme::Dark).save_at(&path)?;
         let loaded = CaptureSettings::load_at(&path, root.clone())?;
         assert_eq!(loaded.upload_task_defaults[0], "Host");
         assert_eq!(loaded.upload_task_defaults[2], "Annotate");
-        assert_eq!(loaded.theme, UiTheme::Default);
+        assert_eq!(loaded.theme, UiTheme::Dark);
         let before = fs::read(&path)?;
         let mut invalid = CaptureSettings::load_at(&path, root.clone())?;
         invalid.upload_task_defaults[0] = "bad\nname".into();
@@ -1689,7 +1692,7 @@ mod tests {
         assert_eq!(loaded.output_profile, CaptureOutputProfile::SaveAndCopy);
         assert_eq!(loaded.theme, UiTheme::Oldschool);
         assert_eq!(loaded.jpeg_quality, 73);
-        loaded.with_theme(UiTheme::Default).save_at(&path)?;
+        loaded.with_theme(UiTheme::Dark).save_at(&path)?;
         let loaded = CaptureSettings::load_at(&path, root.clone())?;
         assert_eq!(
             loaded.output_task_profiles[0],
@@ -1699,7 +1702,7 @@ mod tests {
             loaded.output_task_profiles[2],
             Some(CaptureOutputProfile::AnnotateFirst)
         );
-        assert_eq!(loaded.theme, UiTheme::Default);
+        assert_eq!(loaded.theme, UiTheme::Dark);
         assert_eq!(loaded.output_profile, CaptureOutputProfile::SaveAndCopy);
         let before = fs::read(&path)?;
         let mut stored: serde_json::Value = serde_json::from_slice(&before)?;
@@ -1747,10 +1750,10 @@ mod tests {
         assert!(loaded.strip_metadata_on_upload);
         assert_eq!(loaded.theme, UiTheme::Oldschool);
         assert_eq!(loaded.jpeg_quality, 73);
-        loaded.with_theme(UiTheme::Default).save_at(&path)?;
+        loaded.with_theme(UiTheme::Dark).save_at(&path)?;
         let loaded = CaptureSettings::load_at(&path, root.clone())?;
         assert!(loaded.strip_metadata_on_upload);
-        assert_eq!(loaded.theme, UiTheme::Default);
+        assert_eq!(loaded.theme, UiTheme::Dark);
         let backup = root.join("backup.json");
         loaded
             .with_strip_metadata_on_upload(true)

@@ -5,7 +5,7 @@ use std::{ffi::OsString, path::Path, sync::Arc};
 
 const HELP: &str = "screenshots — native capture and image tools
 
-Desktop: screenshots [--show]
+Desktop: screenshots [--show | --tray]
 Open image: screenshots --open FILE
 Headless commands (no desktop UI; outputs and uploads require explicit actions):
   screenshots --help | --version
@@ -147,7 +147,7 @@ pub fn run(args: Vec<OsString>) -> Result<bool> {
             );
             return Ok(false);
         }
-        "--show" | "--resource-probe" => return Ok(false),
+        "--show" | "--tray" | "--resource-probe" => return Ok(false),
         value if value.starts_with("--resource-probe=") || value.starts_with("--exit-after=") => {
             return Ok(false);
         }

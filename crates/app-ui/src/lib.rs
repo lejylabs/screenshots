@@ -274,6 +274,9 @@ pub struct CaptureWorkspace {
     screen_job: bool,
     #[cfg(target_os = "windows")]
     recording: Option<screen_jobs::Recording>,
+    /// Waits for a possible second click on the tray icon; dropping it cancels the screenshot.
+    #[cfg(target_os = "windows")]
+    tray_click: Option<gpui::Task<()>>,
     autostart: Option<&'static str>,
     autostart_busy: bool,
     settings_section: workspace::SettingsSection,
@@ -927,6 +930,8 @@ impl CaptureWorkspace {
             screen_job: false,
             #[cfg(target_os = "windows")]
             recording: None,
+            #[cfg(target_os = "windows")]
+            tray_click: None,
             autostart: None,
             autostart_busy: false,
             settings_section: workspace::SettingsSection::General,
@@ -1194,7 +1199,11 @@ impl CaptureWorkspace {
                     while let Some(event) = events.recv().await {
                         if this
                             .update(cx, |this, cx| match event {
-                                app_core::DesktopEvent::Reopen => this.show_control(cx),
+                                app_core::DesktopEvent::Reopen => {
+                                    this.tray_click = None;
+                                    this.show_control(cx)
+                                }
+                                app_core::DesktopEvent::TrayClick => this.tray_clicked(cx),
                                 app_core::DesktopEvent::Hotkey(event) => {
                                     match this
                                         .hotkey
@@ -2592,7 +2601,12 @@ impl CaptureWorkspace {
         let backend = self.backend.clone().with_cancellation(cancellation.clone());
         cx.spawn(async move |this, cx| {
             let windows = cx
-                .background_spawn(async move { backend.list_windows() })
+                .background_spawn(async move {
+                    let windows = backend.list_windows();
+                    #[cfg(target_os = "windows")]
+                    let windows = windows.map(app_core::with_window_controls);
+                    windows
+                })
                 .await;
             this.update(cx, |this, cx| {
                 if cancellation.check().is_err() {
@@ -2750,6 +2764,19 @@ impl CaptureWorkspace {
                 window.activate_window();
             })
             .ok();
+    }
+
+    /// One click takes a screenshot, two open the window. The selection would cover the tray
+    /// icon, so it waits until no second click can follow.
+    #[cfg(target_os = "windows")]
+    fn tray_clicked(&mut self, cx: &mut Context<Self>) {
+        self.tray_click = Some(cx.spawn(async move |this, cx| {
+            cx.background_executor()
+                .timer(app_core::double_click_time())
+                .await;
+            this.update(cx, |this, cx| this.select_region_to_edit(cx))
+                .ok();
+        }));
     }
 
     fn select_region_to_edit(&mut self, cx: &mut Context<Self>) {
@@ -7736,6 +7763,8 @@ struct Overlay {
     render_image: Option<Arc<gpui::RenderImage>>,
     drag_start: Option<gpui::Point<Pixels>>,
     drag_end: gpui::Point<Pixels>,
+    /// Space is held while an area is drawn: the area moves instead of growing.
+    carrying: bool,
     pointer: Option<gpui::Point<Pixels>>,
     targets: Vec<app_core::PixelRegion>,
     owner: gpui::WeakEntity<CaptureWorkspace>,
@@ -7777,6 +7806,7 @@ impl Overlay {
             render_image: None,
             drag_start: None,
             drag_end: point(px(0.0), px(0.0)),
+            carrying: false,
             pointer: overlay_pointer(_window),
             targets: Vec::new(),
             owner,
@@ -8031,6 +8061,7 @@ impl Render for Overlay {
                 gpui::MouseButton::Left,
                 cx.listener(|this, event: &gpui::MouseDownEvent, _, cx| {
                     if this.snapshot.is_some() {
+                        this.carrying = false;
                         this.drag_start = Some(event.position);
                         this.drag_end = event.position;
                         this.pointer = Some(event.position);
@@ -8061,7 +8092,7 @@ impl Render for Overlay {
                     cx.notify();
                 }
             }))
-            .on_mouse_move(cx.listener(|this, event: &gpui::MouseMoveEvent, _, cx| {
+            .on_mouse_move(cx.listener(|this, event: &gpui::MouseMoveEvent, window, cx| {
                 if this.snapshot.is_some() && this.pointer != Some(event.position) {
                     this.pointer = Some(event.position);
                     cx.notify();
@@ -8072,7 +8103,49 @@ impl Render for Overlay {
                         cx.notify();
                         return;
                     }
+                    if this.carrying {
+                        let viewport = window.viewport_size();
+                        let pair = |at: gpui::Point<Pixels>| [at.x.into(), at.y.into()];
+                        this.drag_start = this.drag_start.map(|start| {
+                            let limit = [viewport.width.into(), viewport.height.into()];
+                            let [x, y] =
+                                selection::carry(pair(start), pair(this.drag_end), pair(event.position), limit);
+                            point(px(x), px(y))
+                        });
+                    }
                     this.drag_end = event.position;
+                    cx.notify();
+                }
+            }))
+            .on_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, window, cx| {
+                let modifiers = event.keystroke.modifiers;
+                if this.snapshot.is_none() || modifiers.control || modifiers.alt || modifiers.platform {
+                    return;
+                }
+                let key = event.keystroke.key.as_str();
+                if let Some(delta) = redaction_editor::nudge_delta(key, modifiers.shift) {
+                    selection::step_pointer(delta);
+                } else if key == "space" {
+                    this.carrying = this.drag_start.is_some();
+                } else if key == "enter" && !event.is_held {
+                    // Takes what is outlined, like releasing or clicking the mouse here.
+                    let Some(pointer) = this.pointer else { return };
+                    this.drag_start.get_or_insert(pointer);
+                    this.finish_drag(pointer, window, cx);
+                } else {
+                    return;
+                }
+                cx.stop_propagation();
+            }))
+            .on_key_up(cx.listener(|this, event: &gpui::KeyUpEvent, _, _| {
+                if event.keystroke.key == "space" {
+                    this.carrying = false;
+                }
+            }))
+            .on_scroll(cx.listener(|this, event: &gpui::ScrollEvent, _, cx| {
+                let delta = event.delta.pixel_delta(px(24.)).y;
+                if this.snapshot.is_some() && delta != px(0.) {
+                    selection::zoom_magnifier(delta > px(0.));
                     cx.notify();
                 }
             }))
@@ -8109,7 +8182,7 @@ impl Render for Overlay {
                             Some(area) => {
                                 selection::paint_area(window, cx, bounds, area, image_scale, false)
                             }
-                            None => window.paint_quad(gpui::fill(bounds, rgba(0x00000080))),
+                            None => window.paint_quad(gpui::fill(bounds, rgba(selection::DIM))),
                         },
                     )
                     .absolute()
@@ -8882,7 +8955,8 @@ fn run_resident() {
         }
     };
     let listener = instance.clone();
-    let show = std::env::args().any(|arg| arg == "--show");
+    // Only the entry that starts the app at login asks for this.
+    let hidden = std::env::args().any(|arg| arg == "--tray");
     let deadline = std::env::args()
         .find_map(|arg| {
             arg.strip_prefix("--exit-after=")
@@ -8926,7 +9000,7 @@ fn run_resident() {
                 ),
             ]);
             controller.update(cx, |this, cx| {
-                if show || this.tray.is_none() {
+                if !hidden || this.tray.is_none() {
                     this.show_control(cx);
                 }
             });

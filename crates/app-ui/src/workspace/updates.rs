@@ -61,6 +61,11 @@ impl CaptureWorkspace {
             let (outcome, state) = cx
                 .background_spawn(async move {
                     let outcome = if first { UpdateState::started() } else { Ok(None) };
+                    // Not earlier: a version that never gets here may be replaced by the old one.
+                    #[cfg(target_os = "windows")]
+                    if first {
+                        CaptureWorkspace::migrate_autostart();
+                    }
                     (outcome, UpdateState::load())
                 })
                 .await;
