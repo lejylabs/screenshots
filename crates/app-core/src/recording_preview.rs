@@ -26,7 +26,7 @@ pub fn load_recording_preview(
 
 #[cfg(target_os = "windows")]
 fn video_preview(path: &Path, width: u32, height: u32) -> Result<(RgbaImage, Duration)> {
-    crate::screen_recording::first_picture(path, width, height)
+    crate::recording_edit::video_picture(path, (width, height), Duration::ZERO)
 }
 
 #[cfg(not(target_os = "windows"))]

@@ -55,7 +55,7 @@ pub fn init(cx: &mut App) {
         return;
     }
     gpui::init(cx);
-    gpui::component::set_locale("en");
+    crate::language::use_for_components();
     KitTheme::change(ThemeMode::Dark, None, cx);
     cx.set_global(KitReady);
     sync_kit(cx);

@@ -41,10 +41,10 @@ fn nav_button(
             (false, false) => 34.,
         }))
         .px_2()
-        .accessibility_label(match &value {
+        .accessibility_label(tr(match &value {
             Some(value) => format!("{label}: {value}"),
             None => label.into(),
-        })
+        }))
         .child(
             div()
                 .w_full()
@@ -61,14 +61,14 @@ fn nav_button(
                         .flex_col()
                         .items_start()
                         .text_sm()
-                        .child(label)
+                        .child(tr(label))
                         .children(value.map(|value| {
                             div()
                                 .w_full()
                                 .text_xs()
                                 .text_color(muted)
                                 .text_ellipsis()
-                                .child(value)
+                                .child(tr(value))
                         })),
                 )
                 .when(opens, |row| {
@@ -141,8 +141,8 @@ impl CaptureWorkspace {
                         ui_icon(cx, "capture-options", 16.)
                             .text_color(colors.button_primary_foreground),
                     )
-                    .label("New screenshot")
-                    .tooltip("Freeze the screen, pick an area or window, then annotate, copy or save")
+                    .label(tr("New screenshot"))
+                    .tooltip(tr("Freeze the screen, pick an area or window, then annotate, copy or save"))
                     .disabled(!Cmd::NewScreenshot.enabled(self))
                     .on_click(cx.listener(|this, _, _, cx| this.select_region_to_edit(cx))),
             )
@@ -155,7 +155,7 @@ impl CaptureWorkspace {
             .child(div().flex_1())
             .child(
                 nav_button(cx, "sidebar-folder", "sidebar-folder", "Folder", None, false)
-                    .tooltip("Show the screenshots folder")
+                    .tooltip(tr("Show the screenshots folder"))
                     .disabled(self.output_directory.is_none())
                     .on_click(cx.listener(|this, _, _, cx| {
                         if let Some(path) = &this.output_directory {
@@ -220,13 +220,13 @@ impl CaptureWorkspace {
                         .flex()
                         .flex_col()
                         .text_sm()
-                        .child(title)
+                        .child(tr(title))
                         .child(hint(cx, note).text_xs()),
                 )
                 .child(
                     Switch::new(id)
                         .checked(on)
-                        .accessibility_label(title)
+                        .accessibility_label(tr(title))
                         .disabled(blocked || disabled || next.is_none())
                         .on_change(cx.listener(move |this, _, _, cx| {
                             if let Some(next) = next {
@@ -324,6 +324,8 @@ fn capture_menu(
             Cmd::PickDisplay,
             Cmd::PrimaryDisplay,
             Cmd::AllDisplays,
+            #[cfg(target_os = "windows")]
+            Cmd::SeveralAreas,
             Cmd::LastRegion,
         ],
         cx,
@@ -331,7 +333,7 @@ fn capture_menu(
     .separator();
     let delay = owner.clone();
     let icon = Some(ui_icon(cx, "delayed-region", 16.));
-    let menu = menu.submenu_with_icon(icon, "With delay", window, cx, move |menu, _, cx| {
+    let menu = menu.submenu_with_icon(icon, tr("With delay"), window, cx, move |menu, _, cx| {
         let Some(app) = delay.upgrade() else {
             return menu;
         };
@@ -358,13 +360,13 @@ fn capture_menu(
             cx,
         )
         .separator()
-        .label("Wait for");
+        .label(tr("Wait for"));
         [2, 3, 5, 10]
             .into_iter()
             .fold(menu, |menu, seconds| {
                 let owner = delay.clone();
                 menu.item(
-                    PopupMenuItem::new(format!("{seconds} seconds"))
+                    PopupMenuItem::new(tr(format!("{seconds} seconds")))
                         .checked(current == seconds)
                         .disabled(blocked)
                         .on_click(move |_, _, cx| {
@@ -403,7 +405,7 @@ fn tools_menu(
     cx: &mut Context<Menu>,
 ) -> Menu {
     let menu = commands(
-        menu.label("From the screen"),
+        menu.label(tr("From the screen")),
         owner,
         &[
             Cmd::ScreenText,
@@ -416,13 +418,13 @@ fn tools_menu(
     );
     #[cfg(target_os = "windows")]
     let menu = commands(
-        menu.separator().label("Record"),
+        menu.separator().label(tr("Record")),
         owner,
         &[Cmd::ScrollCapture, Cmd::RecordVideo, Cmd::RecordGif],
         cx,
     );
     commands(
-        menu.separator().label("Images"),
+        menu.separator().label(tr("Images")),
         owner,
         &[Cmd::OpenImage, Cmd::PasteImage, Cmd::AddImages],
         cx,

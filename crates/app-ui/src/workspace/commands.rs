@@ -17,6 +17,8 @@ pub(in crate::workspace) enum Cmd {
     AllDisplays,
     LastRegion,
     ExactRegion,
+    #[cfg(target_os = "windows")]
+    SeveralAreas,
     DelayedRegion,
     #[cfg(target_os = "windows")]
     DelayedWindow,
@@ -59,6 +61,8 @@ impl Cmd {
         Self::PrimaryDisplay,
         Self::AllDisplays,
         Self::LastRegion,
+        #[cfg(target_os = "windows")]
+        Self::SeveralAreas,
         Self::ExactRegion,
         Self::DelayedRegion,
         #[cfg(target_os = "windows")]
@@ -113,6 +117,8 @@ impl Cmd {
             Self::AllDisplays => "All displays".into(),
             Self::LastRegion => "Last region again".into(),
             Self::ExactRegion => "Exact region and presets…".into(),
+            #[cfg(target_os = "windows")]
+            Self::SeveralAreas => "Several areas…".into(),
             Self::DelayedRegion => format!("Region in {delay} s").into(),
             #[cfg(target_os = "windows")]
             Self::DelayedWindow => format!("Active window in {delay} s").into(),
@@ -151,6 +157,8 @@ impl Cmd {
         match self {
             Self::NewScreenshot => "capture-options",
             Self::Region | Self::LastRegion | Self::ExactRegion => "select-region",
+            #[cfg(target_os = "windows")]
+            Self::SeveralAreas => "select-region",
             Self::PickWindow => "pick-window",
             Self::PickDisplay | Self::PrimaryDisplay | Self::AllDisplays => "nav-sources",
             Self::DelayedRegion | Self::CancelDelay => "delayed-region",
@@ -188,6 +196,8 @@ impl Cmd {
                 &["monitor", "screen", "fullscreen"]
             }
             Self::LastRegion => &["repeat"],
+            #[cfg(target_os = "windows")]
+            Self::SeveralAreas => &["multiple", "monitors", "displays", "across", "regions"],
             Self::ExactRegion => &["preset", "pixels", "coordinates"],
             Self::DelayedRegion => &["timer", "countdown", "delay"],
             #[cfg(target_os = "windows")]
@@ -268,7 +278,7 @@ impl Cmd {
                 !app.image_input_busy() && !app.tool_busy
             }
             #[cfg(target_os = "windows")]
-            Self::ScrollCapture | Self::RecordVideo | Self::RecordGif => {
+            Self::SeveralAreas | Self::ScrollCapture | Self::RecordVideo | Self::RecordGif => {
                 !app.image_input_busy() && !app.tool_busy
             }
             Self::OpenImage | Self::PasteImage => !app.image_input_busy(),
@@ -319,6 +329,8 @@ impl Cmd {
             Self::ScreenMeasure => app.start_screen_tool(ScreenTool::Measure, cx),
             Self::PinRegion => app.start_screen_tool(ScreenTool::Pin, cx),
             #[cfg(target_os = "windows")]
+            Self::SeveralAreas => app.start_screen_tool(ScreenTool::Areas, cx),
+            #[cfg(target_os = "windows")]
             Self::ScrollCapture => app.start_screen_tool(ScreenTool::Scroll, cx),
             #[cfg(target_os = "windows")]
             Self::RecordVideo => app.start_screen_tool(ScreenTool::Video, cx),
@@ -361,19 +373,20 @@ impl Cmd {
         cx: &App,
     ) -> PopupMenuItem {
         let label = self.label(app);
+        let shown = tr(label.clone());
         let item = match self.shortcut(app) {
-            None => PopupMenuItem::new(label),
+            None => PopupMenuItem::new(shown),
             Some(keys) => PopupMenuItem::element(move |_, cx| {
                 div()
                     .id(label.clone())
                     .test_support()
                     .role(gpui::Role::Label)
-                    .aria_label(label.clone())
+                    .aria_label(shown.clone())
                     .flex_1()
                     .flex()
                     .items_center()
                     .gap_6()
-                    .child(div().flex_1().child(label.clone()))
+                    .child(div().flex_1().child(shown.clone()))
                     .child(
                         div()
                             .text_xs()
@@ -443,13 +456,22 @@ impl Finder {
             let items = list
                 .iter()
                 .map(|cmd| {
-                    let label = cmd.label(app);
+                    let name = cmd.label(app);
+                    let label = tr(name.clone());
                     let keys = cmd.shortcut(app);
                     let icon = cmd.icon();
                     let enabled = cmd.enabled(app);
                     let item = CommandItem::new()
                         .label(label.clone())
-                        .keywords(cmd.keywords().iter().copied())
+                        // English names are found in every language.
+                        .keywords(
+                            cmd.keywords()
+                                .iter()
+                                .copied()
+                                .map(gpui::SharedString::from)
+                                .chain([name])
+                                .chain(language::keywords(cmd.keywords())),
+                        )
                         .disabled(!enabled)
                         .child(move |_, cx| {
                             choice_row(
@@ -494,7 +516,7 @@ impl Finder {
                         display.name.clone(),
                         format!(
                             "{}{} × {}",
-                            if display.is_primary { "Primary · " } else { "" },
+                            if display.is_primary { tr("Primary · ") } else { "".into() },
                             display.width,
                             display.height
                         ),
@@ -569,11 +591,11 @@ impl Render for Finder {
         };
         let mut choices = Vec::new();
         let mut palette = Palette::new(&self.state)
-            .placeholder(match self.mode {
+            .placeholder(tr(match self.mode {
                 PaletteMode::Commands => "Search commands…",
                 PaletteMode::Windows => "Which window?",
                 PaletteMode::Displays => "Which display?",
-            })
+            }))
             .bordered(false)
             .max_h(px(380.))
             .empty(move |_, _, cx| {
@@ -582,12 +604,12 @@ impl Render for Finder {
                     .text_center()
                     .text_sm()
                     .text_color(cx.theme().muted_foreground)
-                    .child(empty.clone())
+                    .child(tr(empty.clone()))
             });
         for (title, items) in sections {
             let (items, section): (Vec<_>, Vec<_>) = items.into_iter().unzip();
             choices.push(section);
-            palette = palette.group(CommandGroup::new().label(title).items(items));
+            palette = palette.group(CommandGroup::new().label(tr(title)).items(items));
         }
         let owner = self.owner.clone();
         palette

@@ -470,13 +470,13 @@ impl Render for DesktopMessage {
                     .flex()
                     .flex_col()
                     .gap_1()
-                    .child(div().font_weight(gpui::FontWeight::SEMIBOLD).child(title))
+                    .child(div().font_weight(gpui::FontWeight::SEMIBOLD).child(tr(title)))
                     .child(
                         div()
                             .text_xs()
                             .truncate()
                             .text_color(colors.muted_foreground)
-                            .child(detail),
+                            .child(tr(detail)),
                     )
                     .child(
                         div()

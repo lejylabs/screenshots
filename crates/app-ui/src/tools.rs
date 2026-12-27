@@ -38,6 +38,9 @@ pub(crate) enum ScreenTool {
     Measure,
     /// Keeps the area on the desktop instead of reading it.
     Pin,
+    /// Any number of areas on all displays as one image.
+    #[cfg(target_os = "windows")]
+    Areas,
     #[cfg(target_os = "windows")]
     Scroll,
     #[cfg(target_os = "windows")]
@@ -47,6 +50,14 @@ pub(crate) enum ScreenTool {
 }
 
 impl ScreenTool {
+    /// The result is a screenshot like any other, so the choices for screenshots apply.
+    pub(crate) fn takes_screenshot(self) -> bool {
+        #[cfg(target_os = "windows")]
+        return self == Self::Areas;
+        #[cfg(not(target_os = "windows"))]
+        false
+    }
+
     fn result_name(self) -> &'static str {
         match self {
             Self::Text => "Text",
@@ -54,6 +65,8 @@ impl ScreenTool {
             Self::Color => "Color",
             Self::Measure => "Size",
             Self::Pin => "Pinned image",
+            #[cfg(target_os = "windows")]
+            Self::Areas => "Selection",
             #[cfg(target_os = "windows")]
             Self::Scroll => "Scrolling capture",
             #[cfg(target_os = "windows")]
@@ -71,6 +84,9 @@ impl ScreenTool {
             Self::Qr => "Drag around the QR code · Esc cancels".into(),
             Self::Measure => "Drag to measure in pixels · Esc cancels".into(),
             Self::Pin => "Drag an area or click a window to pin it · Esc cancels".into(),
+            // The areas come with their own help.
+            #[cfg(target_os = "windows")]
+            Self::Areas => "".into(),
             #[cfg(target_os = "windows")]
             Self::Scroll => {
                 "Drag over the part that scrolls. Move the mouse later to stop · Esc cancels".into()
@@ -110,7 +126,8 @@ fn read(tool: ScreenTool, pixels: image::RgbaImage, language: &str) -> Result<St
 pub(crate) fn notify(title: &'static str, body: String, cx: &App) {
     if let Some(tools) = TOOLS.get().copied() {
         cx.background_spawn(async move {
-            if let Err(error) = (tools.notify)(title, &body) {
+            let (title, body) = (language::tr_text(title), language::tr_text(&body));
+            if let Err(error) = (tools.notify)(&title, &body) {
                 tracing::warn!(%error, "notification not shown");
             }
         })
@@ -254,7 +271,7 @@ impl CaptureWorkspace {
         let note = match result {
             Ok(value) if value.trim().is_empty() => {
                 self.capture_status = format!("{name}: nothing found. Clipboard unchanged.");
-                Notification::warning(self.capture_status.clone())
+                Notification::warning(tr(self.capture_status.clone()))
             }
             Ok(value) => {
                 let value = value.trim().to_owned();
@@ -265,11 +282,11 @@ impl CaptureWorkspace {
                 self.capture_status = format!("{name} copied");
                 self.clipboard_status = format!("{name} copied to clipboard");
                 cx.write_to_clipboard(gpui::ClipboardItem::new_string(value));
-                Notification::success(preview).title(self.capture_status.clone())
+                Notification::success(preview).title(tr(self.capture_status.clone()))
             }
             Err(error) => {
                 self.capture_status = format!("{name}: {error}");
-                Notification::error(error).title(format!("{name} not copied"))
+                Notification::error(tr(error)).title(tr(format!("{name} not copied")))
             }
         };
         if self.control.is_none() {

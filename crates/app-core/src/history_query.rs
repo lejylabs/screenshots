@@ -441,6 +441,7 @@ fn capture_row(row: &Row<'_>) -> Result<HistoryEntry> {
         height: row.get(4)?,
         mime_type: row.get(5)?,
         bytes: row.get::<_, i64>(6)?.max(0) as u64,
+        details: Default::default(),
     };
     ensure!(
         entry.id > 0

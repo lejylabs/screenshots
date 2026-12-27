@@ -208,6 +208,8 @@ pub use provider_credentials::{
 mod capture_format;
 mod s3_upload;
 mod storage_target;
+mod image_style;
+pub use image_style::{ImageStyle, StyleAmount, StyleBackground, StyleBorder, StyleLook};
 mod recording_preview;
 pub use recording_preview::load_recording_preview;
 mod saved_image;
@@ -220,6 +222,8 @@ pub use saved_image::{
     export_saved_images, inspect_saved_image, load_image_thumbnail, load_saved_image,
     saved_image_png_without_metadata,
 };
+mod network;
+pub use network::{NetworkProxy, set_network_proxy};
 mod settings;
 mod upload;
 mod upload_credentials;
@@ -239,6 +243,7 @@ pub use history::{
     HistoryEntry, HistoryFilter, ImportReport, MoveOutcome, MoveRecovery, PendingMove,
     UploadHistoryEntry, capture_history_page, capture_history_page_filtered, history_database_path,
     import_capture_files, lookup_history_entry, move_history_file, pending_history_move,
+    CaptureDetails, record_capture_window, set_capture_tags,
     record_saved_capture, record_saved_recording, record_uploaded_png, recover_history_move, relink_history_entry,
     remove_history_entries, remove_history_entry, remove_upload_history_entry,
     search_capture_history, upload_history_page,
@@ -265,8 +270,8 @@ pub use selection::{
     render_pixelated_snapshot, render_text_snapshot,
 };
 pub use settings::{
-    CaptureHotkeys, CaptureOutputProfile, CapturePreferences, CaptureSettings, CustomShortcut, MessagePreview, ScreenCorner, ShortcutAction, DEFAULT_JPEG_QUALITY, RegionPreset,
-    UiTheme,
+    CaptureHotkeys, CaptureOutputProfile, CapturePreferences, CaptureSettings, Language, RecordingPreferences, CustomShortcut, MessagePreview, ScreenCorner, ShortcutAction, DEFAULT_JPEG_QUALITY, RegionPreset,
+    UiTheme, system_uses_german,
 };
 pub use upload::{
     NamedUploadDestination, UploadAuthentication, UploadCancellation, UploadConfiguration,
@@ -323,10 +328,26 @@ mod screen_area;
 #[cfg(target_os = "windows")]
 pub use screen_area::{ScreenArea, capture_scrolling_area};
 #[cfg(target_os = "windows")]
+mod folder_watch;
+#[cfg(target_os = "windows")]
+pub use folder_watch::{FolderEvent, FolderWatch, MAX_WATCHED_FOLDERS};
+#[cfg(target_os = "windows")]
+mod area_compose;
+#[cfg(target_os = "windows")]
+pub use area_compose::compose_desktop_areas;
+#[cfg(target_os = "windows")]
+mod recording_camera;
+#[cfg(target_os = "windows")]
+mod recording_edit;
+#[cfg(target_os = "windows")]
+pub use recording_edit::{RecordingCut, cut_file_name, cut_recording, recording_picture};
+#[cfg(target_os = "windows")]
+mod recording_sound;
+#[cfg(target_os = "windows")]
 mod screen_recording;
 #[cfg(target_os = "windows")]
 pub use screen_recording::{
-    FinishedRecording, RecordingControl, RecordingFormat, record_screen_area,
+    FinishedRecording, RecordingControl, RecordingFormat, RecordingOptions, record_screen_area,
 };
 #[cfg(target_os = "windows")]
 mod desktop_window;

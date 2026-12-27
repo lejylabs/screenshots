@@ -3,6 +3,8 @@
 
 use crate::{
     gif_recording::GifRecording,
+    recording_camera::Camera,
+    recording_sound::{RATE, Sound},
     screen_area::{Grabber, PhysicalPixels, ScreenArea},
 };
 use anyhow::{Context, Result, ensure};
@@ -12,7 +14,7 @@ use std::{
     path::{Path, PathBuf},
     sync::{
         Arc,
-        atomic::{AtomicU8, Ordering},
+        atomic::{AtomicBool, AtomicU8, AtomicU64, Ordering},
         mpsc::{TrySendError, sync_channel},
     },
     time::{Duration, Instant},
@@ -20,10 +22,7 @@ use std::{
 use windows::{
     Win32::{
         Media::MediaFoundation::*,
-        System::{
-            Com::{COINIT_MULTITHREADED, CoInitializeEx, CoUninitialize},
-            Variant::VT_UI8,
-        },
+        System::Com::{COINIT_MULTITHREADED, CoInitializeEx, CoUninitialize},
     },
     core::HSTRING,
 };
@@ -48,7 +47,7 @@ impl RecordingFormat {
         }
     }
 
-    fn frames_per_second(self) -> u32 {
+    pub(crate) fn frames_per_second(self) -> u32 {
         match self {
             Self::Video => 30,
             Self::Gif => 12,
@@ -64,24 +63,80 @@ impl RecordingFormat {
     }
 }
 
+/// What belongs into a recording besides the picture. Sound applies to videos only.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct RecordingOptions {
+    pub format: RecordingFormat,
+    pub pointer: bool,
+    pub computer_sound: bool,
+    pub microphone: bool,
+    pub camera: bool,
+    /// Waits this long before the first picture.
+    pub countdown: Duration,
+    /// Ends on its own after this time; the format may end earlier.
+    pub length: Option<Duration>,
+}
+
+impl RecordingOptions {
+    pub fn new(format: RecordingFormat) -> Self {
+        Self {
+            format,
+            pointer: true,
+            computer_sound: false,
+            microphone: false,
+            camera: false,
+            countdown: Duration::ZERO,
+            length: None,
+        }
+    }
+
+    pub fn longest(&self) -> Duration {
+        let limit = self.format.longest();
+        self.length.map_or(limit, |length| length.min(limit))
+    }
+}
+
+#[derive(Default)]
+struct ControlState {
+    decision: AtomicU8,
+    paused: AtomicBool,
+    /// Recorded time in milliseconds plus one; zero before the first picture.
+    recorded: AtomicU64,
+}
+
 /// Shared with the window that shows the stop button.
 #[derive(Clone, Default)]
-pub struct RecordingControl(Arc<AtomicU8>);
+pub struct RecordingControl(Arc<ControlState>);
 
 impl RecordingControl {
     /// Ends the recording and keeps the file.
     pub fn stop(&self) {
-        self.0.fetch_max(1, Ordering::Relaxed);
+        self.0.decision.fetch_max(1, Ordering::Relaxed);
     }
     /// Ends the recording and removes the file.
     pub fn discard(&self) {
-        self.0.store(2, Ordering::Relaxed);
+        self.0.decision.store(2, Ordering::Relaxed);
     }
     pub fn ended(&self) -> bool {
-        self.0.load(Ordering::Relaxed) > 0
+        self.0.decision.load(Ordering::Relaxed) > 0
     }
     pub fn discarded(&self) -> bool {
-        self.0.load(Ordering::Relaxed) > 1
+        self.0.decision.load(Ordering::Relaxed) > 1
+    }
+    /// The time of a pause is missing from the recording.
+    pub fn pause(&self, paused: bool) {
+        self.0.paused.store(paused, Ordering::Relaxed);
+    }
+    pub fn paused(&self) -> bool {
+        self.0.paused.load(Ordering::Relaxed)
+    }
+    /// How much is recorded; none before the first picture.
+    pub fn recorded(&self) -> Option<Duration> {
+        let value = self.0.recorded.load(Ordering::Relaxed);
+        value.checked_sub(1).map(Duration::from_millis)
+    }
+    pub(crate) fn set_recorded(&self, at: Duration) {
+        self.0.recorded.store(at.as_millis() as u64 + 1, Ordering::Relaxed);
     }
 }
 
@@ -97,10 +152,11 @@ pub struct FinishedRecording {
 /// Blocks until the control ends it. `None` means the user discarded the recording.
 pub fn record_screen_area(
     mut area: ScreenArea,
-    format: RecordingFormat,
+    options: RecordingOptions,
     path: PathBuf,
     control: &RecordingControl,
 ) -> Result<Option<FinishedRecording>> {
+    let format = options.format;
     if format == RecordingFormat::Video {
         // H.264 stores colors for pairs of pixels.
         area.width &= !1;
@@ -116,26 +172,21 @@ pub fn record_screen_area(
     );
     let folder = path.parent().context("The recording has no folder")?;
     std::fs::create_dir_all(folder)?;
-    let staging = Staging(folder.join(format!(
-        ".recording-{}.{}",
-        uuid::Uuid::new_v4(),
-        format.extension()
-    )));
+    let staging = Staging::beside(folder, format);
     let length = std::thread::scope(|scope| {
         // Its own thread: the frame around the area and the encoder belong to it.
         std::thread::Builder::new()
             .name("screen-recording".into())
-            .spawn_scoped(scope, || record(area, format, &staging.0, control))?
+            .spawn_scoped(scope, || record(area, options, &staging.0, control))?
             .join()
             .map_err(|_| anyhow::anyhow!("The recording ended unexpectedly"))?
     })?;
     if control.discarded() {
         return Ok(None);
     }
-    ensure!(!path.exists(), "A file with this name already exists");
-    std::fs::rename(&staging.0, &path).context("The recording could not be saved")?;
+    let bytes = staging.publish(&path)?;
     Ok(Some(FinishedRecording {
-        bytes: path.metadata().map(|data| data.len()).unwrap_or_default(),
+        bytes,
         path,
         width: area.width,
         height: area.height,
@@ -144,7 +195,20 @@ pub fn record_screen_area(
 }
 
 /// Removes an unfinished file; after a successful rename there is nothing left to remove.
-struct Staging(PathBuf);
+pub(crate) struct Staging(pub(crate) PathBuf);
+
+impl Staging {
+    pub(crate) fn beside(folder: &Path, format: RecordingFormat) -> Self {
+        Self(folder.join(format!(".recording-{}.{}", uuid::Uuid::new_v4(), format.extension())))
+    }
+
+    /// Gives the finished file its name and returns its size. Never replaces another file.
+    pub(crate) fn publish(&self, path: &Path) -> Result<u64> {
+        ensure!(!path.exists(), "A file with this name already exists");
+        std::fs::rename(&self.0, path).context("The recording could not be saved")?;
+        Ok(path.metadata().map(|data| data.len()).unwrap_or_default())
+    }
+}
 
 impl Drop for Staging {
     fn drop(&mut self) {
@@ -152,24 +216,69 @@ impl Drop for Staging {
     }
 }
 
+enum Step<'a> {
+    Picture(&'a [u8], Duration),
+    /// The screen could not be read; the last picture stays.
+    NoPicture(Duration),
+    Paused,
+}
+
+fn wait(countdown: Duration, control: &RecordingControl) {
+    let started = Instant::now();
+    while started.elapsed() < countdown && !control.ended() {
+        pump();
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    if control.ended() {
+        // Nothing was recorded yet, so there is nothing to keep.
+        control.discard();
+    }
+}
+
 fn record(
     area: ScreenArea,
-    format: RecordingFormat,
+    options: RecordingOptions,
     path: &Path,
     control: &RecordingControl,
 ) -> Result<Duration> {
+    let format = options.format;
     let _pixels = PhysicalPixels::enter();
     let mut grabber = Grabber::new(area)?;
     let _frame = AreaFrame::show(area);
-    let mut take = |started: Instant, picture: &mut dyn FnMut(&[u8], Duration) -> Result<()>| -> Result<Duration> {
+    let camera = options
+        .camera
+        .then(|| Camera::open((area.width, area.height), &|| control.ended()))
+        .transpose()?;
+    let mut take = |step_done: &mut dyn FnMut(Step<'_>) -> Result<()>| -> Result<Duration> {
         let step = Duration::from_secs(1) / format.frames_per_second();
-        let mut next = step;
+        let mut with_camera = Vec::new();
+        let (mut started, mut next) = (Instant::now(), step);
         let (mut recorded, mut unreadable) = (false, false);
         loop {
+            if control.paused() && !control.ended() {
+                let paused = Instant::now();
+                while control.paused() && !control.ended() {
+                    step_done(Step::Paused)?;
+                    pump();
+                    std::thread::sleep(Duration::from_millis(30));
+                }
+                // Moving the start leaves the pause out of every later time.
+                started += paused.elapsed();
+            }
             let at = started.elapsed();
-            match grabber.grab(true) {
+            control.set_recorded(at);
+            match grabber.grab(options.pointer) {
                 Ok(pixels) => {
-                    picture(pixels, at)?;
+                    let pixels = match &camera {
+                        Some(camera) => {
+                            with_camera.clear();
+                            with_camera.extend_from_slice(pixels);
+                            camera.draw(&mut with_camera, area.width as usize);
+                            with_camera.as_slice()
+                        }
+                        None => pixels,
+                    };
+                    step_done(Step::Picture(pixels, at))?;
                     (recorded, unreadable) = (true, false);
                 }
                 // The lock screen or an elevation prompt must not cost the whole recording;
@@ -179,11 +288,12 @@ fn record(
                         tracing::warn!(%error, "the recording continues without a new picture");
                     }
                     unreadable = true;
+                    step_done(Step::NoPicture(at))?;
                 }
                 Err(error) => return Err(error),
             }
             pump();
-            if control.ended() || at >= format.longest() {
+            if control.ended() || at >= options.longest() {
                 return Ok(started.elapsed());
             }
             let now = started.elapsed();
@@ -198,14 +308,56 @@ fn record(
     };
     match format {
         RecordingFormat::Video => {
-            let mut video = VideoFile::new(path, area.width, area.height, format.frames_per_second())?;
-            let length = take(Instant::now(), &mut |picture, at| video.push(picture, at))?;
+            let with_sound = options.computer_sound || options.microphone;
+            let mut video = VideoFile::new(
+                path,
+                area.width,
+                area.height,
+                format.frames_per_second(),
+                with_sound,
+            )?;
+            let mut sound = with_sound
+                .then(|| Sound::open(options.computer_sound, options.microphone))
+                .transpose()?;
+            wait(options.countdown, control);
+            if control.discarded() {
+                return Ok(Duration::ZERO);
+            }
+            if let Some(sound) = &mut sound {
+                sound.skip();
+            }
+            let length = take(&mut |step| {
+                let at = match step {
+                    Step::Picture(picture, at) => {
+                        video.push(picture, at)?;
+                        at
+                    }
+                    Step::NoPicture(at) => at,
+                    Step::Paused => {
+                        if let Some(sound) = &mut sound {
+                            sound.skip();
+                        }
+                        return Ok(());
+                    }
+                };
+                match &mut sound {
+                    Some(sound) => video.push_sound(sound.until(at, false)),
+                    None => Ok(()),
+                }
+            })?;
             if !control.discarded() {
+                if let Some(sound) = &mut sound {
+                    video.push_sound(sound.until(length, true))?;
+                }
                 video.finish()?;
             }
             Ok(length)
         }
         RecordingFormat::Gif => {
+            wait(options.countdown, control);
+            if control.discarded() {
+                return Ok(Duration::ZERO);
+            }
             let file = BufWriter::new(File::create_new(path)?);
             let mut gif = GifRecording::new(file, area.width, area.height)?;
             std::thread::scope(|scope| {
@@ -219,8 +371,10 @@ fn record(
                     Ok(gif)
                 });
                 let mut writing = true;
-                let length = take(Instant::now(), &mut |picture, at| {
-                    if let Err(TrySendError::Disconnected(_)) = send.try_send((picture.to_vec(), at))
+                let length = take(&mut |step| {
+                    if let Step::Picture(picture, at) = step
+                        && let Err(TrySendError::Disconnected(_)) =
+                            send.try_send((picture.to_vec(), at))
                     {
                         writing = false;
                         control.stop();
@@ -248,7 +402,7 @@ const NO_VIDEO: &str =
 
 /// Whether Windows has this library. The app loads the video libraries with their first call,
 /// which would end the process if one were missing. A found library stays loaded.
-fn system_library(name: &str) -> bool {
+pub(crate) fn system_library(name: &str) -> bool {
     let name: Vec<u16> = name.encode_utf16().chain(Some(0)).collect();
     // SAFETY: a terminated name; only the Windows system folder is searched.
     !unsafe { LoadLibraryExW(name.as_ptr(), std::ptr::null_mut(), LOAD_LIBRARY_SEARCH_SYSTEM32) }
@@ -256,10 +410,10 @@ fn system_library(name: &str) -> bool {
 }
 
 /// Media Foundation for the current thread.
-struct Media;
+pub(crate) struct Media;
 
 impl Media {
-    fn start() -> Result<Self> {
+    pub(crate) fn start() -> Result<Self> {
         ensure!(["mfplat.dll", "mfreadwrite.dll"].into_iter().all(system_library), NO_VIDEO);
         unsafe {
             CoInitializeEx(None, COINIT_MULTITHREADED).ok()?;
@@ -281,87 +435,10 @@ impl Drop for Media {
     }
 }
 
-/// The first picture and the length of a video, read by Windows.
-/// `width` and `height` cut off the rows that H.264 adds to fill its blocks.
-pub(crate) fn first_picture(
-    path: &Path,
-    width: u32,
-    height: u32,
-) -> Result<(image::RgbaImage, Duration)> {
-    let _media = Media::start()?;
-    unsafe {
-        let mut options = None;
-        MFCreateAttributes(&mut options, 1)?;
-        let options = options.context("Windows cannot read the video")?;
-        options.SetUINT32(&MF_SOURCE_READER_ENABLE_VIDEO_PROCESSING, 1)?;
-        let reader = MFCreateSourceReaderFromURL(&HSTRING::from(path), &options)?;
-        let stream = MF_SOURCE_READER_FIRST_VIDEO_STREAM.0 as u32;
-        let length = reader.GetPresentationAttribute(
-            MF_SOURCE_READER_MEDIASOURCE.0 as u32,
-            &MF_PD_DURATION,
-        )?;
-        ensure!(length.Anonymous.Anonymous.vt == VT_UI8, "The video has no length");
-        let length = length.Anonymous.Anonymous.Anonymous.uhVal;
-        let kind = MFCreateMediaType()?;
-        kind.SetGUID(&MF_MT_MAJOR_TYPE, &MFMediaType_Video)?;
-        kind.SetGUID(&MF_MT_SUBTYPE, &MFVideoFormat_RGB32)?;
-        reader.SetCurrentMediaType(stream, None, &kind)?;
-        let actual = reader.GetCurrentMediaType(stream)?;
-        let size = actual.GetUINT64(&MF_MT_FRAME_SIZE)?;
-        let (full_width, full_height) = ((size >> 32) as u32, size as u32);
-        crate::validate_image_size(full_width, full_height)?;
-        let stride = actual.GetUINT32(&MF_MT_DEFAULT_STRIDE)? as i32;
-        // The first reads may only report a change; anything longer is not one of our videos.
-        for _ in 0..100 {
-            let (mut flags, mut sample) = (0, None);
-            reader.ReadSample(stream, 0, None, Some(&mut flags), None, Some(&mut sample))?;
-            if let Some(sample) = sample {
-                let buffer: IMFMediaBuffer = sample.ConvertToContiguousBuffer()?;
-                let (mut data, mut filled) = (std::ptr::null_mut(), 0);
-                buffer.Lock(&mut data, None, Some(&mut filled))?;
-                let picture = upright(
-                    std::slice::from_raw_parts(data, filled as usize),
-                    stride,
-                    full_height,
-                    (width.min(full_width), height.min(full_height)),
-                );
-                buffer.Unlock()?;
-                return Ok((picture?, Duration::from_nanos(length.saturating_mul(100))));
-            }
-            if flags & MF_SOURCE_READERF_ENDOFSTREAM.0 as u32 != 0 {
-                break;
-            }
-        }
-    }
-    anyhow::bail!("The video has no picture")
-}
-
-/// Turns blue, green, red and an unused byte into an image; a negative stride starts below.
-fn upright(
-    data: &[u8],
-    stride: i32,
-    rows: u32,
-    (width, height): (u32, u32),
-) -> Result<image::RgbaImage> {
-    let step = stride.unsigned_abs() as usize;
-    let row_bytes = width as usize * 4;
-    ensure!(
-        step >= row_bytes && height <= rows && data.len() >= step * rows as usize,
-        "The video picture is incomplete"
-    );
-    let mut pixels = Vec::with_capacity(row_bytes * height as usize);
-    for y in 0..height as usize {
-        let row = if stride < 0 { rows as usize - 1 - y } else { y };
-        for pixel in data[row * step..][..row_bytes].chunks_exact(4) {
-            pixels.extend_from_slice(&[pixel[2], pixel[1], pixel[0], 255]);
-        }
-    }
-    image::RgbaImage::from_raw(width, height, pixels).context("The video picture is incomplete")
-}
-
-struct VideoFile {
+pub(crate) struct VideoFile {
     writer: IMFSinkWriter,
     stream: u32,
+    sound: Option<u32>,
     bytes: u32,
     step: i64,
     // Last: the writer must be gone before Media Foundation stops.
@@ -372,8 +449,33 @@ fn pair(high: u32, low: u32) -> u64 {
     u64::from(high) << 32 | u64::from(low)
 }
 
+/// AAC with 160 kbit/s.
+unsafe fn add_sound(writer: &IMFSinkWriter) -> Result<u32> {
+    unsafe {
+        let kind = |subtype, bytes_per_second| -> Result<IMFMediaType> {
+            let kind = MFCreateMediaType()?;
+            kind.SetGUID(&MF_MT_MAJOR_TYPE, &MFMediaType_Audio)?;
+            kind.SetGUID(&MF_MT_SUBTYPE, subtype)?;
+            kind.SetUINT32(&MF_MT_AUDIO_SAMPLES_PER_SECOND, RATE)?;
+            kind.SetUINT32(&MF_MT_AUDIO_NUM_CHANNELS, 2)?;
+            kind.SetUINT32(&MF_MT_AUDIO_BITS_PER_SAMPLE, 16)?;
+            kind.SetUINT32(&MF_MT_AUDIO_AVG_BYTES_PER_SECOND, bytes_per_second)?;
+            Ok(kind)
+        };
+        let source = kind(&MFAudioFormat_PCM, RATE * 4)?;
+        source.SetUINT32(&MF_MT_AUDIO_BLOCK_ALIGNMENT, 4)?;
+        let stream = writer
+            .AddStream(&kind(&MFAudioFormat_AAC, 20_000)?)
+            .context("Windows cannot save sound here")?;
+        writer
+            .SetInputMediaType(stream, &source, None)
+            .context("Windows cannot save sound here")?;
+        Ok(stream)
+    }
+}
+
 impl VideoFile {
-    fn new(path: &Path, width: u32, height: u32, rate: u32) -> Result<Self> {
+    pub(crate) fn new(path: &Path, width: u32, height: u32, rate: u32, sound: bool) -> Result<Self> {
         let media = Media::start()?;
         unsafe {
             let kind = |subtype| -> Result<IMFMediaType> {
@@ -405,10 +507,12 @@ impl VideoFile {
             writer
                 .SetInputMediaType(stream, &source, None)
                 .context("Windows cannot record an area of this size")?;
+            let sound = sound.then(|| add_sound(&writer)).transpose()?;
             writer.BeginWriting()?;
             Ok(Self {
                 writer,
                 stream,
+                sound,
                 bytes: width * height * 4,
                 step: 10_000_000 / i64::from(rate),
                 _media: media,
@@ -416,7 +520,7 @@ impl VideoFile {
         }
     }
 
-    fn push(&mut self, picture: &[u8], at: Duration) -> Result<()> {
+    pub(crate) fn push(&mut self, picture: &[u8], at: Duration) -> Result<()> {
         ensure!(picture.len() == self.bytes as usize, "The recorded area changed");
         unsafe {
             let buffer = MFCreateMemoryBuffer(self.bytes)?;
@@ -436,7 +540,30 @@ impl VideoFile {
         }
     }
 
-    fn finish(self) -> Result<()> {
+    pub(crate) fn push_sound(&mut self, (samples, start): (Vec<i16>, u64)) -> Result<()> {
+        let Some(stream) = self.sound.filter(|_| !samples.is_empty()) else {
+            return Ok(());
+        };
+        let bytes = u32::try_from(samples.len() * 2)?;
+        let time = |frames: u64| (frames * 10_000_000 / u64::from(RATE)) as i64;
+        unsafe {
+            let buffer = MFCreateMemoryBuffer(bytes)?;
+            let mut target = std::ptr::null_mut();
+            buffer.Lock(&mut target, None, None)?;
+            std::ptr::copy_nonoverlapping(samples.as_ptr().cast(), target, bytes as usize);
+            buffer.Unlock()?;
+            buffer.SetCurrentLength(bytes)?;
+            let sample = MFCreateSample()?;
+            sample.AddBuffer(&buffer)?;
+            sample.SetSampleTime(time(start))?;
+            sample.SetSampleDuration(time(samples.len() as u64 / 2))?;
+            self.writer
+                .WriteSample(stream, &sample)
+                .context("The sound could not be written")
+        }
+    }
+
+    pub(crate) fn finish(self) -> Result<()> {
         unsafe { self.writer.Finalize() }.context("The video could not be finished")
     }
 }
@@ -518,6 +645,7 @@ fn pump() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::recording_edit::video_picture;
 
     #[test]
     fn a_drawn_video_is_encoded_upright_with_its_colors_and_times() -> Result<()> {
@@ -535,14 +663,15 @@ mod tests {
                 });
             }
         }
-        let mut video = VideoFile::new(&path, width as u32, height as u32, 30)?;
+        let mut video = VideoFile::new(&path, width as u32, height as u32, 30, true)?;
         for frame in 0..30u64 {
             // The second half is slower than the first.
             let at = if frame < 15 { frame * 33 } else { 500 + (frame - 15) * 100 };
             video.push(&picture, Duration::from_millis(at))?;
+            video.push_sound((vec![0; 3200], frame * 1600))?;
         }
         video.finish()?;
-        let (shot, length) = first_picture(&path, width as u32, height as u32)?;
+        let (shot, length) = video_picture(&path, (width as u32, height as u32), Duration::ZERO)?;
         assert_eq!(shot.dimensions(), (320, 200));
         let at = |y: u32| shot.get_pixel(160, y).0;
         assert!(at(20)[0] > 180 && at(20)[2] < 80, "top {:?}", at(20));
@@ -565,10 +694,13 @@ mod tests {
         assert!(!control.ended());
         control.discard();
         control.stop();
-        assert!(control.discarded());
+        assert!(control.discarded() && control.recorded().is_none());
+        let mut options = RecordingOptions::new(RecordingFormat::Gif);
+        options.length = Some(Duration::from_secs(600));
+        assert_eq!(options.longest(), Duration::from_secs(60));
         let area = ScreenArea { x: 0, y: 0, width: 20, height: 20 };
         assert!(
-            record_screen_area(area, RecordingFormat::Gif, "missing/a.gif".into(), &control)
+            record_screen_area(area, RecordingOptions::new(RecordingFormat::Gif), "missing/a.gif".into(), &control)
                 .is_err()
         );
     }
@@ -628,7 +760,7 @@ mod tests {
                 stop.stop();
             });
             let path = folder.join(format!("own.{}", format.extension()));
-            let result = record_screen_area(area, format, path, &control);
+            let result = record_screen_area(area, RecordingOptions::new(format), path, &control);
             timer.join().unwrap();
             result
         };
@@ -639,7 +771,7 @@ mod tests {
         let video = video?.context("video")?;
         assert_eq!((video.width, video.height), (160, 120));
         assert!(video.length.as_millis().abs_diff(1500) < 300, "{video:?}");
-        let (shot, length) = first_picture(&video.path, 160, 120)?;
+        let (shot, length) = video_picture(&video.path, (160, 120), Duration::ZERO)?;
         assert!(length.as_millis() > 1200, "{length:?}");
         // The edges are the first place where the red line would show.
         for (x, y) in [(1, 1), (158, 1), (80, 60), (1, 118)] {

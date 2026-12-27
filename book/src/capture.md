@@ -6,6 +6,7 @@
 | Region | Finished as soon as you release the mouse or click a window |
 | Window, display, all displays | Captured at once |
 | Last region again, exact region | The area is already chosen; `Enter` finishes |
+| Several areas | Choose as many areas as you like, also across displays, then press `Enter`. They become one picture with the gaps left transparent. Windows only |
 | With a countdown | Time to open a menu first |
 
 **After capture** in the left column decides what happens with a finished picture, for example copy and save.
@@ -27,4 +28,8 @@ While choosing an area:
 
 A canceled capture leaves no file, no library entry and the clipboard unchanged.
 
-An area cannot span several displays. Displays with different scaling have had little testing.
+The normal selection ends at the edge of a display. For an area across several displays use **Several areas…**; there `Backspace` or a right click takes back the last one.
+
+**Settings → Capture → Background and effects** can frame every new screenshot. It is off by default.
+
+Displays with different scaling have had little testing.

@@ -246,6 +246,7 @@ fn gallery() {
         Ok("all") => theme::APPEARANCES.to_vec(),
         _ => vec![app_core::UiTheme::default()],
     };
+    let german = std::env::var("UI_GALLERY_LANGUAGE").as_deref() == Ok("german");
     let result = Arc::new(Mutex::new(None));
     let report = result.clone();
     let folder = work.clone();
@@ -257,6 +258,9 @@ fn gallery() {
             cx.set_global(fonts);
             cx.set_quit_mode(gpui::QuitMode::Explicit);
             redaction_editor::bind_keys(cx);
+            if german {
+                language::choose(app_core::Language::German);
+            }
             let handle = cx
                 .open_kit_window(
                     WindowOptions {
@@ -329,7 +333,11 @@ fn gallery() {
                             .map_err(|e| e.to_string())
                     };
                     for appearance in themes {
-                        let prefix = theme::name(appearance).to_lowercase();
+                        let prefix = format!(
+                            "{}{}",
+                            if german { "de-" } else { "" },
+                            theme::name(appearance).to_lowercase()
+                        );
                         cx.update(|cx| theme::apply(appearance, cx));
                         step(cx, "ctrl-1")?;
                         handle
@@ -366,6 +374,28 @@ fn gallery() {
                         handle
                             .update(cx, |state, _, _| state.card_uploads = Default::default())
                             .map_err(|e| e.to_string())?;
+                        handle
+                            .update(cx, |state, _, cx| {
+                                let source = workspace::StyleSource::File(state.history_entries[2].path.clone());
+                                state.open_style_dialog(source, cx)
+                            })
+                            .map_err(|e| e.to_string())?;
+                        pause(cx, 900).await;
+                        snapshot(any, &output, format!("{prefix}-2-style.png"), cx).await?;
+                        step(cx, "escape")?;
+                        pause(cx, 300).await;
+                        handle
+                            .update(cx, |state, _, cx| {
+                                let recording =
+                                    state.history_entries.iter().find(|entry| entry.is_recording());
+                                let id = recording.unwrap().id;
+                                state.open_cut_dialog(id, cx)
+                            })
+                            .map_err(|e| e.to_string())?;
+                        pause(cx, 900).await;
+                        snapshot(any, &output, format!("{prefix}-2-cut.png"), cx).await?;
+                        step(cx, "escape")?;
+                        pause(cx, 300).await;
                         handle
                             .update(cx, |state, window, cx| window.focus(&state.grid_focus, cx))
                             .map_err(|e| e.to_string())?;
@@ -496,6 +526,16 @@ fn gallery() {
                                 .map_err(|e| e.to_string())?;
                             snapshot(any, &output, format!("{prefix}-5-settings-{name}.png"), cx)
                                 .await?;
+                            handle
+                                .update(cx, |_, window, _| {
+                                    window.resize(size(px(1060.), px(1380.)))
+                                })
+                                .map_err(|e| e.to_string())?;
+                            let name = format!("{prefix}-5-settings-{name}-long.png");
+                            snapshot(any, &output, name, cx).await?;
+                            handle
+                                .update(cx, |_, window, _| window.resize(size(px(1060.), px(760.))))
+                                .map_err(|e| e.to_string())?;
                         }
                         for (kind, name) in [
                             (workspace::StorageKind::S3, "s3"),

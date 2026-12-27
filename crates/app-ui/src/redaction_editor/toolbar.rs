@@ -1,4 +1,5 @@
 //! Compact editor chrome: one tool row, one contextual option row and the output actions.
+use crate::language::tr;
 use super::*;
 use gpui::assets::IconName as Glyph;
 use gpui::component::Icon;
@@ -53,8 +54,8 @@ fn action(
     Button::new(id)
         .ghost()
         .small()
-        .accessibility_label(label.clone())
-        .tooltip(label)
+        .accessibility_label(tr(label.clone()))
+        .tooltip(tr(label))
         .disabled(disabled)
         .icon(
             Icon::new(glyph)
@@ -89,9 +90,9 @@ fn choice(
     let button = Button::new(id)
         .ghost()
         .small()
-        .label(label)
-        .accessibility_label(description)
-        .tooltip(description)
+        .label(tr(label))
+        .accessibility_label(tr(description))
+        .tooltip(tr(description))
         .disabled(disabled)
         .on_click(on_click);
     chosen(cx, button, selected)
@@ -110,8 +111,8 @@ fn color_swatch(
     Button::new(id)
         .ghost()
         .small()
-        .accessibility_label(label)
-        .tooltip(label)
+        .accessibility_label(tr(label))
+        .tooltip(tr(label))
         .toggled(selected)
         .disabled(disabled)
         .w(px(26.))
@@ -281,8 +282,8 @@ impl RedactionEditor {
                         Button::new(id)
                             .ghost()
                             .small()
-                            .accessibility_label(label)
-                            .tooltip(label)
+                            .accessibility_label(tr(label))
+                            .tooltip(tr(label))
                             .icon(if selected {
                                 tool_icon(cx, tool).text_color(rgb(theme.capture))
                             } else {
@@ -617,7 +618,7 @@ impl RedactionEditor {
                     .items_center()
                     .text_sm()
                     .text_color(rgb(theme.muted))
-                    .child(self.hint()),
+                    .child(tr(self.hint())),
             );
         }
         if self.tool == Tool::Crop {
@@ -714,9 +715,9 @@ impl RedactionEditor {
             Button::new("zoom-actual")
                 .ghost()
                 .small()
-                .label(format!("{:.0}%", scale * dpi * 100.))
-                .accessibility_label("Show actual size")
-                .tooltip("Actual size")
+                .label(tr(format!("{:.0}%", scale * dpi * 100.)))
+                .accessibility_label(tr("Show actual size"))
+                .tooltip(tr("Actual size"))
                 .on_click(
                     cx.listener(move |this, _, _, cx| this.set_zoom(Some(1. / dpi), scale, cx)),
                 ),
@@ -758,7 +759,7 @@ impl RedactionEditor {
                 output(OutputMode::CopyOnly),
             )
             .with_size(gpui::component::Size::Small)
-            .tooltip(label("Copy without saving (Ctrl+C)", OutputMode::CopyOnly)),
+            .tooltip(tr(label("Copy without saving (Ctrl+C)", OutputMode::CopyOnly))),
             action(
                 cx,
                 "export-save-only",
@@ -767,7 +768,7 @@ impl RedactionEditor {
                 blocked,
                 output(OutputMode::SaveOnly),
             )
-            .label("Save"),
+            .label(tr("Save")),
             action(
                 cx,
                 "export-save-copy",
@@ -825,7 +826,7 @@ impl RedactionEditor {
                     .text_ellipsis()
                     .text_sm()
                     .text_color(rgb(theme.muted))
-                    .child(format!("{} × {}", view.size[0], view.size[1])),
+                    .child(tr(format!("{} × {}", view.size[0], view.size[1]))),
             )
             .child(
                 div()

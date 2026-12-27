@@ -1,6 +1,9 @@
 # Privacy
 
 - Screenshots stay on your computer. An upload happens only when you start one, or after you switch on **Upload right away**, which is off by default.
+- The title and program of a captured window are stored in the library on your computer so that you can search for them. They are not sent with an upload. **Settings → Files** switches this off.
+- Microphone, computer sound and camera are used only during a recording and only after you switched them on.
+- Watched folders are uploaded only if you also switch on **Upload new files**.
 - There is no telemetry and no account.
 - The app asks GitHub for a new version when its window first opens after a start, then at most once a day. This can be switched off under **Settings → General → Updates**; downloading and installing always need a click.
 - Upload logins are kept in the credential store of the system, not in the settings file.

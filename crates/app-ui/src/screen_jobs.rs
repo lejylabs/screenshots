@@ -1,7 +1,7 @@
 //! Work that watches one area of the screen for a while: scrolling captures and recordings.
 //! While it runs, the app counts as capturing and keeps its own window out of the way.
 use super::*;
-use app_core::{RecordingControl, RecordingFormat, ScreenArea};
+use app_core::{RecordingControl, RecordingFormat, RecordingOptions, ScreenArea};
 use workspace::{clock, file_size};
 
 /// The textures of the editor cannot be taller.
@@ -63,7 +63,7 @@ impl CaptureWorkspace {
             tools::notify(title, error.clone(), cx);
         }
         self.show_notification(
-            gpui::component::notification::Notification::error(error).title(title),
+            gpui::component::notification::Notification::error(tr(error)).title(tr(title)),
             cx,
         );
     }
@@ -85,6 +85,7 @@ impl CaptureWorkspace {
         let profile = self
             .shortcut_output()
             .unwrap_or_else(|| self.output_profile_for_task(Some(1)));
+        self.note_selection(&source, region);
         let ready = self.begin_screen_job(cx);
         self.capture_status = "Scrolling… Move the mouse to stop, Esc cancels".into();
         let cancel = self.native_capture_cancel.clone().expect("a capture just began");
@@ -146,7 +147,7 @@ impl CaptureWorkspace {
                                 tools::notify("Scrolling capture", note.clone(), cx);
                             }
                             this.show_notification(
-                                gpui::component::notification::Notification::warning(note),
+                                gpui::component::notification::Notification::warning(tr(note)),
                                 cx,
                             );
                         }
@@ -192,6 +193,9 @@ impl CaptureWorkspace {
                 return;
             }
         };
+        self.note_selection(&source, region);
+        let origin = self.remembered_origin();
+        let backend = self.backend.clone();
         let ready = self.begin_screen_job(cx);
         let control = RecordingControl::default();
         self.recording = Some(Recording {
@@ -199,10 +203,21 @@ impl CaptureWorkspace {
             window: None,
         });
         if let Some(tray) = &self.tray {
-            tray.set_recording(true);
+            tray.set_recording(true, language::tr_text);
         }
         self.capture_status = "Recording…".into();
-        self.open_recording_bar(&source, region, format, cx);
+        let choice = self.preferences.recording;
+        let options = RecordingOptions {
+            format,
+            pointer: choice.pointer,
+            computer_sound: choice.computer_sound,
+            microphone: choice.microphone,
+            camera: choice.camera,
+            countdown: std::time::Duration::from_secs(choice.countdown_seconds.into()),
+            length: (choice.length_seconds > 0)
+                .then(|| std::time::Duration::from_secs(choice.length_seconds.into())),
+        };
+        self.open_recording_bar(&source, region, options, cx);
         let template = if self.filename_template.trim().is_empty() {
             "Recording {date} {time}".to_owned()
         } else {
@@ -221,7 +236,7 @@ impl CaptureWorkspace {
                         if month_folders {
                             path = app_core::month_folder(&path);
                         }
-                        app_core::record_screen_area(area, format, path, &control)
+                        app_core::record_screen_area(area, options, path, &control)
                     };
                     let file = record().map_err(|error: anyhow::Error| format!("{error:#}"))?;
                     Ok::<_, String>(file.map(|file| {
@@ -233,6 +248,7 @@ impl CaptureWorkspace {
                                 file.height,
                                 file.bytes,
                             )
+                            .map(|()| origin.record(&backend, database, &file.path))
                             .map_err(|error| format!("{error:#}")),
                             None => Err("History storage is unavailable".to_owned()),
                         };
@@ -282,7 +298,7 @@ impl CaptureWorkspace {
 
     fn close_recording_bar(&mut self, cx: &mut Context<Self>) {
         if let Some(tray) = &self.tray {
-            tray.set_recording(false);
+            tray.set_recording(false, language::tr_text);
         }
         if let Some(window) = self.recording.take().and_then(|recording| recording.window) {
             cx.defer(move |cx| {
@@ -295,7 +311,7 @@ impl CaptureWorkspace {
         &mut self,
         source: &CapturedImage,
         region: app_core::PixelRegion,
-        format: RecordingFormat,
+        recording: RecordingOptions,
         cx: &mut Context<Self>,
     ) {
         let Some(control) = self.recording.as_ref().map(|recording| recording.control.clone())
@@ -336,7 +352,7 @@ impl CaptureWorkspace {
                 if !native_window(window).is_ok_and(|window| window.exclude_from_capture()) {
                     tracing::warn!("the recording controls may be visible in the recording");
                 }
-                cx.new(|cx| RecordingBar::new(bar_control, format, cx))
+                cx.new(|cx| RecordingBar::new(bar_control, recording, cx))
             });
             owner
                 .update(cx, |this, cx| match (opened, &mut this.recording) {
@@ -358,7 +374,7 @@ impl CaptureWorkspace {
     }
 }
 
-const BAR: [f32; 2] = [300., 44.];
+const BAR: [f32; 2] = [390., 44.];
 
 /// Below the area, above it, or inside its lower edge.
 fn bar_place(area: Bounds<Pixels>, screen: Bounds<Pixels>) -> Bounds<Pixels> {
@@ -379,17 +395,17 @@ fn bar_place(area: Bounds<Pixels>, screen: Bounds<Pixels>) -> Bounds<Pixels> {
 
 pub(super) struct RecordingBar {
     control: RecordingControl,
-    format: RecordingFormat,
-    started: std::time::Instant,
+    options: RecordingOptions,
+    opened: std::time::Instant,
     _tick: gpui::Task<()>,
 }
 
 impl RecordingBar {
-    fn new(control: RecordingControl, format: RecordingFormat, cx: &mut Context<Self>) -> Self {
+    fn new(control: RecordingControl, options: RecordingOptions, cx: &mut Context<Self>) -> Self {
         Self {
             control,
-            format,
-            started: std::time::Instant::now(),
+            options,
+            opened: std::time::Instant::now(),
             // Lives as long as this window: one update per second for the clock.
             _tick: cx.spawn(async move |this, cx| {
                 loop {
@@ -411,15 +427,22 @@ impl Render for RecordingBar {
         use workspace::ui_button;
         let colors = cx.theme().colors;
         let ended = self.control.ended();
+        let paused = self.control.paused();
+        let recorded = self.control.recorded();
         let text = if ended {
             "Finishing…".to_owned()
-        } else {
-            let kind = match self.format {
-                RecordingFormat::Video => "Video",
-                RecordingFormat::Gif => "GIF",
+        } else if let Some(recorded) = recorded {
+            let kind = match (paused, self.options.format) {
+                (true, _) => "Paused",
+                (false, RecordingFormat::Video) => "Video",
+                (false, RecordingFormat::Gif) => "GIF",
             };
-            let limit = self.format.longest();
-            format!("{kind} {} / {}", clock(self.started.elapsed()), clock(limit))
+            format!("{kind} {} / {}", clock(recorded), clock(self.options.longest()))
+        } else {
+            match self.options.countdown.saturating_sub(self.opened.elapsed()).as_secs_f32() {
+                left if left > 0. => format!("Starts in {}", left.ceil()),
+                _ => "Starting…".to_owned(),
+            }
         };
         div()
             .id("recording-bar")
@@ -439,7 +462,18 @@ impl Render for RecordingBar {
                     .rounded_full()
                     .bg(gpui::rgb(0xe53535)),
             )
-            .child(div().flex_1().min_w_0().truncate().text_sm().child(text))
+            .child(div().flex_1().min_w_0().truncate().text_sm().child(tr(text)))
+            .child(ui_button(
+                cx,
+                "recording-pause",
+                if paused { "Resume" } else { "Pause" },
+                ended || recorded.is_none(),
+                false,
+                cx.listener(|this, _: &gpui::ClickEvent, _, cx| {
+                    this.control.pause(!this.control.paused());
+                    cx.notify();
+                }),
+            ))
             .child(ui_button(
                 cx,
                 "recording-discard",
@@ -480,7 +514,11 @@ pub(super) fn open_test_bar(cx: &mut App) -> anyhow::Result<AnyWindowHandle> {
         ..Default::default()
     };
     let bar = cx.open_kit_window(options, |_, cx| {
-        cx.new(|cx| RecordingBar::new(RecordingControl::default(), RecordingFormat::Video, cx))
+        cx.new(|cx| RecordingBar::new(
+                RecordingControl::default(),
+                RecordingOptions::new(RecordingFormat::Video),
+                cx,
+            ))
     })?;
     Ok(bar.into())
 }

@@ -1,3 +1,4 @@
+use crate::language::tr;
 use crate::caption::{CaptionFonts, CaptionInput, TextAsset};
 use crate::{CaptureWorkspace, CloseOverlay, capture_button};
 use app_core::{ArrowAnnotation, CaptureOutputProfile, CapturedImage, FrameAnnotation, HighlightAnnotation, PixelRegion};
@@ -33,7 +34,7 @@ fn editor_title_bar(origin: EditorOrigin, cx: &App) -> TitleBar {
             div()
                 .text_sm()
                 .font_weight(gpui::FontWeight::SEMIBOLD)
-                .child(if origin == EditorOrigin::Image { "Edit a copy" } else { "New screenshot" }),
+                .child(tr(if origin == EditorOrigin::Image { "Edit a copy" } else { "New screenshot" })),
         )
 }
 
@@ -2834,7 +2835,7 @@ impl RedactionEditor {
                         .relative()
                         .mt_4()
                         .h(px(32.))
-                        .child("Continue on the other display · Esc cancels"),
+                        .child(tr("Continue on the other display · Esc cancels")),
                 )
             })
             .into_any_element()
@@ -2870,7 +2871,7 @@ impl Render for RedactionEditor {
                         .child(
                             self.orientation_error
                                 .clone()
-                                .unwrap_or_else(|| "Transforming image…".into()),
+                                .map_or_else(|| tr("Transforming image…"), tr),
                         )
                         .child(capture_button(
                             cx,
@@ -3241,7 +3242,7 @@ impl Render for RedactionEditor {
                     .child(self.render_tools(cx).occlude())
                     .child(self.render_options(view_state, cx).occlude())
                     .children(self.notice().map(|notice| {
-                        crate::selection::chip(cx).id("editor-notice").py_1().child(notice)
+                        crate::selection::chip(cx).id("editor-notice").py_1().child(tr(notice))
                     })),
             )))
             .when(in_overlay && !moving && !picking && self.text_draft.is_none(), |view| {

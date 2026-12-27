@@ -184,6 +184,7 @@ DatePicker:
     zh-HK: 時間
 Select:
   placeholder:
+    de: "Bitte wählen"
     en: "Please select"
     pt-BR: "Escolha"
     ru: "Выберите"
@@ -193,6 +194,7 @@ Select:
     it: Seleziona
 ComboBox:
   placeholder:
+    de: "Bitte wählen"
     en: "Please select"
     pt-BR: "Escolha"
     ru: "Выберите"
@@ -201,6 +203,7 @@ ComboBox:
     zh-TW: "請選擇"
     it: Seleziona
   search_placeholder:
+    de: "Suchen…"
     en: "Search..."
     pt-BR: "Buscar…"
     ru: "Поиск…"
@@ -209,6 +212,7 @@ ComboBox:
     zh-TW: "搜尋..."
     it: "Cerca..."
   empty:
+    de: "Nichts gefunden"
     en: "No results"
     pt-BR: "Nada encontrado"
     ru: "Ничего не найдено"
@@ -218,6 +222,7 @@ ComboBox:
     it: "Nessun risultato"
 DropdownButton:
   more_options:
+    de: "Weitere Möglichkeiten"
     en: More options
     pt-BR: "Mais opções"
     ru: "Другие действия"
@@ -332,6 +337,7 @@ ColorPicker:
     it: Alfa
 Dialog:
   ok:
+    de: "OK"
     en: OK
     pt-BR: "OK"
     ru: "ОК"
@@ -340,6 +346,7 @@ Dialog:
     zh-TW: 確定
     it: OK
   cancel:
+    de: "Abbrechen"
     en: Cancel
     pt-BR: "Cancelar"
     ru: "Отмена"
@@ -349,6 +356,7 @@ Dialog:
     it: Annulla
 Command:
   placeholder:
+    de: "Befehl eingeben oder suchen…"
     en: Type a command or search...
     pt-BR: "Digite um comando ou busque…"
     ru: "Введите команду или запрос…"
@@ -357,6 +365,7 @@ Command:
     zh-TW: 輸入命令或搜尋...
     it: Digita un comando o cerca...
   empty:
+    de: "Nichts gefunden."
     en: No results found.
     pt-BR: "Nada encontrado."
     ru: "Ничего не найдено."
@@ -366,6 +375,7 @@ Command:
     it: Nessun risultato trovato.
 List:
   search_placeholder:
+    de: "Suchen…"
     en: Search...
     pt-BR: "Buscar…"
     ru: "Поиск…"
@@ -375,6 +385,7 @@ List:
     it: Ricerca...
 Input:
   Decrement:
+    de: "Verringern"
     en: Decrement
     pt-BR: "Diminuir"
     ru: "Уменьшить"
@@ -382,6 +393,7 @@ Input:
     zh-HK: 減少
     zh-TW: 減少
   Increment:
+    de: "Erhöhen"
     en: Increment
     pt-BR: "Aumentar"
     ru: "Увеличить"
@@ -389,6 +401,7 @@ Input:
     zh-HK: 增加
     zh-TW: 增加
   Replace:
+    de: "Ersetzen"
     en: Replace
     pt-BR: "Substituir"
     ru: "Заменить"
@@ -396,6 +409,7 @@ Input:
     zh-HK: 替換
     zh-TW: 取代
   Replace All:
+    de: "Alle ersetzen"
     en: Replace All
     pt-BR: "Substituir tudo"
     ru: "Заменить все"
@@ -403,6 +417,7 @@ Input:
     zh-HK: 全部替換
     zh-TW: 全部取代
   Clear:
+    de: "Leeren"
     en: Clear
     pt-BR: "Limpar"
     ru: "Очистить"
@@ -410,6 +425,7 @@ Input:
     zh-HK: 清除
     zh-TW: 清除
   Cut:
+    de: "Ausschneiden"
     en: Cut
     pt-BR: "Recortar"
     ru: "Вырезать"
@@ -417,6 +433,7 @@ Input:
     zh-HK: 剪切
     zh-TW: 剪下
   Copy:
+    de: "Kopieren"
     en: Copy
     pt-BR: "Copiar"
     ru: "Скопировать"
@@ -424,6 +441,7 @@ Input:
     zh-HK: 複製
     zh-TW: 複製
   Paste:
+    de: "Einfügen"
     en: Paste
     pt-BR: "Colar"
     ru: "Вставить"
@@ -431,6 +449,7 @@ Input:
     zh-HK: 貼上
     zh-TW: 貼上
   Select All:
+    de: "Alles auswählen"
     en: Select All
     pt-BR: "Selecionar tudo"
     ru: "Выбрать все"
@@ -438,6 +457,7 @@ Input:
     zh-HK: 全選
     zh-TW: 全選
   Go to Definition:
+    de: "Zur Definition"
     en: Go to Definition
     pt-BR: "Ir para a definição"
     ru: "Перейти к определению"
@@ -445,6 +465,7 @@ Input:
     zh-HK: 跳轉到定義
     zh-TW: 前往定義
   Show Code Actions:
+    de: "Aktionen zeigen"
     en: Show Code Actions
     pt-BR: "Mostrar ações de código"
     ru: "Показать действия с кодом"
@@ -452,6 +473,7 @@ Input:
     zh-HK: 顯示代碼操作
     zh-TW: 顯示程式碼動作
   Show Password:
+    de: "Passwort zeigen"
     en: Show password
     pt-BR: "Mostrar senha"
     ru: "Показать пароль"
@@ -459,6 +481,7 @@ Input:
     zh-HK: 顯示密碼
     zh-TW: 顯示密碼
   Hide Password:
+    de: "Passwort verbergen"
     en: Hide password
     pt-BR: "Esconder senha"
     ru: "Скрыть пароль"
@@ -467,6 +490,7 @@ Input:
     zh-TW: 隱藏密碼
 Settings:
   search_placeholder:
+    de: "Suchen…"
     en: Search...
     pt-BR: "Buscar…"
     ru: "Поиск…"
@@ -475,6 +499,7 @@ Settings:
     zh-TW: 搜尋...
     it: Ricerca...
   no_results:
+    de: "Keine passenden Einstellungen"
     en: No matching settings
     pt-BR: "Nenhuma configuração encontrada"
     ru: "Подходящих настроек нет"
@@ -483,6 +508,7 @@ Settings:
     zh-TW: 沒有相符的設定
     it: Nessuna impostazione corrispondente
   no_results_description:
+    de: "Versuch ein anderes Wort."
     en: Try a different keyword.
     pt-BR: "Tente outra palavra-chave."
     ru: "Попробуйте другое ключевое слово."
@@ -491,6 +517,7 @@ Settings:
     zh-TW: 請嘗試其他關鍵字。
     it: Prova con un'altra parola chiave.
   Reset All:
+    de: "Alles zurücksetzen"
     en: Reset All
     pt-BR: "Restaurar tudo"
     ru: "Сбросить все"

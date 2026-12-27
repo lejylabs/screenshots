@@ -617,6 +617,31 @@ fn scroll_settings_to(id: &'static str, window: &mut Window, cx: &mut App) {
     window.render_frame(cx);
 }
 
+/// Moves the settings page up until the wanted control can be clicked.
+fn scroll_to_control(id: &'static str, window: &mut Window, cx: &mut App) {
+    for _ in 0..12 {
+        window.render_frame(cx);
+        let inside = window.try_find(id).is_some_and(|found| {
+            let bounds = found.bounds();
+            bounds.top() > px(80.) && bounds.bottom() < window.viewport_size().height - px(40.)
+        });
+        if inside {
+            return;
+        }
+        // Rows leave the layout when they are far away, so scroll at a fixed place instead.
+        let at = point(window.viewport_size().width - px(60.), px(300.));
+        window.dispatch_event(
+            gpui::InputEvent::to_platform_input(gpui::ScrollEvent {
+                position: at,
+                delta: gpui::ScrollDelta::Pixels(point(px(0.), px(-120.))),
+                ..Default::default()
+            }),
+            cx,
+        );
+    }
+    panic!("{id} did not come into view");
+}
+
 /// Opens one settings page before the window is touched.
 fn show_settings(
     handle: WindowHandle<CaptureWorkspace>,
@@ -786,6 +811,7 @@ fn copy_file_failure_is_reported_without_changing_clipboard_or_capture(cx: &mut 
                 created_at: "2026-11-12".into(),
                 mime_type: "image/png".into(),
                 bytes: 2048,
+                details: Default::default(),
             }];
             this.run_history_command(
                 42,
@@ -1139,7 +1165,7 @@ fn default_export_format_failure_retains_active_choice(cx: &mut TestAppContext) 
         .unwrap();
     show_settings(handle, workspace::SettingsSection::Files, cx);
     cx.update_window(handle.into(), |_, window, cx| {
-        window.render_frame(cx);
+        scroll_to_control("save-jpeg-quality", window, cx);
         window.within("save-as-format").click(1usize, cx);
     })
     .unwrap();
@@ -1188,7 +1214,7 @@ fn jpeg_quality_input_validates_preserves_failed_saves_and_releases_on_exit(
         })
         .unwrap();
     cx.update_window(handle.into(), |_, window, cx| {
-        window.render_frame(cx);
+        scroll_to_control("save-jpeg-quality", window, cx);
         window.click("save-jpeg-quality", cx);
     })
     .unwrap();
@@ -2164,6 +2190,7 @@ fn stale_library_menu_cannot_mutate_a_new_page(cx: &mut TestAppContext) {
                 created_at: "2026-11-11".into(),
                 mime_type: "image/png".into(),
                 bytes: 2048,
+                details: Default::default(),
             }];
         })
         .unwrap();
@@ -2282,6 +2309,7 @@ fn library_decodes_visible_page_thumbnails_and_releases_them(cx: &mut TestAppCon
                 created_at: "2026-11-14".into(),
                 mime_type: "image/png".into(),
                 bytes: 2048,
+                details: Default::default(),
             }];
             this.preview_history_image(99, this.history_revision, cx);
             assert!(this.capturing);
@@ -2437,6 +2465,7 @@ fn library_thumbnail_quit_cancels_and_waits_for_the_queued_worker(cx: &mut TestA
                     created_at: "fixture".into(),
                     mime_type: "image/png".into(),
                     bytes: 2048,
+                    details: Default::default(),
                 }];
                 this.request_history_thumbs(cx);
                 this.history_thumb_cancel.clone().unwrap()
@@ -4138,13 +4167,7 @@ fn settings_backup_export_writes_a_chosen_file_without_importing(cx: &mut TestAp
         })
         .unwrap();
     cx.update_window(handle.into(), |_, window, cx| {
-        window.render_frame(cx);
-        window.scroll(
-            "update-check",
-            gpui::ScrollDelta::Pixels(point(px(0.), px(-300.))),
-            cx,
-        );
-        window.render_frame(cx);
+        scroll_to_control("export-settings", window, cx);
         window.click("export-settings", cx);
         window.click("import-settings", cx);
     })
@@ -4444,6 +4467,7 @@ fn library_copy_path_routes_menu_and_discards_stale_status(cx: &mut TestAppConte
                 created_at: "2026-11-12".into(),
                 mime_type: "image/png".into(),
                 bytes: 2048,
+                details: Default::default(),
             }];
             let revision = this.history_revision;
             this.run_history_command(42, revision.wrapping_add(1), HistoryCommand::CopyPath, cx);
@@ -4630,6 +4654,7 @@ fn library_checkbox_keeps_controlled_selection_and_disabled_state(cx: &mut TestA
                 created_at: "2026-11-11".into(),
                 mime_type: "image/png".into(),
                 bytes: 2048,
+                details: Default::default(),
             }];
         })
         .unwrap();
@@ -5058,6 +5083,7 @@ fn history_previews_preserve_all_failed_capture_sources(cx: &mut TestAppContext)
                     created_at: "fixture".into(),
                     mime_type: "image/png".into(),
                     bytes: 2048,
+                    details: Default::default(),
                 },
                 app_core::HistoryEntry {
                     id: 2,
@@ -5067,6 +5093,7 @@ fn history_previews_preserve_all_failed_capture_sources(cx: &mut TestAppContext)
                     created_at: "fixture".into(),
                     mime_type: "image/png".into(),
                     bytes: 2048,
+                    details: Default::default(),
                 },
             ];
             this.clipboard_status = "Clipboard: prior completed copy".into();
@@ -5410,6 +5437,7 @@ fn library_entries(count: i64) -> Vec<app_core::HistoryEntry> {
             created_at: "2026-11-11".into(),
             mime_type: "image/png".into(),
             bytes: 2048,
+            details: Default::default(),
         })
         .collect()
 }

@@ -1,5 +1,9 @@
 //! Kit-based workspace presentation; jobs, persistence and pixels belong to the controller.
 mod commands;
+#[cfg(target_os = "windows")]
+mod cut;
+#[cfg(target_os = "windows")]
+pub(crate) use cut::Cutting;
 mod flyout;
 mod library;
 #[cfg(target_os = "windows")]
@@ -12,6 +16,8 @@ pub(crate) use storage_form::StorageForm;
 #[cfg(all(test, target_os = "windows"))]
 pub(crate) use storage_form::StorageKind;
 mod sources;
+mod style;
+pub(crate) use style::StyleSource;
 mod updates;
 mod uploads;
 
@@ -63,10 +69,15 @@ fn panel(cx: &App) -> gpui::Div {
 }
 
 fn section_title(title: &'static str) -> gpui::Div {
-    div().font_weight(gpui::FontWeight::SEMIBOLD).child(title)
+    div().font_weight(gpui::FontWeight::SEMIBOLD).child(tr(title))
 }
 
 fn hint(cx: &App, text: impl Into<gpui::SharedString>) -> gpui::Div {
+    plain_hint(cx, tr(text))
+}
+
+/// Names and addresses, which are the same in every language.
+fn plain_hint(cx: &App, text: impl Into<gpui::SharedString>) -> gpui::Div {
     div()
         .text_sm()
         .text_color(cx.theme().muted_foreground)
@@ -143,13 +154,14 @@ fn choice_menu(
     disabled: bool,
     pick: impl Fn(&mut CaptureWorkspace, usize, &mut Context<CaptureWorkspace>) + 'static,
 ) -> gpui::AnyElement {
+    let labels: Vec<_> = labels.into_iter().map(tr).collect();
     let owner = cx.entity().downgrade();
     let pick = std::rc::Rc::new(pick);
     let current = labels.get(selected).cloned().unwrap_or_default();
     Button::new(id)
         .outline()
         .small()
-        .accessibility_label(format!("{name}: {current}"))
+        .accessibility_label(tr(format!("{name}: {current}")))
         .label(current)
         .dropdown_caret(true)
         .disabled(disabled)
@@ -243,7 +255,7 @@ impl Render for CaptureWorkspace {
                     }),
                     cx.new(|cx| {
                         gpui::component::input::InputState::new(window, cx)
-                            .placeholder("username")
+                            .placeholder(tr("username"))
                             .validate(|value, _| {
                                 value.len() <= 256 && !value.chars().any(char::is_control)
                             })
@@ -251,7 +263,7 @@ impl Render for CaptureWorkspace {
                     cx.new(|cx| {
                         gpui::component::input::InputState::new(window, cx)
                             .masked(true)
-                            .placeholder("token or password")
+                            .placeholder(tr("token or password"))
                             .validate(|value, _| {
                                 value.len() <= 2560 && !value.chars().any(char::is_control)
                             })
@@ -265,7 +277,7 @@ impl Render for CaptureWorkspace {
             if self.upload_named_input.is_none() {
                 self.upload_named_input = Some(cx.new(|cx| {
                     gpui::component::input::InputState::new(window, cx)
-                        .placeholder("Host")
+                        .placeholder(tr("Host"))
                         .validate(|value, _| {
                             value.len() <= 64 && !value.chars().any(char::is_control)
                         })
@@ -346,13 +358,30 @@ impl Render for CaptureWorkspace {
             self.filename_template_input = Some(cx.new(|cx| {
                 gpui::component::input::InputState::new(window, cx)
                     .default_value(self.filename_template.clone())
-                    .placeholder("Default names")
+                    .placeholder(tr("Default names"))
                     .validate(|value, _| value.len() <= 96 && !value.chars().any(char::is_control))
+            }));
+        }
+        if self.page == ControlPage::Settings
+            && !self.settings_loading
+            && self.proxy_input.is_none()
+        {
+            let address = match app_core::NetworkProxy::parse(&self.preferences.proxy) {
+                Ok(app_core::NetworkProxy::Address(address)) => address,
+                _ => String::new(),
+            };
+            self.proxy_input = Some(cx.new(|cx| {
+                gpui::component::input::InputState::new(window, cx)
+                    .default_value(address)
+                    .placeholder("proxy.example:8080")
+                    .validate(|value, _| value.len() <= 256 && !value.chars().any(char::is_control))
             }));
         }
         if self.page != ControlPage::Settings {
             self.filename_template_input = None;
+            self.proxy_input = None;
         }
+        self.init_tags_input(window, cx);
         if self.page == ControlPage::Sources
             && self.capture_capabilities().capture_region
             && self.exact_region_inputs.is_none()
@@ -368,7 +397,7 @@ impl Render for CaptureWorkspace {
             }));
             self.region_preset_name = Some(cx.new(|cx| {
                 gpui::component::input::InputState::new(window, cx)
-                    .placeholder("Preset name")
+                    .placeholder(tr("Preset name"))
                     .validate(|value, _| value.len() <= 64 && !value.chars().any(char::is_control))
             }));
         }
@@ -525,7 +554,7 @@ impl CaptureWorkspace {
             .ghost()
             .small()
             .icon(ui_icon(cx, "back", 16.))
-            .label("Images")
+            .label(tr("Images"))
             .on_click(cx.listener(|this, _, _, cx| this.show_page(ControlPage::History, cx)))
     }
 
@@ -549,7 +578,7 @@ impl CaptureWorkspace {
         if self.capture_delay.is_some() {
             banners.push(
                 banner()
-                    .child(div().flex_1().child(self.capture_status.clone()))
+                    .child(div().flex_1().child(tr(self.capture_status.clone())))
                     .child(ui_button(
                         cx,
                         "cancel-delayed-capture",
@@ -563,7 +592,7 @@ impl CaptureWorkspace {
         if let Some(flag) = &self.history_export_cancel {
             banners.push(
                 banner()
-                    .child(div().flex_1().child("Exporting images…"))
+                    .child(div().flex_1().child(tr("Exporting images…")))
                     .child(ui_button(
                         cx,
                         "cancel-history-export",
@@ -571,6 +600,24 @@ impl CaptureWorkspace {
                         flag.load(std::sync::atomic::Ordering::Relaxed),
                         false,
                         cx.listener(|this, _, _, cx| this.cancel_history_export(cx)),
+                    )),
+            );
+        }
+        #[cfg(target_os = "windows")]
+        if let Some((percent, ending)) = self.cut_progress() {
+            banners.push(
+                banner()
+                    .child(div().flex_1().child(tr(format!("Saving the recording… {percent:.0} %"))))
+                    .child(ui_button(
+                        cx,
+                        "cancel-cut",
+                        "Cancel",
+                        ending,
+                        false,
+                        cx.listener(|this, _, _, cx| {
+                            this.cancel_cut();
+                            cx.notify();
+                        }),
                     )),
             );
         }
@@ -609,8 +656,8 @@ impl CaptureWorkspace {
                             .text_sm()
                             .text_color(colors.muted_foreground)
                             .text_ellipsis()
-                            .aria_label(page_title(self.page))
-                            .child(page_title(self.page)),
+                            .aria_label(tr(page_title(self.page)))
+                            .child(tr(page_title(self.page))),
                     )
                     // Occluded, or the drag area below would turn the click into a window move.
                     .child(div().flex_none().occlude().child(
@@ -618,8 +665,8 @@ impl CaptureWorkspace {
                             .ghost()
                             .small()
                             .when(workbench, |button| button.xsmall())
-                            .accessibility_label("Search commands")
-                            .tooltip("Find any command by name")
+                            .accessibility_label(tr("Search commands"))
+                            .tooltip(tr("Find any command by name"))
                             .child(
                                 div()
                                     .flex()
@@ -627,7 +674,7 @@ impl CaptureWorkspace {
                                     .gap_2()
                                     .text_color(colors.muted_foreground)
                                     .child(ui_icon(cx, "search-commands", 14.))
-                                    .child("Search commands")
+                                    .child(tr("Search commands"))
                                     .child(key_hint("k", cx)),
                             )
                             .on_click(cx.listener(|this, _, window, cx| {
@@ -641,8 +688,8 @@ impl CaptureWorkspace {
                                 .small()
                                 .when(workbench, |button| button.xsmall())
                                 .icon(ui_icon(cx, "report-bug", 14.).text_color(colors.danger))
-                                .accessibility_label("Report a bug")
-                                .tooltip("Report a bug on GitHub")
+                                .accessibility_label(tr("Report a bug"))
+                                .tooltip(tr("Report a bug on GitHub"))
                                 .on_click(|_, _, cx| cx.open_url(&app_core::issues_page())),
                         ),
                     ),
@@ -654,8 +701,8 @@ impl CaptureWorkspace {
             .output_directory
             .as_ref()
             .map(|path| path.display().to_string())
-            .unwrap_or_else(|| "Loading save folder…".into());
-        let message = gpui::SharedString::from(self.status.latest.clone());
+            .unwrap_or_else(|| language::tr_text("Loading save folder…"));
+        let message = tr(self.status.latest.clone());
         let working = self.busy() || self.tool_busy || self.upload_cancel.is_some();
         let version = gpui::SharedString::from(format!("v{}", app_core::version()));
         let updates = self.render_update_hints(cx);
@@ -799,7 +846,7 @@ fn quiet_button(
         .ghost()
         .when(theme::current(cx).workbench, |button| button.xsmall())
         .when(!theme::current(cx).workbench, |button| button.small())
-        .label(label)
+        .label(tr(label))
         .disabled(disabled)
         .selected(selected)
         .toggled(selected)
@@ -852,7 +899,7 @@ pub(super) fn ui_button(
     Button::new(id)
         .when(theme::current(cx).workbench, |button| button.xsmall())
         .when(!theme::current(cx).workbench, |button| button.small())
-        .label(label)
+        .label(tr(label))
         .disabled(disabled)
         .when(accented, |button| button.primary())
         .on_click(on_click)

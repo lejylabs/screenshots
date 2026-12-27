@@ -256,8 +256,8 @@ impl CaptureWorkspace {
                     .when_some(self.shortcuts.focus.get(task), |button, focus| {
                         button.track_focus(focus)
                     })
-                    .accessibility_label(format!("Shortcut for {label}: {text}"))
-                    .label(text)
+                    .accessibility_label(tr(format!("Shortcut for {label}: {text}")))
+                    .label(tr(text))
                     // A disabled button loses focus tracking, and leaving it must end recording.
                     .disabled(disabled && recording.is_none())
                     .on_click(cx.listener(move |this, _, window, cx| {
@@ -273,8 +273,8 @@ impl CaptureWorkspace {
                     .ghost()
                     .small()
                     .icon(gpui::component::IconName::Close)
-                    .accessibility_label(format!("Turn off the shortcut for {label}"))
-                    .tooltip("Turn this shortcut off")
+                    .accessibility_label(tr(format!("Turn off the shortcut for {label}")))
+                    .tooltip(tr("Turn this shortcut off"))
                     .disabled(disabled || current.is_empty())
                     .on_click(cx.listener(move |this, _, _, cx| {
                         this.assign_shortcut(task, String::new(), cx)
@@ -369,10 +369,10 @@ impl CaptureWorkspace {
                             },
                         ))
                     }))
-                    .child(div().w(px(90.)).when(with_output, |cell| {
+                    .child(div().w(px(110.)).when(with_output, |cell| {
                         cell.child(
                             gpui::component::checkbox::Checkbox::new(("extra-shortcut-upload", index))
-                                .label("Upload")
+                                .label(tr("Upload"))
                                 .checked(entry.upload)
                                 .disabled(disabled)
                                 .on_click(cx.listener(move |this, on: &bool, _, cx| {
@@ -386,8 +386,8 @@ impl CaptureWorkspace {
                             .ghost()
                             .small()
                             .icon(gpui::component::IconName::Delete)
-                            .accessibility_label(format!("Remove the extra shortcut for {label}"))
-                            .tooltip("Remove")
+                            .accessibility_label(tr(format!("Remove the extra shortcut for {label}")))
+                            .tooltip(tr("Remove"))
                             .disabled(disabled)
                             .on_click(cx.listener(move |this, _, _, cx| {
                                 this.change_extra_shortcuts(

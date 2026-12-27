@@ -153,6 +153,7 @@ pub enum ShortcutAction {
     ScreenColor,
     ScreenMeasure,
     PinRegion,
+    SeveralAreas,
     Scroll,
     RecordVideo,
     RecordGif,
@@ -161,7 +162,7 @@ pub enum ShortcutAction {
 }
 
 impl ShortcutAction {
-    pub const ALL: [Self; 16] = [
+    pub const ALL: [Self; 17] = [
         Self::Region,
         Self::NewScreenshot,
         Self::ActiveWindow,
@@ -173,6 +174,7 @@ impl ShortcutAction {
         Self::ScreenColor,
         Self::ScreenMeasure,
         Self::PinRegion,
+        Self::SeveralAreas,
         Self::Scroll,
         Self::RecordVideo,
         Self::RecordGif,
@@ -193,6 +195,7 @@ impl ShortcutAction {
             Self::ScreenColor => "Pick a color",
             Self::ScreenMeasure => "Measure",
             Self::PinRegion => "Pin a region",
+            Self::SeveralAreas => "Several areas",
             Self::Scroll => "Scrolling capture",
             Self::RecordVideo => "Record video (again to stop)",
             Self::RecordGif => "Record GIF (again to stop)",
@@ -210,6 +213,7 @@ impl ShortcutAction {
                 | Self::ActiveDisplay
                 | Self::PrimaryDisplay
                 | Self::LastRegion
+                | Self::SeveralAreas
                 | Self::Scroll
         )
     }
@@ -351,10 +355,77 @@ impl ScreenCorner {
     }
 }
 
+/// Language of the texts in the app.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Language {
+    #[default]
+    English,
+    German,
+    System,
+}
+
+impl Language {
+    pub const ALL: [Self; 3] = [Self::English, Self::German, Self::System];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::System => "Like the system",
+            Self::English => "English",
+            Self::German => "Deutsch",
+        }
+    }
+}
+
+/// Whether the user reads the system in German.
+pub fn system_uses_german() -> bool {
+    #[cfg(target_os = "windows")]
+    {
+        // SAFETY: reads one user setting and has no preconditions.
+        let language = unsafe { windows_sys::Win32::Globalization::GetUserDefaultUILanguage() };
+        // The lower ten bits name the language without its country.
+        language & 0x3ff == 0x07
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        ["LC_ALL", "LC_MESSAGES", "LANG"]
+            .into_iter()
+            .find_map(|name| std::env::var(name).ok().filter(|value| !value.is_empty()))
+            .is_some_and(|value| value.to_ascii_lowercase().starts_with("de"))
+    }
+}
+
+/// How screen recordings are made. Sound and camera are off until the user turns them on.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct RecordingPreferences {
+    pub computer_sound: bool,
+    pub microphone: bool,
+    pub camera: bool,
+    pub pointer: bool,
+    pub countdown_seconds: u8,
+    /// Zero records until it is stopped.
+    pub length_seconds: u16,
+}
+
+impl Default for RecordingPreferences {
+    fn default() -> Self {
+        Self {
+            computer_sound: false,
+            microphone: false,
+            camera: false,
+            pointer: true,
+            countdown_seconds: 0,
+            length_seconds: 0,
+        }
+    }
+}
+
 /// Choices without their own save path; the whole block is written at once.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct CapturePreferences {
+    pub language: Language,
     /// A finished upload replaces the clipboard with its link.
     pub copy_upload_link: bool,
     /// Sends every quick capture to the chosen destination. Off unless the user turns it on.
@@ -371,12 +442,45 @@ pub struct CapturePreferences {
     pub month_folders: bool,
     /// Installed recognition language such as `de-DE`; empty follows the system languages.
     pub text_language: String,
+    /// Keeps title and program of the captured window in the library on this computer.
+    pub remember_window: bool,
+    /// See [`crate::NetworkProxy`]; empty follows the system.
+    pub proxy: String,
+    pub recording: RecordingPreferences,
+    pub style: crate::ImageStyle,
+    /// New pictures in these folders are added to the library.
+    pub watched_folders: Vec<String>,
+    /// Also uploads them. Off unless the user turns it on.
+    pub upload_watched: bool,
     pub shortcuts: Vec<CustomShortcut>,
 }
 
 impl CapturePreferences {
+    /// Whether anything uploads without a command in the app window.
+    pub fn uploads_by_itself(&self) -> bool {
+        self.upload_after_capture
+            || (self.upload_watched && !self.watched_folders.is_empty())
+            || self.shortcuts.iter().any(|shortcut| {
+                shortcut.upload || shortcut.action == ShortcutAction::UploadClipboard
+            })
+    }
+
     pub fn validated(mut self) -> Result<Self> {
         self.shortcuts = CustomShortcut::validated(self.shortcuts)?;
+        self.proxy = crate::NetworkProxy::parse(&self.proxy)?.as_setting().to_owned();
+        ensure!(
+            self.recording.countdown_seconds <= 60 && self.recording.length_seconds <= 3600,
+            "Recordings can wait 60 seconds and last 60 minutes at most"
+        );
+        ensure!(
+            self.watched_folders.len() <= 8
+                && self.watched_folders.iter().all(|folder| {
+                    folder.len() <= 4096
+                        && !folder.chars().any(char::is_control)
+                        && std::path::Path::new(folder).is_absolute()
+                }),
+            "Choose at most 8 folders to watch"
+        );
         ensure!(
             self.message_seconds <= 60,
             "The desktop message can stay for at most 60 seconds"
@@ -396,6 +500,7 @@ impl CapturePreferences {
 impl Default for CapturePreferences {
     fn default() -> Self {
         Self {
+            language: Language::default(),
             copy_upload_link: true,
             upload_after_capture: false,
             desktop_message: true,
@@ -405,6 +510,12 @@ impl Default for CapturePreferences {
             capture_pointer: false,
             month_folders: false,
             text_language: String::new(),
+            remember_window: true,
+            proxy: String::new(),
+            recording: RecordingPreferences::default(),
+            style: crate::ImageStyle::default(),
+            watched_folders: Vec::new(),
+            upload_watched: false,
             shortcuts: Vec::new(),
         }
     }

@@ -48,3 +48,10 @@ The existing Apache-2.0 source/license and earlier local patches remain intact.
 Activation, optimized regression tests, five native-target metadata checks and
 default advisory-policy verification belong to the root integration gate; this
 held source packet alone establishes none of those passing results.
+
+## German texts (2026-12-27)
+
+`locales/ui.yml` has German (`de`) texts for the parts the app shows: dialogs,
+commands, lists, inputs, settings and selections. Every other text falls back to
+English. `build.rs` watches
+`locales`, so changed texts are compiled in. Remove this once upstream ships German.

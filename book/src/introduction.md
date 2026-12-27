@@ -10,4 +10,4 @@
 - Looking for a key? See [keyboard shortcuts](shortcuts.md).
 - Something is wrong? See [troubleshooting](troubleshooting.md).
 
-The interface is in English; system dialogs follow the language of Windows.
+The interface is in English. German can be chosen under **Settings → General → Appearance**; details of errors may stay in English. System dialogs follow the language of Windows.

@@ -32,13 +32,13 @@ impl CaptureWorkspace {
                             .flex_col()
                             .gap_1()
                             .text_sm()
-                            .child(["X", "Y", "Width", "Height"][index])
+                            .child(tr(["X", "Y", "Width", "Height"][index]))
                             .child(
                                 Input::new(input)
                                     .id(("exact-region-input", index))
                                     .aria_label(
-                                        ["Region X", "Region Y", "Region width", "Region height"]
-                                            [index],
+                                        tr(["Region X", "Region Y", "Region width", "Region height"]
+                                            [index]),
                                     )
                                     .disabled(blocked),
                             )
@@ -51,11 +51,11 @@ impl CaptureWorkspace {
                             .flex_col()
                             .gap_1()
                             .text_sm()
-                            .child("Preset name")
+                            .child(tr("Preset name"))
                             .child(
                                 Input::new(input)
                                     .id("region-preset-name")
-                                    .aria_label("Region preset name")
+                                    .aria_label(tr("Region preset name"))
                                     .disabled(blocked),
                             )
                     }))
@@ -82,8 +82,8 @@ impl CaptureWorkspace {
                         )))
                         .outline()
                         .small()
-                        .label("Capture")
-                        .accessibility_label(format!("Capture exact region on {}", display.name))
+                        .label(tr("Capture"))
+                        .accessibility_label(tr(format!("Capture exact region on {}", display.name)))
                         .disabled(blocked)
                         .on_click(cx.listener(move |this, _, _, cx| {
                             this.capture_exact_region(capture.clone(), cx)
@@ -96,8 +96,8 @@ impl CaptureWorkspace {
                         )))
                         .ghost()
                         .small()
-                        .label("Save preset")
-                        .accessibility_label(format!("Save region preset for {}", display.name))
+                        .label(tr("Save preset"))
+                        .accessibility_label(tr(format!("Save region preset for {}", display.name)))
                         .disabled(blocked)
                         .on_click(cx.listener(move |this, _, _, cx| {
                             this.save_region_preset(save.clone(), cx)
@@ -122,25 +122,25 @@ impl CaptureWorkspace {
                                     .flex_1()
                                     .min_w(px(120.))
                                     .text_ellipsis()
-                                    .child(format!(
+                                    .child(tr(format!(
                                         "{} · {} × {} at {}, {}",
                                         preset.name,
                                         preset.width,
                                         preset.height,
                                         preset.x,
                                         preset.y
-                                    )),
+                                    ))),
                             )
                             .child(
                                 Button::new(("use-region-preset", index))
                                     .outline()
                                     .small()
-                                    .label("Use")
+                                    .label(tr("Use"))
                                     .disabled(page.unavailable)
-                                    .accessibility_label(format!(
+                                    .accessibility_label(tr(format!(
                                         "Use region preset {}",
                                         preset.name
-                                    ))
+                                    )))
                                     .on_click(cx.listener(move |this, _, window, cx| {
                                         this.use_region_preset(&preset, window, cx)
                                     })),
@@ -149,12 +149,12 @@ impl CaptureWorkspace {
                                 Button::new(("remove-region-preset", index))
                                     .ghost()
                                     .small()
-                                    .label("Remove")
+                                    .label(tr("Remove"))
                                     .disabled(page.unavailable)
-                                    .accessibility_label(format!(
+                                    .accessibility_label(tr(format!(
                                         "Remove region preset {}",
                                         remove.name
-                                    ))
+                                    )))
                                     .on_click(cx.listener(move |this, _, _, cx| {
                                         this.remove_region_preset(&remove, cx)
                                     })),
@@ -162,7 +162,7 @@ impl CaptureWorkspace {
                     }),
             )
             .when(!self.exact_region_status.is_empty(), |view| {
-                view.child(div().text_sm().child(self.exact_region_status.clone()))
+                view.child(div().text_sm().child(tr(self.exact_region_status.clone())))
             })
     }
 }

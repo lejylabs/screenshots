@@ -75,7 +75,13 @@ pub fn install_unix_native_drop_reader() -> anyhow::Result<()> {
     })
 }
 
+#[cfg(target_os = "windows")]
+mod area_pick;
+#[cfg(target_os = "windows")]
+mod watched_folders;
 mod assets;
+mod language;
+use language::tr;
 mod caption;
 mod capture_lifecycle;
 mod desktop_message;
@@ -230,6 +236,7 @@ enum ControlPage {
 #[derive(Clone, Copy)]
 enum HistoryCommand {
     Edit,
+    Style,
     CopyImage,
     ReadText,
     ReadQr,
@@ -244,6 +251,8 @@ enum HistoryCommand {
     Upload,
     Relink,
     Remove,
+    #[cfg(target_os = "windows")]
+    Trim,
 }
 
 #[derive(Clone, Copy)]
@@ -274,6 +283,10 @@ pub struct CaptureWorkspace {
     screen_job: bool,
     #[cfg(target_os = "windows")]
     recording: Option<screen_jobs::Recording>,
+    #[cfg(target_os = "windows")]
+    cutting: Option<workspace::Cutting>,
+    #[cfg(target_os = "windows")]
+    watched: watched_folders::WatchedFolders,
     /// Waits for a possible second click on the tray icon; dropping it cancels the screenshot.
     #[cfg(target_os = "windows")]
     tray_click: Option<gpui::Task<()>>,
@@ -305,6 +318,9 @@ pub struct CaptureWorkspace {
     native_capture_cancel: Option<app_core::NativeCaptureCancellation>,
     native_sources_cancel: Option<app_core::NativeCaptureCancellation>,
     pick_targets_cancel: Option<app_core::NativeCaptureCancellation>,
+    /// Windows behind the open selection, topmost first.
+    selection_windows: Vec<WindowInfo>,
+    capture_origin: CaptureOrigin,
     xcap_displays: Vec<DisplayInfo>,
     xcap_windows: Vec<WindowInfo>,
     refreshing: bool,
@@ -327,6 +343,9 @@ pub struct CaptureWorkspace {
     export_height_input: Option<gpui::Entity<gpui::component::input::InputState>>,
     filename_template: String,
     filename_template_input: Option<gpui::Entity<gpui::component::input::InputState>>,
+    proxy_input: Option<gpui::Entity<gpui::component::input::InputState>>,
+    /// Belongs to the entry in the detail panel.
+    tags_input: Option<(i64, gpui::Entity<gpui::component::input::InputState>, gpui::Subscription)>,
     jpeg_quality_input: Option<gpui::Entity<gpui::component::input::InputState>>,
     last_region: Option<app_core::RememberedRegion>,
     exact_region_inputs: Option<[gpui::Entity<gpui::component::input::InputState>; 4]>,
@@ -491,6 +510,38 @@ struct SelectionSetup {
     stay_open: bool,
     /// Preselected display and area.
     area: Option<(String, app_core::PixelRegion)>,
+}
+
+/// Which window a capture shows; resolved on the save worker.
+#[derive(Clone, Default)]
+enum CaptureOrigin {
+    #[default]
+    Unknown,
+    Window(String),
+    Named {
+        title: String,
+        app: String,
+    },
+}
+
+impl CaptureOrigin {
+    /// Title and program are a help for searching, so a failure never affects the image.
+    fn record(self, backend: &XcapBackend, database: &std::path::Path, path: &std::path::Path) {
+        let (title, app) = match self {
+            Self::Unknown => return,
+            Self::Named { title, app } => (title, app),
+            Self::Window(id) => {
+                let windows = backend.list_windows().unwrap_or_default();
+                match windows.into_iter().find(|window| window.id == id) {
+                    Some(window) => (window.title, window.app_name),
+                    None => return,
+                }
+            }
+        };
+        if let Err(error) = app_core::record_capture_window(database, path, &title, &app) {
+            tracing::warn!(%error, "the window of this capture was not remembered");
+        }
+    }
 }
 
 struct CaptureSaveAttempt {
@@ -934,6 +985,10 @@ impl CaptureWorkspace {
             #[cfg(target_os = "windows")]
             recording: None,
             #[cfg(target_os = "windows")]
+            cutting: None,
+            #[cfg(target_os = "windows")]
+            watched: Default::default(),
+            #[cfg(target_os = "windows")]
             tray_click: None,
             autostart: None,
             autostart_busy: false,
@@ -961,6 +1016,8 @@ impl CaptureWorkspace {
             native_capture_cancel: None,
             native_sources_cancel: None,
             pick_targets_cancel: None,
+            selection_windows: Vec::new(),
+            capture_origin: CaptureOrigin::Unknown,
             xcap_displays: Vec::new(),
             xcap_windows: Vec::new(),
             refreshing: false,
@@ -987,6 +1044,8 @@ impl CaptureWorkspace {
             export_height_input: None,
             filename_template: String::new(),
             filename_template_input: None,
+            proxy_input: None,
+            tags_input: None,
             jpeg_quality_input: None,
             last_region: None,
             exact_region_inputs: None,
@@ -1143,11 +1202,17 @@ impl CaptureWorkspace {
                         this.upload_task_defaults = settings.upload_task_defaults;
                         this.output_task_profiles = settings.output_task_profiles;
                         this.strip_metadata_on_upload = settings.strip_metadata_on_upload;
-                        this.preferences = settings.preferences;
+                        this.use_preferences(settings.preferences, cx);
                         theme::apply(settings.theme, cx);
                         this.backend = XcapBackend::new(&settings.output_directory)
                             .with_native_context(native_capture_context(cx));
                         this.output_directory = Some(settings.output_directory);
+                        #[cfg(target_os = "windows")]
+                        this.update_folder_watch(cx);
+                        // Started into the tray, nothing else loads the destination before its use.
+                        if this.preferences.uploads_by_itself() {
+                            this.restore_upload_destination(cx);
+                        }
                         this.try_open_pending_image(cx);
                         #[cfg(any(target_os = "linux", target_os = "macos"))]
                         this.initialize_unix_shortcuts(cx);
@@ -1343,7 +1408,7 @@ impl CaptureWorkspace {
             files: false,
             directories: true,
             multiple: false,
-            prompt: Some("Choose screenshot folder".into()),
+            prompt: Some(tr("Choose screenshot folder")),
         });
         cx.spawn(async move |this, cx| {
             let chosen = match dialog.await {
@@ -1396,6 +1461,8 @@ impl CaptureWorkspace {
                         this.backend =
                             XcapBackend::new(&path).with_native_context(native_capture_context(cx));
                         this.output_directory = Some(path);
+                        #[cfg(target_os = "windows")]
+                        this.update_folder_watch(cx);
                         this.settings_status = "Save folder updated".into();
                     }
                     Ok(None) => {}
@@ -1544,7 +1611,7 @@ impl CaptureWorkspace {
             files: true,
             directories: false,
             multiple: false,
-            prompt: Some("Import settings backup (JSON, no secrets)".into()),
+            prompt: Some(tr("Import settings backup (JSON, no secrets)")),
         });
         cx.spawn(async move |this, cx| {
             let selected = dialog.await;
@@ -1691,9 +1758,12 @@ impl CaptureWorkspace {
                             this.upload_task_defaults = settings.upload_task_defaults;
                             this.output_task_profiles = settings.output_task_profiles;
                             this.strip_metadata_on_upload = settings.strip_metadata_on_upload;
-                            this.preferences = settings.preferences;
+                            this.use_preferences(settings.preferences, cx);
+                            #[cfg(target_os = "windows")]
+                            this.update_folder_watch(cx);
                             this.jpeg_quality_input = None;
                             this.filename_template_input = None;
+                            this.proxy_input = None;
                             this.capture_delay_input = None;
                             #[cfg(any(target_os = "windows", target_os = "linux", target_os = "macos"))]
                             {
@@ -2258,7 +2328,7 @@ impl CaptureWorkspace {
         }
         let input = cx.new(|cx| {
             InputState::new(window, cx)
-                .placeholder("Search images by name, date or source…")
+                .placeholder(tr("Search by name, date, window, program or tag…"))
                 .clean_on_escape()
                 .validate(|value, _| workspace::valid_search(value))
         });
@@ -2324,6 +2394,7 @@ impl CaptureWorkspace {
             #[cfg(target_os = "windows")]
             HistoryCommand::CopyImage if entry.is_recording() => HistoryCommand::CopyFile,
             HistoryCommand::CopyImage
+            | HistoryCommand::Style
             | HistoryCommand::ReadText
             | HistoryCommand::ReadQr
             | HistoryCommand::Pin
@@ -2337,6 +2408,9 @@ impl CaptureWorkspace {
         };
         match command {
             HistoryCommand::Edit => self.open_history_editor(path, cx),
+            HistoryCommand::Style => {
+                self.open_style_dialog(workspace::StyleSource::File(path), cx)
+            }
             HistoryCommand::CopyImage => self.copy_history_capture(path, cx),
             HistoryCommand::ReadText => {
                 self.run_image_tool(tools::ScreenTool::Text, path, cx)
@@ -2366,6 +2440,8 @@ impl CaptureWorkspace {
             HistoryCommand::Upload => self.upload_history_image(id, revision, cx),
             HistoryCommand::Relink => self.relink_history_image(id, revision, cx),
             HistoryCommand::Remove => self.remove_history_capture(id, cx),
+            #[cfg(target_os = "windows")]
+            HistoryCommand::Trim => self.open_cut_dialog(id, cx),
         }
     }
     fn set_history_query(&mut self, query: String, cx: &mut Context<Self>) {
@@ -2613,8 +2689,37 @@ impl CaptureWorkspace {
     }
 
     fn cancel_pick_targets(&mut self) {
+        self.selection_windows = Vec::new();
         if let Some(cancellation) = self.pick_targets_cancel.take() {
             cancellation.cancel();
+        }
+    }
+
+    /// The topmost window in the middle of the area; call while the selection is still open.
+    fn note_selection(&mut self, source: &CapturedImage, region: app_core::PixelRegion) {
+        let middle = [
+            region.x as f32 + region.width as f32 / 2.,
+            region.y as f32 + region.height as f32 / 2.,
+        ];
+        let own = std::process::id();
+        let found = self.selection_windows.iter().find(|window| {
+            selection::window_targets(std::slice::from_ref(window), source, own)
+                .iter()
+                .any(|area| selection::contains(*area, middle))
+        });
+        if let Some(window) = found {
+            self.capture_origin = CaptureOrigin::Named {
+                title: window.title.clone(),
+                app: window.app_name.clone(),
+            };
+        }
+    }
+
+    fn remembered_origin(&self) -> CaptureOrigin {
+        if self.preferences.remember_window {
+            self.capture_origin.clone()
+        } else {
+            CaptureOrigin::Unknown
         }
     }
 
@@ -2663,6 +2768,7 @@ impl CaptureWorkspace {
                         })
                         .ok();
                 }
+                this.selection_windows = windows;
             })
             .ok();
         })
@@ -3582,6 +3688,14 @@ impl CaptureWorkspace {
         self.set_unix_quitting(false);
     }
 
+    /// A part of a recording is being saved; quitting waits until its unfinished file is gone.
+    fn saving_cut(&self) -> bool {
+        #[cfg(target_os = "windows")]
+        return self.cutting.is_some();
+        #[cfg(not(target_os = "windows"))]
+        false
+    }
+
     fn finish_quit_if_idle(&mut self, cx: &mut Context<Self>) {
         #[cfg(any(target_os = "linux", target_os = "macos"))]
         if self.unix_show_pending
@@ -3607,6 +3721,7 @@ impl CaptureWorkspace {
             self.try_open_pending_image(cx);
         }
         if self.quitting
+            && !self.saving_cut()
             && !self.capturing
             && !self.refreshing
             && !self.copying
@@ -3639,6 +3754,8 @@ impl CaptureWorkspace {
         {
             self.retire_ui(cx);
         }
+        #[cfg(target_os = "windows")]
+        self.upload_next_watched(cx);
     }
 
     fn copy_last_capture(&mut self, cx: &mut Context<Self>) {
@@ -3722,7 +3839,7 @@ impl CaptureWorkspace {
             files: true,
             directories: false,
             multiple: false,
-            prompt: Some("Open a PNG, JPEG or WebP image to edit a copy".into()),
+            prompt: Some(tr("Open a PNG, JPEG or WebP image to edit a copy")),
         });
         cx.spawn(async move |this, cx| {
             let selected = dialog.await;
@@ -3782,7 +3899,7 @@ impl CaptureWorkspace {
             .as_ref()
             .filter(|bytes| !bytes.is_empty() && bytes.len() <= 32 * 1024 * 1024)
         else {
-            self.capture_status = "Dropped image is missing or exceeds32 MiB.".into();
+            self.capture_status = "Dropped image is missing or exceeds 32 MiB.".into();
             cx.notify();
             return;
         };
@@ -4140,11 +4257,20 @@ impl CaptureWorkspace {
                 .editor
                 .is_some_and(|editor| editor.read(cx).is_ok_and(|editor| editor.new_capture()));
         if self.preview_active {
+            if let Some(crop) = crop {
+                self.note_selection(&source, crop);
+            }
             self.close_overlays(cx);
+        } else if !captured {
+            self.capture_origin = CaptureOrigin::Unknown;
         }
         self.close_editor(cx);
         self.begin_capturing(cx);
         self.capture_status = "Applying image edits…".into();
+        let style = app_core::ImageStyle {
+            automatic: captured && self.preferences.style.automatic,
+            ..self.preferences.style
+        };
         cx.spawn(async move |this, cx| {
             let result = cx
                 .background_spawn(async move {
@@ -4158,6 +4284,7 @@ impl CaptureWorkspace {
                         &blurs,
                     )
                     .map(|shot| {
+                        let shot = automatic_style(shot, style);
                         let thumbnail = render_thumbnail(&shot);
                         (shot, thumbnail)
                     })
@@ -4783,7 +4910,7 @@ impl CaptureWorkspace {
             files: true,
             directories: false,
             multiple: true,
-            prompt: Some("Add PNG, JPEG or WebP images to history (up to 100)".into()),
+            prompt: Some(tr("Add PNG, JPEG or WebP images to history (up to 100)")),
         });
         cx.spawn(async move |this, cx| {
             let selected = match dialog.await {
@@ -4875,7 +5002,7 @@ impl CaptureWorkspace {
             files: true,
             directories: false,
             multiple: false,
-            prompt: Some("Relink history entry to a PNG, JPEG or WebP image".into()),
+            prompt: Some(tr("Relink history entry to a PNG, JPEG or WebP image")),
         });
         cx.spawn(async move |this, cx| {
             let selection = dialog.await;
@@ -5036,7 +5163,7 @@ impl CaptureWorkspace {
             files: false,
             directories: true,
             multiple: false,
-            prompt: Some("Export selected images to a folder (existing files are kept)".into()),
+            prompt: Some(tr("Export selected images to a folder (existing files are kept)")),
         });
         cx.spawn(async move |this, cx| {
             let selection = dialog.await;
@@ -5484,6 +5611,21 @@ impl CaptureWorkspace {
         cx.notify();
     }
 
+    fn use_preferences(&mut self, preferences: app_core::CapturePreferences, cx: &mut Context<Self>) {
+        if language::choose(preferences.language) {
+            #[cfg(target_os = "windows")]
+            if let Some(tray) = &self.tray {
+                tray.translate(language::tr_text);
+            }
+            // Every open window shows texts; a changed language concerns them all.
+            cx.refresh_windows();
+        }
+        if let Ok(proxy) = app_core::NetworkProxy::parse(&preferences.proxy) {
+            app_core::set_network_proxy(proxy);
+        }
+        self.preferences = preferences;
+    }
+
     /// Changes one choice of the shared block and keeps the old one if saving fails.
     fn change_preferences(
         &mut self,
@@ -5495,6 +5637,14 @@ impl CaptureWorkspace {
         }
         let mut next = self.preferences.clone();
         change(&mut next);
+        let next = match next.validated() {
+            Ok(next) => next,
+            Err(error) => {
+                self.settings_status = format!("Setting not saved: {error:#}");
+                cx.notify();
+                return;
+            }
+        };
         let Some(directory) = self.output_directory.clone().filter(|_| next != self.preferences)
         else {
             return;
@@ -5530,7 +5680,9 @@ impl CaptureWorkspace {
                 this.settings_saving = false;
                 this.settings_status = match result {
                     Ok(()) => {
-                        this.preferences = next;
+                        this.use_preferences(next, cx);
+                        #[cfg(target_os = "windows")]
+                        this.update_folder_watch(cx);
                         "Setting saved".into()
                     }
                     Err(error) => format!("Setting not saved: {error:#}"),
@@ -5755,7 +5907,7 @@ impl CaptureWorkspace {
             files: true,
             directories: false,
             multiple: false,
-            prompt: Some("Import destination backup (JSON, no secrets)".into()),
+            prompt: Some(tr("Import destination backup (JSON, no secrets)")),
         });
         cx.spawn(async move |this, cx| {
             let selected = dialog.await;
@@ -6006,7 +6158,7 @@ impl CaptureWorkspace {
             files: true,
             directories: false,
             multiple: false,
-            prompt: Some("Load HTTP upload destination (JSON, no credentials)".into()),
+            prompt: Some(tr("Load HTTP upload destination (JSON, no credentials)")),
         });
         cx.spawn(async move |this, cx| {
             let selected = dialog.await;
@@ -6079,7 +6231,7 @@ impl CaptureWorkspace {
             files: true,
             directories: false,
             multiple: false,
-            prompt: Some("Import ShareX custom uploader (.sxcu, no secrets)".into()),
+            prompt: Some(tr("Import ShareX custom uploader (.sxcu, no secrets)")),
         });
         cx.spawn(async move |this, cx| {
             let selected = dialog.await;
@@ -6541,7 +6693,7 @@ impl CaptureWorkspace {
             files: true,
             directories: false,
             multiple: false,
-            prompt: Some("Upload one file to the current destination".into()),
+            prompt: Some(tr("Upload one file to the current destination")),
         });
         cx.spawn(async move |this, cx| {
             let selected = dialog.await;
@@ -7072,6 +7224,13 @@ impl CaptureWorkspace {
         let explicit_png_retry = names.is_some();
         let month_folders = self.preferences.month_folders;
         let format_catalog = self.format_catalog.clone();
+        // One window cannot describe several displays.
+        let origin = if saves.len() == 1 {
+            self.remembered_origin()
+        } else {
+            CaptureOrigin::Unknown
+        };
+        let backend = self.backend.clone();
         let filename_template = if saves.is_empty() {
             String::new()
         } else {
@@ -7185,6 +7344,7 @@ impl CaptureWorkspace {
                                             || false,
                                         )?;
                                         shot.png_path = report.path;
+                                        origin.clone().record(&backend, database, &shot.png_path);
                                         Ok(report.warning)
                                     });
                                 let history_error = saved.as_ref().ok().cloned().flatten();
@@ -7289,6 +7449,15 @@ impl CaptureWorkspace {
         }
     }
 
+    /// Annotate first continues in the editor, which applies the style with its own result.
+    fn style_for(&self, profile: CaptureOutputProfile) -> app_core::ImageStyle {
+        app_core::ImageStyle {
+            automatic: self.preferences.style.automatic
+                && profile != CaptureOutputProfile::AnnotateFirst,
+            ..self.preferences.style
+        }
+    }
+
     fn save_selection(
         &mut self,
         source: CapturedImage,
@@ -7300,6 +7469,7 @@ impl CaptureWorkspace {
             return;
         }
         let remembered = app_core::RememberedRegion::from_snapshot(&source, region).ok();
+        self.note_selection(&source, region);
         self.close_overlays(cx);
         self.begin_capturing(cx);
         self.capture_display_generation = Some(self.topology_generation);
@@ -7309,11 +7479,12 @@ impl CaptureWorkspace {
         let topology_after_prepare =
             std::mem::take(&mut self.test_selection_topology_after_prepare);
         self.capture_status = "Preparing selection…".into();
+        let style = self.style_for(profile);
         cx.notify();
         cx.spawn(async move |this, cx| {
             let result = cx.background_spawn(async move {
                 cancel.check()?;
-                let shot = app_core::crop_snapshot(&source, region)?;
+                let shot = automatic_style(app_core::crop_snapshot(&source, region)?, style);
                 cancel.check()?;
                 let render = if profile == CaptureOutputProfile::AnnotateFirst {
                     render_frame(&shot)
@@ -7429,6 +7600,10 @@ impl CaptureWorkspace {
                             area,
                         };
                         self.show_overlays(OverlayMode::Fullscreen, &shots, &renders, setup, cx);
+                        #[cfg(target_os = "windows")]
+                        if screen_tool == Some(tools::ScreenTool::Areas) {
+                            self.share_area_pick(cx);
+                        }
                         self.load_pick_targets(cx);
                     } else if let Some(render) = renders.get(&shot.png_path).cloned() {
                         self.finish_quick_capture(shots, render, profile, cx);
@@ -7487,6 +7662,22 @@ impl CaptureWorkspace {
         if jobs.is_empty() && focused_display.is_none() {
             return;
         }
+        self.capture_origin = match jobs.as_slice() {
+            [CaptureJob::Window(id)] => CaptureOrigin::Window(id.clone()),
+            [CaptureJob::ForegroundWindow { window_id, .. }] => {
+                CaptureOrigin::Window(window_id.clone())
+            }
+            // The window in front stands for the display behind it.
+            #[cfg(target_os = "windows")]
+            _ => match app_core::foreground_window_capture() {
+                Ok(CaptureJob::ForegroundWindow { window_id, .. }) => {
+                    CaptureOrigin::Window(window_id)
+                }
+                _ => CaptureOrigin::Unknown,
+            },
+            #[cfg(not(target_os = "windows"))]
+            _ => CaptureOrigin::Unknown,
+        };
         // A window alone opens in the editor, so it needs the full image and a graphical UI.
         let edits_result = !preview
             && (profile == CaptureOutputProfile::AnnotateFirst
@@ -7539,7 +7730,7 @@ impl CaptureWorkspace {
         // Text, QR, color and size read the screen itself, so the pointer would only be in the way.
         if cfg!(target_os = "windows")
             && self.preferences.capture_pointer
-            && self.screen_tool.is_none()
+            && self.screen_tool.is_none_or(tools::ScreenTool::takes_screenshot)
         {
             backend = backend
                 .with_options(app_core::CaptureOptions {
@@ -7548,6 +7739,11 @@ impl CaptureWorkspace {
                 })
                 .expect("the pointer option is always valid");
         }
+        let style = app_core::ImageStyle {
+            // The editor and the selection need the plain pixels.
+            automatic: !preview && !edits_result && self.preferences.style.automatic,
+            ..self.preferences.style
+        };
         let control = self.control;
         #[cfg(target_os = "linux")]
         let native_context = native_capture_context(cx);
@@ -7687,6 +7883,7 @@ impl CaptureWorkspace {
                     }
                     for shot in captured {
                         cancellation.check()?;
+                        let shot = automatic_style(shot, style);
                         tracing::info!(
                             display_id = %shot.display_id,
                             window_id = ?shot.window_id,
@@ -7738,6 +7935,28 @@ impl CaptureWorkspace {
 impl Focusable for CaptureWorkspace {
     fn focus_handle(&self, _: &App) -> FocusHandle {
         self.focus_handle.clone()
+    }
+}
+
+/// Applies the chosen background and effects to a new screenshot when the user wants that for
+/// every one. A result that would be too large keeps the screenshot as it is.
+fn automatic_style(shot: CapturedImage, style: app_core::ImageStyle) -> CapturedImage {
+    if !style.automatic {
+        return shot;
+    }
+    match style.apply(&shot.pixels) {
+        Ok(pixels) => CapturedImage {
+            width: pixels.width(),
+            height: pixels.height(),
+            pixels: Arc::new(pixels),
+            display_geometry: None,
+            desktop_layout: None,
+            ..shot
+        },
+        Err(error) => {
+            tracing::warn!(%error, "screenshot kept without background and effects");
+            shot
+        }
     }
 }
 
@@ -7838,6 +8057,9 @@ struct Overlay {
     carrying: bool,
     pointer: Option<gpui::Point<Pixels>>,
     targets: Vec<app_core::PixelRegion>,
+    /// Set while several areas are chosen.
+    #[cfg(target_os = "windows")]
+    pick: Option<area_pick::SharedPick>,
     owner: gpui::WeakEntity<CaptureWorkspace>,
 }
 
@@ -7880,6 +8102,8 @@ impl Overlay {
             carrying: false,
             pointer: overlay_pointer(_window),
             targets: Vec::new(),
+            #[cfg(target_os = "windows")]
+            pick: None,
             owner,
         }
     }
@@ -7933,6 +8157,10 @@ impl Overlay {
         self.drag_start = None;
         self.pointer = None;
         self.targets = Vec::new();
+        #[cfg(target_os = "windows")]
+        {
+            self.pick = None;
+        }
         self.snapshot = None;
         if let Some(render) = self.render_image.take() {
             if let Err(error) = window.drop_image(render) {
@@ -8030,6 +8258,13 @@ impl Overlay {
         if !self.check_geometry(window, cx) {
             return;
         }
+        #[cfg(target_os = "windows")]
+        if self.pick.is_some() {
+            if self.drag_start.is_some() {
+                self.add_pick(end, window, cx);
+            }
+            return;
+        }
         let viewport = window.viewport_size();
         let dragged = self.drag_area(end, viewport, window.modifiers().shift);
         let clicked = self.source_position(end, viewport);
@@ -8099,6 +8334,11 @@ impl Render for Overlay {
         };
 
         let picking = self.mode == OverlayMode::Fullscreen && self.snapshot.is_some();
+        #[cfg(target_os = "windows")]
+        let several = self.render_pick(window, cx);
+        #[cfg(not(target_os = "windows"))]
+        let several: Option<gpui::AnyElement> = None;
+        let single = picking && several.is_none();
         let viewport = window.viewport_size();
         let dragged = self.drag_area(self.drag_end, viewport, window.modifiers().shift);
         let at = self
@@ -8146,6 +8386,13 @@ impl Render for Overlay {
                     if this.snapshot.is_none() {
                         return;
                     }
+                    #[cfg(target_os = "windows")]
+                    if this.pick.is_some() {
+                        if !this.undo_pick(cx) {
+                            this.cancel(cx);
+                        }
+                        return;
+                    }
                     if this.drag_start.take().is_some() {
                         cx.notify();
                     } else {
@@ -8185,6 +8432,8 @@ impl Render for Overlay {
                         });
                     }
                     this.drag_end = event.position;
+                    #[cfg(target_os = "windows")]
+                    this.drag_pick(window, cx);
                     cx.notify();
                 }
             }))
@@ -8194,6 +8443,16 @@ impl Render for Overlay {
                     return;
                 }
                 let key = event.keystroke.key.as_str();
+                #[cfg(target_os = "windows")]
+                if this.pick.is_some() && matches!(key, "enter" | "backspace") {
+                    if key == "backspace" {
+                        this.undo_pick(cx);
+                    } else if !event.is_held {
+                        this.finish_pick(cx);
+                    }
+                    cx.stop_propagation();
+                    return;
+                }
                 if let Some(delta) = redaction_editor::nudge_delta(key, modifiers.shift) {
                     selection::step_pointer(delta);
                 } else if key == "space" {
@@ -8245,7 +8504,8 @@ impl Render for Overlay {
                     .clone()
                     .map(|render| img(render).absolute().top_0().left_0().size_full()),
             )
-            .when(picking, |view| {
+            .children(several)
+            .when(single, |view| {
                 view.child(
                     gpui::canvas(
                         |_, _, _| (),
@@ -8262,7 +8522,7 @@ impl Render for Overlay {
                     .size_full(),
                 )
             })
-            .children(area.map(|area| {
+            .children(area.filter(|_| single).map(|area| {
                 selection::size_label(area, point(px(0.), px(0.)), image_scale, viewport, cx)
             }))
             .children(
@@ -8274,11 +8534,11 @@ impl Render for Overlay {
                     }),
             )
             .when(
-                picking && at.is_some() && self.drag_start.is_none(),
+                single && at.is_some() && self.drag_start.is_none(),
                 |view| {
                     view.child(
                         selection::chip(cx).relative().mt_4().h(px(32.)).children(
-                            self.tool.map(|tool| tool.instruction(self.snapshot.as_ref(), at)),
+                            self.tool.map(|tool| tr(tool.instruction(self.snapshot.as_ref(), at))),
                         ),
                     )
                 },
@@ -8294,14 +8554,14 @@ impl Render for Overlay {
                     .rounded(px(theme.panel_radius))
                     .bg(rgb(theme.surface))
                     .text_color(rgb(theme.text))
-                    .child(format!("{label}  display {id}"))
-                    .child(div().text_sm().child(format!(
+                    .child(tr(format!("{label}  display {id}")))
+                    .child(div().text_sm().child(tr(format!(
                         "display origin=({}, {})  size={}×{}  scale={scale:.2}",
                         self.bounds.origin.x,
                         self.bounds.origin.y,
                         self.bounds.size.width,
                         self.bounds.size.height
-                    ))),
+                    )))),
             ))
             .into_any_element()
     }
@@ -8434,6 +8694,8 @@ fn close_application(cx: &mut App) {
             // Saved like with the stop button; quitting waits for the file.
             #[cfg(target_os = "windows")]
             this.end_recording();
+            #[cfg(target_os = "windows")]
+            this.cancel_cut();
             this.quitting = true;
             #[cfg(any(target_os = "linux", target_os = "macos"))]
             {
@@ -8441,6 +8703,7 @@ fn close_application(cx: &mut App) {
                 this.stop_unix_native_services(cx);
             }
             let busy = this.refreshing
+                || this.saving_cut()
                 || this.capturing
                 || this.copying
                 || this.saving
@@ -8490,6 +8753,8 @@ fn close_application(cx: &mut App) {
                     this.cancel_upload(cx);
                     #[cfg(target_os = "windows")]
                     this.end_recording();
+                    #[cfg(target_os = "windows")]
+                    this.cancel_cut();
                     this.quitting = true;
                     #[cfg(any(target_os = "linux", target_os = "macos"))]
                     {
@@ -8497,6 +8762,7 @@ fn close_application(cx: &mut App) {
                         this.stop_unix_native_services(cx);
                     }
                     let busy = this.refreshing
+                        || this.saving_cut()
                         || this.capturing
                         || this.copying
                         || this.saving
@@ -9747,6 +10013,7 @@ mod tests {
                                 created_at: String::new(),
                                 mime_type: "image/png".into(),
                                 bytes: 2048,
+                                details: Default::default(),
                             }];
                             this.upload_history_image(7, 0, cx);
                             this.upload_history_image(999, 1, cx);
@@ -11164,6 +11431,7 @@ mod tests {
                                                 created_at: "2026-11-09 14:32".into(),
                                                 mime_type: "image/png".into(),
                                                 bytes: 2048,
+                                                details: Default::default(),
                                             })
                                             .collect();
                                         this.history_selected = vec![1];

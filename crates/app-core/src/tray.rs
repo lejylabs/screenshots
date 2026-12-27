@@ -7,7 +7,22 @@ use tray_icon::{
 
 pub use crate::tray_command::TrayCommand;
 
+const CAPTURE: &str = "Primary display";
+const REGION: &str = "Region";
+const EDIT_REGION: &str = "New screenshot";
+const ACTIVE_WINDOW: &str = "Active window, delayed";
+const ACTIVE_DISPLAY: &str = "Active display, delayed";
+const REPEAT_REGION: &str = "Last region again";
+const SCREEN_TEXT: &str = "Copy text from screen";
+const SCREEN_COLOR: &str = "Copy a color";
+const SCROLL: &str = "Scrolling capture";
 const RECORD_VIDEO: &str = "Record video";
+const STOP_RECORDING: &str = "Stop recording";
+const RECORD_GIF: &str = "Record GIF";
+const OPEN_FOLDER: &str = "Open screenshot folder";
+const UPLOAD_LATEST: &str = "Upload latest image";
+const SHOW: &str = "Open screenshots";
+const QUIT: &str = "Quit";
 
 pub struct SpikeTray {
     _icon: TrayIcon,
@@ -33,21 +48,21 @@ impl SpikeTray {
         #[cfg(target_os = "windows")]
         crate::apply_native_menus(crate::UiTheme::Dark.is_dark());
         let menu = Menu::new();
-        let capture = MenuItem::new("Primary display", true, None);
-        let region = MenuItem::new("Region", true, None);
-        let edit_region = MenuItem::new("New screenshot", true, None);
-        let active_window = MenuItem::new("Active window, delayed", true, None);
-        let active_display = MenuItem::new("Active display, delayed", true, None);
-        let repeat_region = MenuItem::new("Last region again", false, None);
-        let screen_text = MenuItem::new("Copy text from screen", true, None);
-        let screen_color = MenuItem::new("Copy a color", true, None);
-        let scroll = MenuItem::new("Scrolling capture", true, None);
+        let capture = MenuItem::new(CAPTURE, true, None);
+        let region = MenuItem::new(REGION, true, None);
+        let edit_region = MenuItem::new(EDIT_REGION, true, None);
+        let active_window = MenuItem::new(ACTIVE_WINDOW, true, None);
+        let active_display = MenuItem::new(ACTIVE_DISPLAY, true, None);
+        let repeat_region = MenuItem::new(REPEAT_REGION, false, None);
+        let screen_text = MenuItem::new(SCREEN_TEXT, true, None);
+        let screen_color = MenuItem::new(SCREEN_COLOR, true, None);
+        let scroll = MenuItem::new(SCROLL, true, None);
         let record_video = MenuItem::new(RECORD_VIDEO, true, None);
-        let record_gif = MenuItem::new("Record GIF", true, None);
-        let open_folder = MenuItem::new("Open screenshot folder", true, None);
-        let upload_latest = MenuItem::new("Upload latest image", true, None);
-        let show = MenuItem::new("Open screenshots", true, None);
-        let quit = MenuItem::new("Quit", true, None);
+        let record_gif = MenuItem::new(RECORD_GIF, true, None);
+        let open_folder = MenuItem::new(OPEN_FOLDER, true, None);
+        let upload_latest = MenuItem::new(UPLOAD_LATEST, true, None);
+        let show = MenuItem::new(SHOW, true, None);
+        let quit = MenuItem::new(QUIT, true, None);
         menu.append_items(&[
             &edit_region,
             &region,
@@ -125,13 +140,37 @@ impl SpikeTray {
         self.repeat_region.set_enabled(available);
     }
 
+    /// Shows every entry in the chosen language, starting from the English names.
+    pub fn translate(&self, translate: fn(&str) -> String) {
+        for (item, name) in [
+            (&self.capture, CAPTURE),
+            (&self.region, REGION),
+            (&self.edit_region, EDIT_REGION),
+            (&self.active_window, ACTIVE_WINDOW),
+            (&self.active_display, ACTIVE_DISPLAY),
+            (&self.repeat_region, REPEAT_REGION),
+            (&self.screen_text, SCREEN_TEXT),
+            (&self.screen_color, SCREEN_COLOR),
+            (&self.scroll, SCROLL),
+            (
+                &self.record_video,
+                // The other entry is off exactly while something is recorded.
+                if self.record_gif.is_enabled() { RECORD_VIDEO } else { STOP_RECORDING },
+            ),
+            (&self.record_gif, RECORD_GIF),
+            (&self.open_folder, OPEN_FOLDER),
+            (&self.upload_latest, UPLOAD_LATEST),
+            (&self.show, SHOW),
+            (&self.quit, QUIT),
+        ] {
+            item.set_text(translate(name));
+        }
+    }
+
     /// While recording, one entry ends it.
-    pub fn set_recording(&self, recording: bool) {
-        self.record_video.set_text(if recording {
-            "Stop recording"
-        } else {
-            RECORD_VIDEO
-        });
+    pub fn set_recording(&self, recording: bool, translate: fn(&str) -> String) {
+        self.record_video
+            .set_text(translate(if recording { STOP_RECORDING } else { RECORD_VIDEO }));
         self.record_gif.set_enabled(!recording);
     }
 

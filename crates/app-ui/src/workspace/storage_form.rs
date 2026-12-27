@@ -212,7 +212,7 @@ impl CaptureWorkspace {
                 .child(
                     RadioGroup::new("storage-kind")
                         .layout(gpui::Axis::Horizontal)
-                        .children(["S3 storage", "FTP server", "screenshots cloud"])
+                        .children(["S3 storage", "FTP server", "screenshots cloud"].map(tr))
                         .selected_index(Some(place))
                         .disabled(disabled)
                         .on_change(cx.listener(|this, index: &usize, window, cx| {
@@ -230,14 +230,14 @@ impl CaptureWorkspace {
                         _ => None,
                     },
                     |view, current| {
-                        view.child("Connection").child(
+                        view.child(tr("Connection")).child(
                             RadioGroup::new("storage-protocol")
                                 .layout(gpui::Axis::Horizontal)
-                                .children(protocols.iter().map(|protocol| match protocol {
+                                .children(protocols.iter().map(|protocol| tr(match protocol {
                                     FtpProtocol::Ftps => "FTPS (encrypted)",
                                     FtpProtocol::Sftp => "SFTP (SSH)",
                                     FtpProtocol::Ftp => "FTP (not encrypted)",
-                                }))
+                                })))
                                 .selected_index(
                                     protocols.iter().position(|protocol| *protocol == current),
                                 )
@@ -259,12 +259,12 @@ impl CaptureWorkspace {
                             .flex()
                             .items_center()
                             .gap_2()
-                            .child(div().w(px(190.)).flex_none().child(field.label))
+                            .child(div().w(px(190.)).flex_none().child(tr(field.label)))
                             .child(
                                 div().flex_1().min_w_0().child(
                                     Input::new(input)
                                         .id(field.id)
-                                        .aria_label(field.label)
+                                        .aria_label(tr(field.label))
                                         .when(field.secret, |input| {
                                             input
                                                 .content_type(

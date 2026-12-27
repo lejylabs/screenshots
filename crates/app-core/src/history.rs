@@ -19,6 +19,9 @@ pub use save::{
     save_saved_image_with_history_policy,
 };
 
+#[path = "history_details.rs"]
+mod details;
+pub use details::{CaptureDetails, record_capture_window, set_capture_tags};
 #[path = "history_file_ops.rs"]
 mod file_ops;
 pub use file_ops::{
@@ -39,6 +42,7 @@ pub struct HistoryEntry {
     pub mime_type: String,
     /// Size of the file when it was added.
     pub bytes: u64,
+    pub details: CaptureDetails,
 }
 
 impl HistoryEntry {
@@ -69,6 +73,7 @@ fn history_entry(row: &rusqlite::Row<'_>) -> rusqlite::Result<HistoryEntry> {
         created_at: row.get(4)?,
         mime_type: row.get(5)?,
         bytes: row.get::<_, i64>(6)?.max(0) as u64,
+        details: CaptureDetails::default(),
     })
 }
 
@@ -319,6 +324,7 @@ fn open(path: &Path) -> Result<Connection> {
         "PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA cache_size=-512;",
     )?;
     migrations().to_latest(&mut connection)?;
+    details::ensure_table(&connection)?;
     Ok(connection)
 }
 
@@ -345,6 +351,7 @@ pub(crate) fn open_existing(path: &Path) -> Result<Connection> {
         "PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA cache_size=-512;",
     )?;
     migrations().to_latest(&mut connection)?;
+    details::ensure_table(&connection)?;
     Ok(connection)
 }
 
@@ -534,6 +541,7 @@ pub fn capture_history_page_filtered(
         ensure!(!cancelled(), "History request canceled");
         entries.push(row?);
     }
+    details::attach(&connection, &mut entries)?;
     Ok(entries)
 }
 
@@ -586,6 +594,7 @@ pub fn search_capture_history(
     )?;
     ensure!(!cancel.load(Ordering::Relaxed), "History request canceled");
     let source = filter.source();
+    let text = query;
     let mut query = connection.prepare(SEARCH_PAGE_SQL)?;
     let rows = query.query_map(
         params![expression, before.unwrap_or(i64::MAX), source],
@@ -596,6 +605,13 @@ pub fn search_capture_history(
         ensure!(!cancel.load(Ordering::Relaxed), "History request canceled");
         entries.push(row?);
     }
+    drop(query);
+    let before = before.unwrap_or(i64::MAX);
+    entries.extend(details::search(&connection, before, source, text)?);
+    entries.sort_by_key(|entry: &HistoryEntry| std::cmp::Reverse(entry.id));
+    entries.dedup_by_key(|entry| entry.id);
+    entries.truncate(21);
+    details::attach(&connection, &mut entries)?;
     Ok(entries)
 }
 

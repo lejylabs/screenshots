@@ -11,6 +11,10 @@ The command line keeps its own, separately documented contracts.
 | Pin a region or image | Tools, image menu, message, shortcut | all |
 | Scrolling capture | Tools, tray, shortcut | Windows |
 | Record video or GIF | Tools, tray, shortcut | Windows |
+| Several areas in one picture | Capture, shortcut | Windows |
+| Trim or convert a recording | image menu | Windows |
+| Background and effects | image menu, Settings → Capture | all |
+| Watched folders | Settings → Files | Windows |
 | Upload any file or the clipboard | Upload, shortcut | all |
 | S3, SFTP, FTP and cloud destinations | Settings → Upload destinations | all |
 | Up to 16 extra shortcuts | Settings → Shortcuts | Windows |
@@ -36,12 +40,13 @@ picture ends there and the app says so.
 
 ## Recording
 
-Choose an area; recording starts at once. A red line marks it, and a small bar shows the time with
-**Stop** and **Discard**. Neither is visible in the recording. The same shortcut or tray entry also stops.
-The mouse pointer is always recorded. Files go to the screenshot folder and are
+Choose an area; recording starts at once or after the chosen delay. A red line marks it, and a small bar
+shows the time with **Pause**, **Stop** and **Discard**. Neither is visible in the recording. The same shortcut or tray entry also stops.
+Pointer, computer sound, microphone, camera, delay and length are set under Settings → Capture → Recording;
+only the pointer is on by default. Files go to the screenshot folder and are
 listed in the library with a preview and their length. Trash, move and retention skip or reject them.
 
-- **Video**: MP4 with H.264 from Windows (Media Foundation), up to 30 pictures per second, no sound,
+- **Video**: MP4 with H.264 from Windows (Media Foundation), up to 30 pictures per second, optional sound (WASAPI, AAC),
   64 × 64 to 4096 × 2304 pixels, at most 60 minutes. Windows N editions need the Media Feature Pack.
 - **GIF**: up to 12 pictures per second, at most 60 seconds, repeats forever. Only changed parts are
   stored. If choosing colors falls behind, pictures are left out and the timing stays right.
@@ -50,6 +55,31 @@ One worker thread runs during a recording and none otherwise. A video keeps one 
 own queue in memory; a GIF keeps the last picture and at most two waiting ones. The file is written under a
 temporary name in the same folder and renamed when it is complete. A crash can leave a
 `.recording-*.mp4` or `.recording-*.gif` file behind. Quitting the app stops and saves the recording.
+
+**Trim or convert** reads the file again with Media Foundation, or picture by picture for a GIF, and always
+writes a new one. It works in the background and can be canceled.
+
+## Several areas
+
+`area_pick.rs` shares one list of areas between the overlays of all displays; `area_compose.rs` copies them
+into one picture in physical pixels of the desktop. Gaps are transparent. Displays with different scaling
+keep their own pixel size.
+
+## Background and effects
+
+`image_style.rs` works on the pixels in memory, once per picture, and keeps nothing afterwards. For one
+picture the result is saved as a new file.
+
+## Watched folders
+
+One thread waits for change notifications of Windows (`ReadDirectoryChangesW`); it does not poll and does not
+exist without a watched folder. Up to 8 folders without their subfolders. At most 100 files wait for an upload.
+
+## Language
+
+Texts are English inside the app and in its logs. `language.rs` translates them when they are shown, using
+`crates/app-ui/src/language/de.tsv` (English, tab, German; `{}` for changing parts). It is read only when
+German is chosen. The tray menu is translated on Windows; on Linux and macOS it stays English.
 
 ## Upload destinations
 
@@ -63,5 +93,6 @@ pasted token; there is no sign-in yet, and both the token and its links expire.
 Automated: joining drawn pages with headers, footers and scrollbars; an encoded video read back with
 its orientation, colors and times; GIF changes and timing. The ignored test
 `an_own_window_is_recorded_and_the_frame_is_not` records only a window it opens itself.
-Not checked: real browsers and other apps while scrolling, displays with different scaling, long
+Not checked: real sound, microphones and cameras, pausing a real recording, selections across real displays,
+real browsers and other apps while scrolling, displays with different scaling, long
 recordings, processor and memory use, and real S3, FTP or cloud servers.

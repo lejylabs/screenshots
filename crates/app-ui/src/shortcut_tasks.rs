@@ -56,6 +56,7 @@ impl CaptureWorkspace {
             Action::ScreenColor => self.start_screen_tool(tools::ScreenTool::Color, cx),
             Action::ScreenMeasure => self.start_screen_tool(tools::ScreenTool::Measure, cx),
             Action::PinRegion => self.start_screen_tool(tools::ScreenTool::Pin, cx),
+            Action::SeveralAreas => self.start_screen_tool(tools::ScreenTool::Areas, cx),
             Action::Scroll => self.start_screen_tool(tools::ScreenTool::Scroll, cx),
             Action::RecordVideo => self.start_screen_tool(tools::ScreenTool::Video, cx),
             Action::RecordGif => self.start_screen_tool(tools::ScreenTool::Gif, cx),

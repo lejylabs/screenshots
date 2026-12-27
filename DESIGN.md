@@ -43,6 +43,9 @@ never changes annotation colors, masks or exported pixels.
 - Every card names format, resolution and file size. Recordings also show their length;
   they open in the default app and offer no image tools. An upload reports its progress
   on the card it belongs to, and "Upload failed" stays there until the next attempt.
+- Tags and the remembered window sit below the chosen image. Trim, convert and
+  background dialogs show a preview and always save a new file.
+- Text stays English in code and is translated only where it is shown (`tr`).
 - Selection actions appear only with a selection. Running uploads, exports and
   countdowns show a banner that can be canceled.
 - Secondary pages (exact region, upload history) have a way back to Images.

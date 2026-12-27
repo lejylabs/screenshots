@@ -56,6 +56,8 @@ fn image_menu(
     let recording_groups: [&[(&'static str, HistoryCommand, bool)]; 4] = [
         &[
             ("Open in default app", HistoryCommand::Open, false),
+            #[cfg(target_os = "windows")]
+            ("Trim or convert…", HistoryCommand::Trim, blocked || app.cutting.is_some()),
             ("Upload file", HistoryCommand::Upload, upload_blocked),
         ],
         &[("Copy SHA-256", HistoryCommand::Hash, tools_blocked)],
@@ -71,6 +73,7 @@ fn image_menu(
         &[
             ("Edit a copy", HistoryCommand::Edit, busy),
             ("Copy image", HistoryCommand::CopyImage, busy),
+            ("Background and effects…", HistoryCommand::Style, busy),
             ("Upload image", HistoryCommand::Upload, upload_blocked),
             ("Pin to the screen", HistoryCommand::Pin, app.quitting),
         ],
@@ -100,7 +103,7 @@ fn image_menu(
         }
         for (label, command, disabled) in group.iter().copied() {
             let owner = owner.clone();
-            menu = menu.item(PopupMenuItem::new(label).disabled(disabled).on_click(
+            menu = menu.item(PopupMenuItem::new(tr(label)).disabled(disabled).on_click(
                 move |_, _, cx| {
                     owner
                         .update(cx, |this, cx| {
@@ -115,6 +118,88 @@ fn image_menu(
 }
 
 impl CaptureWorkspace {
+    /// Follows the entry in the detail panel, so a draft never lands on another image.
+    pub(super) fn init_tags_input(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        use gpui::component::input::{InputEvent, InputState};
+        let focused = (self.page == ControlPage::History)
+            .then(|| self.focused_entry())
+            .flatten()
+            .map(|entry| (entry.id, entry.details.tags.clone()));
+        let Some((id, tags)) = focused else {
+            self.tags_input = None;
+            return;
+        };
+        if self.tags_input.as_ref().is_some_and(|(current, ..)| *current == id) {
+            return;
+        }
+        let input = cx.new(|cx| {
+            InputState::new(window, cx)
+                .default_value(tags)
+                .placeholder(tr("Tags, separated by commas"))
+                .validate(|value, _| value.len() <= 1024 && !value.chars().any(char::is_control))
+        });
+        let enter = cx.subscribe(&input, |this, _, event, cx| {
+            if matches!(event, InputEvent::PressEnter { .. }) {
+                this.save_tags(cx);
+            }
+        });
+        self.tags_input = Some((id, input, enter));
+    }
+
+    fn save_tags(&mut self, cx: &mut Context<Self>) {
+        let (Some((id, input, _)), Some(database)) = (&self.tags_input, &self.history_database)
+        else {
+            return;
+        };
+        let (id, database) = (*id, database.clone());
+        let tags = input.read(cx).value().to_string();
+        cx.spawn(async move |this, cx| {
+            let saved = cx
+                .background_spawn(async move { app_core::set_capture_tags(&database, id, &tags) })
+                .await;
+            this.update(cx, |this, cx| {
+                match saved {
+                    Ok(tags) => {
+                        if let Some(entry) =
+                            this.history_entries.iter_mut().find(|entry| entry.id == id)
+                        {
+                            entry.details.tags = tags;
+                        }
+                        this.history_status = "Tags saved".into();
+                    }
+                    Err(error) => this.history_status = format!("Tags not saved: {error:#}"),
+                }
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
+    }
+
+    fn render_tags(&self, cx: &mut Context<Self>) -> Option<gpui::Div> {
+        let (_, input, _) = self.tags_input.as_ref()?;
+        Some(
+            div()
+                .flex()
+                .items_center()
+                .gap_2()
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .child(Input::new(input).id("image-tags").small().aria_label(tr("Tags"))),
+                )
+                .child(quiet_button(
+                    cx,
+                    "save-image-tags",
+                    "Save",
+                    false,
+                    false,
+                    cx.listener(|this, _, _, cx| this.save_tags(cx)),
+                )),
+        )
+    }
+
     fn has_latest(&self) -> bool {
         self.last_capture.is_some() || self.last_saved.is_some()
     }
@@ -285,7 +370,7 @@ impl CaptureWorkspace {
                     .children(self.history_search_input.as_ref().map(|input| {
                         Input::new(input)
                             .id("library-search")
-                            .aria_label("Search library")
+                            .aria_label(tr("Search library"))
                             .prefix(ui_icon(cx, "search-commands", 14.))
                             .disabled(self.history_mutating)
                     })),
@@ -310,7 +395,7 @@ impl CaptureWorkspace {
                 Button::new("add-image")
                     .outline()
                     .small()
-                    .label("Add")
+                    .label(tr("Add"))
                     .dropdown_caret(true)
                     .disabled(blocked)
                     .dropdown_menu_with_anchor(gpui::Anchor::TopRight, move |menu, _, cx| {
@@ -338,16 +423,16 @@ impl CaptureWorkspace {
                             22.,
                         )),
                 )
-                .title(EmptyTitle::new().child(if searching {
+                .title(EmptyTitle::new().child(tr(if searching {
                     "No matching images"
                 } else {
                     "No screenshots yet"
-                }))
-                .description(EmptyDescription::new().child(if searching {
+                })))
+                .description(EmptyDescription::new().child(tr(if searching {
                     "Try another word or show all images."
                 } else {
                     "Pick an area or a window, then copy, save or annotate it. You can also drop an image here."
-                })),
+                }))),
         );
         if searching {
             return empty;
@@ -465,12 +550,12 @@ impl CaptureWorkspace {
                     .py_1()
                     .flex()
                     .flex_col()
-                    .child(div().text_sm().child("Latest screenshot"))
+                    .child(div().text_sm().child(tr("Latest screenshot")))
                     .child(
                         div()
                             .text_xs()
                             .text_color(cx.theme().warning)
-                            .child("Not saved"),
+                            .child(tr("Not saved")),
                     ),
             )
     }
@@ -532,7 +617,7 @@ impl CaptureWorkspace {
                             .justify_center()
                             .text_xs()
                             .text_color(colors.muted_foreground)
-                            .when(failed, |view| view.child("No preview · click to retry"))
+                            .when(failed, |view| view.child(tr("No preview · click to retry")))
                             .children(thumb.map(|render| {
                                 img(render).size_full().object_fit(gpui::ObjectFit::Contain)
                             })),
@@ -550,7 +635,7 @@ impl CaptureWorkspace {
                             })
                             .child(
                                 gpui::component::checkbox::Checkbox::new("select-history-entry")
-                                    .accessibility_label(format!("Select {name}"))
+                                    .accessibility_label(tr(format!("Select {name}")))
                                     .checked(selected)
                                     .small()
                                     .disabled(self.history_loading || self.history_mutating)
@@ -602,14 +687,14 @@ impl CaptureWorkspace {
                                     .text_xs()
                                     .text_color(colors.muted_foreground)
                                     .text_ellipsis()
-                                    .child(age(&entry.created_at)),
+                                    .child(tr(age(&entry.created_at))),
                             ),
                     )
                     .child(
                         Button::new("history-more-actions")
                             .ghost()
                             .small()
-                            .accessibility_label("More actions")
+                            .accessibility_label(tr("More actions"))
                             .icon(ui_icon(cx, "history-more-actions", 16.))
                             .disabled(self.history_loading || self.history_mutating)
                             .dropdown_menu(move |menu, _, cx| {
@@ -635,7 +720,7 @@ impl CaptureWorkspace {
             div()
                 .id("card-upload")
                 .test_support()
-                .aria_label(text.clone())
+                .aria_label(tr(text.clone()))
                 .absolute()
                 .bottom_0()
                 .left_0()
@@ -648,13 +733,13 @@ impl CaptureWorkspace {
                 .bg(colors.group_box.opacity(0.92))
                 .text_xs()
                 .when(failed, |view| view.text_color(colors.danger))
-                .child(text)
+                .child(tr(text))
                 .children(percent.map(|percent| {
                     gpui::component::progress::Progress::new("card-upload-progress").value(percent)
                 }))
                 .when_some(error, |view, error| {
                     view.tooltip(move |window, cx| {
-                        gpui::component::tooltip::Tooltip::new(error.clone()).build(window, cx)
+                        gpui::component::tooltip::Tooltip::new(tr(error.clone())).build(window, cx)
                     })
                 }),
         )
@@ -673,7 +758,7 @@ impl CaptureWorkspace {
                     .flex_1()
                     .text_xs()
                     .text_color(cx.theme().muted_foreground)
-                    .child(self.history_status.clone()),
+                    .child(tr(self.history_status.clone())),
             )
             .child(quiet_button(
                 cx,
@@ -723,7 +808,7 @@ impl CaptureWorkspace {
                     .flex_1()
                     .px_1()
                     .text_sm()
-                    .child(format!("{} selected", self.history_selected.len())),
+                    .child(tr(format!("{} selected", self.history_selected.len()))),
             )
             .child(quiet_button(
                 cx,
@@ -783,7 +868,7 @@ impl CaptureWorkspace {
                         let id = self.focused_entry()?.id;
                         self.history_thumbs.get(&id).cloned()
                     }),
-                    saved.map_or_else(|| "Latest screenshot".into(), file_name),
+                    saved.map_or_else(|| language::tr_text("Latest screenshot"), file_name),
                     [
                         size,
                         self.focused_entry().map(|entry| {
@@ -813,6 +898,14 @@ impl CaptureWorkspace {
                 .join(" · "),
             ),
         };
+        let window = self.focused_entry().and_then(|entry| {
+            let details = &entry.details;
+            let known: Vec<_> = [details.app.as_str(), details.title.as_str()]
+                .into_iter()
+                .filter(|text| !text.is_empty())
+                .collect();
+            (!known.is_empty()).then(|| known.join(" · "))
+        });
         let actions = match &subject {
             Subject::Latest => self.latest_actions(page, cx),
             Subject::Saved(entry) => self.saved_actions(entry, page, cx),
@@ -845,7 +938,9 @@ impl CaptureWorkspace {
                     .text_ellipsis()
                     .child(name),
             )
-            .child(hint(cx, facts).text_xs());
+            .child(hint(cx, facts).text_xs())
+            .children(window.map(|window| plain_hint(cx, window).text_xs().text_ellipsis()));
+        let tags = self.render_tags(cx);
         Some(if side {
             div()
                 .flex_none()
@@ -860,6 +955,7 @@ impl CaptureWorkspace {
                 .gap_3()
                 .child(picture)
                 .child(text)
+                .children(tags)
                 .child(actions)
         } else {
             div().flex().items_start().gap_3().child(picture).child(
@@ -870,6 +966,7 @@ impl CaptureWorkspace {
                     .flex_col()
                     .gap_2()
                     .child(text)
+                    .children(tags)
                     .child(actions),
             )
         })
@@ -994,6 +1091,20 @@ impl CaptureWorkspace {
                     ))
                     .child(capture_button(
                         cx,
+                        "style-last-capture",
+                        "Background and effects",
+                        blocked,
+                        cx.listener(|this, _, _, cx| {
+                            let source = match (&this.last_capture, &this.last_saved) {
+                                (Some(shot), _) => StyleSource::Pixels(shot.pixels.clone()),
+                                (None, Some(path)) => StyleSource::File(path.clone()),
+                                (None, None) => return,
+                            };
+                            this.open_style_dialog(source, cx)
+                        }),
+                    ))
+                    .child(capture_button(
+                        cx,
                         "copy-last-file-path",
                         "Copy path",
                         file_blocked,
@@ -1086,11 +1197,11 @@ impl CaptureWorkspace {
                             div().w(px(84.)).child(
                                 Input::new(input)
                                     .id("export-dimension")
-                                    .aria_label(if height_only {
+                                    .aria_label(tr(if height_only {
                                         "Export height in pixels"
                                     } else {
                                         "Export width in pixels"
-                                    })
+                                    }))
                                     .disabled(disabled),
                             )
                         }))
@@ -1099,7 +1210,7 @@ impl CaptureWorkspace {
                             div().w(px(84.)).child(
                                 Input::new(input)
                                     .id("export-height")
-                                    .aria_label("Export height in pixels")
+                                    .aria_label(tr("Export height in pixels"))
                                     .disabled(disabled),
                             )
                         }))
@@ -1177,7 +1288,7 @@ fn more_button(cx: &App, disabled: bool) -> Button {
         .ghost()
         .small()
         .icon(ui_icon(cx, "history-more-actions", 16.))
-        .accessibility_label("More actions for this image")
-        .tooltip("Text, QR code, file, export, remove…")
+        .accessibility_label(tr("More actions for this image"))
+        .tooltip(tr("Text, QR code, file, export, remove…"))
         .disabled(disabled)
 }

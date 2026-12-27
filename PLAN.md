@@ -819,7 +819,7 @@ The overlay should be quick, unobtrusive, and easy to use.
 
 Visual direction: use the Classic appearance by default, with a minimal neutral Dark and the compact Oldschool as alternatives. Main window, editor, overlay toolbar and text input share semantic palettes in `crates/app-ui/src/theme.rs`; image/annotation colors remain document data. Palette changes add no runtime service, dependency, cache or idle work.
 
-English is the default application language at launch, independently of the OS locale. All app-owned labels, menus, prompts, status text and errors must start in English. Localization may be added later; native OS dialog chrome and system error messages follow the OS language.
+English is the default application language at launch, independently of the OS locale. All app-owned labels, menus, prompts, status text and errors must start in English. German can be chosen under Settings → General; texts stay English inside the app and are translated only when shown. Native OS dialog chrome and system error messages follow the OS language.
 
 
 - Clean and modern interface.

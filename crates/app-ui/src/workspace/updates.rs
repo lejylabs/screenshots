@@ -219,6 +219,7 @@ impl CaptureWorkspace {
             || self.upload_cancel.is_some()
             || self.history_export_cancel.is_some()
             || self.tool_busy
+            || self.saving_cut()
     }
 
     fn restart_to_update(&mut self, cx: &mut Context<Self>) {
@@ -291,7 +292,7 @@ impl CaptureWorkspace {
         window.open_dialog(cx, move |dialog, _, _| {
             let owner = owner.clone();
             dialog
-                .title(title.clone())
+                .title(tr(title.clone()))
                 .w(px(560.))
                 .on_close(move |_, _, cx| {
                     owner.update(cx, |this, cx| this.update_dismissed(cx)).ok();
@@ -367,7 +368,7 @@ impl CaptureWorkspace {
     /// The buttons that fit the current step of the dialog.
     fn update_actions(&self, cx: &mut Context<Self>) -> Vec<Button> {
         let close = |id, label: &str, cx: &mut Context<Self>| {
-            Button::new(id).label(label.to_owned()).on_click(cx.listener(|this, _, window, cx| {
+            Button::new(id).label(tr(label.to_owned())).on_click(cx.listener(|this, _, window, cx| {
                 this.update_dismissed(cx);
                 window.close_dialog(cx);
             }))
@@ -388,13 +389,13 @@ impl CaptureWorkspace {
                     close("update-later", "Later", cx),
                     Button::new("update-now")
                         .primary()
-                        .label(label)
+                        .label(tr(label))
                         .on_click(cx.listener(|this, _, _, cx| this.download_update(cx))),
                 ]
             }
             Phase::Downloading(_) => vec![
                 Button::new("update-cancel")
-                    .label("Cancel")
+                    .label(tr("Cancel"))
                     .disabled(
                         self.updates
                             .cancel
@@ -413,7 +414,7 @@ impl CaptureWorkspace {
                 close("update-later", "Later", cx),
                 Button::new("update-restart")
                     .primary()
-                    .label("Restart now")
+                    .label(tr("Restart now"))
                     .disabled(
                         self.update_must_wait() || matches!(self.updates.phase, Phase::Restarting),
                     )
@@ -432,9 +433,9 @@ impl CaptureWorkspace {
             Button::new(id)
                 .ghost()
                 .xsmall()
-                .accessibility_label(text.clone())
-                .tooltip(tooltip)
-                .child(div().text_color(color).child(text))
+                .accessibility_label(tr(text.clone()))
+                .tooltip(tr(tooltip))
+                .child(div().text_color(color).child(tr(text)))
         };
         let mut hints = Vec::new();
         if let Some(outcome) = &self.updates.outcome {
@@ -490,14 +491,14 @@ impl CaptureWorkspace {
                 Button::new("update-show")
                     .small()
                     .primary()
-                    .label("Show update")
+                    .label(tr("Show update"))
                     .on_click(cx.listener(|this, _, window, cx| this.show_update(window, cx))),
             )
         })
         .child(
             Button::new("update-check")
                 .small()
-                .label("Check now")
+                .label(tr("Check now"))
                 .disabled(self.update_busy() || !self.updates.live)
                 .on_click(cx.listener(|this, _, _, cx| this.check_for_updates(true, cx))),
         )
@@ -512,7 +513,7 @@ impl CaptureWorkspace {
         .child(
             Switch::new("update-automatic")
                 .checked(self.updates.state.automatic)
-                .accessibility_label("Check for updates automatically")
+                .accessibility_label(tr("Check for updates automatically"))
                 .on_change(cx.listener(|this, on: &bool, _, cx| {
                     let on = *on;
                     this.change_update_state(cx, move |state| state.automatic = on)
@@ -529,7 +530,7 @@ impl CaptureWorkspace {
         .child(
             Switch::new("update-previews")
                 .checked(self.updates.state.previews())
-                .accessibility_label("Offer preview versions")
+                .accessibility_label(tr("Offer preview versions"))
                 .on_change(cx.listener(|this, on: &bool, _, cx| {
                     let on = *on;
                     this.change_update_state(cx, move |state| state.set_previews(on))
@@ -565,10 +566,10 @@ impl Render for UpdateDialog {
                 div()
                     .id("update-status")
                     .test_support()
-                    .aria_label(text.clone())
+                    .aria_label(tr(text.clone()))
                     .text_sm()
                     .text_color(cx.theme().muted_foreground)
-                    .child(text),
+                    .child(tr(text)),
             )
             .children(percent.map(|percent| Progress::new("update-progress").value(percent)))
             .child(
@@ -598,7 +599,7 @@ impl Render for UpdateDialog {
                     .children(page.map(|page| {
                         Button::new("update-page")
                             .ghost()
-                            .label("Release page")
+                            .label(tr("Release page"))
                             .on_click(move |_, _, cx| cx.open_url(&page))
                     }))
                     .child(div().flex_1())

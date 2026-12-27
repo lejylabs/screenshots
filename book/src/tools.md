@@ -12,13 +12,17 @@ Choose the part that scrolls. The app scrolls it and joins the pictures until no
 
 ## Record video or GIF
 
-Choose an area; recording starts at once. A red line marks it and a small bar shows the time with **Stop** and **Discard**. Neither is visible in the recording. The same shortcut also stops.
+Choose an area; recording starts at once or after the delay you set. A red line marks it and a small bar shows the time with **Pause**, **Stop** and **Discard**. Neither is visible in the recording. The same shortcut also stops.
 
 | | Video | GIF |
 | --- | --- | --- |
-| Format | MP4 (H.264), no sound | GIF, repeats forever |
+| Format | MP4 (H.264), sound if you switch it on | GIF, no sound, repeats forever |
 | Pictures per second | up to 30 | up to 12 |
 | Longest recording | 60 minutes | 60 seconds |
+
+**Settings → Capture → Recording** has switches for the sound of the computer, your microphone, your camera in the lower right corner and the mouse pointer, and choices for a delay and a fixed length. Sound and camera are off by default.
+
+To shorten a finished recording or change its format, use **Trim or convert…** in the [library](library.md).
 
 Recordings go to the screenshot folder and appear in the library. Windows N editions need the Media Feature Pack for video.
 

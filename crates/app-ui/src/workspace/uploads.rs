@@ -72,11 +72,11 @@ impl CaptureWorkspace {
                     .min_w(px(180.))
                     .flex()
                     .flex_col()
-                    .child(self.upload_status.clone())
+                    .child(tr(self.upload_status.clone()))
                     .children(
                         self.upload_url
                             .clone()
-                            .map(|url| hint(cx, url).text_xs().text_ellipsis()),
+                            .map(|url| plain_hint(cx, url).text_xs().text_ellipsis()),
                     ),
             )
             .children(links.into_iter().flatten())
@@ -116,7 +116,7 @@ impl CaptureWorkspace {
             .gap_3()
             .child(match &self.upload_destination {
                 Some(destination) => div().text_sm().child(match destination.storage_target() {
-                    Some(storage) => format!("{} · {}", storage.label(), destination.origin()),
+                    Some(storage) => format!("{} · {}", tr(storage.label()), destination.origin()),
                     None => destination.origin(),
                 }),
                 None => hint(
@@ -415,18 +415,18 @@ impl CaptureWorkspace {
                 .flex_col()
                 .gap_2()
                 .text_sm()
-                .child("Upload address")
+                .child(tr("Upload address"))
                 .child(
                     Input::new(&inputs[0])
                         .id("upload-setup-url")
-                        .aria_label("Upload endpoint URL")
+                        .aria_label(tr("Upload endpoint URL"))
                         .disabled(disabled),
                 )
-                .child("Send as")
+                .child(tr("Send as"))
                 .child(
                     RadioGroup::new("upload-setup-method")
                         .layout(gpui::Axis::Horizontal)
-                        .children(["Form file (POST)", "Raw image (PUT)"])
+                        .children(["Form file (POST)", "Raw image (PUT)"].map(tr))
                         .selected_index(Some(usize::from(!post)))
                         .disabled(disabled)
                         .on_change(cx.listener(|this, index, _, cx| {
@@ -439,18 +439,18 @@ impl CaptureWorkspace {
                         })),
                 )
                 .when(post, |view| {
-                    view.child("Form field name").child(
+                    view.child(tr("Form field name")).child(
                         Input::new(&inputs[1])
                             .id("upload-setup-field")
-                            .aria_label("Multipart file field")
+                            .aria_label(tr("Multipart file field"))
                             .disabled(disabled),
                     )
                 })
-                .child("The server answers with")
+                .child(tr("The server answers with"))
                 .child(
                     RadioGroup::new("upload-setup-response")
                         .layout(gpui::Axis::Horizontal)
-                        .children(["The link as text", "JSON containing the link"])
+                        .children(["The link as text", "JSON containing the link"].map(tr))
                         .selected_index(Some(usize::from(self.upload_form_json)))
                         .disabled(disabled)
                         .on_change(cx.listener(|this, index, _, cx| {
@@ -462,13 +462,13 @@ impl CaptureWorkspace {
                     view.child(
                         Input::new(&inputs[2])
                             .id("upload-setup-pointer")
-                            .aria_label("JSON pointer to link, for example /url")
+                            .aria_label(tr("JSON pointer to link, for example /url"))
                             .disabled(disabled),
                     )
                 })
                 .child(
                     gpui::component::checkbox::Checkbox::new("upload-setup-http")
-                        .label("Allow unencrypted HTTP for this destination")
+                        .label(tr("Allow unencrypted HTTP for this destination"))
                         .checked(self.upload_form_allow_http)
                         .disabled(disabled)
                         .on_change(cx.listener(|this, checked, _, cx| {
@@ -509,15 +509,15 @@ impl CaptureWorkspace {
                             .flex_1()
                             .min_w(px(140.))
                             .text_ellipsis()
-                            .child(format!("{} · {}", entry.name(), entry.profile().origin())),
+                            .child(tr(format!("{} · {}", entry.name(), entry.profile().origin()))),
                     )
                     .child(
                         Button::new(("use-named-upload", index))
                             .outline()
                             .small()
-                            .label("Use")
+                            .label(tr("Use"))
                             .disabled(disabled)
-                            .accessibility_label(format!("Use named destination {name}"))
+                            .accessibility_label(tr(format!("Use named destination {name}")))
                             .on_click(cx.listener(move |this, _, _, cx| {
                                 this.choose_destination(&name, cx)
                             })),
@@ -526,9 +526,9 @@ impl CaptureWorkspace {
                         Button::new(("remove-named-upload", index))
                             .ghost()
                             .small()
-                            .label("Remove")
+                            .label(tr("Remove"))
                             .disabled(disabled)
-                            .accessibility_label(format!("Remove named destination {remove}"))
+                            .accessibility_label(tr(format!("Remove named destination {remove}")))
                             .on_click(cx.listener(move |this, _, _, cx| {
                                 this.remove_named_upload_destination(&remove, cx)
                             })),
@@ -549,7 +549,7 @@ impl CaptureWorkspace {
                     div().w(px(240.)).child(
                         Input::new(input)
                             .id("upload-named-name")
-                            .aria_label("Named destination name")
+                            .aria_label(tr("Named destination name"))
                             .disabled(disabled),
                     ),
                 )
@@ -579,17 +579,17 @@ impl CaptureWorkspace {
                     cx,
                     "Stored in Windows Credential Manager, never in the destination file. Requires HTTPS.",
                 ))
-                .child("Entry name")
+                .child(tr("Entry name"))
                 .child(
                     Input::new(&inputs[0])
                         .id("upload-credential-reference")
-                        .aria_label("Credential reference name")
+                        .aria_label(tr("Credential reference name"))
                         .disabled(disabled),
                 )
                 .child(
                     RadioGroup::new("upload-credential-auth")
                         .layout(gpui::Axis::Horizontal)
-                        .children(["Bearer token", "API key", "User name and password"])
+                        .children(["Bearer token", "API key", "User name and password"].map(tr))
                         .selected_index(Some(match self.upload_credential_auth {
                             app_core::UploadAuthentication::Bearer => 0,
                             app_core::UploadAuthentication::ApiKey => 1,
@@ -606,18 +606,18 @@ impl CaptureWorkspace {
                         })),
                 )
                 .when(basic, |view| {
-                    view.child("User name").child(
+                    view.child(tr("User name")).child(
                         Input::new(&inputs[1])
                             .id("upload-credential-username")
-                            .aria_label("Basic username")
+                            .aria_label(tr("Basic username"))
                             .disabled(disabled),
                     )
                 })
-                .child(if basic { "Password" } else { "Token" })
+                .child(tr(if basic { "Password" } else { "Token" }))
                 .child(
                     Input::new(&inputs[2])
                         .id("upload-credential-secret")
-                        .aria_label("Upload credential secret")
+                        .aria_label(tr("Upload credential secret"))
                         .content_type(gpui::component::input::InputContentType::Password)
                         .mask_toggle()
                         .disabled(disabled),
@@ -658,7 +658,7 @@ impl CaptureWorkspace {
                     .flex()
                     .items_center()
                     .gap_2()
-                    .child(div().flex_1().text_sm().child(label))
+                    .child(div().flex_1().text_sm().child(tr(label)))
                     .child(choice_menu(
                         cx,
                         ("upload-task-default", task),

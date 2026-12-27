@@ -187,13 +187,12 @@ pub(crate) async fn upload_to_cloud(
         (1..=MAX_FILE_BYTES).contains(&length),
         "The cloud takes files of up to 64 MiB"
     );
-    let client = reqwest::Client::builder()
+    let client = crate::network::through_proxy(reqwest::Client::builder())?
         .redirect(reqwest::redirect::Policy::none())
         .retry(reqwest::retry::never())
         .connect_timeout(Duration::from_secs(5))
         .timeout(Duration::from_secs(60))
         .pool_max_idle_per_host(1)
-        .no_proxy()
         .build()?;
     let signed = |request: reqwest::RequestBuilder| match &login {
         Some(login) => request.header(reqwest::header::AUTHORIZATION, login.clone()),

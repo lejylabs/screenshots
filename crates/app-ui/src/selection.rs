@@ -224,6 +224,32 @@ pub(super) fn paint_area(
     }
 }
 
+/// Several areas at once: dims `outside`, frames every area and hints at the hovered window.
+#[cfg(target_os = "windows")]
+pub(super) fn paint_areas(
+    window: &mut Window,
+    cx: &App,
+    image: Bounds<Pixels>,
+    outside: &[PixelRegion],
+    areas: &[PixelRegion],
+    hovered: Option<PixelRegion>,
+    scale: f32,
+) {
+    for area in outside {
+        window.paint_quad(gpui::fill(area_bounds(*area, image.origin, scale), rgba(DIM)));
+    }
+    let color = rgb(crate::theme::current(cx).capture);
+    let framed = areas.iter().map(|area| (*area, px(2.)));
+    for (area, width) in framed.chain(hovered.map(|area| (area, px(1.)))) {
+        let bounds = area_bounds(area, image.origin, scale);
+        for (inset, width, color) in [(px(-1.) - width, px(1.), rgba(0x000000a0)), (-width, width, color)] {
+            window.paint_quad(
+                gpui::outline(bounds.inset(inset), color, gpui::BorderStyle::Solid).border_widths(width),
+            );
+        }
+    }
+}
+
 /// The mouse wheel shows fewer pixels larger, or more of them.
 pub(super) fn zoom_magnifier(closer: bool) {
     let cells = MAGNIFIER_CELLS.load(Ordering::Relaxed);

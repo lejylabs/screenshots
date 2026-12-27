@@ -798,7 +798,7 @@ impl Render for CaptionInput {
             .id("caption-input")
             .test_support()
             .role(gpui::Role::TextInput)
-            .aria_label("Annotation text")
+            .aria_label(crate::language::tr("Annotation text"))
             .aria_value(self.content.clone())
             .flex_none()
             .h(px(self.line_count() as f32 * LINE_HEIGHT + 16.0))

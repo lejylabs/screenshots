@@ -10,6 +10,8 @@
 
 **Video recording does not start.** Windows N editions need the Media Feature Pack.
 
+**A recording has no microphone or camera.** Allow access under Windows Settings → Privacy & security.
+
 **A scrolling capture ends too early.** Choose the area without fixed columns beside the moving content. The picture also ends where the content changes too much to be joined.
 
 **An upload fails.** Use **Send test image** under **Settings → Upload destinations**. Logins need HTTPS, and redirects are not followed.

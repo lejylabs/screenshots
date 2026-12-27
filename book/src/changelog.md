@@ -2,6 +2,27 @@
 
 Downloads for every version are on the [releases page](https://github.com/lejylabs/screenshots/releases).
 
+## Unreleased
+
+**Recording**
+
+- Sound of the computer and the microphone in videos, and your camera in the corner
+- Pause, a delay before the start and a fixed length
+- Trim a recording, or convert between MP4 and GIF
+
+**Capture and pictures**
+
+- Several areas in one picture, also across displays
+- Background, space, round corners, shadow, border and looks, for one picture or every new screenshot
+
+**Library and app**
+
+- Tags, window title and program, all of them searchable
+- Watched folders, with uploads if you want them
+- Proxy for uploads and updates
+- German as a second language
+- Fixed: after a start into the tray, automatic uploads did not know the destination until the window was opened.
+
 ## 0.1.0-alpha.4
 
 **Region capture**

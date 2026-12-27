@@ -26,9 +26,10 @@ Both contain the same program, share the same settings and update themselves the
 - **Capture** a region, window, single control, display or all displays, the last region again, an exact region in pixels, or any of it after a countdown.
 - **Annotate before anything leaves the screen**: crop, shapes, lines, arrows, pen, text, numbered steps, highlight, spotlight, blur, pixelate and solid redaction, on the frozen screen or in a window.
 - **Scrolling capture** for content longer than the screen.
-- **Record** an area as MP4 video or GIF. Videos have no sound.
+- **Record** an area as MP4 video or GIF. Optional: sound, microphone, camera, pause and a fixed length. Trim and convert afterwards.
 - **Read from the screen**: copy text (OCR), read QR codes, pick a color, measure in pixels, pin a region on top.
-- **Find it again**: a searchable library with editing, export and upload.
+- **Make it presentable**: background, shadow, round corners and looks.
+- **Find it again**: a library with tags, searchable by window and program, with editing, export and upload.
 - **Upload where you want**: your own HTTP server, S3-compatible storage, SFTP, FTPS or FTP, or an imported ShareX uploader (`.sxcu`).
 - **Automate** the same functions from the [command line](docs/README.md#command-line).
 

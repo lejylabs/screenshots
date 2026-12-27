@@ -232,7 +232,7 @@ fn client() -> Result<reqwest::Client> {
             attempt.stop()
         }
     });
-    Ok(reqwest::Client::builder()
+    Ok(crate::network::through_proxy_or_system(reqwest::Client::builder())?
         .redirect(redirects)
         .https_only(true)
         .connect_timeout(Duration::from_secs(10))

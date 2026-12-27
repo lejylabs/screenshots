@@ -1943,14 +1943,13 @@ async fn http(
     source_guard: Option<UploadSourceGuard>,
     cancel: crate::UploadCancellation,
 ) -> Result<HttpResponse> {
-    let client = reqwest::Client::builder()
+    let client = crate::network::through_proxy(reqwest::Client::builder())?
         .redirect(reqwest::redirect::Policy::none())
         .retry(reqwest::retry::never())
         .connect_timeout(Duration::from_secs(5))
         .timeout(Duration::from_secs(60))
         .http1_only()
         .pool_max_idle_per_host(0)
-        .no_proxy()
         .no_gzip()
         .no_brotli()
         .no_deflate()
