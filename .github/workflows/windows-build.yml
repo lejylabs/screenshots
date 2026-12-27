@@ -42,8 +42,9 @@ jobs:
           fi
           echo "build=$build" >> "$GITHUB_OUTPUT"
 
-  # Tests are not repeated for a tag. This waits for their run on main while the program is being
-  # built, so the whole run is green only if both succeeded.
+  # Tests are not repeated for a tag. This waits for the Windows and Linux tests on main while the
+  # program is being built, so the whole run is green only if both succeeded. The macOS test does not
+  # hold up a release: there is no macOS download, and its runners can take long to become available.
   tested:
     if: github.ref_type == 'tag'
     runs-on: ubuntu-latest
@@ -58,18 +59,21 @@ jobs:
         run: |
           missing=0
           while true; do
-            state=$(gh run list --workflow rust.yml --branch main --commit "$GITHUB_SHA" --limit 1 --json status,conclusion --jq '.[0] | "\(.status) \(.conclusion)"')
-            case "$state" in
-              "completed success") echo "The Rust workflow has passed."; exit 0 ;;
-              "completed "*) echo "::error::The Rust workflow ended with: ${state#completed }. Re-run this job once it has passed."; exit 1 ;;
-              "" | "null null")
-                # The tag can arrive a moment before the run on main is registered.
-                missing=$((missing + 1))
-                if [ "$missing" -ge 10 ]; then
-                  echo "::error::There is no Rust run on main for this commit."
-                  exit 1
-                fi ;;
-            esac
+            run=$(gh run list --workflow rust.yml --branch main --commit "$GITHUB_SHA" --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+            if [ -z "$run" ]; then
+              # The tag can arrive a moment before the run on main is registered.
+              missing=$((missing + 1))
+              if [ "$missing" -ge 10 ]; then
+                echo "::error::There is no Rust run on main for this commit."
+                exit 1
+              fi
+            else
+              state=$(gh run view "$run" --json jobs --jq '[.jobs[] | select(.name | test("windows|ubuntu"))] | if any(.status == "completed" and .conclusion != "success") then "failed" elif length == 2 and all(.conclusion == "success") then "passed" else "waiting" end')
+              case "$state" in
+                passed) echo "The Windows and Linux tests have passed."; exit 0 ;;
+                failed) echo "::error::The Windows or Linux tests did not pass. Re-run this job once they have."; exit 1 ;;
+              esac
+            fi
             sleep 20
           done
 

@@ -543,7 +543,7 @@ impl CaptureWorkspace {
                 .gap_2()
                 .text_sm()
         };
-        let mut banners = self.render_update_banners(banner, cx);
+        let mut banners = Vec::new();
         if self.capture_delay.is_some() {
             banners.push(
                 banner()
@@ -656,6 +656,7 @@ impl CaptureWorkspace {
         let message = gpui::SharedString::from(self.status.latest.clone());
         let working = self.busy() || self.tool_busy || self.upload_cancel.is_some();
         let version = gpui::SharedString::from(format!("v{}", app_core::version()));
+        let updates = self.render_update_hints(cx);
         div().id("status-bar").test_support().flex_none().child(
             StatusBar::new()
                 .h(px(26.))
@@ -667,6 +668,9 @@ impl CaptureWorkspace {
                         .aria_label(version.clone())
                         .child(version),
                 )
+                .when(!updates.is_empty(), |bar| {
+                    bar.left(div().flex().flex_none().items_center().gap_1().children(updates))
+                })
                 .when(working, |bar| {
                     bar.left(ui_icon(cx, "working", 12.).text_color(cx.theme().foreground))
                 })

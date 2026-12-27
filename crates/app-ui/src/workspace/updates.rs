@@ -1,8 +1,8 @@
-//! Updates: a quiet check after a start and at most once a day after that, a banner when there
-//! is something, and never a download or restart nobody asked for.
+//! Updates: a quiet check after a start and at most once a day after that, a dialog once per new
+//! version, then only a hint in the status bar. Never a download or restart nobody asked for.
 use super::{settings::row, *};
 use app_core::{AvailableUpdate, ReadyUpdate, UpdateOutcome, UpdateState};
-use gpui::component::{WindowExt as _, text::TextView};
+use gpui::component::{WindowExt as _, progress::Progress, text::TextView};
 use std::sync::{
     Arc,
     atomic::{AtomicBool, Ordering},
@@ -33,11 +33,19 @@ pub(crate) struct Updates {
     state: UpdateState,
     phase: Phase,
     offer: Option<AvailableUpdate>,
-    /// Hidden until the next check, after Later or for a version declined before.
-    quiet: bool,
+    /// Found something new: the next frame opens the dialog, unless work is running.
+    announce: bool,
+    dialog: Option<gpui::WeakEntity<UpdateDialog>>,
     outcome: Option<UpdateOutcome>,
     cancel: Option<Arc<AtomicBool>>,
     window: Option<gpui::WindowId>,
+}
+
+/// Exists only while the dialog is open.
+struct UpdateDialog {
+    owner: gpui::WeakEntity<CaptureWorkspace>,
+    notes: gpui::SharedString,
+    _owner_changed: gpui::Subscription,
 }
 
 impl Updates {
@@ -51,7 +59,8 @@ impl Updates {
 
 impl CaptureWorkspace {
     /// Called while rendering, so the first call proves that this version works.
-    pub(super) fn updates_on_screen(&mut self, window: &Window, cx: &mut Context<Self>) {
+    pub(super) fn updates_on_screen(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.announce_update(window, cx);
         let id = window.window_handle().window_id();
         if !self.updates.live || self.updates.window == Some(id) {
             return;
@@ -132,8 +141,9 @@ impl CaptureWorkspace {
         self.updates.phase = match found {
             Ok(None) => Phase::UpToDate,
             Ok(Some(offer)) => {
-                self.updates.quiet =
-                    !asked && self.updates.state.skipped.as_ref() == Some(&offer.version);
+                let known = self.updates.state.skipped.as_ref() == Some(&offer.version)
+                    || matches!(&self.updates.outcome, Some(UpdateOutcome::RolledBack(version)) if *version == offer.version);
+                self.updates.announce = asked || !known;
                 self.updates.offer = Some(offer);
                 Phase::Available
             }
@@ -160,7 +170,6 @@ impl CaptureWorkspace {
         }
         let cancel = Arc::new(AtomicBool::new(false));
         self.updates.cancel = Some(cancel.clone());
-        self.updates.quiet = false;
         self.updates.phase = Phase::Downloading(Default::default());
         let (reporter, mut progress) = app_core::upload_progress_channel();
         let job = cx.background_spawn({
@@ -192,6 +201,10 @@ impl CaptureWorkspace {
                     Err(_) if cancel.load(Ordering::Relaxed) => Phase::Available,
                     Err(error) => Phase::Failed(format!("{error:#}")),
                 };
+                // With the dialog closed the user went on working; the status bar offers the restart.
+                if this.update_dialog_open() {
+                    this.restart_to_update(cx);
+                }
                 cx.notify();
             })
             .ok();
@@ -234,10 +247,70 @@ impl CaptureWorkspace {
         cx.notify();
     }
 
-    fn skip_update(&mut self, cx: &mut Context<Self>) {
-        self.updates.quiet = true;
+    fn update_dialog_open(&self) -> bool {
+        self.updates.dialog.as_ref().is_some_and(|dialog| dialog.upgrade().is_some())
+    }
+
+    fn announce_update(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if !self.updates.announce || self.settings_loading {
+            return;
+        }
+        self.updates.announce = false;
+        if self.update_must_wait() {
+            return;
+        }
+        let entity = cx.entity();
+        window.defer(cx, move |window, cx| {
+            if !window.has_active_dialog(cx) {
+                entity.update(cx, |this, cx| this.show_update(window, cx));
+            }
+        });
+    }
+
+    fn show_update(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(offer) = &self.updates.offer else {
+            return;
+        };
+        if self.update_dialog_open() {
+            return;
+        }
+        let title = format!("Version {} is available", offer.version);
+        let notes = if offer.notes.trim().is_empty() {
+            "This release has no description.".into()
+        } else {
+            offer.notes.clone().into()
+        };
+        let owner = cx.entity();
+        let content = cx.new(|cx| UpdateDialog {
+            owner: owner.downgrade(),
+            notes,
+            _owner_changed: cx.observe(&owner, |_, _, cx| cx.notify()),
+        });
+        self.updates.dialog = Some(content.downgrade());
+        let owner = owner.downgrade();
+        window.open_dialog(cx, move |dialog, _, _| {
+            let owner = owner.clone();
+            dialog
+                .title(title.clone())
+                .w(px(560.))
+                .on_close(move |_, _, cx| {
+                    owner.update(cx, |this, cx| this.update_dismissed(cx)).ok();
+                })
+                .child(content.clone())
+        });
+    }
+
+    /// The dialog does not come back by itself for this version; the status bar keeps the hint.
+    fn update_dismissed(&mut self, cx: &mut Context<Self>) {
+        self.updates.dialog = None;
+        if matches!(self.updates.phase, Phase::Failed(_)) && self.updates.offer.is_some() {
+            self.updates.phase = Phase::Available;
+        }
         let version = self.updates.offer.as_ref().map(|offer| offer.version.clone());
-        self.change_update_state(cx, move |state| state.skipped = version);
+        if version.is_some() && self.updates.state.skipped != version {
+            self.change_update_state(cx, move |state| state.skipped = version);
+        }
+        cx.notify();
     }
 
     fn change_update_state(
@@ -263,49 +336,6 @@ impl CaptureWorkspace {
             }
         })
         .detach();
-    }
-
-    fn show_update_notes(&self, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(offer) = self.updates.offer.clone() else {
-            return;
-        };
-        window.open_dialog(cx, move |dialog, _, _| {
-            let page = offer.page();
-            let notes = if offer.notes.trim().is_empty() {
-                "This release has no description.".to_owned()
-            } else {
-                offer.notes.clone()
-            };
-            dialog
-                .title(format!("What is new in {}", offer.version))
-                .w(px(560.))
-                .child(
-                    div()
-                        .id("update-notes")
-                        .test_support()
-                        .max_h(px(360.))
-                        .overflow_y_scroll()
-                        .text_sm()
-                        .child(
-                            // The text comes from the network: no images, and only web links.
-                            TextView::markdown("update-notes-text", notes)
-                                .image_source(|_| gpui::ImageSource::Custom(Arc::new(|_, _| None)))
-                                .on_link_click(|url, _, _, cx| {
-                                    if is_web_link(url) {
-                                        cx.open_url(url);
-                                    }
-                                }),
-                        ),
-                )
-                .child(
-                    div().pt_3().child(
-                        Button::new("update-page")
-                            .small()
-                            .label("Open release page")
-                            .on_click(move |_, _, cx| cx.open_url(&page)),
-                    ),
-                )
-        });
     }
 
     fn update_text(&self) -> Option<String> {
@@ -334,37 +364,37 @@ impl CaptureWorkspace {
         })
     }
 
-    /// The buttons that fit the current step, in the banner and on the settings page.
-    fn update_actions(&self, page: bool, cx: &mut Context<Self>) -> Vec<Button> {
-        // Both places can be on screen in turn, never together; ids still differ for tests.
-        let id = |name: &'static str| (name, usize::from(page));
-        let button = |name, label: &str| Button::new(id(name)).small().label(label.to_owned());
-        let mut actions = Vec::new();
+    /// The buttons that fit the current step of the dialog.
+    fn update_actions(&self, cx: &mut Context<Self>) -> Vec<Button> {
+        let close = |id, label: &str, cx: &mut Context<Self>| {
+            Button::new(id).label(label.to_owned()).on_click(cx.listener(|this, _, window, cx| {
+                this.update_dismissed(cx);
+                window.close_dialog(cx);
+            }))
+        };
         match &self.updates.phase {
-            Phase::Idle | Phase::UpToDate | Phase::Checking => {}
-            Phase::Available => {
+            Phase::Available | Phase::Failed(_) => {
                 let direct = self
                     .updates
                     .offer
                     .as_ref()
                     .is_some_and(|offer| offer.can_install().is_ok());
-                actions.push(button("update-notes-button", "What is new").on_click(
-                    cx.listener(|this, _, window, cx| this.show_update_notes(window, cx)),
-                ));
-                if !page {
-                    actions.push(
-                        button("update-later", "Later")
-                            .on_click(cx.listener(|this, _, _, cx| this.skip_update(cx))),
-                    );
-                }
-                actions.push(
-                    button("update-download", if direct { "Download" } else { "Open download page" })
+                let label = match &self.updates.phase {
+                    _ if !direct => "Open download page",
+                    Phase::Failed(_) => "Try again",
+                    _ => "Update now",
+                };
+                vec![
+                    close("update-later", "Later", cx),
+                    Button::new("update-now")
                         .primary()
+                        .label(label)
                         .on_click(cx.listener(|this, _, _, cx| this.download_update(cx))),
-                );
+                ]
             }
-            Phase::Downloading(_) => actions.push(
-                button("update-cancel", "Cancel")
+            Phase::Downloading(_) => vec![
+                Button::new("update-cancel")
+                    .label("Cancel")
                     .disabled(
                         self.updates
                             .cancel
@@ -377,83 +407,72 @@ impl CaptureWorkspace {
                             cx.notify();
                         }
                     })),
-            ),
-            Phase::Ready(_) | Phase::Restarting => actions.push(
-                button("update-restart", "Restart and update")
+                close("update-hide", "Continue in the background", cx),
+            ],
+            Phase::Ready(_) | Phase::Restarting => vec![
+                close("update-later", "Later", cx),
+                Button::new("update-restart")
                     .primary()
+                    .label("Restart now")
                     .disabled(
                         self.update_must_wait() || matches!(self.updates.phase, Phase::Restarting),
                     )
                     .on_click(cx.listener(|this, _, _, cx| this.restart_to_update(cx))),
-            ),
-            Phase::Failed(_) => {
-                if self.updates.offer.is_some() {
-                    actions.push(button("update-page-button", "Open release page").on_click(
-                        cx.listener(|this, _, _, cx| {
-                            if let Some(offer) = &this.updates.offer {
-                                cx.open_url(&offer.page());
-                            }
-                        }),
-                    ));
-                }
-                if !page {
-                    actions.push(button("update-dismiss", "Close").on_click(cx.listener(
-                        |this, _, _, cx| {
-                            this.updates.phase = Phase::Idle;
-                            cx.notify();
-                        },
-                    )));
-                }
+            ],
+            Phase::Idle | Phase::UpToDate | Phase::Checking => {
+                vec![close("update-later", "Close", cx)]
             }
         }
-        actions
     }
 
-    pub(super) fn render_update_banners(
-        &self,
-        banner: impl Fn() -> gpui::Div,
-        cx: &mut Context<Self>,
-    ) -> Vec<gpui::Div> {
-        let mut banners = Vec::new();
+    /// Short texts beside the version in the status bar.
+    pub(super) fn render_update_hints(&self, cx: &mut Context<Self>) -> Vec<Button> {
+        let color = cx.theme().colors.primary;
+        let hint = |id, text: String, tooltip: String| {
+            Button::new(id)
+                .ghost()
+                .xsmall()
+                .accessibility_label(text.clone())
+                .tooltip(tooltip)
+                .child(div().text_color(color).child(text))
+        };
+        let mut hints = Vec::new();
         if let Some(outcome) = &self.updates.outcome {
-            let text = match outcome {
-                UpdateOutcome::Installed(version) => format!("Updated to version {version}"),
-                UpdateOutcome::RolledBack(version) => format!(
-                    "Version {version} did not work here, so the previous version was kept"
+            let (text, tooltip) = match outcome {
+                UpdateOutcome::Installed(version) => {
+                    ("Updated".into(), format!("Updated to version {version}. Click to hide."))
+                }
+                UpdateOutcome::RolledBack(version) => (
+                    format!("Update to {version} undone"),
+                    format!("Version {version} did not work here, so the previous version was kept. Click to hide."),
                 ),
             };
-            banners.push(
-                banner().child(div().flex_1().child(text)).child(
-                    Button::new("update-outcome-close")
-                        .small()
-                        .label("Close")
-                        .on_click(cx.listener(|this, _, _, cx| {
-                            this.updates.outcome = None;
-                            cx.notify();
-                        })),
-                ),
-            );
+            hints.push(hint("update-outcome", text, tooltip).on_click(cx.listener(
+                |this, _, _, cx| {
+                    this.updates.outcome = None;
+                    cx.notify();
+                },
+            )));
         }
-        let visible = match &self.updates.phase {
-            Phase::Idle | Phase::Checking | Phase::UpToDate => false,
-            Phase::Available => !self.updates.quiet,
-            _ => true,
+        let text = match &self.updates.phase {
+            _ if self.updates.offer.is_none() => None,
+            Phase::Idle | Phase::Checking | Phase::UpToDate => None,
+            Phase::Available => Some("Update available".into()),
+            Phase::Downloading(progress) => Some(format!(
+                "Downloading update… {} %",
+                progress.prepared * 100 / progress.total.max(1)
+            )),
+            Phase::Ready(_) => Some("Restart to update".into()),
+            Phase::Restarting => Some("Restarting…".into()),
+            Phase::Failed(_) => Some("Update failed".into()),
         };
-        if visible && let Some(text) = self.update_text() {
-            banners.push(
-                banner()
-                    .child(
-                        div()
-                            .id("update-banner")
-                            .test_support()
-                            .aria_label(text.clone())
-                            .flex_1()
-                            .child(text),
-                    )
-                    .children(self.update_actions(false, cx)),
+        if let Some(text) = text {
+            hints.push(
+                hint("update-hint", text, self.update_text().unwrap_or_default())
+                    .on_click(cx.listener(|this, _, window, cx| this.show_update(window, cx))),
             );
         }
-        banners
+        hints
     }
 
     pub(super) fn render_update_status(&self, cx: &mut Context<Self>) -> gpui::Div {
@@ -466,7 +485,15 @@ impl CaptureWorkspace {
                 self.update_text().unwrap_or_default()
             ),
         )
-        .children(self.update_actions(true, cx))
+        .when(self.updates.offer.is_some(), |row| {
+            row.child(
+                Button::new("update-show")
+                    .small()
+                    .primary()
+                    .label("Show update")
+                    .on_click(cx.listener(|this, _, window, cx| this.show_update(window, cx))),
+            )
+        })
         .child(
             Button::new("update-check")
                 .small()
@@ -511,21 +538,102 @@ impl CaptureWorkspace {
     }
 }
 
+impl Render for UpdateDialog {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let parts = self.owner.update(cx, |app, cx| {
+            let percent = match &app.updates.phase {
+                Phase::Downloading(progress) => {
+                    Some(progress.prepared as f32 * 100. / progress.total.max(1) as f32)
+                }
+                _ => None,
+            };
+            let text = match &app.updates.phase {
+                Phase::Available => format!("Installed: {}", app_core::version()),
+                _ => app.update_text().unwrap_or_default(),
+            };
+            let page = app.updates.offer.as_ref().map(AvailableUpdate::page);
+            (percent, text, page, app.update_actions(cx))
+        });
+        let Ok((percent, text, page, actions)) = parts else {
+            return div();
+        };
+        div()
+            .flex()
+            .flex_col()
+            .gap_3()
+            .child(
+                div()
+                    .id("update-status")
+                    .test_support()
+                    .aria_label(text.clone())
+                    .text_sm()
+                    .text_color(cx.theme().muted_foreground)
+                    .child(text),
+            )
+            .children(percent.map(|percent| Progress::new("update-progress").value(percent)))
+            .child(
+                div()
+                    .id("update-notes")
+                    .test_support()
+                    .max_h(px(320.))
+                    .overflow_y_scroll()
+                    .text_sm()
+                    .child(
+                        // The text comes from the network: no images, and only web links.
+                        TextView::markdown("update-notes-text", self.notes.clone())
+                            .image_source(|_| gpui::ImageSource::Custom(Arc::new(|_, _| None)))
+                            .on_link_click(|url, _, _, cx| {
+                                if is_web_link(url) {
+                                    cx.open_url(url);
+                                }
+                            }),
+                    ),
+            )
+            .child(
+                div()
+                    .flex()
+                    .flex_wrap()
+                    .items_center()
+                    .gap_2()
+                    .children(page.map(|page| {
+                        Button::new("update-page")
+                            .ghost()
+                            .label("Release page")
+                            .on_click(move |_, _, cx| cx.open_url(&page))
+                    }))
+                    .child(div().flex_1())
+                    .children(actions),
+            )
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[gpui::test]
-    fn updates_are_offered_quietly_and_wait_for_work(cx: &mut gpui::TestAppContext) {
+    fn an_update_opens_one_dialog_and_then_stays_in_the_status_bar(cx: &mut gpui::TestAppContext) {
+        use gpui::test::TestWindowExt as _;
         let handle = crate::ui_tests::open_workspace(cx);
-        let offer = || AvailableUpdate::synthetic("9.0.0", "Faster");
-        let banner = |cx: &mut gpui::TestAppContext| {
-            use gpui::test::TestWindowExt as _;
+        handle
+            .update(cx, |this, _, _| {
+                this.output_directory = Some(std::env::temp_dir());
+                this.settings_loading = false;
+            })
+            .unwrap();
+        let notes = "## New\n\n- **Faster** `capture`\n\n![x](https://example.com/x.png)";
+        let offer = |version| AvailableUpdate::synthetic(version, notes);
+        // The hint in the status bar, and whether the dialog is open.
+        let shown = |cx: &mut gpui::TestAppContext| {
+            cx.run_until_parked();
+            cx.update_window(handle.into(), |_, window, cx| window.render_frame(cx)).unwrap();
+            cx.run_until_parked();
             cx.update_window(handle.into(), |_, window, cx| {
                 window.render_frame(cx);
-                window
-                    .try_find("update-banner")
-                    .and_then(|found| found.label().map(str::to_owned))
+                let hint = window
+                    .try_find("update-hint")
+                    .and_then(|found| found.label().map(str::to_owned));
+                (hint, window.has_active_dialog(cx))
             })
             .unwrap()
         };
@@ -534,56 +642,45 @@ mod tests {
                 .update(cx, |this, _, cx| this.update_checked(found, asked, cx))
                 .unwrap();
         };
-        assert_eq!(banner(cx), None);
+        let click = |id: &'static str, cx: &mut gpui::TestAppContext| {
+            cx.update_window(handle.into(), |_, window, cx| window.click(id, cx)).unwrap();
+        };
+        let available = Some("Update available".to_owned());
+        assert_eq!(shown(cx), (None, false));
         checked(Err(anyhow::anyhow!("offline")), false, cx);
-        assert_eq!(banner(cx), None);
-        checked(Err(anyhow::anyhow!("offline")), true, cx);
-        assert!(banner(cx).unwrap().contains("offline"));
+        assert_eq!(shown(cx), (None, false));
         checked(Ok(None), true, cx);
-        assert_eq!(banner(cx), None);
-        checked(Ok(Some(offer())), false, cx);
-        assert_eq!(banner(cx).as_deref(), Some("Version 9.0.0 is available"));
+        assert_eq!(shown(cx), (None, false));
 
-        // Later keeps automatic checks quiet, asking shows it again.
-        cx.update_window(handle.into(), |_, window, cx| {
-            use gpui::test::TestWindowExt as _;
-            window.click(("update-later", 0usize), cx)
-        })
-        .unwrap();
-        assert_eq!(banner(cx), None);
-        checked(Ok(Some(offer())), false, cx);
-        assert_eq!(banner(cx), None);
-        checked(Ok(Some(offer())), true, cx);
-        assert!(banner(cx).is_some());
+        checked(Ok(Some(offer("9.0.0"))), false, cx);
+        assert_eq!(shown(cx), (available.clone(), true));
+        click("update-later", cx);
+        assert_eq!(shown(cx), (available.clone(), false));
 
-        // The notes are formatted, and the text from the network opens nothing but web pages.
-        let notes = "## New\n\n- **Faster** `capture`\n\n![x](https://example.com/x.png)";
-        checked(
-            Ok(Some(AvailableUpdate::synthetic("9.0.0", notes))),
-            true,
-            cx,
-        );
-        cx.update_window(handle.into(), |_, window, cx| {
-            use gpui::test::TestWindowExt as _;
-            window.render_frame(cx);
-            window.click(("update-notes-button", 0usize), cx);
-            window.render_frame(cx);
-            assert!(window.try_find("update-notes").is_some());
-            window.close_dialog(cx);
-        })
-        .unwrap();
-        assert!(is_web_link("https://example.com"));
-        assert!(!is_web_link("file:///C:/Windows/notepad.exe") && !is_web_link("ms-settings:"));
+        // The same version stays quiet, but the hint opens it again and so does asking.
+        checked(Ok(Some(offer("9.0.0"))), false, cx);
+        assert_eq!(shown(cx), (available.clone(), false));
+        click("update-hint", cx);
+        assert_eq!(shown(cx), (available.clone(), true));
+        click("update-later", cx);
+        checked(Ok(Some(offer("9.0.0"))), true, cx);
+        assert_eq!(shown(cx), (available.clone(), true));
+        click("update-later", cx);
 
-        // Running work is never cut off by a restart.
+        // Running work is neither covered by a dialog nor cut off by a restart.
+        handle.update(cx, |this, _, _| this.capturing = true).unwrap();
+        checked(Ok(Some(offer("9.0.1"))), false, cx);
+        assert_eq!(shown(cx), (available.clone(), false));
         handle
             .update(cx, |this, _, _| {
-                this.output_directory = Some(std::env::temp_dir());
-                this.settings_loading = false;
-                assert!(!this.update_must_wait());
-                this.capturing = true;
                 assert!(this.update_must_wait());
+                this.capturing = false;
+                assert!(!this.update_must_wait());
             })
             .unwrap();
+        assert_eq!(shown(cx), (available, false));
+
+        assert!(is_web_link("https://example.com"));
+        assert!(!is_web_link("file:///C:/Windows/notepad.exe") && !is_web_link("ms-settings:"));
     }
 }

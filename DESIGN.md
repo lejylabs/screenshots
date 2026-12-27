@@ -26,6 +26,7 @@ never changes annotation colors, masks or exported pixels.
   keyboard run the same `Cmd` list, so a command is added once in `commands.rs`.
 - The status bar shows the latest result, the save folder and the app version in every
   appearance. The title bar has a red bug button that opens the issue list.
+  An update opens one dialog per version, then stays as a hint beside the version.
 - Capture overlay: the frozen image dims outside the target. A click takes the
   outlined window, the control inside it (Windows) or the display, a drag takes an
   area. Size label and pixel magnifier follow the pointer; the wheel zooms the

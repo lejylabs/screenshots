@@ -57,8 +57,9 @@ version set in `crates/app-core/Cargo.toml`, is never offered as an update, and 
 - It asks GitHub when the first window opens after a start, then at most once a day; Settings → General → Updates turns that off.
   The request contains no user or device data beyond what any web request reveals.
 - Preview versions are offered to preview installations, or when switched on.
-- Downloading and restarting each need a click. Restarting waits until captures, uploads and the
-  editor are finished.
+- A new version opens a dialog once. After **Later** only a hint beside the version in the status bar
+  remains. **Update now** downloads and then restarts if the dialog is still open; otherwise the status
+  bar offers the restart. Nothing restarts while captures, uploads or the editor are in use.
 - Size and SHA-256 are checked after the download and again before the exchange. The old program is
   kept as `screenshots.previous.exe`. If the new version crashes before its window appears, the old
   one is restored and started. The copy is removed at the next start after a successful update.

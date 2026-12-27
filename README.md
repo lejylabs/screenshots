@@ -1,6 +1,6 @@
 # screenshots
 
-[![release][release badge]][releases] [![guide][guide badge]][guide] [![CI][ci badge]][ci link] [![Windows 10 and 11][windows badge]][releases] [![license][license badge]](LICENSE) ![rust 1.100][rust badge] [![Ko-fi][kofi badge]][kofi]
+[![download][download badge]][releases] [![guide][guide badge]][guide] <a href="https://github.com/lejylabs/screenshots/actions/workflows/rust.yml"><img alt="CI" height="28" src="https://github.com/lejylabs/screenshots/actions/workflows/rust.yml/badge.svg?branch=main"></a> [![Windows 10 and 11][windows badge]][releases] [![license][license badge]](LICENSE) ![rust 1.100][rust badge] [![Ko-fi][kofi badge]][kofi]
 
 A fast, open-source screenshot tool for Windows: capture, annotate, copy, save and share, without an account and without anything running in the background that you did not ask for. Written in Rust with a native, GPU-drawn interface.
 
@@ -91,15 +91,13 @@ Bug reports and pull requests are welcome. Please include the version from the s
 
 [MIT](LICENSE). Bundled components are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-[release badge]: https://img.shields.io/github/v/release/lejylabs/screenshots?style=for-the-badge&include_prereleases&logo=github&label=release
+[download badge]: .github/badges/download.svg
 [releases]: https://github.com/lejylabs/screenshots/releases
-[guide badge]: https://img.shields.io/badge/guide-screenshots_docs-1f6feb.svg?style=for-the-badge
+[guide badge]: .github/badges/guide.svg
 [guide]: https://lejylabs.github.io/screenshots/
-[ci badge]: https://img.shields.io/github/actions/workflow/status/lejylabs/screenshots/rust.yml?style=for-the-badge&branch=main&logo=github&label=CI
-[ci link]: https://github.com/lejylabs/screenshots/actions/workflows/rust.yml
-[windows badge]: https://img.shields.io/badge/windows-10_%7C_11-0078D4.svg?style=for-the-badge
-[license badge]: https://img.shields.io/badge/license-MIT-blue.svg?style=for-the-badge
-[rust badge]: https://img.shields.io/badge/rust-1.100-93450a.svg?style=for-the-badge&logo=rust
-[kofi badge]: https://img.shields.io/badge/ko--fi-support-FF5E5B.svg?style=for-the-badge&logo=kofi&logoColor=white
+[windows badge]: .github/badges/windows.svg
+[license badge]: .github/badges/license.svg
+[rust badge]: .github/badges/rust.svg
+[kofi badge]: .github/badges/kofi.svg
 [kofi]: https://ko-fi.com/lejy
 [issues]: https://github.com/lejylabs/screenshots/issues
