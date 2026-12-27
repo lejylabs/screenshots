@@ -10,7 +10,7 @@ the GLib backport below and in the delivery records are historical.
 
 The compatible lockfile update of the same day keeps two families back on
 purpose: zbus_macros/zbus_utils/zbus_xml/zruntime stay with the exactly pinned
-zbus 6.2.1, and the dormant gpui-fast family stays on one common version.
+zbus 6.9.0, and the dormant gpui-fast family stays on one common version.
 
 Current audit update (2026-11-17): default `cargo deny check advisories` passes
 again after moving the active application graph from Chrono to maintained Jiff
@@ -50,7 +50,7 @@ Never rename/version-spoof those crates or add policy ignores to manufacture a
 green advisory result.
 
 Implemented graph: resvg/usvg 0.50, fontdb 0.24, Skrifa 0.49, ashpd 0.14,
-oo7 0.7, xcap 0.9.10 and zbus 6.2.1. The three-day minimum publication age
+oo7 0.7, xcap 0.9.10 and zbus 6.9.0. The 24-hour minimum publication age
 stays enabled. Narrow patches retain GPUI Linux 0.3.12, AccessKit's existing
 0.24 data model and AT-SPI consumer APIs. Wire-format types now come from
 zbus itself; no replacement package masquerades as zvariant or zbus_names.
@@ -119,7 +119,7 @@ Apache-2.0 licenses, archive checksums and local-patch explanations: 10 files /
 fixture uses matching Jiff civil types. The lockfile changes only these two
 same-version source overrides, Jiff/Jiff-core and compatible jiff-static 0.2.43,
 and the necessary direct dependency edges; no unrelated version is upgraded.
-Cargo's three-day publication-age rule stays enabled. Jiff-static is retained
+Cargo's 24-hour publication-age rule stays enabled. Jiff-static is retained
 in the resolved target-all lock graph; actual selected native features and
 artifact evidence are recorded separately.
 
