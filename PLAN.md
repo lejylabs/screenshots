@@ -77,7 +77,7 @@ Dependencies are initial candidates, not unconditional commitments. Check mainte
 
 ### Stack constraints
 
-- Pin an exact GPUI source in Phase 0, either a Zed revision or a reviewed crates.io snapshot. The UI uses `gpui-kit` 0.9.1 and its pinned `gpui-pre-*` 0.3.12 family, replacing the earlier 1.27.0 packages. Cargo.lock freezes the resolved application graph. Record source provenance, packaging/platform patches, licenses and maintenance ownership; a version label is not proof of an unmodified or officially maintained upstream build. Forks that bundle tray/hotkeys/overlays are not adopted solely for those features.
+- Pin an exact GPUI source in Phase 0, either a Zed revision or a reviewed crates.io snapshot. The UI uses `gpui-kit` 1.1.0 and Zed's published `gpui` 0.3.0 family that it pins, replacing the earlier `gpui-pre-*` packages. Cargo.lock freezes the resolved application graph. Record source provenance, packaging/platform patches, licenses and maintenance ownership; a version label is not proof of an unmodified or officially maintained upstream build. Forks that bundle tray/hotkeys/overlays are not adopted solely for those features.
 - System tray, global hotkeys, clipboard, notifications, and file dialogs are platform crates. They are not GPUI features.
 - GPUI's foreground executor is the UI runtime. Tokio is not. See the execution model below.
 - Still-image codecs/CPU operations use the `image` crate. tiny-skia is a vector rasterization candidate; text requires a shaping/font pipeline. Blur and pixelate have an immediate bounded-resolution preview and are flattened in document order during export.

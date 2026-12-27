@@ -1,13 +1,37 @@
 # Maintained native dependency families
 
+Move to GPUI Kit 1.1 (2026-12-27): the UI uses gpui-kit, gpui-base and gpui-component 1.1.0 on Zed's
+published `gpui` 0.3.0 family instead of the `gpui-pre` 0.3.12 snapshot. xcap 0.11.0, HarfRust
+0.16.2, Skrifa 0.50.0, moxcms 0.9.3, AccessKit 0.25.2 with its adapters, and AT-SPI 0.30.0 moved
+along. zbus 5, zvariant 5, Chrono, reqwest's local fork and the old Objective-C crates (`cocoa`,
+`objc`) are out of the lock file.
+
+Seven local copies are gone, because the published crates are enough: gpui-kit, gpui-base,
+gpui-pre-scheduler and moxcms contain the former patches, zbus-lockstep and zbus-lockstep-macros 0.8
+use zbus 6, and gpui-pre-reqwest is not needed by GPUI 0.3. The five patched `gpui-pre` crates
+became `gpui`, `gpui_platform_windows`, `gpui_platform_linux`, `gpui_platform_macos` and
+`gpui_renderer_wgpu`. Each remaining copy lists its changes in `LOCAL-PATCH.md`.
+
+These stay behind the latest release, or stay as a copy, on purpose:
+
+- resvg/usvg 0.50 instead of 0.51 in GPUI and GPUI Component. 0.51 replaces the font selection
+  interface that GPUI's SVG renderer is built on. 0.50 needs HarfRust 0.15 and Skrifa 0.49, which
+  are therefore in the build beside the editor's HarfRust 0.16.2 and Skrifa 0.50.
+- cosmic-text 0.19 uses HarfRust 0.5. The local copy only raises fontdb.
+- `image` 0.25.10 requires moxcms 0.8, so app-core's 0.9.3 is a second version. See
+  `color-managed-input.md`.
+- atspi and accesskit_unix still require zbus 5 upstream, whose parts are unmaintained.
+- GPUI, GPUI Component and cosmic-text would otherwise bring in ttf-parser and paste, which are
+  unmaintained. With the published packages alone, `cargo deny check advisories` fails.
+
+`App::open_window` is asynchronous since GPUI 0.3. The app opens its windows with
+`open_window_sync`, which the local GPUI copy makes public, so capture admission and error handling
+keep their order.
+
 Update for 0.1.0-alpha.5 (2026-12-27): every direct dependency is on its latest release that is at
 least 24 hours old, except those listed here. app-core now uses one SHA-2 version instead of two.
 
 - rusqlite stays at 0.43, which the latest rusqlite_migration (2.9) requires.
-- gpui-kit 0.9.1, gpui-pre 0.3.12, AccessKit, AT-SPI, zbus-lockstep, xcap, harfrust, skrifa, moxcms
-  and cosmic-text stay, because they carry local patches or have to match crates that do. gpui-kit
-  1.x builds on Zed's published `gpui` 0.3.0 instead of `gpui-pre`, so the patches to the Windows,
-  Linux and macOS backends have to be moved there. That is a migration of its own.
 
 GTK/GLib removal (2026-12-27): GTK 3 and GLib 0.18 came only from tray-icon's
 default `libappindicator` feature. The Linux tray uses the application's own

@@ -2,6 +2,11 @@
 
 Downloads for every version are on the [releases page](https://github.com/lejylabs/screenshots/releases).
 
+## Unreleased
+
+- **New screenshot** and window captures now do what **After capture** says instead of always asking. Hold `Ctrl` while releasing the mouse, or take a tool first, to annotate.
+- Updated libraries, among them the user interface framework (GPUI Kit 1.1). Look and controls stay the same.
+
 ## 0.1.0-alpha.5
 
 **Recording**

@@ -1,7 +1,7 @@
 # GPUI Kit workspace rewrite
 
-The full presentation layer now uses GPUI Kit 0.9.1 and its pinned GPUI 0.3.12
-snapshot. Dark is the minimal appearance; Oldschool retains compact navigation
+The full presentation layer now uses GPUI Kit 1.1.0 and the GPUI 0.3.0 family
+that it pins. Dark is the minimal appearance; Oldschool retains compact navigation
 and colorful function icons; Classic, the default since 0.1.0-alpha.4, is a One Dark chrome mapping. The Rust capture/image/storage/upload core and its
 explicit output/cancellation contracts are reused.
 
@@ -37,10 +37,9 @@ product goals leave it open.
 
 | Started with | Opens |
 |---|---|
-| Region, Region with countdown | Overlay; releasing a drag or clicking a window finishes at once |
-| New screenshot | Overlay that stays open until Copy, Save, Upload or Cancel |
+| New screenshot, Region, Region with countdown | Overlay; releasing a drag or clicking a window finishes at once |
 | Last region, exact region | Overlay with that area already chosen; Enter finishes |
-| Window, active window | The window's own pixels in the editor window, so nothing covering it is included |
+| Window, active window | The window's own pixels, so nothing covering it is included; straight to the configured action, Annotate first opens the editor |
 | Whole display(s) | No tools, straight to the configured action; Annotate first opens the editor |
 
 - Taking a tool, drawing, holding Ctrl on release or Annotate first keeps the overlay open. The
@@ -59,9 +58,9 @@ end-to-end capture measurement.
 
 The application has one UI-framework dependency. Optional JavaScript extensions,
 speech, syntax engines, profilers and capture streams are not enabled. Cargo.lock
-freezes the matched dependency family. The previous Windows teardown safety fix
-is ported to the new backend under `vendor/gpui-pre-windows`; its license and
-provenance are retained.
+freezes the matched dependency family. The Windows teardown safety fix is part
+of upstream GPUI since 0.3.0; other local changes to the backend, its license and
+provenance are in `vendor/gpui_platform_windows`.
 
 ## Behavior and verification
 

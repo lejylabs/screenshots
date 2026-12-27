@@ -1091,7 +1091,7 @@ fn section_groups(
         SettingsSection::Capture => vec![
             group("After a capture")
                 .description(
-                    tr("Used when a region or display is captured, and by Enter in the tools. New screenshot always keeps the tools open."),
+                    tr("Used for every screenshot, and by Enter in the tools. Hold Ctrl while releasing the mouse to annotate one."),
                 )
                 .item(item(
                     owner,

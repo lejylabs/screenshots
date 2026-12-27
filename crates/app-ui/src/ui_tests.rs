@@ -1166,7 +1166,7 @@ fn default_export_format_failure_retains_active_choice(cx: &mut TestAppContext) 
     show_settings(handle, workspace::SettingsSection::Files, cx);
     cx.update_window(handle.into(), |_, window, cx| {
         scroll_to_control("save-jpeg-quality", window, cx);
-        window.within("save-as-format").click(1usize, cx);
+        window.within("save-as-format").click("JPEG", cx);
     })
     .unwrap();
     cx.run_until_parked();
@@ -1828,7 +1828,9 @@ fn output_profile_failure_preserves_active_choice_and_rejects_multi_image_output
     show_settings(handle, workspace::SettingsSection::Capture, cx);
     cx.update_window(handle.into(), |_, window, cx| {
         window.render_frame(cx);
-        window.within("capture-output-profile").click(0usize, cx);
+        window
+            .within("capture-output-profile")
+            .click(CaptureOutputProfile::LABELS[0], cx);
     })
     .unwrap();
     cx.run_until_parked();
@@ -5176,7 +5178,6 @@ fn topology_change_discards_completed_native_pixels_before_output(cx: &mut TestA
                 CaptureCompletion {
                     result: Ok((vec![], HashMap::new())),
                     preview: true,
-                    edit_selection: false,
                     profile: CaptureOutputProfile::CopyOnly,
                     preset_region: None,
                     repeating_region: false,
@@ -5872,7 +5873,11 @@ impl Selection {
                 let shot = frozen_display(cx, &folder);
                 let renders = HashMap::from([(shot.png_path.clone(), render_frame(&shot))]);
                 let setup = SelectionSetup {
-                    profile: CaptureOutputProfile::SaveOnly,
+                    profile: if setup.profile == CaptureOutputProfile::AnnotateFirst {
+                        setup.profile
+                    } else {
+                        CaptureOutputProfile::SaveOnly
+                    },
                     ..setup
                 };
                 this.show_overlays(OverlayMode::Fullscreen, &[shot], &renders, setup, cx);
@@ -6050,14 +6055,18 @@ fn drawing_works_before_and_after_the_region_which_stays_adjustable(cx: &mut Tes
 }
 
 #[gpui::test]
-fn ctrl_and_new_screenshot_keep_the_selection_open(cx: &mut TestAppContext) {
-    for stay_open in [false, true] {
+fn ctrl_and_annotate_first_keep_the_selection_open(cx: &mut TestAppContext) {
+    for annotate in [false, true] {
         let setup = SelectionSetup {
-            stay_open,
+            profile: if annotate {
+                CaptureOutputProfile::AnnotateFirst
+            } else {
+                CaptureOutputProfile::SaveOnly
+            },
             ..Default::default()
         };
-        let selection = Selection::open(if stay_open { "new" } else { "ctrl" }, setup, cx);
-        let modifiers = if stay_open {
+        let selection = Selection::open(if annotate { "annotate-first" } else { "ctrl" }, setup, cx);
+        let modifiers = if annotate {
             gpui::Modifiers::default()
         } else {
             cx.update(|cx| gpui::Modifiers::secondary_key(cx))
@@ -6210,7 +6219,6 @@ fn known_area_opens_preselected_and_a_stale_one_is_refused(cx: &mut TestAppConte
                 CaptureCompletion {
                     result: Ok((vec![changed], renders)),
                     preview: true,
-                    edit_selection: false,
                     profile: CaptureOutputProfile::SaveOnly,
                     preset_region: Some(region),
                     repeating_region: true,
@@ -6224,17 +6232,35 @@ fn known_area_opens_preselected_and_a_stale_one_is_refused(cx: &mut TestAppConte
 }
 
 #[gpui::test]
-fn captured_window_opens_its_own_pixels_with_the_tools(cx: &mut TestAppContext) {
+fn captured_window_follows_the_configured_action(cx: &mut TestAppContext) {
     let selection = Selection::open("window", SelectionSetup::default(), cx);
     let control = selection.control;
-    let editor = control
+    let (shot, render) = control
         .update(cx, |this, _, cx| {
             this.cancel_overlays(cx);
             let mut shot = frozen_display(cx, &selection.folder);
             shot.window_id = Some("42".into());
             shot.display_geometry = None;
             let render = render_frame(&shot);
-            this.finish_quick_capture(vec![shot], render, CaptureOutputProfile::SaveOnly, cx);
+            this.finish_quick_capture(
+                vec![shot.clone()],
+                render.clone(),
+                CaptureOutputProfile::SaveOnly,
+                cx,
+            );
+            assert!(this.editor.is_none(), "a configured action asks nothing");
+            (shot, render)
+        })
+        .unwrap();
+    cx.run_until_parked();
+    let editor = control
+        .update(cx, |this, _, cx| {
+            assert!(this.last_region.is_none());
+            assert_eq!(this.clipboard_status, "Clipboard unchanged (Save only)");
+            let path = this.last_saved.take().expect("window was saved");
+            assert_eq!(image::image_dimensions(path).unwrap(), (192, 108));
+            this.last_capture = None;
+            this.finish_quick_capture(vec![shot], render, CaptureOutputProfile::AnnotateFirst, cx);
             assert!(this.last_capture.is_none(), "nothing is output before the user decides");
             this.editor.unwrap()
         })
@@ -6243,18 +6269,8 @@ fn captured_window_opens_its_own_pixels_with_the_tools(cx: &mut TestAppContext) 
         window.render_frame(cx);
         window.find("tool-arrow");
         assert_ne!(window.find("export-copy-only").disabled(), Some(true));
-        window.press("enter", cx);
     })
     .unwrap();
-    cx.run_until_parked();
-    let path = control
-        .update(cx, |this, _, _| {
-            assert!(this.last_region.is_none());
-            assert_eq!(this.clipboard_status, "Clipboard unchanged (Save only)");
-            this.last_saved.clone().expect("window was saved")
-        })
-        .unwrap();
-    assert_eq!(image::image_dimensions(path).unwrap(), (192, 108));
     std::fs::remove_dir_all(selection.folder).unwrap();
 }
 

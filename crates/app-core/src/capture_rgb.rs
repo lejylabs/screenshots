@@ -1,6 +1,6 @@
 //! Tagged packed native RGB -> normalized SDR sRGB, without float image expansion.
 use crate::{CaptureError, capture_color, image_cancel::ImageWork, validate_image_size};
-use moxcms::{ColorPrimaries, Matrix3d, TransferCharacteristics, Vector3d, WHITE_POINT_D65};
+use moxcms::{ColorPrimaries, Matrix3d, TransferCharacteristics, Vector3d, white_point_d65};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -173,8 +173,8 @@ impl Conversion {
             NativeRgbPrimaries::AdobeRgb => ColorPrimaries::ADOBE_RGB,
         };
         // Reuse the managed-color dependency's D65 chromaticities/matrix algebra.
-        let xyz = primaries.transform_to_xyz_d(WHITE_POINT_D65);
-        let srgb = ColorPrimaries::BT_709.transform_to_xyz_d(WHITE_POINT_D65);
+        let xyz = primaries.transform_to_xyz_d(white_point_d65());
+        let srgb = ColorPrimaries::BT_709.transform_to_xyz_d(white_point_d65());
         Self {
             source,
             matrix: srgb.inverse() * xyz,

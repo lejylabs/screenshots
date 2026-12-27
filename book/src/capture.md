@@ -2,14 +2,13 @@
 
 | Start with | What happens |
 | --- | --- |
-| New screenshot | The screen freezes. Choose an area, annotate it, then **Copy**, **Save** or **Upload** |
-| Region | Finished as soon as you release the mouse or click a window |
+| New screenshot, region | The screen freezes. Finished as soon as you release the mouse or click a window |
 | Window, display, all displays | Captured at once |
 | Last region again, exact region | The area is already chosen; `Enter` finishes |
 | Several areas | Choose as many areas as you like, also across displays, then press `Enter`. They become one picture with the gaps left transparent. Windows only |
 | With a countdown | Time to open a menu first |
 
-**After capture** in the left column decides what happens with a finished picture, for example copy and save.
+**After capture** in the left column decides what happens with a finished picture, for example copy and save. To annotate, take a tool before choosing the area, hold `Ctrl` while releasing the mouse, or choose **Open the editor first** there. Then finish with **Copy**, **Save** or **Upload**. **Settings → Shortcuts** can set a different action for each shortcut.
 
 While choosing an area:
 

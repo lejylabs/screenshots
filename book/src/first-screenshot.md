@@ -2,11 +2,9 @@
 
 1. Start the app. Its window opens and an icon appears next to the clock, possibly under the hidden icons.
 2. Press `Ctrl+Shift+E`. The screen freezes.
-3. Drag over the area you want, or click a window.
-4. Annotate it with the tools in the bar.
-5. Press **Copy**, **Save** or **Upload**.
+3. Drag over the area you want, or click a window. The picture is copied and saved unless you change **After capture** in the left column.
 
-In a hurry? `Ctrl+Shift+R` finishes as soon as you release the mouse. The finished picture is copied and saved unless you change **After capture** in the left column.
+To annotate first, hold `Ctrl` while releasing the mouse or take a tool from the bar before choosing the area. Then press **Copy**, **Save** or **Upload**.
 
 ## The tray icon
 

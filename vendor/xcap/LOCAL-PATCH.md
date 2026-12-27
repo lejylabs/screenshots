@@ -1,8 +1,10 @@
 # Physical Windows GDI window capture
 
-Published `xcap 0.9.10`, upstream commit
-`6b4ad603b01bb18a6170f9ff6b5aebcebab174ec`, with original Apache-2.0 license and
-source. The source version is unchanged; this is a local source patch.
+Published `xcap 0.11.0`, upstream commit
+`ca72fdd6cfb6f2ee5bd48a8e806916428000ec8d`, archive SHA-256
+`8facf798212c56a0e03277f71e84f468fb4a219fd0984daa0ada73f8e424730d`, with original
+Apache-2.0 license and source. The examples, development files, the GNOME
+extension and upstream's own dependency patches are left out.
 
 Windows GDI window capture now renders into the physical `GetWindowRect`
 extent under a scoped per-monitor-v2 DPI context, then performs exactly one
@@ -29,20 +31,20 @@ repository for the feature contract and measured verification state.
 
 The video and WGC paths are unchanged. Windows monitor rendering
 is unchanged; the shared GDI readback now rejects incomplete scanline returns.
-The only
-manifest feature addition is the existing windows dependency's `Win32_UI_HiDpi`.
 
-## Linux Wayland still-image disk fallback removal
+Reading the Windows build number passes the buffer size in bytes and checks the
+returned length. Upstream passes a number of u16 values.
 
-The Linux still path no longer invokes GNOME ScreenshotArea or the portal
-Screenshot interface, stages/deletes PNG files or holds a global D-Bus mutex.
-Its existing in-memory wlroots implementation remains, with positive dimensions
-and a 256-MiB RGBA admission bound. Unused PNG/URI helpers and the ashpd
-`screenshot` feature are removed. Callers must still establish real Wayland
-logical coordinates; the application refuses named XWayland monitor/region
-captures instead of substituting a picker. Its explicit portal source lives in
-the application's bounded ScreenCast/PipeWire worker adapter.
+## Linux Wayland still images
 
+`wayland/capture.rs` keeps only the in-memory screencopy path with a 256-MiB RGBA
+bound. Upstream's fallbacks through GNOME, KWin and the portal's Screenshot
+interface are left out, because they write PNG files or open a picker. The
+application has its own portal source in a bounded ScreenCast/PipeWire worker.
+
+`ImplWindow::all()` returns only X11 and XWayland windows, as in 0.9.10. The
+window lists of desktop-specific Wayland bridges that came with 0.11 are not
+used: the application cannot capture their handles.
 
 ## Linux X11 physical region bounds
 
@@ -78,7 +80,13 @@ optimized comparative evidence is recorded with the integration checks; these
 software fixtures do not establish physical HDR/profile or reference-hardware
 resource acceptance.
 
+## macOS display list
+
+`macos/display_inventory.rs` asks for the number of active displays first and
+repeats the query when it changes, instead of stopping at 16 displays.
+
 ## Lint policy
 
-`Cargo.toml` allows `deprecated` for the upstream macOS calls, because path dependencies
-are not lint-capped like registry crates.
+`Cargo.toml` allows `deprecated`, `dead_code` and `unused_imports`, because path
+dependencies are not lint-capped like registry crates and the unused Wayland
+window code stays in the source.

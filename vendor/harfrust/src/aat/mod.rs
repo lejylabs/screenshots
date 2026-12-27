@@ -10,6 +10,7 @@ use crate::aat::common::SafeToBreakAccel;
 use crate::aat::kern::KernSubtableCache;
 use crate::aat::kerx::KerxSubtableCache;
 use crate::aat::morx::{MorphSubtableCache, MorphSubtableDescriptor};
+use crate::budget::Budget;
 use crate::once::Once;
 use crate::ot::OtCache;
 use alloc::boxed::Box;
@@ -33,6 +34,9 @@ pub struct AatCache {
     kern: Once<Box<Yoke<KernTableCache<'static>, Arc<Tables>>>>,
     kerx: Once<Box<Yoke<KerxTableCache<'static>, Arc<Tables>>>>,
     tables: Option<Yoke<CachedAatTables<'static>, Arc<Tables>>>,
+    /// The allowance shared by the accelerators above, as the layout
+    /// lookups share theirs.
+    budget: Budget,
 }
 
 impl AatCache {
@@ -43,6 +47,17 @@ impl AatCache {
             0
         };
         let gsub_len = ot_cache.gsub_len;
+        let bytes = tables.as_deref().map_or(0, |tables| {
+            [
+                tables.morx_data(),
+                tables.mort_data(),
+                tables.kern_data(),
+                tables.kerx_data(),
+            ]
+            .into_iter()
+            .flatten()
+            .fold(0usize, |bytes, data| bytes.saturating_add(data.len()))
+        });
         Self {
             morx: Once::new(),
             mort: Once::new(),
@@ -53,6 +68,7 @@ impl AatCache {
                     CachedAatTables::new(tables, gsub_len, active_gdef_len)
                 })
             }),
+            budget: Budget::for_table_bytes(bytes),
         }
     }
 }
@@ -88,13 +104,37 @@ impl<'a> CachedAatTables<'a> {
         let morx = tables.morx().ok().filter(|morx| {
             let morx_len = morx.offset_data().len() as u32;
             !is_morx_blocklisted(morx_len, gsub_len, gdef_len)
+                && is_within_subtable_limit(
+                    morx.chains()
+                        .iter()
+                        .flatten()
+                        .map(|chain| chain.n_subtables()),
+                )
         });
+        let mort = tables.mort().ok().filter(|mort| {
+            is_within_subtable_limit(
+                mort.chains()
+                    .iter()
+                    .flatten()
+                    .map(|chain| u32::from(chain.n_subtables())),
+            )
+        });
+        let kern = tables.kern().ok().filter(|kern| {
+            is_within_subtable_limit(core::iter::once(match kern {
+                Kern::Ot(kern) => u32::from(kern.n_tables()),
+                Kern::Aat(kern) => kern.n_tables(),
+            }))
+        });
+        let kerx = tables
+            .kerx()
+            .ok()
+            .filter(|kerx| is_within_subtable_limit(core::iter::once(kerx.n_tables())));
         Self {
             morx,
-            mort: tables.mort().ok(),
+            mort,
             ankr: tables.ankr().ok(),
-            kern: tables.kern().ok(),
-            kerx: tables.kerx().ok(),
+            kern,
+            kerx,
             trak: tables.trak().ok(),
             feat: tables.feat().ok(),
             ltag: tables.ltag().ok(),
@@ -116,7 +156,7 @@ pub(crate) struct MorphTableCache<'a> {
 }
 
 impl<'a> MorphTableCache<'a> {
-    fn new_morx(morx: &Morx<'a>, num_glyphs: u32) -> Self {
+    fn new_morx(morx: &Morx<'a>, num_glyphs: u32, budget: &Budget) -> Self {
         let mut cache = Self::default();
         for (chain_index, chain) in morx.chains().iter().enumerate() {
             let Ok(chain) = chain else {
@@ -128,6 +168,11 @@ impl<'a> MorphTableCache<'a> {
                 };
                 let entry =
                     MorphSubtableCache::new_morx(&subtable, num_glyphs, &mut cache.safe_to_break);
+                // Past the allowance, the remaining subtables stay skipped,
+                // as exhausted layout lookups do.
+                if budget.alloc::<u8>(entry.retained_bytes()).is_err() {
+                    return cache;
+                }
                 cache
                     .descriptors
                     .push(MorphSubtableCache::descriptor_morx(chain_index, &subtable));
@@ -137,7 +182,7 @@ impl<'a> MorphTableCache<'a> {
         cache
     }
 
-    fn new_mort(mort: &Mort<'a>, num_glyphs: u32) -> Self {
+    fn new_mort(mort: &Mort<'a>, num_glyphs: u32, budget: &Budget) -> Self {
         let mut cache = Self::default();
         for (chain_index, chain) in mort.chains().iter().enumerate() {
             let Ok(chain) = chain else {
@@ -149,6 +194,9 @@ impl<'a> MorphTableCache<'a> {
                 };
                 let entry =
                     MorphSubtableCache::new_mort(&subtable, num_glyphs, &mut cache.safe_to_break);
+                if budget.alloc::<u8>(entry.retained_bytes()).is_err() {
+                    return cache;
+                }
                 cache
                     .descriptors
                     .push(MorphSubtableCache::descriptor_mort(chain_index, &subtable));
@@ -167,13 +215,16 @@ pub(crate) struct KernTableCache<'a> {
 }
 
 impl<'a> KernTableCache<'a> {
-    fn new(kern: &Kern<'a>, num_glyphs: u32) -> Self {
+    fn new(kern: &Kern<'a>, num_glyphs: u32, budget: &Budget) -> Self {
         let mut cache = Self::default();
         for subtable in kern.subtables() {
             let Ok(subtable) = subtable else {
                 continue;
             };
             let entry = KernSubtableCache::new(&subtable, num_glyphs, &mut cache.safe_to_break);
+            if budget.alloc::<u8>(entry.retained_bytes()).is_err() {
+                break;
+            }
             cache.subtables.push(entry);
         }
         cache
@@ -188,13 +239,16 @@ pub(crate) struct KerxTableCache<'a> {
 }
 
 impl<'a> KerxTableCache<'a> {
-    fn new(kerx: &Kerx<'a>, num_glyphs: u32) -> Self {
+    fn new(kerx: &Kerx<'a>, num_glyphs: u32, budget: &Budget) -> Self {
         let mut cache = Self::default();
         for subtable in kerx.subtables().iter() {
             let Ok(subtable) = subtable else {
                 continue;
             };
             let entry = KerxSubtableCache::new(&subtable, num_glyphs, &mut cache.safe_to_break);
+            if budget.alloc::<u8>(entry.retained_bytes()).is_err() {
+                break;
+            }
             cache.subtables.push(entry);
         }
         cache
@@ -214,6 +268,25 @@ impl<'a> core::ops::Deref for AatData<'a> {
     fn deref(&self) -> &Self::Target {
         self.tables
     }
+}
+
+/// The most subtables a `kern`, `kerx`, `mort` or `morx` table may have, as
+/// in HarfBuzz (`HB_AAT_MAX_SUBTABLES`). A table that declares more is
+/// ignored. Each applied subtable walks the whole buffer and its accelerator
+/// keeps glyph sets, so this bounds both.
+pub(crate) const MAX_SUBTABLES: u32 = 1024;
+
+/// Whether the subtable counts of a table's chains (or the table's single
+/// subtable count) add up to at most `MAX_SUBTABLES`.
+fn is_within_subtable_limit(counts: impl Iterator<Item = u32>) -> bool {
+    let mut total = 0u32;
+    for count in counts {
+        total = total.saturating_add(count);
+        if total > MAX_SUBTABLES {
+            return false;
+        }
+    }
+    true
 }
 
 use crate::algs::HB_CODEPOINT_ENCODE3 as encode3;
@@ -257,7 +330,7 @@ impl<'a> AatData<'a> {
                 tables
                     .morx
                     .as_ref()
-                    .map(|morx| MorphTableCache::new_morx(morx, tables.num_glyphs))
+                    .map(|morx| MorphTableCache::new_morx(morx, tables.num_glyphs, &cache.budget))
                     .unwrap_or_default()
             }))
         });
@@ -273,7 +346,7 @@ impl<'a> AatData<'a> {
                 tables
                     .mort
                     .as_ref()
-                    .map(|mort| MorphTableCache::new_mort(mort, tables.num_glyphs))
+                    .map(|mort| MorphTableCache::new_mort(mort, tables.num_glyphs, &cache.budget))
                     .unwrap_or_default()
             }))
         });
@@ -289,7 +362,7 @@ impl<'a> AatData<'a> {
                 tables
                     .kern
                     .as_ref()
-                    .map(|kern| KernTableCache::new(kern, tables.num_glyphs))
+                    .map(|kern| KernTableCache::new(kern, tables.num_glyphs, &cache.budget))
                     .unwrap_or_default()
             }))
         });
@@ -305,7 +378,7 @@ impl<'a> AatData<'a> {
                 tables
                     .kerx
                     .as_ref()
-                    .map(|kerx| KerxTableCache::new(kerx, tables.num_glyphs))
+                    .map(|kerx| KerxTableCache::new(kerx, tables.num_glyphs, &cache.budget))
                     .unwrap_or_default()
             }))
         });
@@ -322,7 +395,7 @@ mod tests {
     use alloc::sync::Arc;
     use read_fonts::{
         model::{Blob, TableFunction},
-        FontRef,
+        FontData, FontRead, FontRef,
     };
 
     fn initialized(cache: &AatCache) -> [bool; 4] {
@@ -347,6 +420,53 @@ mod tests {
         buffer.push_str(text);
         buffer.guess_segment_properties();
         ShapePlan::new(font, buffer.direction(), buffer.script(), None, &[])
+    }
+
+    #[test]
+    fn advancing_kerning_transitions_preserve_the_budget() {
+        let kern = include_bytes!("../../tests/fonts/in-house/kern-format1.ttf").as_slice();
+        let kerx = include_bytes!("../../tests/fonts/rb_custom/kerx-stream-20.ttf").as_slice();
+        // Allow for marking unsafe breaks and, in kerx, reading the action
+        // values. All transitions in these two runs advance.
+        for (bytes, budget) in [(kern, 2), (kerx, 8)] {
+            let font = Font::new(bytes.to_vec(), 0).unwrap();
+            let shaper = ShaperFont::new(&font);
+            let plan = plan_for_text(&font, "ab");
+            let mut buffer = Buffer::new();
+            // Glyph 0 takes the start-state fast path. Glyphs 1 and 2
+            // exercise the ordinary transitions and their kerning actions.
+            buffer.push_codepoints(&[0, 0, 1, 2]);
+            buffer.set_direction(crate::Direction::LeftToRight);
+            buffer.clear_positions();
+            for glyph in buffer.glyph_infos_mut() {
+                glyph.mask = plan.kern_mask;
+            }
+            buffer.max_ops = budget;
+            if plan.apply_kerx {
+                layout::position(
+                    &plan,
+                    shaper.layout(),
+                    shaper.scale(),
+                    &mut buffer,
+                    #[cfg(feature = "tracing")]
+                    &shaper,
+                );
+            } else {
+                assert!(plan.apply_kern);
+                kern::apply(
+                    &plan,
+                    shaper.layout(),
+                    shaper.scale(),
+                    &mut buffer,
+                    #[cfg(feature = "tracing")]
+                    &shaper,
+                )
+                .unwrap();
+            }
+            assert!(buffer.successful);
+            assert_eq!(buffer.max_ops, 0);
+            assert!(buffer.glyph_positions().iter().any(|p| p.x_advance != 0));
+        }
     }
 
     #[test]
@@ -476,6 +596,151 @@ mod tests {
         assert_eq!(positions[1].x_offset, -50);
     }
 
+    /// A morx table with one insertion subtable that inserts `count` glyphs
+    /// of `list`, from `start`, after each of `glyphs`.
+    fn insertion_morx(glyphs: [u16; 2], list: &[u16], start: u16, count: u16) -> Vec<u8> {
+        let first = glyphs[0].min(glyphs[1]);
+        let last = glyphs[0].max(glyphs[1]);
+        // A format 8 lookup giving `glyphs` class 4, padded to four bytes.
+        let mut classes = vec![8, first, last - first + 1];
+        classes.extend((first..=last).map(|gid| if glyphs.contains(&gid) { 4 } else { 1 }));
+        classes.resize(classes.len().next_multiple_of(2), 0);
+        let states = [0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+        let entries = [0, 0, 0xFFFF, 0xFFFF, 0, count << 5, start, 0xFFFF];
+        let class_table = 20;
+        let state_array = class_table + 2 * classes.len() as u32;
+        let entry_table = state_array + 2 * states.len() as u32;
+        let insertion_action = entry_table + 2 * entries.len() as u32;
+        let mut body = vec![];
+        for value in [5, class_table, state_array, entry_table, insertion_action] {
+            body.extend(value.to_be_bytes());
+        }
+        for value in classes.iter().chain(&states).chain(&entries).chain(list) {
+            body.extend(value.to_be_bytes());
+        }
+        let subtable_len = 12 + body.len() as u32;
+        let mut morx = vec![];
+        // version 2, one chain of one subtable, an insertion in every direction
+        for value in [
+            0x0002_0000,
+            1,
+            1,
+            16 + subtable_len,
+            0,
+            1,
+            subtable_len,
+            0x2000_0005,
+            1,
+        ] {
+            morx.extend(u32::to_be_bytes(value));
+        }
+        morx.extend(body);
+        morx
+    }
+
+    #[test]
+    fn morx_insertion_index_past_u16() {
+        let bytes = include_bytes!("../../tests/fonts/text-rendering-tests/TestKERNOne.otf");
+        let source = FontRef::new(bytes).unwrap();
+        let source_font = Font::new(bytes.to_vec(), 0).unwrap();
+        let charmap = source_font.charmap();
+        let u = charmap.map_unicode('u' as u32).unwrap().to_u32() as u16;
+        let t = charmap.map_unicode('T' as u32).unwrap().to_u32() as u16;
+        let shape_with = |list: &[u16], start: u16, count: u16| -> Vec<u32> {
+            let morx = insertion_morx([u, t], list, start, count);
+            let source = source.clone();
+            let tables = TableFunction::new(Arc::new(move |tag| {
+                if tag == Tag::new(b"morx") {
+                    Some(Blob::from(morx.clone()))
+                } else {
+                    source
+                        .data_for_tag(tag)
+                        .map(|data| Blob::from(data.as_bytes().to_vec()))
+                }
+            }));
+            let font = Font::new(tables, 0).unwrap();
+            let shaper = ShaperFont::new(&font);
+            let plan = plan_for_text(&font, "uT");
+            let buffer = shape_text(&shaper, "uT", &plan);
+            buffer
+                .glyph_infos()
+                .iter()
+                .map(|info| info.glyph_id)
+                .collect()
+        };
+        // 65,536 glyphs, the first different from the rest.
+        let mut long = vec![u; 0x1_0000];
+        long[0] = t;
+        let short = [t, u, u, u];
+        assert_eq!(shape_with(&short, 2, 2), [u, u, u, t, u, u].map(u32::from));
+        assert_eq!(shape_with(&long, 0xFFFE, 2), shape_with(&short, 2, 2));
+        // The third glyph's index is past the end of either list.
+        assert_eq!(shape_with(&long, 0xFFFE, 3), shape_with(&short, 2, 3));
+    }
+
+    #[test]
+    fn kerx_format4_leaves_distant_glyphs_unattached() {
+        let bytes = include_bytes!("../../tests/fonts/text-rendering-tests/TestKERNOne.otf");
+        let source = FontRef::new(bytes).unwrap();
+        let source_font = Font::new(bytes.to_vec(), 0).unwrap();
+        let charmap = source_font.charmap();
+        let base = charmap.map_unicode('u' as u32).unwrap().to_u32() as u16;
+        let attached = charmap.map_unicode('T' as u32).unwrap().to_u32() as u16;
+        let mut classes = [(base, 4u16), (attached, 5u16)];
+        classes.sort_unstable();
+        // A format-4 kerx subtable that marks `base` and attaches every
+        // following `attached` glyph to it.
+        #[rustfmt::skip]
+        let mut kerx = vec![
+            0, 2, 0, 0, // version 2, padding
+            0, 0, 0, 1, // nTables
+            0, 0, 0, 102, // subtable length
+            0, 0, 0, 4, // coverage: horizontal, format 4
+            0, 0, 0, 0, // tupleCount
+            0, 0, 0, 6, // nClasses
+            0, 0, 0, 20, // classTableOffset
+            0, 0, 0, 40, // stateArrayOffset
+            0, 0, 0, 64, // entryTableOffset
+            0x80, 0, 0, 82, // flags: control point coordinates, action offset
+            0, 6, 0, 4, 0, 2, 0, 0, 0, 0, 0, 0, // lookup format 6, two units
+        ];
+        for (glyph, class) in classes {
+            kerx.extend_from_slice(&glyph.to_be_bytes());
+            kerx.extend_from_slice(&class.to_be_bytes());
+        }
+        #[rustfmt::skip]
+        kerx.extend_from_slice(&[
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, // state 0: class 4 takes entry 1
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 2, // state 1: class 5 takes entry 2
+            0, 0, 0, 0, 0xFF, 0xFF, // entry 0: no action
+            0, 1, 0x80, 0, 0xFF, 0xFF, // entry 1: mark, go to state 1
+            0, 1, 0, 0, 0, 0, // entry 2: action 0, stay in state 1
+            0, 0, 0, 0, 0, 0, 0, 0, // action 0: both points at the origin
+        ]);
+        let tables = TableFunction::new(Arc::new(move |tag| {
+            if tag == Tag::new(b"kerx") {
+                Some(Blob::from(kerx.clone()))
+            } else {
+                source
+                    .data_for_tag(tag)
+                    .map(|data| Blob::from(data.as_bytes().to_vec()))
+            }
+        }));
+        let font = Font::new(tables, 0).unwrap();
+        let shaper = ShaperFont::new(&font);
+        let text = format!("u{}", "T".repeat(40000));
+        let plan = plan_for_text(&font, &text);
+        assert!(plan.apply_kerx);
+
+        let buffer = shape_text(&shaper, &text, &plan);
+        let positions = buffer.glyph_positions();
+        let base_advance = shaper.default_glyph_h_advance(base.into());
+        assert_eq!(positions[1].x_offset, -base_advance);
+        assert_ne!(positions[32768].x_offset, 0);
+        // 32769 glyphs do not fit the 16-bit attachment chain.
+        assert_eq!(positions[32769].x_offset, 0);
+    }
+
     #[test]
     fn concurrent_first_shapes_share_morx_cache() {
         let font = Font::new(
@@ -512,5 +777,47 @@ mod tests {
             }
         });
         assert_eq!(initialized(cache), [true, false, false, false]);
+    }
+
+    #[test]
+    fn morx_cache_stops_at_the_preprocessing_allowance() {
+        const N_SUBTABLES: usize = 8;
+        // A non-contextual subtable whose single format 2 segment maps the
+        // whole glyph space to glyph 1: 30 bytes of font, 128 set pages.
+        #[rustfmt::skip]
+        let subtable = [
+            0, 0, 0, 30, // length
+            0, 0, 0, 4, // coverage: non-contextual
+            0, 0, 0, 1, // subFeatureFlags
+            0, 2, 0, 6, 0, 1, // lookup format 2, unitSize, nUnits
+            0, 6, 0, 0, 0, 0, // searchRange, entrySelector, rangeShift
+            0xFF, 0xFE, 0, 0, 0, 1, // lastGlyph, firstGlyph, value
+        ];
+        #[rustfmt::skip]
+        let mut morx = vec![
+            0, 2, 0, 0, // version 2, unused
+            0, 0, 0, 1, // nChains
+            0, 0, 0, 1, // defaultFlags
+        ];
+        morx.extend_from_slice(&(16 + 30 * N_SUBTABLES as u32).to_be_bytes()); // chainLength
+        morx.extend_from_slice(&[0, 0, 0, 0]); // nFeatureEntries
+        morx.extend_from_slice(&(N_SUBTABLES as u32).to_be_bytes()); // nSubtables
+        for _ in 0..N_SUBTABLES {
+            morx.extend_from_slice(&subtable);
+        }
+        let morx = Morx::read(FontData::new(&morx)).unwrap();
+
+        let budget = Budget::for_table_bytes(morx.offset_data().len());
+        let cache = MorphTableCache::new_morx(&morx, 4, &budget);
+        assert_eq!(cache.subtables.len(), N_SUBTABLES);
+        let entry_bytes = cache.subtables[0].retained_bytes();
+        assert!(entry_bytes > 128 * 80);
+        assert!(budget.remaining().1 <= (4 << 20) - N_SUBTABLES * entry_bytes);
+
+        let budget = Budget::new(usize::MAX, 3 * entry_bytes);
+        let cache = MorphTableCache::new_morx(&morx, 4, &budget);
+        assert_eq!(cache.subtables.len(), 3);
+        assert_eq!(cache.descriptors.len(), 3);
+        assert_eq!(budget.remaining().1, 0);
     }
 }

@@ -89,7 +89,7 @@ async fn registration(
     let end = Instant::now() + Duration::from_secs(10);
     loop {
         let (is_eligible, retiring, token) = handle.update(cx, |_, window, _| {
-            gpui_windows::native_drop_acceptance_window_state(native(window)?)
+            gpui_platform_windows::native_drop_acceptance_window_state(native(window)?)
         })??;
         if is_eligible == eligible
             && !retiring
@@ -126,7 +126,7 @@ pub fn run(case: &str) -> Result<()> {
         }
     }
     let case = case.to_owned();
-    gpui_windows::run_native_drop_ui_acceptance(&case.clone(), || run_private(case))
+    gpui_platform_windows::run_native_drop_ui_acceptance(&case.clone(), || run_private(case))
 }
 fn run_private(case: String) -> Result<()> {
     let source_oracle_control = std::env::var("SCREENSHOTS_DROP_ACCEPTANCE_CONTROL")
@@ -161,18 +161,18 @@ fn run_private(case: String) -> Result<()> {
         "https://example.invalid/owned.png".into()
     };
     let mut consumer = if case == "gpui-cancel" {
-        Some(gpui_windows::native_drop_acceptance_arm_consumer(
+        Some(gpui_platform_windows::native_drop_acceptance_arm_consumer(
             "body-held",
         ))
     } else if case == "gpui-busy" {
-        Some(gpui_windows::native_drop_acceptance_arm_consumer(
+        Some(gpui_platform_windows::native_drop_acceptance_arm_consumer(
             "busy-admission",
         ))
     } else {
         None
     };
     if case == "gpui-cancel" {
-        gpui_windows::hold_native_drop_acceptance_delivery();
+        gpui_platform_windows::hold_native_drop_acceptance_delivery();
     }
     let result = Arc::new(Mutex::new(None));
     let reported = result.clone();
@@ -255,7 +255,7 @@ fn run_private(case: String) -> Result<()> {
                             Ok::<_, anyhow::Error>(rect)
                         })??;
                         window.update(cx, |_, window, _| {
-                            gpui_windows::native_drop_acceptance_rearm(native(window)?)
+                            gpui_platform_windows::native_drop_acceptance_rearm(native(window)?)
                         })??;
                         // WM_SHOWWINDOW coalescing is exercised without any resize or visibility observer.
                         window.update(cx, |_, window, _| {
@@ -286,7 +286,7 @@ fn run_private(case: String) -> Result<()> {
                             unsafe { ClientToScreen(hwnd as _, &mut point) } != 0,
                             "Owned final point"
                         );
-                        gpui_windows::native_drop_acceptance_input(
+                        gpui_platform_windows::native_drop_acceptance_input(
                             hwnd,
                             &input_source,
                             &url,
@@ -294,22 +294,22 @@ fn run_private(case: String) -> Result<()> {
                             point.y,
                         )
                     })??;
-                    let source_result=cx.background_executor().spawn(async{gpui_windows::native_drop_acceptance_drive()}).await;
+                    let source_result=cx.background_executor().spawn(async{gpui_platform_windows::native_drop_acceptance_drive()}).await;
                     let deferred_source=if source_oracle_control {Some(source_result)} else {source_result?;None};
                     if selected_case == "gpui-cancel" {
-                        let held = gpui_windows::native_drop_acceptance_await_consumer(
+                        let held = gpui_platform_windows::native_drop_acceptance_await_consumer(
                             consumer.take().unwrap(),
                             cx.background_executor().timer(Duration::from_secs(5)),
                         )
                         .await?;
                         let discarded =
-                            gpui_windows::native_drop_acceptance_arm_consumer("cancel-discard");
+                            gpui_platform_windows::native_drop_acceptance_arm_consumer("cancel-discard");
                         window.update(cx, |state, _, cx| {
                             cx.cancel_pending_native_drop();
                             state.close_overlays(cx);
                         })?;
-                        gpui_windows::release_native_drop_acceptance_delivery();
-                        let ack = gpui_windows::native_drop_acceptance_await_consumer(
+                        gpui_platform_windows::release_native_drop_acceptance_delivery();
+                        let ack = gpui_platform_windows::native_drop_acceptance_await_consumer(
                             discarded,
                             cx.background_executor().timer(Duration::from_secs(5)),
                         )
@@ -326,7 +326,7 @@ fn run_private(case: String) -> Result<()> {
                             Ok::<_, anyhow::Error>(())
                         })??;
                     } else if selected_case == "gpui-busy" {
-                        gpui_windows::native_drop_acceptance_await_consumer(
+                        gpui_platform_windows::native_drop_acceptance_await_consumer(
                             consumer.take().unwrap(),
                             cx.background_executor().timer(Duration::from_secs(5)),
                         )
@@ -375,7 +375,7 @@ fn run_private(case: String) -> Result<()> {
                     })??;
                     registration(window, cx, false, None).await?;
                     cx.background_executor()
-                        .spawn(async { gpui_windows::native_drop_acceptance_wait_reaped() })
+                        .spawn(async { gpui_platform_windows::native_drop_acceptance_wait_reaped() })
                         .await?;
                     window.update(cx,|_,window,_|window.remove_window())?;
                     if let Some(result)=deferred_source{result?;}

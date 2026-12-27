@@ -1,6 +1,6 @@
 # Linux X11 and XWayland window capture
 
-Linux window listing and capture use the pinned XCap 0.9.10 X11 path when `DISPLAY` is
+Linux window listing and capture use the pinned XCap 0.11.0 X11 path when `DISPLAY` is
 present, valid Unicode and not empty or whitespace-only. This includes X11
 clients running through XWayland inside a Wayland session. Native Wayland
 windows are not listed or captured by this path. A Wayland session with no
@@ -24,7 +24,7 @@ XCap's Linux window implementation reads the X11 window manager's
 the X screen currently containing the pointer. Its window capture uses `GetImage`
 against the selected X11 drawable. It does not select a whole display or invoke
 a Wayland screenshot portal for window capture. The linked upstream 0.9.8 implementation below records the original review
-rationale; current workspace builds use the pinned local 0.9.10 patch. See
+rationale; current workspace builds use the pinned local 0.11.0 patch. See
 [window enumeration implementation](https://docs.rs/crate/xcap/0.9.8/source/src/linux/impl_window.rs)
 and [window capture dispatch](https://docs.rs/crate/xcap/0.9.8/source/src/linux/capture.rs).
 Window managers must expose the expected EWMH properties. Unavailable or

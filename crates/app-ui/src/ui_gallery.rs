@@ -103,7 +103,7 @@ async fn direct_pictures(
     let overlay = cx
         .update(|cx| {
             let display = cx.primary_display().unwrap().id();
-            cx.open_window(options(cx), |window, cx| {
+            cx.open_window_sync(options(cx), |window, cx| {
                 cx.new(|cx| {
                     let mut overlay = Overlay::new(
                         display,
@@ -146,7 +146,7 @@ async fn direct_pictures(
         .map_err(|e| e.to_string())?;
     let editor = cx
         .update(|cx| {
-            cx.open_window(options(cx), |window, cx| {
+            cx.open_window_sync(options(cx), |window, cx| {
                 cx.new(|cx| {
                     RedactionEditor::new(
                         shot.clone(),

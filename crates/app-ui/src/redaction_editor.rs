@@ -65,7 +65,7 @@ fn pen_path(
     pen: &app_core::PenAnnotation,
     origin: gpui::Point<gpui::Pixels>,
     scale: f32,
-) -> Option<gpui::Path<gpui::Pixels>> {
+) -> Option<gpui::Path> {
     let mut positions = pen.positions();
     let first = positions.next()?;
     let map = |point: [f32; 2]| {
@@ -75,11 +75,11 @@ fn pen_path(
         )
     };
     let mut builder = gpui::PathBuilder::stroke(px(f32::from(pen.width) * scale)).with_style(
-        gpui::PathStyle::Stroke(
-            gpui::StrokeOptions::default()
-                .with_line_width(f32::from(pen.width) * scale)
-                .with_miter_limit(1.0),
-        ),
+        gpui::PathStyle::Stroke(gpui::StrokeOptions {
+            line_width: f32::from(pen.width) * scale,
+            miter_limit: 1.0,
+            ..Default::default()
+        }),
     );
     builder.move_to(map(first));
     for point in positions {

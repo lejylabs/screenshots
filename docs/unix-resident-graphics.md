@@ -115,7 +115,7 @@ Cargo and native execution. Do not run these native probes on the user's session
    editor protection; reopened no-tray Close with an active save; and the existing
    rollback, atlas and save-failure controls. Terminal-result fixtures invoke the
    actual production result handler with synthetic data and start no native capture.
-2. `cargo test --release -p gpui-pre-linux resident_graphics_tests --no-run`
+2. `cargo test --release -p gpui_platform_linux resident_graphics_tests --no-run`
    builds the opt-in native GPU-slot probe. Run its exact test binary only inside
    an owned private Sway or authenticated Xvfb session with an isolated D-Bus,
    HOME/config/runtime and no user clipboard/input. Its exact test is
@@ -132,7 +132,7 @@ Cargo and native execution. Do not run these native probes on the user's session
    subdirectories and a private D-Bus address. Use named Wayland and a separate
    inherited-descriptor-only process; use only private Xauthority for X11.
 3. On a native macOS build after root activates its exact GPUI Mac vendor source:
-   `cargo test --release -p gpui-pre-macos resident_graphics_tests -- --test-threads=1`.
+   `cargo test --release -p gpui_platform_macos resident_graphics_tests -- --test-threads=1`.
    The pure ownership test exercises the same cache helper used by open_window:
    concurrent consumers share a pool, pending-completion ownership prevents early
    retirement, last-consumer release expires the platform Weak, and reopen

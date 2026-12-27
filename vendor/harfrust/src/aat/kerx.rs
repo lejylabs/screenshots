@@ -1,6 +1,7 @@
 use super::layout::DELETED_GLYPH;
 use crate::aat::common::{
-    get_class, set_digest, AatApplyContext, ClassCache, SafeToBreakAccel, SafeToBreakSubtable,
+    advance_state_machine, collect_second_glyphs, extended_class_count, get_class, set_digest,
+    set_heap_bytes, AatApplyContext, ClassCache, SafeToBreakAccel, SafeToBreakSubtable,
     TypedCollectGlyphs, START_OF_TEXT,
 };
 use crate::aat::kern::apply_pair_kerning;
@@ -9,12 +10,13 @@ use crate::U32Set;
 use crate::{
     buffer::*,
     ot::apply::{ApplyContext, SkippingIterator},
-    ot::gpos::attach_type,
+    ot::gpos::{attach_type, cross_offset},
     ot::layout::LayoutTableKind,
     ot::lookup_flags,
 };
 use alloc::boxed::Box;
 use core::convert::TryFrom;
+use core::mem::size_of;
 use read_fonts::{
     tables::{
         aat,
@@ -50,9 +52,21 @@ pub(crate) fn apply(c: &mut AatApplyContext) -> Option<()> {
             continue;
         }
 
+        // Only simple, in-stream kerning may run alongside GPOS.
+        if c.plan.apply_gpos
+            && (subtable.is_cross_stream()
+                || matches!(
+                    &subtable_cache.kind,
+                    Some(SubtableKind::Format1(_) | SubtableKind::Format4(_))
+                ))
+        {
+            continue;
+        }
+
         c.first_set = Some(&subtable_cache.first_set);
         c.first_digest = subtable_cache.first_digest.clone();
         c.second_set = Some(&subtable_cache.second_set);
+        c.second_set_gates = subtable_cache.second_set_gates;
         c.machine_class_cache = Some(&subtable_cache.class_cache);
         c.start_end_safe_to_break = subtable_cache.start_end_safe_to_break;
         c.safe_to_break = safe_to_break.subtable(subtable_cache.safe_to_break)?;
@@ -66,7 +80,16 @@ pub(crate) fn apply(c: &mut AatApplyContext) -> Option<()> {
             continue;
         }
 
-        let reverse = c.buffer.direction.is_backward();
+        if !c.buffer_intersects_second() {
+            message!(
+                c,
+                "skipped subtable {} because no completer glyph matches",
+                message_index
+            );
+            continue;
+        }
+
+        let reverse = subtable.process_direction() != c.buffer.direction.is_backward();
 
         message_continue!(c, "start subtable {}", message_index);
 
@@ -74,7 +97,8 @@ pub(crate) fn apply(c: &mut AatApplyContext) -> Option<()> {
             seen_cross_stream = true;
 
             // Attach all glyphs into a chain.
-            for pos in &mut c.buffer.pos {
+            let len = c.buffer.len;
+            for pos in c.buffer.pos.get_mut(..len).unwrap_or_default() {
                 pos.set_attach_type(attach_type::CURSIVE);
                 pos.set_attach_chain(if c.buffer.direction.is_forward() {
                     -1
@@ -105,6 +129,7 @@ pub(crate) fn apply(c: &mut AatApplyContext) -> Option<()> {
                 let mut driver = Driver1 {
                     stack: [0; 8],
                     depth: 0,
+                    stack_pos: 0,
                 };
                 if apply_state_machine_kerning(
                     c,
@@ -148,10 +173,20 @@ pub(crate) fn apply(c: &mut AatApplyContext) -> Option<()> {
             }
         }
         message!(c, "end subtable {}", message_index);
+
+        if !c.buffer.successful {
+            break;
+        }
     }
 
     if c.buffer_is_reversed {
         c.reverse_buffer();
+    }
+
+    // Cross-stream offsets propagate beyond the matched pairs.
+    if seen_cross_stream && c.buffer.scratch_flags & HB_BUFFER_SCRATCH_FLAG_HAS_GPOS_ATTACHMENT != 0
+    {
+        c.buffer.unsafe_to_break(None, None);
     }
 
     Some(())
@@ -242,7 +277,6 @@ fn apply_simple_kerning<T: SimpleKerning>(c: &mut AatApplyContext, subtable: &Su
 
     let horizontal = ctx.buffer.direction.is_horizontal();
     let cross_stream = subtable.is_cross_stream();
-    let use_x_scale = horizontal ^ cross_stream;
 
     let first_set = c.first_set.as_ref().unwrap();
     let second_set = c.second_set.as_ref().unwrap();
@@ -285,15 +319,10 @@ fn apply_simple_kerning<T: SimpleKerning>(c: &mut AatApplyContext, subtable: &Su
                 .and_then(|value| kind.resolve_tuple_kerning(value, subtable.tuple_count()))
                 .unwrap_or(0)
         };
-        let kern = if use_x_scale {
-            scale.scale_x(kern)
-        } else {
-            scale.scale_y(kern)
-        };
 
         let pos = &mut iter.buffer.pos;
         if kern != 0 {
-            apply_pair_kerning(pos, i, j, kern, horizontal, cross_stream);
+            apply_pair_kerning(pos, i, j, kern, horizontal, cross_stream, scale);
             if cross_stream {
                 iter.buffer.scratch_flags |= HB_BUFFER_SCRATCH_FLAG_HAS_GPOS_ATTACHMENT;
             }
@@ -322,10 +351,6 @@ pub(crate) trait KerxStateEntryExt {
         self.flags() & 0x4000 == 0
     }
 
-    fn has_reset(&self) -> bool {
-        self.flags() & 0x2000 != 0
-    }
-
     fn has_push(&self) -> bool {
         self.flags() & 0x8000 != 0
     }
@@ -347,6 +372,7 @@ impl KerxStateEntryExt for aat::StateEntry<BigEndian<u16>> {
 
 fn collect_initial_glyphs<T>(
     machine: &aat::ExtendedStateTable<T>,
+    data: &[u8],
     glyphs: &mut U32Set,
     num_glyphs: u32,
 ) where
@@ -356,7 +382,8 @@ fn collect_initial_glyphs<T>(
     let mut classes = U32Set::default();
 
     let class_table = &machine.class_table;
-    for i in 0..machine.n_classes {
+    // Classes are u16 values, so columns past 0x10000 are unreachable.
+    for i in 0..extended_class_count(machine.n_classes, data) {
         if let Ok(entry) = machine.entry(START_OF_TEXT, i as u16) {
             if entry.new_state == START_OF_TEXT
                 && !entry.is_action_initiable()
@@ -453,7 +480,6 @@ where
                     break 'drive;
                 }
                 c.buffer.next_glyph();
-                c.buffer.max_ops -= 1;
 
                 let new_class = if c.buffer.idx < c.buffer.len {
                     get_class(
@@ -541,14 +567,13 @@ where
 
         state = next_state;
 
-        if c.buffer.idx >= c.buffer.len {
+        if c.buffer.idx >= c.buffer.len || !c.buffer.successful {
             break;
         }
 
-        if entry.has_advance() || c.buffer.max_ops <= 0 {
-            c.buffer.next_glyph();
+        if !advance_state_machine(c.buffer, entry.has_advance()) {
+            break;
         }
-        c.buffer.max_ops -= 1;
     }
     Some(())
 }
@@ -567,6 +592,105 @@ trait StateTableDriver<T, E> {
 struct Driver1 {
     stack: [usize; 8],
     depth: usize,
+    stack_pos: usize,
+}
+
+impl Driver1 {
+    #[inline(never)]
+    fn perform_action(
+        &mut self,
+        aat: &Subtable1,
+        entry: &aat::StateEntry<BigEndian<u16>>,
+        has_cross_stream: bool,
+        tuple_count: u32,
+        c: &mut AatApplyContext,
+    ) -> Option<()> {
+        let tuple_count = usize::try_from(tuple_count.max(1)).ok()?;
+
+        let mut action_index = usize::from(entry.action_index());
+
+        // Contrary to the kerx spec's destructive pops, CoreText retains an
+        // eight-slot circular history and walks it anew for each action list.
+        let mut cursor = self.stack_pos;
+        let use_x_scale = c.buffer.direction.is_horizontal() ^ has_cross_stream;
+        loop {
+            if c.buffer.max_ops <= 0 {
+                c.buffer.successful = false;
+                return None;
+            }
+            c.buffer.max_ops -= 1;
+            let v = aat.values.get(action_index)?.get() as i32;
+            // kerx ends a list with a single 0xFFFF, without popping a glyph.
+            if v == -1 {
+                break;
+            }
+            aat.values.get(action_index.checked_add(tuple_count - 1)?)?;
+            cursor = (cursor + self.stack.len() - 1) % self.stack.len();
+            let idx = self.stack[cursor];
+            action_index = action_index.checked_add(tuple_count)?;
+            if idx >= c.buffer.len {
+                continue;
+            }
+            c.buffer.unsafe_to_break(Some(idx), Some(c.buffer.idx + 1));
+
+            let scaled_v = if use_x_scale {
+                c.scale_x(v)
+            } else {
+                c.scale_y(v)
+            };
+            // Testing shows that CoreText only applies kern (cross-stream or not)
+            // if none has been applied by previous subtables. That is, it does
+            // NOT seem to accumulate as otherwise implied by specs.
+
+            let mut has_gpos_attachment = false;
+            let (Some(info), Some(pos)) = (c.buffer.info.get(idx), c.buffer.pos.get_mut(idx))
+            else {
+                continue;
+            };
+            let glyph_mask = info.mask;
+
+            if c.buffer.direction.is_horizontal() {
+                if has_cross_stream {
+                    // The following flag is undocumented in the spec, but described
+                    // in the 'kern' table example.
+                    if v == -0x8000 {
+                        pos.set_attach_type(0);
+                        pos.set_attach_chain(0);
+                        pos.y_offset = 0;
+                    } else if pos.attach_type() != 0 {
+                        pos.y_offset = pos.y_offset.saturating_add(scaled_v);
+                        has_gpos_attachment = true;
+                    }
+                } else if glyph_mask & c.plan.kern_mask != 0 {
+                    pos.x_advance = pos.x_advance.saturating_add(scaled_v);
+                    pos.x_offset = pos.x_offset.saturating_add(scaled_v);
+                }
+            } else {
+                if has_cross_stream {
+                    // CoreText doesn't do crossStream kerning in vertical. We do.
+                    if v == -0x8000 {
+                        pos.set_attach_type(0);
+                        pos.set_attach_chain(0);
+                        pos.x_offset = 0;
+                    } else if pos.attach_type() != 0 {
+                        pos.x_offset = pos.x_offset.saturating_add(scaled_v);
+                        has_gpos_attachment = true;
+                    }
+                } else if glyph_mask & c.plan.kern_mask != 0 {
+                    // A positive value moves the glyph away from the one
+                    // before it. Vertical advances are negative, so the
+                    // value is subtracted.
+                    pos.y_advance = pos.y_advance.saturating_sub(scaled_v);
+                    pos.y_offset = pos.y_offset.saturating_sub(scaled_v);
+                }
+            }
+
+            if has_gpos_attachment {
+                c.buffer.scratch_flags |= HB_BUFFER_SCRATCH_FLAG_HAS_GPOS_ATTACHMENT;
+            }
+        }
+        Some(())
+    }
 }
 
 impl StateTableDriver<Subtable1<'_>, BigEndian<u16>> for Driver1 {
@@ -579,96 +703,15 @@ impl StateTableDriver<Subtable1<'_>, BigEndian<u16>> for Driver1 {
         tuple_count: u32,
         c: &mut AatApplyContext,
     ) -> Option<()> {
-        if entry.has_reset() {
-            self.depth = 0;
-        }
-
+        // CoreText ignores the kerx Reset flag.
         if entry.has_push() {
-            if self.depth < self.stack.len() {
-                self.stack[self.depth] = c.buffer.idx;
-                self.depth += 1;
-            } else {
-                self.depth = 0; // Probably not what CoreText does, but better?
-            }
+            self.stack[self.stack_pos] = c.buffer.idx;
+            self.stack_pos = (self.stack_pos + 1) % self.stack.len();
+            self.depth = (self.depth + 1).min(self.stack.len());
         }
 
         if entry.is_actionable() && self.depth != 0 {
-            let tuple_count = u16::try_from(tuple_count.max(1)).ok()?;
-
-            let mut action_index = entry.action_index();
-
-            // From Apple 'kern' spec:
-            // "Each pops one glyph from the kerning stack and applies the kerning value to it.
-            // The end of the list is marked by an odd value...
-            let mut last = false;
-            let use_x_scale = c.buffer.direction.is_horizontal() ^ has_cross_stream;
-            while !last && self.depth != 0 {
-                self.depth -= 1;
-                let idx = self.stack[self.depth];
-                let mut v = aat.values.get(action_index as usize)?.get() as i32;
-                action_index = action_index.checked_add(tuple_count)?;
-                if idx >= c.buffer.len {
-                    continue;
-                }
-
-                // "The end of the list is marked by an odd value..."
-                last = v & 1 != 0;
-                v &= !1;
-                let scaled_v = if use_x_scale {
-                    c.scale_x(v)
-                } else {
-                    c.scale_y(v)
-                };
-                // Testing shows that CoreText only applies kern (cross-stream or not)
-                // if none has been applied by previous subtables. That is, it does
-                // NOT seem to accumulate as otherwise implied by specs.
-
-                let mut has_gpos_attachment = false;
-                let (Some(info), Some(pos)) = (c.buffer.info.get(idx), c.buffer.pos.get_mut(idx))
-                else {
-                    continue;
-                };
-                let glyph_mask = info.mask;
-
-                if c.buffer.direction.is_horizontal() {
-                    if has_cross_stream {
-                        // The following flag is undocumented in the spec, but described
-                        // in the 'kern' table example.
-                        if v == -0x8000 {
-                            pos.set_attach_type(0);
-                            pos.set_attach_chain(0);
-                            pos.y_offset = 0;
-                        } else if pos.attach_type() != 0 {
-                            pos.y_offset = pos.y_offset.saturating_add(scaled_v);
-                            has_gpos_attachment = true;
-                        }
-                    } else if glyph_mask & c.plan.kern_mask != 0 {
-                        pos.x_advance = pos.x_advance.saturating_add(scaled_v);
-                        pos.x_offset = pos.x_offset.saturating_add(scaled_v);
-                    }
-                } else {
-                    if has_cross_stream {
-                        // CoreText doesn't do crossStream kerning in vertical. We do.
-                        if v == -0x8000 {
-                            pos.set_attach_type(0);
-                            pos.set_attach_chain(0);
-                            pos.x_offset = 0;
-                        } else if pos.attach_type() != 0 {
-                            pos.x_offset = pos.x_offset.saturating_add(scaled_v);
-                            has_gpos_attachment = true;
-                        }
-                    } else if glyph_mask & c.plan.kern_mask != 0 {
-                        if pos.y_offset == 0 {
-                            pos.y_advance = pos.y_advance.saturating_add(scaled_v);
-                            pos.y_offset = pos.y_offset.saturating_add(scaled_v);
-                        }
-                    }
-                }
-
-                if has_gpos_attachment {
-                    c.buffer.scratch_flags |= HB_BUFFER_SCRATCH_FLAG_HAS_GPOS_ATTACHMENT;
-                }
-            }
+            return self.perform_action(aat, entry, has_cross_stream, tuple_count, c);
         }
 
         Some(())
@@ -678,6 +721,87 @@ struct Driver4<'a> {
     mark_set: bool,
     mark: usize,
     ankr_table: Option<Ankr<'a>>,
+}
+
+impl Driver4<'_> {
+    #[inline(never)]
+    fn perform_action(
+        &mut self,
+        aat: &Subtable4,
+        entry: &aat::StateEntry<BigEndian<u16>>,
+        c: &mut AatApplyContext,
+    ) -> Option<()> {
+        let mut distance = self.mark as isize - c.buffer.idx as isize;
+        if c.buffer_is_reversed {
+            distance = -distance;
+        }
+        // A distance that doesn't fit the chain field leaves the glyph
+        // unattached, as in GPOS.
+        let Ok(attach_chain) = i16::try_from(distance) else {
+            c.buffer.cur_pos_mut()?.set_attach_chain(0);
+            return Some(());
+        };
+        match (self.ankr_table.as_ref(), &aat.actions) {
+            (Some(ankr_table), Subtable4Actions::AnchorPoints(ankr_data)) => {
+                let action_idx = entry.action_index() as usize * 2;
+                let mark_action_idx = ankr_data.get(action_idx)?.get() as usize;
+                let curr_action_idx = ankr_data.get(action_idx + 1)?.get() as usize;
+                let mark_anchor = c
+                    .buffer
+                    .info
+                    .get(self.mark)
+                    .and_then(|info| ankr_table.anchor_points(info.as_glyph()).ok())
+                    .and_then(|list| list.get(mark_action_idx))
+                    .map(|point| (point.x(), point.y()))
+                    .unwrap_or_default();
+
+                let curr_idx = c.buffer.cur(0)?.as_glyph();
+                let curr_anchor = ankr_table
+                    .anchor_points(curr_idx)
+                    .ok()
+                    .and_then(|list| list.get(curr_action_idx))
+                    .map(|point| (point.x(), point.y()))
+                    .unwrap_or_default();
+
+                let x_offset = c
+                    .scale_x(i32::from(mark_anchor.0))
+                    .saturating_sub(c.scale_x(i32::from(curr_anchor.0)));
+                let y_offset = c
+                    .scale_y(i32::from(mark_anchor.1))
+                    .saturating_sub(c.scale_y(i32::from(curr_anchor.1)));
+                let pos = c.buffer.cur_pos_mut()?;
+                pos.x_offset = x_offset;
+                pos.y_offset = y_offset;
+            }
+            (_, Subtable4Actions::ControlPointCoords(coords)) => {
+                let action_idx = entry.action_index() as usize * 4;
+                let mark_x = coords.get(action_idx)?.get() as i32;
+                let mark_y = coords.get(action_idx + 1)?.get() as i32;
+                let curr_x = coords.get(action_idx + 2)?.get() as i32;
+                let curr_y = coords.get(action_idx + 3)?.get() as i32;
+                let x_offset = c.scale_x(mark_x).saturating_sub(c.scale_x(curr_x));
+                let y_offset = c.scale_y(mark_y).saturating_sub(c.scale_y(curr_y));
+                let pos = c.buffer.cur_pos_mut()?;
+                pos.x_offset = x_offset;
+                pos.y_offset = y_offset;
+            }
+            (_, Subtable4Actions::ControlPoints(_)) => return Some(()),
+            _ => {}
+        }
+
+        let base_offset = cross_offset(c.buffer, self.mark, c.buffer_is_reversed)?;
+        let horizontal = c.buffer.direction.is_horizontal();
+        let pos = c.buffer.cur_pos_mut()?;
+        if horizontal {
+            pos.y_offset = pos.y_offset.saturating_add(base_offset);
+        } else {
+            pos.x_offset = pos.x_offset.saturating_add(base_offset);
+        }
+        pos.set_attach_type(attach_type::MARK);
+        c.buffer.cur_pos_mut()?.set_attach_chain(attach_chain);
+        c.buffer.scratch_flags |= HB_BUFFER_SCRATCH_FLAG_HAS_GPOS_ATTACHMENT;
+        Some(())
+    }
 }
 
 impl StateTableDriver<Subtable4<'_>, BigEndian<u16>> for Driver4<'_> {
@@ -691,61 +815,7 @@ impl StateTableDriver<Subtable4<'_>, BigEndian<u16>> for Driver4<'_> {
         c: &mut AatApplyContext,
     ) -> Option<()> {
         if self.mark_set && entry.is_actionable() && c.buffer.idx < c.buffer.len {
-            match (self.ankr_table.as_ref(), &aat.actions) {
-                (Some(ankr_table), Subtable4Actions::AnchorPoints(ankr_data)) => {
-                    let action_idx = entry.action_index() as usize * 2;
-                    let mark_action_idx = ankr_data.get(action_idx)?.get() as usize;
-                    let curr_action_idx = ankr_data.get(action_idx + 1)?.get() as usize;
-                    let mark_anchor = c
-                        .buffer
-                        .info
-                        .get(self.mark)
-                        .and_then(|info| ankr_table.anchor_points(info.as_glyph()).ok())
-                        .and_then(|list| list.get(mark_action_idx))
-                        .map(|point| (point.x(), point.y()))
-                        .unwrap_or_default();
-
-                    let curr_idx = c.buffer.cur(0)?.as_glyph();
-                    let curr_anchor = ankr_table
-                        .anchor_points(curr_idx)
-                        .ok()
-                        .and_then(|list| list.get(curr_action_idx))
-                        .map(|point| (point.x(), point.y()))
-                        .unwrap_or_default();
-
-                    let x_offset = c
-                        .scale_x(i32::from(mark_anchor.0))
-                        .saturating_sub(c.scale_x(i32::from(curr_anchor.0)));
-                    let y_offset = c
-                        .scale_y(i32::from(mark_anchor.1))
-                        .saturating_sub(c.scale_y(i32::from(curr_anchor.1)));
-                    let pos = c.buffer.cur_pos_mut()?;
-                    pos.x_offset = x_offset;
-                    pos.y_offset = y_offset;
-                }
-                (_, Subtable4Actions::ControlPointCoords(coords)) => {
-                    let action_idx = entry.action_index() as usize * 4;
-                    let mark_x = coords.get(action_idx)?.get() as i32;
-                    let mark_y = coords.get(action_idx + 1)?.get() as i32;
-                    let curr_x = coords.get(action_idx + 2)?.get() as i32;
-                    let curr_y = coords.get(action_idx + 3)?.get() as i32;
-                    let x_offset = c.scale_x(mark_x).saturating_sub(c.scale_x(curr_x));
-                    let y_offset = c.scale_y(mark_y).saturating_sub(c.scale_y(curr_y));
-                    let pos = c.buffer.cur_pos_mut()?;
-                    pos.x_offset = x_offset;
-                    pos.y_offset = y_offset;
-                }
-                _ => {}
-            }
-
-            c.buffer.cur_pos_mut()?.set_attach_type(attach_type::MARK);
-            let idx = c.buffer.idx;
-            let mut attach_chain = self.mark as i16 - idx as i16;
-            if c.buffer_is_reversed {
-                attach_chain = -attach_chain;
-            }
-            c.buffer.cur_pos_mut()?.set_attach_chain(attach_chain);
-            c.buffer.scratch_flags |= HB_BUFFER_SCRATCH_FLAG_HAS_GPOS_ATTACHMENT;
+            self.perform_action(aat, entry, c)?;
         }
 
         if entry.has_mark() {
@@ -763,6 +833,7 @@ pub(crate) struct KerxSubtableCache<'a> {
     first_set: U32Set,
     first_digest: SetDigest,
     second_set: U32Set,
+    second_set_gates: bool,
     class_cache: Box<ClassCache>,
     subtable: Subtable<'a>,
     /// The parsed subtable, or `None` if it is unreadable.
@@ -779,6 +850,7 @@ impl<'a> KerxSubtableCache<'a> {
         let mut safe_to_break_subtable = safe_to_break.empty_subtable();
         let mut first_set = U32Set::default();
         let mut second_set = U32Set::default();
+        let mut second_set_gates = false;
         let kind = subtable.kind().ok();
         if let Some(kind) = &kind {
             match kind {
@@ -786,6 +858,14 @@ impl<'a> KerxSubtableCache<'a> {
                     format0.collect_glyphs(&mut first_set, &mut second_set, num_glyphs);
                 }
                 SubtableKind::Format1(format1) => {
+                    if let Some(glyphs) = collect_second_glyphs(
+                        &format1.state_table,
+                        num_glyphs,
+                        &KerxStateEntryExt::is_actionable,
+                    ) {
+                        second_set = glyphs;
+                        second_set_gates = true;
+                    }
                     start_end_safe_to_break = collect_start_end_safe_to_break(&format1.state_table);
                     safe_to_break_subtable = safe_to_break.build_extended(
                         &format1.state_table,
@@ -793,12 +873,25 @@ impl<'a> KerxSubtableCache<'a> {
                         &KerxStateEntryExt::is_actionable,
                         &KerxStateEntryExt::has_advance,
                     );
-                    collect_initial_glyphs(&format1.state_table, &mut first_set, num_glyphs);
+                    collect_initial_glyphs(
+                        &format1.state_table,
+                        subtable.data(),
+                        &mut first_set,
+                        num_glyphs,
+                    );
                 }
                 SubtableKind::Format2(format2) => {
                     format2.collect_glyphs(&mut first_set, &mut second_set, num_glyphs);
                 }
                 SubtableKind::Format4(format4) => {
+                    if let Some(glyphs) = collect_second_glyphs(
+                        &format4.state_table,
+                        num_glyphs,
+                        &KerxStateEntryExt::is_actionable,
+                    ) {
+                        second_set = glyphs;
+                        second_set_gates = true;
+                    }
                     start_end_safe_to_break = collect_start_end_safe_to_break(&format4.state_table);
                     safe_to_break_subtable = safe_to_break.build_extended(
                         &format4.state_table,
@@ -806,7 +899,12 @@ impl<'a> KerxSubtableCache<'a> {
                         &KerxStateEntryExt::is_actionable,
                         &KerxStateEntryExt::has_advance,
                     );
-                    collect_initial_glyphs(&format4.state_table, &mut first_set, num_glyphs);
+                    collect_initial_glyphs(
+                        &format4.state_table,
+                        subtable.data(),
+                        &mut first_set,
+                        num_glyphs,
+                    );
                 }
                 SubtableKind::Format6(format6) => {
                     format6.collect_glyphs(&mut first_set, &mut second_set, num_glyphs);
@@ -819,17 +917,144 @@ impl<'a> KerxSubtableCache<'a> {
             first_digest: set_digest(&first_set),
             first_set,
             second_set,
+            second_set_gates,
             class_cache: Box::new(ClassCache::new()),
             subtable: subtable.clone(),
             kind,
         }
+    }
+
+    /// The bytes this entry keeps for the life of the font. Its glyph sets
+    /// and safe-to-break data can be far larger than the subtable.
+    pub(crate) fn retained_bytes(&self) -> usize {
+        size_of::<Self>()
+            + size_of::<ClassCache>()
+            + set_heap_bytes(&self.first_set)
+            + set_heap_bytes(&self.second_set)
+            + self.safe_to_break.accel_bytes()
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use alloc::vec;
     use read_fonts::FontRead;
+
+    #[test]
+    fn machine_caches_collect_completers_unless_end_of_text_can_act() {
+        for format in [1u32, 4] {
+            for end_of_text_action in [false, true] {
+                #[rustfmt::skip]
+                let mut words = vec![
+                    0u16, 6, 0, 20, 0, 30, 0, 54, // extended header
+                    0, 72, // value offset (format 1) / action flags (format 4)
+                    8, 1, 2, 4, 5, // glyphs 1, 2 -> classes 4, 5
+                    0, 0, 0, 0, 1, 0, // state 0
+                    0, 0, 0, 0, 1, 2, // state 1
+                    0, 0, 0xFFFF, // entry 0: no action
+                    1, 0x8000, 0xFFFF, // entry 1: push/mark
+                    0, 0, 0, // entry 2: action index 0
+                    0, 0, 0, 0, // kerning values / control point coordinates
+                ];
+                if format == 4 {
+                    words[8] = 0x8000; // Coordinate actions.
+                }
+                if end_of_text_action {
+                    words[21] = 2; // State 1's end-of-text cell.
+                }
+                let data: Vec<_> = words.iter().flat_map(|word| word.to_be_bytes()).collect();
+                let mut bytes = Vec::new();
+                bytes.extend((12 + data.len() as u32).to_be_bytes());
+                bytes.extend(format.to_be_bytes());
+                bytes.extend(0u32.to_be_bytes()); // Tuple count.
+                bytes.extend(data);
+                let subtable = Subtable::read(FontData::new(&bytes)).unwrap();
+                let mut accel = SafeToBreakAccel::default();
+                let cache = KerxSubtableCache::new(&subtable, 4, &mut accel);
+                assert!(cache.kind.is_some());
+                assert_eq!(cache.second_set_gates, !end_of_text_action);
+                if !end_of_text_action {
+                    assert_eq!(cache.second_set.iter().collect::<Vec<_>>(), [2]);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn format1_action_lists_respect_operation_budget() {
+        use crate::{font::Font, shape, Buffer, ShapeOptions, ShaperFont, Tag};
+        use alloc::sync::Arc;
+        use read_fonts::{
+            model::{Blob, TableFunction},
+            FontRef, TableProvider,
+        };
+
+        let source = FontRef::new(include_bytes!(
+            "../../tests/fonts/rb_custom/kerx-long-list-64.ttf"
+        ))
+        .unwrap();
+        let original = source.data_for_tag(Tag::new(b"kerx")).unwrap();
+        let original = original.as_bytes();
+        let values_offset = 20 + u32::from_be_bytes(original[36..40].try_into().unwrap()) as usize;
+
+        for terminated in [false, true] {
+            let mut kerx = original[..values_offset].to_vec();
+            // One glyph has a budget of 524288 operations. Reusing its history
+            // must not make a longer action list exempt from that budget.
+            for _ in 0..524_289 {
+                kerx.extend_from_slice(&1i16.to_be_bytes());
+            }
+            if terminated {
+                kerx.extend_from_slice(&(-1i16).to_be_bytes());
+            }
+            let length = u32::try_from(kerx.len() - 8).unwrap();
+            kerx[8..12].copy_from_slice(&length.to_be_bytes());
+            let source = source.clone();
+            let tables = TableFunction::new(Arc::new(move |tag| {
+                if tag == Tag::new(b"kerx") {
+                    Some(Blob::from(kerx.clone()))
+                } else {
+                    source
+                        .data_for_tag(tag)
+                        .map(|data| Blob::from(data.as_bytes().to_vec()))
+                }
+            }));
+            let font = Font::new(tables, 0).unwrap();
+            let shaper = ShaperFont::new(&font);
+            let mut buffer = Buffer::new();
+            buffer.push_str("a");
+            buffer.guess_segment_properties();
+            shape(&shaper, &mut buffer, ShapeOptions::new()).unwrap();
+            assert!(!buffer.successful);
+        }
+    }
+
+    #[test]
+    fn collect_initial_glyphs_bounds_extended_classes() {
+        #[rustfmt::skip]
+        let mut data = vec![
+            0, 0, 0, 0, // nClasses, set below
+            0, 0, 0, 16, // class table offset
+            0, 0, 0, 36, // state array offset
+            0, 0, 0, 24, // entry table offset
+            0, 8, 0, 1, 0, 1, 0xFF, 0xFF, // lookup format 8: glyph 1 -> class 65535
+            0, 0, 0, 0, 0xFF, 0xFF, // entry 0: no action
+            0, 0, 0x80, 0, 0xFF, 0xFF, // entry 1: push/mark
+        ];
+        // Only the highest reachable class uses entry 1.
+        data.resize(36 + (1 << 16) * 2, 0);
+        *data.last_mut().unwrap() = 1;
+
+        for n_classes in [1u32 << 16, u32::MAX] {
+            data[..4].copy_from_slice(&n_classes.to_be_bytes());
+            let machine =
+                aat::ExtendedStateTable::<BigEndian<u16>>::read(FontData::new(&data)).unwrap();
+            let mut glyphs = U32Set::default();
+            collect_initial_glyphs(&machine, &data, &mut glyphs, 2);
+            assert_eq!(glyphs.iter().collect::<Vec<_>>(), [1]);
+        }
+    }
 
     #[test]
     fn format0_resolves_first_tuple_kerning_value() {

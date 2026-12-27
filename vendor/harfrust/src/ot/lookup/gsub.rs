@@ -16,7 +16,7 @@ use crate::ot::layout::MAX_NESTING_LEVEL;
 use crate::ot::map::OtMap;
 use crate::set_digest::SetDigest;
 #[cfg(feature = "tracing")]
-use alloc::string::String;
+use core::fmt;
 use read_fonts::tables::gsub::{
     AlternateSubstFormat1, AlternateSubstFormat2, LigatureSubstFormat1, LigatureSubstFormat2,
     MultipleSubstFormat1, MultipleSubstFormat2, ReverseChainSingleSubstFormat1,
@@ -25,6 +25,23 @@ use read_fonts::tables::gsub::{
 };
 use read_fonts::types::GlyphId;
 use read_fonts::FontData;
+
+#[cfg(feature = "tracing")]
+struct GlyphIndices<I>(I);
+
+#[cfg(feature = "tracing")]
+impl<I: Iterator<Item = usize> + Clone> fmt::Display for GlyphIndices<I> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let mut indices = self.0.clone();
+        if let Some(first) = indices.next() {
+            write!(f, "{first}")?;
+            for index in indices {
+                write!(f, ",{index}")?;
+            }
+        }
+        Ok(())
+    }
+}
 
 /// The width of a glyph ID in the original formats.
 const NARROW: usize = 2;
@@ -199,15 +216,11 @@ impl<'a> MultipleSubst1<'a> {
                 if ctx.buffer.messaging() && ctx.buffer.successful {
                     let count = substitutes.len();
                     let end = ctx.buffer.message_idx();
-                    let mut msg = String::from("multiplied glyphs at ");
-                    for i in (end - count)..end {
-                        if i > (end - count) {
-                            msg.push(',');
-                        }
-                        use core::fmt::Write;
-                        let _ = write!(msg, "{i}");
-                    }
-                    ctx.buffer.message(ctx.font, &msg);
+                    message!(
+                        ctx,
+                        "multiplied glyphs at {}",
+                        GlyphIndices(end - count..end)
+                    );
                 }
             }
         }
@@ -294,6 +307,15 @@ impl<'a, const W: usize> Ligature<'a, W> {
             glyph,
             components: Values::at(data, W + 2, count.saturating_sub(1))?,
         })
+    }
+
+    /// The ligature's byte span: its glyph, its component count, and the
+    /// stored components after the first. HarfBuzz's `Ligature::sanitize`
+    /// charges the glyph and the headless component array through
+    /// `check_range`; matching that span here charges the components that
+    /// `apply_ligature` later walks.
+    fn byte_len(&self) -> usize {
+        W + 2 + self.components.len() * W
     }
 }
 
@@ -398,8 +420,10 @@ impl<'a> LigatureSubst1<'a> {
 
 fn set_would_apply<const W: usize>(set: Option<LigatureSet<W>>, ctx: &WouldApplyContext) -> bool {
     set.is_some_and(|set| {
-        set.iter()
-            .any(|ligature| ligature_would_apply(&ligature, ctx))
+        ctx.charge(set.len())
+            && set
+                .iter()
+                .any(|ligature| ligature_would_apply(&ligature, ctx))
     })
 }
 
@@ -411,19 +435,38 @@ impl<'a> SubtableDigests<'a> for LigatureSubst1<'a> {
     }
 }
 
-/// The digest of every ligature's second glyph, or a full digest if a
-/// ligature has none. Nested walks share the font's preprocessing allowance.
-fn collect_seconds<const W: usize>(
-    sets: &Offsets,
-    budget: &Budget,
-) -> Result<SetDigest, Exhausted> {
-    let mut seconds = SetDigest::new();
+/// Charge every ligature set, its offsets, and each ligature's component
+/// span before constructing the digest. A singleton ligature can make the
+/// digest full, but later sets remain reachable during shaping and must
+/// still pay for their entries. The offset counts bound the walk, so a set
+/// whose offsets all alias one long ligature is discarded here rather than
+/// matched at every covered glyph.
+fn charge_ligature_sets<const W: usize>(sets: &Offsets, budget: &Budget) -> Result<(), Exhausted> {
     budget.work(sets.len())?;
     for index in 0..sets.len() {
         let Some(set) = sets.data(index).and_then(LigatureSet::<W>::read) else {
             continue;
         };
         budget.work(set.len())?;
+        for ligature in set.iter() {
+            budget.work(ligature.byte_len())?;
+        }
+    }
+    Ok(())
+}
+
+/// The digest of every ligature's second glyph, or a full digest if a
+/// ligature has none. The mandatory accounting runs before any early exit.
+fn collect_seconds<const W: usize>(
+    sets: &Offsets,
+    budget: &Budget,
+) -> Result<SetDigest, Exhausted> {
+    charge_ligature_sets::<W>(sets, budget)?;
+    let mut seconds = SetDigest::new();
+    for index in 0..sets.len() {
+        let Some(set) = sets.data(index).and_then(LigatureSet::<W>::read) else {
+            continue;
+        };
         for ligature in set.iter() {
             let Some(second) = ligature.components.first() else {
                 return Ok(SetDigest::full());
@@ -505,6 +548,9 @@ fn apply_ligature_set<const W: usize>(
 }
 
 fn apply_ligature<const W: usize>(ctx: &mut ApplyContext, ligature: &Ligature<W>) -> Option<()> {
+    if !ctx.buffer.successful {
+        return None;
+    }
     let components = &ligature.components;
     let ligature_glyph = ligature.glyph.into();
     // A ligature of one glyph is an in-place replacement, not a ligation.
@@ -522,17 +568,12 @@ fn apply_ligature<const W: usize>(ctx: &mut ApplyContext, ligature: &Ligature<W>
         );
         return Some(());
     }
-    let matches = |info: &mut GlyphInfo, index: u32| {
-        components
-            .get(index as usize)
-            .is_some_and(|component| match_glyph(info, component))
-    };
     let mut match_end = 0;
     let mut total_component_count = 0;
     if !match_input(
         ctx,
-        components.len() as u16,
-        matches,
+        components.iter(),
+        match_glyph,
         &mut match_end,
         Some(&mut total_component_count),
     )? {
@@ -545,16 +586,11 @@ fn apply_ligature<const W: usize>(ctx: &mut ApplyContext, ligature: &Ligature<W>
     #[cfg(feature = "tracing")]
     if ctx.buffer.messaging() {
         pos = ctx.buffer.message_idx();
-        let mut msg = String::from("ligating glyphs at ");
-        for i in 0..components.len() + 1 {
-            let index = ctx.match_positions[i] as usize - ctx.buffer.idx + pos;
-            if i > 0 {
-                msg.push(',');
-            }
-            use core::fmt::Write;
-            let _ = write!(msg, "{index}");
-        }
-        ctx.buffer.message(ctx.font, &msg);
+        let idx = ctx.buffer.idx;
+        let indices = ctx.match_positions[..components.len() + 1]
+            .iter()
+            .map(|&index| index as usize - idx + pos);
+        message!(ctx, "ligating glyphs at {}", GlyphIndices(indices));
     }
     ligate_input(
         ctx,
@@ -631,12 +667,12 @@ impl<'a> ReverseChainSubst1<'a> {
         let mut end_index = 0;
         if match_backtrack(
             ctx,
-            self.backtrack.len() as u16,
+            self.backtrack.indices(),
             |info, index| covered_at(&self.backtrack, index, info),
             &mut start_index,
         ) && match_lookahead(
             ctx,
-            self.lookahead.len() as u16,
+            self.lookahead.indices(),
             |info, index| covered_at(&self.lookahead, index, info),
             ctx.buffer.idx + 1,
             &mut end_index,

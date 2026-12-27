@@ -1,13 +1,13 @@
 # Legacy kern preprocessing admission
 
-`kern_admission.rs` is an opt-in observer added to the published HarfRust 0.15.0
+`kern_admission.rs` is an opt-in observer added to the published HarfRust 0.16.2
 source. It does not alter upstream default shaping or cache construction. The
 editor calls it during font admission, before any ShaperFont or legacy cache is
 created, and adds its returned peak bytes to the separately charged OpenType
 allowance. An unavailable bound is an explicit admission error. Other clients
 retain upstream behavior and need to opt in themselves.
 
-The preflight uses the engine's locked read-fonts 0.46.0 `FontRef`, `Kern`,
+The preflight uses the engine's locked read-fonts 0.47.0 `FontRef`, `Kern`,
 `SubtableKind` and state-table accessors. It allocates no tables, sets, vectors,
 fonts, caches, threads or native runtime. Only borrowed metadata, scalar counters
 and the existing stack-owned atomic Budget are used. Two independent ceilings
@@ -22,8 +22,9 @@ The following private-layout assumptions must be re-audited when changing the
 locked read-fonts version or Rust 1.100 toolchain. Supported native targets are
 64-bit, but the size expressions use the actual compiled target layouts.
 
-- `aat::KernSubtableCache` and its boxed `common::ClassCache` are charged with
-  their actual `size_of` values. ClassCache currently occupies 512 bytes.
+- `aat::KernSubtableCache` and its box are charged with their actual `size_of`
+  values. Format1 boxes a `common::ClassCache`, format0 a pair filter of 64 u64
+  words. Both occupy 512 bytes. Formats2 and 3 box nothing.
   The cache entry includes both U32Set inline headers, parsed views, descriptors
   and inline digest. The exact boxed `Yoke<KernTableCache, Arc<Tables>>` is added.
 - read-fonts `collections/int_set/bitpage.rs` stores each BitPage as eight u64s
@@ -46,7 +47,7 @@ locked read-fonts version or Rust 1.100 toolchain. Supported native targets are
   Temporary class-index sets cover indices zero through state_size minus one.
   Their maximum heap is included while the target glyph sets remain live.
 - Format1's SafeToBreak vectors accumulate at most
-  `min(max(state_size, OUT_OF_BOUNDS + 1), 256)` u16 class entries and
+  `min(max(state_size, OUT_OF_BOUNDS + 1), 256)` i32 class entries and
   `ceil(max(min(ceil(state_array_bytes/state_size), 65536) - 64, 0)/64)` u64 tail
   words per subtable, exactly as the upstream constructor. Chunk reserve/resize
   can leave capacity at most twice final length (or the initial four slots).
@@ -60,7 +61,7 @@ locked read-fonts version or Rust 1.100 toolchain. Supported native targets are
 ## Work and malformed input
 
 A stack Budget charges one visit per physical subtable header, each format0 pair
-into both sets, the format1 fixed 64 states, class entries, tail states and class
+into both sets and the pair filter, the format1 fixed 64 states, class entries, tail states and class
 mapping cells, and range-page visits in formats2/3. The first set's range digest
 is charged every bit of every occupied page, covering alternating singleton
 ranges too. Sparse page storage domains and their search/movement costs are
@@ -71,7 +72,8 @@ All arithmetic is checked before use. Each iteration rechecks the prospective
 peak and charges only its nonnegative delta. The engine's physical iterator
 stops on zero length or missing data; the declared count must also equal the
 number of consumed valid headers. Unknown/unreadable kinds and count/progress
-mismatches refuse. The existing OT-last-subtable length convention is retained
+mismatches refuse. More than 1,024 subtables refuse as well, because the engine
+ignores such a table completely. The existing OT-last-subtable length convention is retained
 by using that exact iterator. No loop is driven solely by a declared huge
 count, and no legacy cache is built while evaluating admission.
 
@@ -98,7 +100,7 @@ These are transient synthetic test fonts, never installed or distributed as
 modified font assets. The existing OFL source fixture/license is retained.
 
 The audited read-fonts crate records source revision
-`47a301615fd95acf0da9fb7dbcd0ea7c7df36943`, path `read-fonts`, in its published
+`73fab6938e44c6bd9f3afe2f4eda1cd66a603eec`, path `read-fonts`, in its published
 `.cargo_vcs_info.json`. Primary definitions are
 `src/collections/int_set/bitpage.rs`, `bitset.rs`, `src/tables/aat.rs` and
 `src/tables/kern.rs`. The pinned compiler is Rust1.100.0 (`0ef1bc386`); its

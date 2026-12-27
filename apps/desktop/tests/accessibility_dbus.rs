@@ -1,6 +1,6 @@
 #![cfg(target_os = "linux")]
 //! Real AccessKit/zbus services, independently observed on two private D-Bus daemons.
-use accesskit::{Action, Node, NodeId, Role, Tree, TreeId, TreeUpdate};
+use accesskit::{Action, Node, NodeId, Role, TreeId, TreeInfo, TreeUpdate};
 use atspi_common::{Interface, InterfaceSet, ObjectRef, ObjectRefOwned, State, StateSet};
 use dbus::{
     Message, Path,
@@ -220,7 +220,7 @@ fn tree() -> TreeUpdate {
     let mut window = Node::new(Role::Window);
     window.set_label("Private capture window");
     window.set_children([NodeId(2)]);
-    let mut tree = Tree::new(NodeId(1));
+    let mut tree = TreeInfo::new(NodeId(1));
     tree.toolkit_name = Some("screenshots-private-fixture".into());
     tree.toolkit_version = Some("1".into());
     TreeUpdate {

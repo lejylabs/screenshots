@@ -173,7 +173,7 @@ fn native_kit_workspace_and_editor() {
                     snapshot(handle.into(), "settings.png", &directory, cx).await?;
                     AnyWindowHandle::from(handle)
                         .update(cx, |_, window, cx| {
-                            window.within("appearance").click(1usize, cx)
+                            window.within("appearance").click(tr("Oldschool"), cx)
                         })
                         .map_err(|e| e.to_string())?;
                     ready(handle, cx, |state| !state.settings_saving).await?;
@@ -191,7 +191,7 @@ fn native_kit_workspace_and_editor() {
                     AnyWindowHandle::from(handle)
                         .update(cx, |_, window, cx| {
                             window.press("ctrl-,", cx);
-                            window.within("appearance").click(0usize, cx);
+                            window.within("appearance").click(tr("Dark"), cx);
                         })
                         .map_err(|e| e.to_string())?;
                     ready(handle, cx, |state| !state.settings_saving).await?;

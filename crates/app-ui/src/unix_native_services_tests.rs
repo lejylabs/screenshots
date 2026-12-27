@@ -441,7 +441,6 @@ fn resident_region_preview_with_queued_show(
             CaptureCompletion {
                 result: Ok((vec![capture], renders)),
                 preview: true,
-                edit_selection: false,
                 profile: CaptureOutputProfile::default(),
                 preset_region: None,
                 repeating_region: false,
@@ -557,7 +556,6 @@ fn capture_failures_fulfill_show_before_later_close_to_tray(cx: &mut TestAppCont
                 CaptureCompletion {
                     result: Err(error),
                     preview: true,
-                    edit_selection: false,
                     profile: CaptureOutputProfile::default(),
                     preset_region: None,
                     repeating_region: false,
@@ -585,7 +583,6 @@ fn empty_capture_fulfills_show_with_or_without_a_previous_control(cx: &mut TestA
                 CaptureCompletion {
                     result: Ok((Vec::new(), HashMap::new())),
                     preview: true,
-                    edit_selection: false,
                     profile: CaptureOutputProfile::default(),
                     preset_region: None,
                     repeating_region: false,
@@ -617,7 +614,6 @@ fn failed_fullscreen_install_fulfills_show_after_final_preview_state(cx: &mut Te
             CaptureCompletion {
                 result: Ok((vec![capture], renders)),
                 preview: true,
-                edit_selection: false,
                 profile: CaptureOutputProfile::default(),
                 preset_region: None,
                 repeating_region: false,
@@ -682,7 +678,6 @@ fn workspace_cancel_with_restored_control_consumes_show_before_later_tray_close(
             CaptureCompletion {
                 result: Ok((vec![capture], renders)),
                 preview: true,
-                edit_selection: false,
                 profile: CaptureOutputProfile::default(),
                 preset_region: None,
                 repeating_region: false,

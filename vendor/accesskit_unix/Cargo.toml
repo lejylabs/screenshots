@@ -11,9 +11,9 @@
 
 [package]
 edition = "2024"
-rust-version = "1.85"
+rust-version = "1.87"
 name = "accesskit_unix"
-version = "0.22.1"
+version = "0.24.2"
 authors = ["The AccessKit contributors"]
 build = false
 autolib = false
@@ -31,7 +31,6 @@ keywords = [
 categories = ["gui"]
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/AccessKit/accesskit"
-resolver = "2"
 
 [features]
 async-io = [
@@ -49,24 +48,19 @@ name = "accesskit_unix"
 path = "src/lib.rs"
 
 [dependencies.accesskit]
-version = "0.24.1"
+version = "0.25.2"
 
 [dependencies.accesskit_atspi_common]
-version = "0.19.1"
+version = "0.21.2"
 
 [dependencies.async-channel]
 version = "2.1.1"
 optional = true
 
-
-
 [dependencies.atspi]
-version = "0.29"
+version = "0.30"
 features = ["proxies"]
 default-features = false
-
-[dependencies.futures-lite]
-version = "2.3"
 
 [dependencies.futures-util]
 version = "0.3.27"
@@ -76,7 +70,7 @@ optional = true
 version = "1.0"
 
 [dependencies.tokio]
-version = "1.32.0"
+version = "1.54.1"
 features = [
     "macros",
     "net",
@@ -87,10 +81,14 @@ features = [
 optional = true
 
 [dependencies.tokio-stream]
-version = "0.1.14"
+version = "0.1.19"
 optional = true
 
 [dependencies.zbus]
-version = "6.2.1"
-features = ["default-rt", "proxy", "service"]
+version = "6.9"
+features = [
+    "default-rt",
+    "proxy",
+    "service",
+]
 default-features = false

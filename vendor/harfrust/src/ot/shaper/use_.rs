@@ -117,6 +117,7 @@ pub mod category {
     pub const HM: u8 = 54; // HIEROGLYPH_MOD
     pub const HR: u8 = 55; // HIEROGLYPH_MIRROR
     pub const RK: u8 = 56; // REORDERING_KILLER
+    pub const SP: u8 = 57; // SPACE (independent cluster)
 }
 
 // These features are applied all at once, before reordering,
@@ -238,6 +239,7 @@ fn setup_syllables(plan: &ShapePlan, _: &ShaperFont<'_, '_>, buffer: &mut Buffer
     use_machine::find_syllables(buffer);
 
     foreach_syllable!(buffer, start, end, {
+        record_syllable_cut(buffer, start, end);
         buffer.unsafe_to_break(Some(start), Some(end));
     });
 
@@ -308,16 +310,33 @@ fn setup_topographical_masks(plan: &ShapePlan, buffer: &mut Buffer) -> Option<()
     let mut start = 0;
     let mut end = buffer.next_syllable(0);
     while start < buffer.len {
-        let syllable = buffer.info.get(start)?.syllable() & 0x0F;
+        let mut syllable = buffer.info.get(start)?.syllable() & 0x0F;
+        // Generic bases can take marks, but don't join neighbouring words.
+        let mut base = start;
+        if matches!(
+            buffer.info.get(base)?.use_category(),
+            category::R | category::CS
+        ) {
+            base += 1;
+        }
+        if base < end && buffer.info.get(base)?.use_category() == category::GB {
+            syllable = SyllableType::NonCluster as u8;
+        }
         if syllable == SyllableType::HieroglyphCluster as u8
             || syllable == SyllableType::NonCluster as u8
+            || syllable == SyllableType::SymbolCluster as u8
         {
+            if last_form.is_some() {
+                buffer.unsafe_to_concat(Some(last_start), Some(end));
+            }
             last_form = None;
         } else {
             let join = last_form == Some(JoiningForm::Terminal)
                 || last_form == Some(JoiningForm::Isolated);
+            buffer.unsafe_to_concat(Some(last_start), Some(end));
 
             if join {
+                buffer.unsafe_to_break(Some(last_start), Some(end));
                 // Fixup previous syllable's form.
                 let form = if last_form == Some(JoiningForm::Terminal) {
                     JoiningForm::Medial
@@ -342,6 +361,15 @@ fn setup_topographical_masks(plan: &ShapePlan, buffer: &mut Buffer) -> Option<()
             }
         }
 
+        // ZWNJ can be retained inside the preceding syllable.
+        if buffer
+            .info
+            .get(start..end)?
+            .iter()
+            .any(|info| info.use_category() == category::ZWNJ)
+        {
+            last_form = None;
+        }
         last_start = start;
         start = end;
         end = buffer.next_syllable(start);
@@ -394,6 +422,7 @@ fn reorder_use(_: &ShapePlan, font: &ShaperFont<'_, '_>, buffer: &mut Buffer) ->
         SyllableType::BrokenCluster as u8,
         category::B,
         Some(category::R),
+        None,
         None,
     )? {
         ret = true;
@@ -605,5 +634,45 @@ mod tests {
                 assert_eq!(buffer.info[1].cluster, 0);
             }
         }
+    }
+
+    // A long run of segment-begin marks used to take quadratic time:
+    // `hieroglyph_cluster` kept the scanner reading to the end of the buffer
+    // for every token while it waited for a hieroglyph that never came.
+    #[test]
+    fn segment_begin_run_is_scanned_in_linear_time() {
+        let mut buffer = Buffer::new();
+        for i in 0..100_000 {
+            buffer.push(0x13437, i);
+            buffer.info[i as usize].set_use_category(category::SB);
+        }
+        find_syllables(&mut buffer);
+        assert_eq!(
+            buffer.info[0].syllable() & 0x0F,
+            SyllableType::SymbolCluster as u8
+        );
+        assert_ne!(buffer.info[0].syllable(), buffer.info[1].syllable());
+    }
+
+    // A long-but-valid cluster: a segment-begin run of more than
+    // `MAX_SYLLABLE_LOOKAHEAD` before a hieroglyph is still one hieroglyph
+    // cluster, the same as an unbounded scan. The look-ahead memo must bound
+    // the DoS without splitting this.
+    #[test]
+    fn long_segment_begin_run_before_hieroglyph_stays_one_cluster() {
+        let mut buffer = Buffer::new();
+        for i in 0..1_000 {
+            buffer.push(0x13437, i);
+            buffer.info[i as usize].set_use_category(category::SB);
+        }
+        buffer.push(0x13000, 1_000);
+        buffer.info[1_000].set_use_category(category::G);
+        let len = buffer.len;
+        find_syllables(&mut buffer);
+        let syllable = buffer.info[0].syllable();
+        assert_eq!(syllable & 0x0F, SyllableType::HieroglyphCluster as u8);
+        assert!(buffer.info[..len]
+            .iter()
+            .all(|info| info.syllable() == syllable));
     }
 }

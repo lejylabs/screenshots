@@ -1,4 +1,5 @@
 use alloc::boxed::Box;
+use core::cell::Cell;
 use core::cmp;
 use core::ops::Range;
 
@@ -396,12 +397,22 @@ impl IndicWouldSubstituteFeature {
         }
     }
 
-    pub fn would_substitute(&self, map: &OtMap, ot: &OtData<'_>, glyphs: &[GlyphId]) -> bool {
+    /// Draws on `max_ops`, the buffer's remaining operations. Nothing would
+    /// substitute once they are spent.
+    pub fn would_substitute(
+        &self,
+        map: &OtMap,
+        ot: &OtData<'_>,
+        glyphs: &[GlyphId],
+        max_ops: &mut i32,
+    ) -> bool {
+        let max_ops = Cell::from_mut(max_ops);
         for index in self.lookups.clone() {
             let lookup = map.lookup(LayoutTableKind::Gsub, index);
             let ctx = WouldApplyContext {
                 glyphs,
                 zero_context: self.zero_context,
+                max_ops,
             };
             if ot
                 .lookup(LayoutTableKind::Gsub, lookup.index)
@@ -450,7 +461,7 @@ impl IndicShapePlan {
         // context.  Testing with Bengali new-spec however shows that it doesn't.
         // So, the heuristic here is the way it is.  It should *only* be changed,
         // as we discover more cases of what Windows does.  DON'T TOUCH OTHERWISE.
-        let zero_context = is_old_spec && script != Some(Script::MALAYALAM);
+        let zero_context = !is_old_spec && script != Some(Script::MALAYALAM);
 
         let mut mask_array = [0; INDIC_FEATURES.len()];
         for (i, feature) in INDIC_FEATURES.iter().enumerate() {
@@ -567,6 +578,7 @@ fn setup_syllables(_: &ShapePlan, _: &ShaperFont<'_, '_>, buffer: &mut Buffer) -
     let mut start = 0;
     let mut end = buffer.next_syllable(0);
     while start < buffer.len {
+        record_syllable_cut(buffer, start, end);
         buffer.unsafe_to_break(Some(start), Some(end));
         start = end;
         end = buffer.next_syllable(start);
@@ -597,6 +609,7 @@ fn initial_reordering(
         category::OT_DOTTEDCIRCLE,
         Some(category::OT_Repha),
         Some(position::POS_END),
+        Some((category::OT_Ra, category::OT_H)),
     )? {
         ret = true;
     }
@@ -604,6 +617,9 @@ fn initial_reordering(
     let mut start = 0;
     let mut end = buffer.next_syllable(0);
     while start < buffer.len {
+        // locl, ccmp, or inserted dotted-circles may have pushed a piece over
+        // the limit again; final reordering needs to see the same pieces.
+        record_syllable_cut(buffer, start, end);
         if initial_reordering_syllable(plan, indic_plan, font, start, end, buffer).is_none() {
             buffer.index_failed();
         }
@@ -628,14 +644,27 @@ fn update_consonant_positions(
 
     if let Some(virama) = virama_glyph {
         let ot = font.layout().ot;
-        for info in buffer.info_slice_mut() {
+        for info in buffer.info.get_mut(..buffer.len).unwrap_or_default() {
             if info.indic_position() == position::POS_BASE_C {
                 let consonant = info.as_glyph();
                 info.set_indic_position(consonant_position_from_ot(
-                    plan, indic_plan, ot, consonant, virama,
+                    plan,
+                    indic_plan,
+                    ot,
+                    consonant,
+                    virama,
+                    &mut buffer.max_ops,
                 ));
             }
         }
+        check_max_ops(buffer);
+    }
+}
+
+/// Fails the buffer once `would_substitute` calls have spent its operations.
+fn check_max_ops(buffer: &mut Buffer) {
+    if buffer.max_ops < 0 {
+        buffer.successful = false;
     }
 }
 
@@ -645,6 +674,7 @@ fn consonant_position_from_ot(
     ot: &OtData<'_>,
     consonant: GlyphId,
     virama: GlyphId,
+    max_ops: &mut i32,
 ) -> u8 {
     // For old-spec, the order of glyphs is Consonant,Virama,
     // whereas for new-spec, it's Virama,Consonant.  However,
@@ -662,36 +692,36 @@ fn consonant_position_from_ot(
 
     if indic_plan
         .blwf
-        .would_substitute(&plan.ot_map, ot, &[virama, consonant])
+        .would_substitute(&plan.ot_map, ot, &[virama, consonant], max_ops)
         || indic_plan
             .blwf
-            .would_substitute(&plan.ot_map, ot, &[consonant, virama])
+            .would_substitute(&plan.ot_map, ot, &[consonant, virama], max_ops)
         || indic_plan
             .vatu
-            .would_substitute(&plan.ot_map, ot, &[virama, consonant])
+            .would_substitute(&plan.ot_map, ot, &[virama, consonant], max_ops)
         || indic_plan
             .vatu
-            .would_substitute(&plan.ot_map, ot, &[consonant, virama])
+            .would_substitute(&plan.ot_map, ot, &[consonant, virama], max_ops)
     {
         return position::POS_BELOW_C;
     }
 
     if indic_plan
         .pstf
-        .would_substitute(&plan.ot_map, ot, &[virama, consonant])
+        .would_substitute(&plan.ot_map, ot, &[virama, consonant], max_ops)
         || indic_plan
             .pstf
-            .would_substitute(&plan.ot_map, ot, &[consonant, virama])
+            .would_substitute(&plan.ot_map, ot, &[consonant, virama], max_ops)
     {
         return position::POS_POST_C;
     }
 
     if indic_plan
         .pref
-        .would_substitute(&plan.ot_map, ot, &[virama, consonant])
+        .would_substitute(&plan.ot_map, ot, &[virama, consonant], max_ops)
         || indic_plan
             .pref
-            .would_substitute(&plan.ot_map, ot, &[consonant, virama])
+            .would_substitute(&plan.ot_map, ot, &[consonant, virama], max_ops)
     {
         return position::POS_POST_C;
     }
@@ -803,12 +833,17 @@ fn initial_reordering_consonant_syllable(
                     GlyphId::NOTDEF
                 },
             ];
-            if indic_plan
-                .rphf
-                .would_substitute(&plan.ot_map, ot, &glyphs[0..2])
-                || (indic_plan.config.reph_mode == RephMode::Explicit
-                    && indic_plan.rphf.would_substitute(&plan.ot_map, ot, glyphs))
-            {
+            let forms_reph = indic_plan.rphf.would_substitute(
+                &plan.ot_map,
+                ot,
+                &glyphs[0..2],
+                &mut buffer.max_ops,
+            ) || (indic_plan.config.reph_mode == RephMode::Explicit
+                && indic_plan
+                    .rphf
+                    .would_substitute(&plan.ot_map, ot, glyphs, &mut buffer.max_ops));
+            check_max_ops(buffer);
+            if forms_reph {
                 limit += 2;
                 while limit < end && buffer.info.get(limit)?.is_joiner() {
                     limit += 1;
@@ -1245,13 +1280,17 @@ fn initial_reordering_consonant_syllable(
                 buffer.info.get(i)?.as_glyph(),
                 buffer.info.get(i + 1)?.as_glyph(),
             ];
-            if indic_plan.pref.would_substitute(&plan.ot_map, ot, glyphs) {
+            if indic_plan
+                .pref
+                .would_substitute(&plan.ot_map, ot, glyphs, &mut buffer.max_ops)
+            {
                 for info in buffer.info.get_mut(i..i + pref_len)? {
                     info.mask |= indic_plan.mask_array[indic_feature::PREF];
                 }
                 break;
             }
         }
+        check_max_ops(buffer);
     }
 
     // Apply ZWJ/ZWNJ effects
@@ -1391,10 +1430,12 @@ fn final_reordering_impl(
 
                         break;
                     }
+                }
 
-                    if base == end {
-                        break;
-                    }
+                // The base was lost to trailing halants; there is nothing
+                // after it to look at.
+                if base == end {
+                    break;
                 }
             }
 
@@ -1803,18 +1844,94 @@ fn final_reordering_impl(
 
     // Apply 'init' to the Left Matra if it's a word start.
     if buffer.info.get(start)?.indic_position() == position::POS_PRE_M {
-        if start == 0
-            || !buffer
-                .info
-                .get(start - 1)?
-                .general_category()
-                .in_range_inclusive(GeneralCategory::FORMAT, GeneralCategory::NON_SPACING_MARK)
+        let previous_category = if start != 0 {
+            buffer.info.get(start - 1)?.general_category()
+        } else if buffer.context_len[0] != 0 {
+            buffer.context[0][0].general_category()
+        } else {
+            GeneralCategory::SPACE_SEPARATOR
+        };
+        if !previous_category
+            .in_range_inclusive(GeneralCategory::FORMAT, GeneralCategory::NON_SPACING_MARK)
         {
             buffer.info.get_mut(start)?.mask |= indic_plan.mask_array[indic_feature::INIT];
-        } else {
+        } else if start != 0 {
             buffer.unsafe_to_break(Some(start - 1), Some(start + 1));
         }
     }
 
     Some(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::indic_machine::{find_syllables_indic, SyllableType};
+    use super::*;
+
+    fn buffer_with_categories(categories: &[u8]) -> Buffer {
+        let mut buffer = Buffer::new();
+        for (i, category) in categories.iter().enumerate() {
+            buffer.push(0x0915, i as u32);
+            buffer.info[i].set_indic_category(*category);
+        }
+        buffer
+    }
+
+    // A consonant followed by a long joiner run used to take quadratic time:
+    // `matra_group` kept the scanner reading to the end of the buffer for
+    // every token while it waited for a matra that never came.
+    #[test]
+    fn joiner_run_is_scanned_in_linear_time() {
+        let mut categories = alloc::vec![category::OT_C];
+        categories.resize(100_001, category::OT_ZWJ);
+        let mut buffer = buffer_with_categories(&categories);
+        find_syllables_indic(&mut buffer);
+        assert_eq!(
+            buffer.info[0].syllable() & 0x0F,
+            SyllableType::ConsonantSyllable as u8
+        );
+        assert_eq!(buffer.info[1].syllable(), buffer.info[0].syllable());
+        assert_eq!(
+            buffer.info[2].syllable() & 0x0F,
+            SyllableType::NonIndicCluster as u8
+        );
+    }
+
+    // The look-ahead bound must not split an ordinary syllable whose matra
+    // follows a few joiners.
+    #[test]
+    fn short_joiner_run_before_matra_stays_in_the_syllable() {
+        let mut buffer = buffer_with_categories(&[
+            category::OT_C,
+            category::OT_ZWJ,
+            category::OT_ZWNJ,
+            category::OT_ZWJ,
+            category::OT_M,
+        ]);
+        find_syllables_indic(&mut buffer);
+        let syllable = buffer.info[0].syllable();
+        assert_eq!(syllable & 0x0F, SyllableType::ConsonantSyllable as u8);
+        assert!(buffer.info[..5]
+            .iter()
+            .all(|info| info.syllable() == syllable));
+    }
+
+    // A long-but-valid syllable: a joiner run of more than
+    // `MAX_SYLLABLE_LOOKAHEAD` before a matra is still one consonant syllable,
+    // the same as an unbounded scan. The look-ahead memo must bound the DoS
+    // without splitting this.
+    #[test]
+    fn long_joiner_run_before_matra_stays_in_the_syllable() {
+        let mut categories = alloc::vec![category::OT_C];
+        categories.resize(1_001, category::OT_ZWJ);
+        categories.push(category::OT_M);
+        let mut buffer = buffer_with_categories(&categories);
+        let len = buffer.len;
+        find_syllables_indic(&mut buffer);
+        let syllable = buffer.info[0].syllable();
+        assert_eq!(syllable & 0x0F, SyllableType::ConsonantSyllable as u8);
+        assert!(buffer.info[..len]
+            .iter()
+            .all(|info| info.syllable() == syllable));
+    }
 }

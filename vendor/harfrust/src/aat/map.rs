@@ -11,9 +11,34 @@ use crate::{Language, Mask, Tag};
 ///
 /// See <https://github.com/harfbuzz/harfbuzz/blob/2c22a65f0cb99544c36580b9703a43b5dc97a9e1/src/hb-aat-map.hh#L33>
 #[doc(alias = "hb_aat_map_t")]
-#[derive(Default)]
 pub struct AatMap {
     pub chain_flags: Vec<Vec<RangeFlags>>,
+    /// Remaining allowance for this compilation; see [`BUDGET_AAT_MAP`].
+    pub budget: i64,
+}
+
+impl Default for AatMap {
+    fn default() -> Self {
+        Self {
+            chain_flags: Vec::new(),
+            budget: BUDGET_AAT_MAP,
+        }
+    }
+}
+
+/// Starting allowance for compiling one AAT feature map, mirroring HB's
+/// `HB_BUDGET_AAT_MAP`. The morx/mort chains come from the font and the
+/// feature ranges from the caller, so neither input bounds their product;
+/// compilation stops once this is spent and the last ranges compiled extend
+/// to the end of the text (best-effort degradation).
+pub(crate) const BUDGET_AAT_MAP: i64 = 1 << 24;
+
+/// Charges `cost * mult` against `budget` and reports whether it stayed
+/// non-negative, matching HB's `hb_budget_spend`.
+#[inline]
+pub(crate) fn budget_spend(budget: &mut i64, cost: i64, mult: i64) -> bool {
+    *budget -= cost * mult;
+    *budget >= 0
 }
 
 /// HB: hb_aat_map_t::range_flags_t
@@ -70,13 +95,19 @@ impl AatMapBuilder {
                 return Some(());
             }
 
+            // AAT selectors are 16-bit; no chain can match a larger value.
+            let Ok(setting) = u16::try_from(feature.value) else {
+                return Some(());
+            };
+
             self.features.push(FeatureRange {
                 start: feature.start,
                 end: feature.end,
                 info: FeatureInfo {
                     kind: FEATURE_TYPE_CHARACTER_ALTERNATIVES as u16,
-                    setting: u16::try_from(feature.value).unwrap(),
+                    setting,
                     is_exclusive: true,
+                    seq: self.features.len(),
                 },
             });
         }
@@ -117,6 +148,7 @@ impl AatMapBuilder {
                         kind: mapping.aat_feature_type as u16,
                         setting,
                         is_exclusive: feature_name.is_exclusive(),
+                        seq: self.features.len(),
                     },
                 });
             }
@@ -151,12 +183,18 @@ impl AatMapBuilder {
 
         crate::algs::sort_unstable_by(&mut feature_events, Ord::cmp);
 
-        // Add a strategic final event.
+        // Add a strategic final event. Give it a strictly-highest seq so its
+        // (deactivating) event can never match a real feature's seq, which run
+        // 0..self.features.len(); FeatureInfo::default() would use seq 0 and
+        // collide with the first feature.
         feature_events.push(FeatureEvent {
             index: u32::MAX as usize,
             start: false,
             seq: feature_events.len(),
-            feature: FeatureInfo::default(),
+            feature: FeatureInfo {
+                seq: self.features.len() + 1,
+                ..FeatureInfo::default()
+            },
         });
 
         // Scan events and save features for each range.
@@ -193,13 +231,23 @@ impl AatMapBuilder {
                 }
 
                 super::morx::compile_flags(aat, self, m);
+
+                // Out of budget? Stop here; the fix-up below extends the
+                // ranges compiled so far to the end of the text.
+                if !budget_spend(&mut m.budget, 1, active_features.len() as i64) {
+                    break;
+                }
+
                 last_index = event.index;
             }
 
             if event.start {
                 active_features.push(event.feature);
             } else {
-                if let Some(index) = active_features.iter().position(|&f| f == event.feature) {
+                if let Some(index) = active_features
+                    .iter()
+                    .position(|f| f.seq == event.feature.seq)
+                {
                     active_features.remove(index);
                 }
             }
@@ -221,6 +269,7 @@ pub struct FeatureInfo {
     pub kind: u16,
     pub setting: u16,
     pub is_exclusive: bool,
+    seq: usize,
 }
 
 impl Ord for FeatureInfo {
@@ -236,7 +285,7 @@ impl PartialOrd for FeatureInfo {
         } else if !self.is_exclusive && (self.setting & !1) != (other.setting & !1) {
             Some(self.setting.cmp(&other.setting))
         } else {
-            Some(Ordering::Equal)
+            Some(other.seq.cmp(&self.seq))
         }
     }
 }

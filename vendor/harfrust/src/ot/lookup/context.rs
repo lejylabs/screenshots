@@ -80,15 +80,59 @@ fn rule_set<'a>(sets: &RuleSets<'a>, index: usize, layout: RuleLayout) -> Option
     Rules::read(sets.data(index)?, layout)
 }
 
+/// Charges every rule of every rule set in `sets` to `budget`, as the
+/// lookup is built, so that a lookup whose rule offsets alias one long rule
+/// is discarded here rather than walked at every glyph.
+///
+/// HarfRust has no sanitize pass, so this stands in for HarfBuzz's rule
+/// sanitizers. `ChainRule::sanitize()` charges its backtrack, input and
+/// lookahead arrays through `check_ops` (harfbuzz/harfbuzz#6507), and its
+/// lookup records through the array sanitizer. Plain `Rule::sanitize()`
+/// charges both its input and lookup-record arrays through `check_range`.
+///
+/// Unlike digest construction, this walk is unconditional: it visits and
+/// pays for every set and rule, so no early exit — a digest giving up, an
+/// absent class definition, or an unreadable rule — can leave a retained
+/// rule uncharged. It charges each offset it visits before following it, so
+/// the walk itself stays bounded.
+fn charge_rules<const W: usize>(
+    sets: &RuleSets,
+    layout: RuleLayout,
+    budget: &Budget,
+) -> Result<(), Exhausted> {
+    budget.work(sets.len())?;
+    for index in 0..sets.len() {
+        if sets.is_null(index) {
+            continue;
+        }
+        let Some(rules) = rule_set(sets, index, layout) else {
+            continue;
+        };
+        budget.work(rules.len())?;
+        for index in 0..rules.len() {
+            if let Some(rule) = rules
+                .rule(index)
+                .and_then(|data| ParsedRule::<W>::try_parse(data, layout))
+            {
+                budget.work(rule.byte_len())?;
+            }
+        }
+    }
+    Ok(())
+}
+
 /// Calls `f` with each rule of each rule set present in `sets`, stopping
-/// with `None` at one that can't be read.
+/// with `None` at one that can't be read or at which `f` returns `None`.
+///
+/// This builds digests only; it charges no budget. Every caller runs
+/// [`charge_rules`] first, which walks the same rules and pays for them, so
+/// stopping early here — at an unreadable rule or a digest that gives up —
+/// never leaves a retained rule uncharged.
 fn for_each_rule<'a, const W: usize>(
     sets: &RuleSets<'a>,
     layout: RuleLayout,
-    budget: &Budget,
     mut f: impl FnMut(ParsedRule<'a, W>) -> Result<Option<()>, Exhausted>,
 ) -> Result<Option<()>, Exhausted> {
-    budget.work(sets.len())?;
     for index in 0..sets.len() {
         if sets.is_null(index) {
             continue;
@@ -96,7 +140,6 @@ fn for_each_rule<'a, const W: usize>(
         let Some(rules) = rule_set(sets, index, layout) else {
             return Ok(None);
         };
-        budget.work(rules.len())?;
         for index in 0..rules.len() {
             let Some(rule) = rules
                 .rule(index)
@@ -239,8 +282,9 @@ fn glyph_seconds<const W: usize>(
     layout: RuleLayout,
     budget: &Budget,
 ) -> Result<SetDigest, Exhausted> {
+    charge_rules::<W>(sets, layout, budget)?;
     let mut digest = SetDigest::new();
-    let valid = for_each_rule::<W>(sets, layout, budget, |rule| {
+    let valid = for_each_rule::<W>(sets, layout, |rule| {
         let Some(second) = rule.input.first().or_else(|| rule.lookahead.first()) else {
             return Ok(None);
         };
@@ -441,12 +485,15 @@ impl<'a> SubtableDigests<'a> for ChainContext2<'a> {
     const CACHES_COVERAGE: bool = true;
 
     fn digest_second(&self, budget: &Budget) -> Result<SetDigest, Exhausted> {
+        // Charge the rules before any digest early-out, including the
+        // absent-input-class return below, so none goes uncharged.
+        charge_rules::<CLASS>(&self.rule_sets, self.layout, budget)?;
         let (input, lookahead) = (&self.input, &self.lookahead);
         if input.is_none() {
             return Ok(SetDigest::full());
         }
         let mut digest = SetDigest::new();
-        let valid = for_each_rule::<CLASS>(&self.rule_sets, self.layout, budget, |rule| {
+        let valid = for_each_rule::<CLASS>(&self.rule_sets, self.layout, |rule| {
             if let Some(second) = rule.input.first() {
                 input.add_class_to(&mut digest, second, budget)?;
             } else {
@@ -484,6 +531,7 @@ impl<'a> ChainContext3<'a> {
     ) -> Result<Self, Exhausted> {
         let data = table.offset_data();
         let narrow = NARROW.into();
+        budget.work(table.seq_lookup_records().len() * SequenceLookupRecord::RAW_BYTE_LEN)?;
         Ok(Self {
             inputs: CoverageArray::new(
                 Offsets::after_first(data, table.input_coverage_offsets_byte_range(), narrow),
@@ -525,6 +573,7 @@ impl<'a> ChainContext3<'a> {
         records: &'a [SequenceLookupRecord],
         budget: &Budget,
     ) -> Result<Self, Exhausted> {
+        budget.work(records.len() * SequenceLookupRecord::RAW_BYTE_LEN)?;
         Ok(Self {
             inputs: CoverageArray::new(inputs, budget)?,
             backtrack: CoverageArray::default(),
@@ -539,7 +588,7 @@ impl<'a> ChainContext3<'a> {
         let mut match_end = 0;
         let input_matches = match_input(
             ctx,
-            self.inputs.len() as u16,
+            self.inputs.indices(),
             |info, index| covered_at(&self.inputs, index, info),
             &mut match_end,
             None,
@@ -561,7 +610,7 @@ impl<'a> ChainContext3<'a> {
         if !(input_matches
             && match_lookahead(
                 ctx,
-                self.lookahead.len() as u16,
+                self.lookahead.indices(),
                 |info, index| covered_at(&self.lookahead, index, info),
                 match_end,
                 &mut end_index,
@@ -574,7 +623,7 @@ impl<'a> ChainContext3<'a> {
         let mut start_index = ctx.buffer.out_len;
         if !match_backtrack(
             ctx,
-            self.backtrack.len() as u16,
+            self.backtrack.indices(),
             |info, index| covered_at(&self.backtrack, index, info),
             &mut start_index,
         ) {
@@ -599,6 +648,10 @@ impl<'a> ChainContext3<'a> {
 }
 
 impl<'a> SubtableDigests<'a> for ChainContext3<'a> {
+    fn caches_coverage_membership(&self) -> bool {
+        self.chained
+    }
+
     fn digest_second(&self, budget: &Budget) -> Result<SetDigest, Exhausted> {
         if self.inputs.is_empty() {
             self.lookahead.get(0).digest(budget)
@@ -701,6 +754,16 @@ struct ParsedRule<'a, const W: usize> {
 }
 
 impl<'a, const W: usize> ParsedRule<'a, W> {
+    /// The rule's byte span, including its counts and lookup records.
+    /// Charge every array, even when its records have out-of-range sequence
+    /// indices and will never reach the runtime recursion charge.
+    fn byte_len(&self) -> usize {
+        let counts = if self.chained { 8 } else { 4 };
+        counts
+            + (self.backtrack.len() + self.input.len() + self.lookahead.len()) * W
+            + self.records.len() * SequenceLookupRecord::RAW_BYTE_LEN
+    }
+
     /// Parses a rule; an unreadable one is empty.
     fn parse(data: FontData<'a>, layout: RuleLayout) -> Self {
         Self::try_parse(data, layout).unwrap_or_else(|| Self {
@@ -756,12 +819,15 @@ impl<'a, const W: usize> ParsedRule<'a, W> {
         ctx: &mut ApplyContext,
         matchers: &ChainMatchers<impl Matcher, impl Matcher, impl Matcher>,
     ) -> Option<()> {
+        if !ctx.buffer.successful {
+            return None;
+        }
         let mut end_index = ctx.buffer.idx;
         let mut match_end = 0;
         if !match_input(
             ctx,
-            self.input.len() as u16,
-            |info, index| sequence_matches(&self.input, index, info, &matchers.input),
+            self.input.iter(),
+            &matchers.input,
             &mut match_end,
             None,
         )? {
@@ -780,8 +846,8 @@ impl<'a, const W: usize> ParsedRule<'a, W> {
         end_index = match_end;
         if !match_lookahead(
             ctx,
-            self.lookahead.len() as u16,
-            |info, index| sequence_matches(&self.lookahead, index, info, &matchers.lookahead),
+            self.lookahead.iter(),
+            &matchers.lookahead,
             match_end,
             &mut end_index,
         ) {
@@ -792,8 +858,8 @@ impl<'a, const W: usize> ParsedRule<'a, W> {
         let mut start_index = ctx.buffer.out_len;
         if !match_backtrack(
             ctx,
-            self.backtrack.len() as u16,
-            |info, index| sequence_matches(&self.backtrack, index, info, &matchers.backtrack),
+            self.backtrack.iter(),
+            &matchers.backtrack,
             &mut start_index,
         ) {
             ctx.buffer
@@ -805,18 +871,6 @@ impl<'a, const W: usize> ParsedRule<'a, W> {
         apply_lookup(ctx, self.input.len(), match_end, self.records);
         Some(())
     }
-}
-
-/// Whether the glyph matches value `index` of `sequence`.
-fn sequence_matches<const W: usize>(
-    sequence: &Values<W>,
-    index: u32,
-    info: &mut GlyphInfo,
-    matches: &impl Fn(&mut GlyphInfo, u32) -> bool,
-) -> bool {
-    sequence
-        .get(index as usize)
-        .is_some_and(|value| matches(info, value))
 }
 
 /// How a chain rule matches each of its three sequences.
@@ -942,7 +996,6 @@ fn prematch(
     if iter.reset(iter.buffer.idx).is_none() {
         iter.buffer.index_failed();
     }
-    iter.set_glyph_data(0);
     let mut unsafe_to1 = 0;
     if !iter.next(Some(&mut unsafe_to1)) {
         return Some(Prematch::End {
@@ -1115,18 +1168,20 @@ fn apply_chain_rules<const W: usize>(
     finish_rules(ctx, unsafe_to, None)
 }
 
-/// Whether a rule of `rules` matches the glyphs of `ctx`.
+/// Whether a rule of `rules` matches the glyphs of `ctx`. The rules may
+/// all alias one another, so the walk is charged to `ctx` before it runs.
 fn would_apply_chain_rules<const W: usize>(
     ctx: &WouldApplyContext,
     rules: Rules,
     matches: MatchFn,
 ) -> bool {
-    (0..rules.len())
-        .filter_map(|index| ParsedRule::<W>::try_parse(rules.rule(index)?, rules.layout))
-        .any(|rule| {
-            (!ctx.zero_context || (rule.backtrack.is_empty() && rule.lookahead.is_empty()))
-                && sequence_would_apply(ctx, &rule.input, matches)
-        })
+    ctx.charge(rules.len())
+        && (0..rules.len())
+            .filter_map(|index| ParsedRule::<W>::try_parse(rules.rule(index)?, rules.layout))
+            .any(|rule| {
+                (!ctx.zero_context || (rule.backtrack.is_empty() && rule.lookahead.is_empty()))
+                    && sequence_would_apply(ctx, &rule.input, matches)
+            })
 }
 
 /// Whether `input` matches the glyphs of `ctx` after the first.

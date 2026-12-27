@@ -1,5 +1,5 @@
 //! Embeds the Windows icon. The resource file is written here directly, so this needs no resource
-//! compiler. The application manifest comes from gpui-pre.
+//! compiler. The application manifest comes from gpui.
 use std::{env, fs, path::Path};
 
 const ICON_SIZES: [u32; 7] = [16, 24, 32, 48, 64, 128, 256];

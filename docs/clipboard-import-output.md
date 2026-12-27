@@ -479,7 +479,7 @@ The delivered file boundary is exact:
 - Create `apps/desktop/src/clipboard_command.rs`,
   `scripts/test-clipboard-input.py`, `scripts/test-wayland-clipboard.py` and this
   `docs/clipboard-import-output.md`.
-- Create `vendor/gpui-pre-linux/src/linux/wayland/clipboard_image_read.rs`,
+- Create `vendor/gpui_platform_linux/src/linux/wayland/clipboard_image_read.rs`,
   `incoming_drop.rs` and `drop_metadata.rs`.
 - Modify `crates/app-core/src/capture.rs`, `capture_native_linux.rs`,
   `native_capture_job.rs`, `lib.rs`,
@@ -488,10 +488,10 @@ The delivered file boundary is exact:
 - Modify `apps/desktop/src/capture_worker.rs`, `capture_worker_protocol.rs`,
   `main.rs` and `cli.rs` for explicit dispatch only. Existing Portal/ImageUrl
   semantics/error 11 are preserved; clipboard failures use private category 12.
-- Modify `vendor/gpui-pre/src/platform.rs`, `app.rs`, `interactive.rs` and
-  `window.rs`, plus `vendor/gpui-pre-linux/src/linux/platform.rs`,
+- Modify `vendor/gpui/src/platform.rs`, `app.rs`, `interactive.rs` and
+  `window.rs`, plus `vendor/gpui_platform_linux/src/linux/platform.rs`,
   `display_connection.rs`, `wayland/clipboard.rs` and `wayland/client.rs`.
-- Modify `vendor/gpui-pre/src/app/test_context.rs` and
+- Modify `vendor/gpui/src/app/test_context.rs` and
   `platform/test/platform.rs` for one test-only private native cancellation hook.
 - Modify `crates/app-ui/src/lib.rs`, `workspace.rs` and `ui_tests.rs` for existing
   action/source dispatch, cancellation/job generation and private fixtures.

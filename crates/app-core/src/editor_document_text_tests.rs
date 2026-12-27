@@ -334,7 +334,7 @@ mod legacy_fixtures;
 use legacy_fixtures::{apple_kern, font_with_legacy_kern, kern_words};
 
 #[test]
-fn legacy_runtime_loop_refuses_while_default_and_natural_advancement_remain_unchanged() -> Result<()>
+fn legacy_runtime_loop_refuses_and_natural_advancement_remains_unchanged() -> Result<()>
 {
     for (flags, exhausted) in [(0, false), (0x8000, false), (0xc000, true)] {
         let mut body = kern_words([4, 8, 128, 136, 0, 116]);
@@ -352,7 +352,7 @@ fn legacy_runtime_loop_refuses_while_default_and_natural_advancement_remain_unch
             buffer.push_str("AV");
             buffer.guess_segment_properties();
             harfrust::shape(&shaper, &mut buffer, harfrust::ShapeOptions::new()).unwrap();
-            assert_eq!(buffer.allocation_successful(), !(strict && exhausted));
+            assert_eq!(buffer.allocation_successful(), !exhausted);
             let positions: Vec<_> = buffer
                 .glyph_positions()
                 .iter()

@@ -45,7 +45,7 @@ fn vendored_accesskit_original_licenses_are_required_and_packaged() {
         ("LICENSE-APACHE", "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"),
     ];
     let mut licenses = Vec::new();
-    for (name, version) in [("accesskit_unix", "0.22.1"), ("accesskit_atspi_common", "0.19.1")] {
+    for (name, version) in [("accesskit_unix", "0.24.2"), ("accesskit_atspi_common", "0.21.2")] {
         let item = json!({"name": name, "version": version, "license": "MIT OR Apache-2.0", "manifest_path": root().join("vendor").join(name).join("Cargo.toml")});
         let paths = license_files(&item).unwrap();
         let names: BTreeMap<String, String> = paths.iter().map(|p| (p.file_name().unwrap().to_string_lossy().into_owned(), sha(p).unwrap())).collect();

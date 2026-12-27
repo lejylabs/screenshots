@@ -41,8 +41,8 @@ These work everywhere in Windows and can be changed under **Settings → Shortcu
 
 | Shortcut | Action |
 | --- | --- |
-| `Ctrl+Shift+E` | New screenshot: choose an area, annotate, then copy, save or upload |
-| `Ctrl+Shift+R` | Quick region: finished as soon as you release the mouse |
+| `Ctrl+Shift+E` | New screenshot: choose an area or window; hold `Ctrl` while releasing to annotate it |
+| `Ctrl+Shift+R` | Quick region: the same, with its own setting for what happens afterwards |
 | `Ctrl+Shift+S` | Primary display |
 
 The tray icon takes a new screenshot with one click, opens the window with a double click and shows the menu with a right click. The [guide](https://lejylabs.github.io/screenshots/shortcuts.html) lists the keys for selecting and editing.

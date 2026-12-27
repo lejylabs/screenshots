@@ -4,9 +4,9 @@ use anyhow::Context as _;
 use gpui_kit as gpui;
 use gpui_kit::platform as gpui_platform;
 #[cfg(all(target_os = "windows", screenshots_native_drop_acceptance))]
-pub use gpui_windows::run_native_drop_acceptance as run_windows_native_drop_acceptance;
+pub use gpui_platform_windows::run_native_drop_acceptance as run_windows_native_drop_acceptance;
 #[cfg(target_os = "windows")]
-pub use gpui_windows::{
+pub use gpui_platform_windows::{
     NATIVE_DROP_CHILD_ARGUMENT as WINDOWS_NATIVE_DROP_ARGUMENT,
     NativeDropProcess as WindowsNativeDropProcess, NativeDropSpawner as WindowsNativeDropSpawner,
     install_native_drop_spawner as install_windows_native_drop_spawner,
@@ -273,7 +273,7 @@ pub struct CaptureWorkspace {
     #[cfg(any(target_os = "linux", target_os = "macos"))]
     unix_show_pending: bool,
     preview_active: bool,
-    /// The next selection stays open instead of finishing on release; consumed like the tool.
+    /// The next selection belongs to New screenshot and uses its settings; consumed like the tool.
     edit_selection: bool,
     /// Area preselected in the next selection, and whether it repeats the last one.
     preset_region: Option<(app_core::RememberedRegion, bool)>,
@@ -498,7 +498,6 @@ struct CaptureCompletion {
         app_core::CaptureError,
     >,
     preview: bool,
-    edit_selection: bool,
     profile: CaptureOutputProfile,
     preset_region: Option<app_core::RememberedRegion>,
     repeating_region: bool,
@@ -509,7 +508,6 @@ struct CaptureCompletion {
 struct SelectionSetup {
     tool: Option<tools::ScreenTool>,
     profile: CaptureOutputProfile,
-    stay_open: bool,
     /// Preselected display and area.
     area: Option<(String, app_core::PixelRegion)>,
 }
@@ -3894,7 +3892,7 @@ impl CaptureWorkspace {
         if self.image_input_busy() {
             #[cfg(all(target_os = "windows", screenshots_native_drop_acceptance))]
             if data.bytes.as_ref().is_some_and(|bytes| !bytes.is_empty()) {
-                gpui_windows::native_drop_acceptance_busy_admission();
+                gpui_platform_windows::native_drop_acceptance_busy_admission();
             }
             return;
         }
@@ -7163,10 +7161,7 @@ impl CaptureWorkspace {
             cx.notify();
             return;
         }
-        // A window keeps its own pixels, so its tools open around that image, not the desktop.
-        if profile == CaptureOutputProfile::AnnotateFirst
-            || (shots.len() == 1 && shot.window_id.is_some())
-        {
+        if profile == CaptureOutputProfile::AnnotateFirst {
             self.show_prepared_editor(shot, render, EditorOrigin::Capture(profile), cx);
             if self.editor.is_none() {
                 self.show_control(cx);
@@ -7561,7 +7556,6 @@ impl CaptureWorkspace {
         let CaptureCompletion {
             result,
             preview,
-            edit_selection,
             profile,
             preset_region,
             repeating_region,
@@ -7599,7 +7593,6 @@ impl CaptureWorkspace {
                         let setup = SelectionSetup {
                             tool: screen_tool,
                             profile,
-                            stay_open: edit_selection,
                             area,
                         };
                         self.show_overlays(OverlayMode::Fullscreen, &shots, &renders, setup, cx);
@@ -7681,14 +7674,9 @@ impl CaptureWorkspace {
             #[cfg(not(target_os = "windows"))]
             _ => CaptureOrigin::Unknown,
         };
-        // A window alone opens in the editor, so it needs the full image and a graphical UI.
+        // The editor needs the full image and a graphical UI.
         let edits_result = !preview
-            && (profile == CaptureOutputProfile::AnnotateFirst
-                || focused_display == Some(false)
-                || matches!(
-                    jobs.as_slice(),
-                    [CaptureJob::Window(_) | CaptureJob::ForegroundWindow { .. }]
-                ));
+            && profile == CaptureOutputProfile::AnnotateFirst;
         if !preview
             && profile.requires_single_image()
             && focused_display.is_none()
@@ -7704,7 +7692,7 @@ impl CaptureWorkspace {
             return;
         }
         // A new capture replaces the preview; keep the control window hidden.
-        let edit_selection = std::mem::take(&mut self.edit_selection) && preview;
+        self.edit_selection = false;
         let (preset_region, repeating_region) = self
             .preset_region
             .take()
@@ -7921,7 +7909,6 @@ impl CaptureWorkspace {
                     CaptureCompletion {
                         result,
                         preview,
-                        edit_selection,
                         profile,
                         preset_region,
                         repeating_region,
@@ -8135,8 +8122,7 @@ impl Overlay {
         let session = redaction_editor::OverlaySession {
             generation: self.selection_generation,
             profile: setup.profile,
-            instant: !setup.stay_open
-                && setup.area.is_none()
+            instant: setup.area.is_none()
                 && setup.profile != CaptureOutputProfile::AnnotateFirst,
             lead: false,
         };
@@ -10517,7 +10503,7 @@ mod tests {
                                         .collect();
                                     let setup = SelectionSetup {
                                         // A real click during the test must not finish the selection.
-                                        stay_open: true,
+                                        profile: CaptureOutputProfile::AnnotateFirst,
                                         ..Default::default()
                                     };
                                     this.show_overlays(OverlayMode::Fullscreen, &shots, &renders, setup, cx);
@@ -10660,7 +10646,7 @@ mod tests {
                                 controller.update(cx, |this, cx| {
                                     let setup = SelectionSetup {
                                         tool: (kind == 0).then_some(tools::ScreenTool::Measure),
-                                        stay_open: true,
+                                        profile: CaptureOutputProfile::AnnotateFirst,
                                         ..Default::default()
                                     };
                                     this.show_overlays(

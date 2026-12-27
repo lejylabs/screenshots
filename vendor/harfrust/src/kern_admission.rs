@@ -1,7 +1,7 @@
 //! Allocation-free bounds for the existing legacy `kern` cache constructor.
 //!
 //! This observer is opt-in; it does not change upstream cache/shaping behavior.
-use crate::aat::{common::ClassCache, kern::KernSubtableCache, KernTableCache};
+use crate::aat::{common::ClassCache, kern::KernSubtableCache, KernTableCache, MAX_SUBTABLES};
 use crate::budget::Budget;
 use alloc::sync::Arc;
 use core::mem::size_of;
@@ -14,7 +14,7 @@ use yoke::Yoke;
 
 const LIMIT: usize = 4 << 20;
 const PAGE_BITS: usize = 512;
-// read-fonts 0.46's BitPage ([u64; 8], u32 length) and PageInfo (two u32s).
+// read-fonts 0.47's BitPage ([u64; 8], u32 length) and PageInfo (two u32s).
 const PAGE_BYTES: usize = size_of::<([u64; 8], u32)>() + size_of::<(u32, u32)>();
 
 // These vectors start empty and grow by single push/insert. Rust 1.100's
@@ -58,7 +58,7 @@ impl Cost {
         let retained = entries
             .checked_add(self.boxes)?
             .checked_add(self.sets)?
-            .checked_add(bulk_bytes::<u16>(self.classes)?)?
+            .checked_add(bulk_bytes::<i32>(self.classes)?)?
             .checked_add(bulk_bytes::<u64>(self.tails)?)?;
         // Retained + a whole old allocation during growth + temporary class set.
         // Doubling every retained allocation is conservative even though only
@@ -77,7 +77,7 @@ impl Cost {
 /// or more than 4 MiB peak heap / 4 Mi record-and-state-cell visits. A missing
 /// `kern` table returns zero. All legacy formats 0, 1, 2 and 3 are supported.
 /// Charge the result separately from the OpenType/text allowance before shaping.
-/// The byte proof depends on the locked read-fonts 0.46 sparse-set layout and
+/// The byte proof depends on the locked read-fonts 0.47 sparse-set layout and
 /// Rust 1.100 vector growth; see LOCAL-PATCH.md before changing either.
 pub fn kern_preprocessing_size(data: &[u8], index: u32) -> Option<usize> {
     let font = FontRef::from_index(data, index).ok()?;
@@ -96,6 +96,10 @@ pub fn kern_preprocessing_size(data: &[u8], index: u32) -> Option<usize> {
         read_fonts::tables::kern::Kern::Ot(table) => usize::from(table.n_tables()),
         read_fonts::tables::kern::Kern::Aat(table) => usize::try_from(table.n_tables()).ok()?,
     };
+    // The engine ignores the whole table above its own subtable limit.
+    if expected > MAX_SUBTABLES as usize {
+        return None;
+    }
     // The shared iterator stops on zero length or exhausted physical data.
     // Unlike cache construction, malformed headers/unknown kinds are refused.
     for subtable in kern.subtables() {
@@ -105,9 +109,12 @@ pub fn kern_preprocessing_size(data: &[u8], index: u32) -> Option<usize> {
             SubtableKind::Format0(table) => {
                 let count = table.pairs().len();
                 // GlyphId16 pairs can occupy at most the first 128 pages.
-                (count.min(128), count.min(128), count.checked_mul(2)?)
+                // The pair filter is 64 boxed u64 words, visited once per pair.
+                cost.boxes = cost.boxes.checked_add(size_of::<[u64; 64]>())?;
+                (count.min(128), count.min(128), count.checked_mul(3)?)
             }
             SubtableKind::Format1(machine) => {
+                cost.boxes = cost.boxes.checked_add(size_of::<ClassCache>())?;
                 let classes = usize::from(machine.header.state_size());
                 let wouldbe = classes
                     .max(usize::from(aat::class::OUT_OF_BOUNDS) + 1)
@@ -166,7 +173,6 @@ pub fn kern_preprocessing_size(data: &[u8], index: u32) -> Option<usize> {
             .work(visits.checked_add(first.checked_mul(PAGE_BITS)?)?)
             .ok()?;
         cost.entries = cost.entries.checked_add(1)?;
-        cost.boxes = cost.boxes.checked_add(size_of::<ClassCache>())?;
         cost.sets = cost
             .sets
             .checked_add(set_bytes(first)?)?

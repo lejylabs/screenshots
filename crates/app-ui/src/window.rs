@@ -95,7 +95,14 @@ impl OpenKitWindow for App {
     ) -> anyhow::Result<UiWindow<V>> {
         crate::theme::init(self);
         let transparent = options.window_background == WindowBackgroundAppearance::Transparent;
-        let (handle, _) = gpui::open_window(options, self, build)?;
+        // Kit's `open_window` defers creation to a later turn. Capture admission,
+        // window registration and error handling rely on having the window here.
+        let handle: AnyWindowHandle = self
+            .open_window_sync(options, |window, cx| {
+                let view = build(window, cx);
+                cx.new(|cx| Root::new(view, window, cx))
+            })?
+            .into();
         if transparent {
             handle.update(self, |_, window, cx| {
                 Root::update(window, cx, |root, _, _| {

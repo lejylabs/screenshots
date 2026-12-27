@@ -9,10 +9,12 @@ use crate::budget::{Budget, Exhausted};
 use crate::buffer::{Buffer, GlyphPosition, HB_BUFFER_SCRATCH_FLAG_HAS_GPOS_ATTACHMENT};
 use crate::hint::{Likely, LikelyOk};
 use crate::ot::apply::{ApplyContext, MappingCache, MatchResult, SkippingIterator};
-use crate::ot::gpos::attach_type;
+use crate::ot::gpos::{attach_type, cross_offset};
+use crate::ot::layout::MAX_NESTING_LEVEL;
 use crate::ot::lookup_flags;
 use crate::set_digest::SetDigest;
 use crate::Direction;
+use crate::Scale;
 use alloc::{boxed::Box, vec::Vec};
 use core::ops::Range;
 use read_fonts::tables::gpos::{
@@ -111,13 +113,16 @@ fn apply_value_fields(
     if !format.intersects(ValueFormat::ANY_DEVICE_OR_VARIDX) {
         return worked;
     }
-    let Some(store) = ctx.layout.ot.var_store() else {
+    if ctx.layout.ot.var_store().is_none() {
         return worked;
-    };
-    let coords = ctx.layout.ot.coords;
+    }
+    let ot = ctx.layout.ot;
+    let max_ops = &mut ctx.buffer.max_ops;
+    let successful = &mut ctx.buffer.successful;
     // Reads the next device offset and resolves its delta, if it applies in
     // this direction. Only variation indices contribute; device tables are
-    // for hinting, which shaping doesn't do.
+    // for hinting, which shaping doesn't do. A delta that the operation
+    // budget can no longer pay for fails shaping and is left out.
     let mut delta = |applies: bool, worked: &mut bool| -> Option<f32> {
         let device = fields.next().unwrap_or(0) as u16 as usize;
         if !applies {
@@ -130,10 +135,10 @@ fn apply_value_fields(
         let outer = base.read_at::<u16>(device).ok()?;
         let inner = base.read_at::<u16>(device + 2).ok()?;
         // Keep the delta fractional so it is rounded once, when scaled.
-        let value = store
-            .compute_delta(DeltaSetIndex { outer, inner }, coords)
-            .unwrap_or_default()
-            .to_f64() as f32;
+        let Some(value) = ot.compute_delta(DeltaSetIndex { outer, inner }, max_ops) else {
+            *successful = false;
+            return None;
+        };
         *worked |= value != 0.0;
         Some(value)
     };
@@ -956,10 +961,26 @@ impl<'a> CursivePos1<'a> {
             return None;
         };
 
-        let (exit_x, exit_y) = ctx.layout.ot.resolve_anchor(&exit_prev);
-        let (entry_x, entry_y) = ctx.layout.ot.resolve_anchor(&entry_this);
-        let (exit_x, exit_y) = (ctx.scale_x(exit_x), ctx.scale_y(exit_y));
-        let (entry_x, entry_y) = (ctx.scale_x(entry_x), ctx.scale_y(entry_y));
+        let max_ops = &mut ctx.buffer.max_ops;
+        let exit = ctx.layout.ot.resolve_anchor(&exit_prev, max_ops);
+        let entry = ctx.layout.ot.resolve_anchor(&entry_this, max_ops);
+        let (Some((exit_x, exit_y)), Some((entry_x, entry_y))) = (exit, entry) else {
+            ctx.buffer.successful = false;
+            return None;
+        };
+        let (exit_x, exit_y) = (
+            ctx.scale.scale_x_unrounded(exit_x),
+            ctx.scale.scale_y_unrounded(exit_y),
+        );
+        let (entry_x, entry_y) = (
+            ctx.scale.scale_x_unrounded(entry_x),
+            ctx.scale.scale_y_unrounded(entry_y),
+        );
+        // Round the difference, rather than subtracting rounded anchors.
+        let mut x_offset = Scale::round(entry_x - exit_x);
+        let mut y_offset = Scale::round(entry_y - exit_y);
+        let (exit_x, exit_y) = (Scale::round(exit_x), Scale::round(exit_y));
+        let (entry_x, entry_y) = (Scale::round(entry_x), Scale::round(entry_y));
 
         let direction = ctx.buffer.direction;
         let j = ctx.buffer.idx;
@@ -1004,8 +1025,6 @@ impl<'a> CursivePos1<'a> {
         // stays on the baseline; right to left, the common Arabic case, the
         // later glyph is the parent.
         let (mut child, mut parent) = (i, j);
-        let mut x_offset = entry_x.saturating_sub(exit_x);
-        let mut y_offset = entry_y.saturating_sub(exit_y);
         // The low 16 bits of the props are the lookup flags.
         if ctx.lookup_props as u16 & lookup_flags::RIGHT_TO_LEFT == 0 {
             core::mem::swap(&mut child, &mut parent);
@@ -1022,8 +1041,9 @@ impl<'a> CursivePos1<'a> {
         let chain = parent as isize - child as isize;
         child_pos.set_attach_chain(chain as i16);
         // A distance that doesn't fit the chain field leaves the glyph
-        // unattached, as in HarfBuzz.
-        if isize::from(child_pos.attach_chain()) != chain {
+        // unattached, as in HarfBuzz. So does -32768, whose reverse doesn't
+        // fit: the chain is negated below and again when it is reversed.
+        if isize::from(child_pos.attach_chain()) != chain || chain == isize::from(i16::MIN) {
             child_pos.set_attach_chain(0);
         }
         if direction.is_horizontal() {
@@ -1061,40 +1081,49 @@ impl<'a> SubtableDigests<'a> for CursivePos1<'a> {
 /// `new_parent`. Returns `None` only if `i` is outside `pos`.
 fn reverse_cursive_minor_offset(
     pos: &mut [GlyphPosition],
-    i: usize,
+    mut i: usize,
     direction: Direction,
     new_parent: usize,
 ) -> Option<()> {
-    let this = pos.get_mut(i).likely()?;
-    let chain = this.attach_chain();
-    let attach_type = this.attach_type();
-    if chain == 0 || attach_type & attach_type::CURSIVE == 0 {
-        return Some(());
+    // HarfBuzz recurses along the chain and stops MAX_NESTING_LEVEL links
+    // deep; the links are listed here instead of held on the call stack.
+    let mut links = Vec::new();
+    for _ in 0..=MAX_NESTING_LEVEL {
+        let this = pos.get_mut(i).likely()?;
+        let chain = this.attach_chain();
+        let attach_type = this.attach_type();
+        if chain == 0 || attach_type & attach_type::CURSIVE == 0 {
+            break;
+        }
+        // Clearing each link on the way also ends a looping chain.
+        this.set_attach_chain(0);
+        let j = (i as isize + isize::from(chain)) as usize;
+        // A truncated chain can point outside the buffer, and the chain stops
+        // at the new parent.
+        if j >= pos.len() || j == new_parent {
+            break;
+        }
+        links.push((i, j, chain, attach_type));
+        i = j;
     }
-    this.set_attach_chain(0);
-    let j = (i as isize + isize::from(chain)) as usize;
-    // A truncated chain can point outside the buffer, and the chain stops
-    // at the new parent.
-    if j >= pos.len() || j == new_parent {
-        return Some(());
+    // Turn the links around from the far end, so that each glyph is read
+    // before the link that leads to it rewrites it.
+    for (i, j, chain, attach_type) in links.into_iter().rev() {
+        let this = pos.get(i).likely()?;
+        let offset = if direction.is_horizontal() {
+            this.y_offset
+        } else {
+            this.x_offset
+        };
+        let next = pos.get_mut(j).likely()?;
+        if direction.is_horizontal() {
+            next.y_offset = offset.saturating_neg();
+        } else {
+            next.x_offset = offset.saturating_neg();
+        }
+        next.set_attach_chain(-chain);
+        next.set_attach_type(attach_type);
     }
-    reverse_cursive_minor_offset(pos, j, direction, new_parent)?;
-    // Read this glyph after the recursion, which a looping chain can
-    // rewrite.
-    let this = pos.get(i).likely()?;
-    let offset = if direction.is_horizontal() {
-        this.y_offset
-    } else {
-        this.x_offset
-    };
-    let next = pos.get_mut(j).likely()?;
-    if direction.is_horizontal() {
-        next.y_offset = offset.saturating_neg();
-    } else {
-        next.x_offset = offset.saturating_neg();
-    }
-    next.set_attach_chain(-chain);
-    next.set_attach_type(attach_type);
     Some(())
 }
 
@@ -1105,12 +1134,17 @@ fn attach_mark(
     mark_anchor: &AnchorTable,
     base_pos: usize,
 ) -> Option<()> {
-    let (base_x, base_y) = ctx.layout.ot.resolve_anchor(base_anchor);
-    let (mark_x, mark_y) = ctx.layout.ot.resolve_anchor(mark_anchor);
+    let max_ops = &mut ctx.buffer.max_ops;
+    let base = ctx.layout.ot.resolve_anchor(base_anchor, max_ops);
+    let mark = ctx.layout.ot.resolve_anchor(mark_anchor, max_ops);
+    let (Some((base_x, base_y)), Some((mark_x, mark_y))) = (base, mark) else {
+        ctx.buffer.successful = false;
+        return None;
+    };
     let x_offset = ctx.scale_x(base_x - mark_x);
     let y_offset = ctx.scale_y(base_y - mark_y);
     // Resolve the base first so a bad index leaves the buffer untouched.
-    let base_offset = cross_offset(&ctx.buffer.pos, base_pos, ctx.buffer.direction)?;
+    let base_offset = cross_offset(ctx.buffer, base_pos, false)?;
     ctx.buffer
         .unsafe_to_break(Some(base_pos), Some(ctx.buffer.idx + 1));
     let horizontal = ctx.buffer.direction.is_horizontal();
@@ -1149,32 +1183,6 @@ fn attach_mark(
     Some(())
 }
 
-/// The cross-direction offset of the glyph at `index`, summed along its
-/// cursive chain.
-fn cross_offset(pos: &[GlyphPosition], mut index: usize, direction: Direction) -> Option<i32> {
-    let cross = |p: &GlyphPosition| {
-        if direction.is_horizontal() {
-            p.y_offset
-        } else {
-            p.x_offset
-        }
-    };
-    let mut this = pos.get(index).likely()?;
-    let mut offset = cross(this);
-    while this.attach_type() & attach_type::CURSIVE != 0 && this.attach_chain() != 0 {
-        // Stop at a parent outside the buffer.
-        let Some(parent) = index
-            .checked_add_signed(isize::from(this.attach_chain()))
-            .and_then(|parent| Some((parent, pos.get(parent)?)))
-        else {
-            break;
-        };
-        (index, this) = parent;
-        offset = offset.saturating_add(cross(this));
-    }
-    Some(offset)
-}
-
 /// Searches back from the current glyph for the base a mark attaches to,
 /// remembering the result for the marks that follow.
 fn find_mark_base(
@@ -1193,7 +1201,7 @@ fn find_mark_base(
     iter.set_lookup_props(u32::from(lookup_flags::IGNORE_MARKS));
     let mut j = iter.buffer.idx;
     while j > last_base_until as usize {
-        let mut matched = iter.match_at(j - 1);
+        let mut matched = iter.match_at(j - 1, 0);
         // https://github.com/harfbuzz/harfbuzz/issues/4124
         if matched == MatchResult::Match
             && accept(iter.buffer, j - 1) != Some(true)
@@ -1205,11 +1213,22 @@ fn find_mark_base(
         {
             matched = MatchResult::Skip;
         }
-        if matched == MatchResult::Match {
-            last_base = j as i32 - 1;
+        if matched != MatchResult::Skip {
+            last_base = if matched == MatchResult::Match {
+                j as i32 - 1
+            } else {
+                -1
+            };
             break;
         }
         j -= 1;
+    }
+    // The memo only amortizes the search while the buffer index moves
+    // forward. A contextual lookup recursing here out of order drops it,
+    // and the search starts over; charge the glyphs searched, as HarfBuzz
+    // does, so that a font cannot repeat that without bound.
+    if !ctx.buffer.charge_ops(ctx.buffer.idx - j) {
+        return None;
     }
     ctx.last_base_until = ctx.buffer.idx as u32;
     ctx.last_base = last_base;
@@ -1637,5 +1656,54 @@ mod tests {
         reverse_cursive_minor_offset(&mut pos, 0, Direction::LeftToRight, usize::MAX);
 
         assert_eq!(pos[1].y_offset, i32::MAX);
+    }
+
+    #[test]
+    fn cross_offset_bounds_a_looping_chain_by_the_glyph_count() {
+        // Two cursive lookups with different flags can link glyphs into a
+        // ring, 0 -> 2 -> 1 -> 0, that no walk escapes. As in HarfBuzz,
+        // the walk follows at most len - 1 links.
+        let mut buffer = Buffer::new();
+        buffer.direction = Direction::LeftToRight;
+        buffer.pos = vec![GlyphPosition::default(); 4];
+        buffer.len = 4;
+        for (i, chain) in [(0, 2), (1, -1), (2, -1)] {
+            buffer.pos[i].y_offset = 10;
+            buffer.pos[i].set_attach_type(attach_type::CURSIVE);
+            buffer.pos[i].set_attach_chain(chain);
+        }
+
+        assert_eq!(cross_offset(&buffer, 2, false), Some(40));
+
+        // A chain that ends is summed once per link.
+        buffer.pos[0].set_attach_chain(0);
+        assert_eq!(cross_offset(&buffer, 2, false), Some(30));
+
+        // AAT stores attachment chains in the original buffer order.
+        buffer.pos[..buffer.len].reverse();
+        assert_eq!(cross_offset(&buffer, 1, true), Some(30));
+    }
+
+    #[test]
+    fn reverse_cursive_minor_offset_stops_at_the_nesting_limit() {
+        // As in HarfBuzz, the first MAX_NESTING_LEVEL + 1 links of a long
+        // chain are reversed and the rest are left as they were.
+        let mut pos = vec![GlyphPosition::default(); 1 << 20];
+        let (_, linked) = pos.split_last_mut().unwrap();
+        for glyph in linked {
+            glyph.set_attach_type(attach_type::CURSIVE);
+            glyph.set_attach_chain(1);
+        }
+
+        reverse_cursive_minor_offset(&mut pos, 0, Direction::LeftToRight, usize::MAX);
+
+        let reversed = MAX_NESTING_LEVEL + 1;
+        assert_eq!(pos[0].attach_chain(), 0);
+        assert!(pos[1..=reversed]
+            .iter()
+            .all(|glyph| glyph.attach_chain() == -1));
+        assert!(pos[reversed + 1..pos.len() - 1]
+            .iter()
+            .all(|glyph| glyph.attach_chain() == 1));
     }
 }

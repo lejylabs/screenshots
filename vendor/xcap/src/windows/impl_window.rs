@@ -1,11 +1,15 @@
 use core::slice;
+use std::time::{Duration, Instant};
 use std::{ffi::c_void, mem, ptr};
 
 use image::RgbaImage;
 use widestring::U16CString;
 use windows::{
     Win32::{
-        Foundation::{GetLastError, HANDLE, HWND, LPARAM, MAX_PATH, TRUE},
+        Foundation::{
+            ERROR_SUCCESS, ERROR_TIMEOUT, GetLastError, HANDLE, HWND, LPARAM, MAX_PATH,
+            SetLastError, TRUE, WPARAM,
+        },
         Graphics::{
             Dwm::{DWMWA_CLOAKED, DwmGetWindowAttribute},
             Gdi::{IsRectEmpty, MONITOR_DEFAULTTONEAREST, MonitorFromWindow},
@@ -13,18 +17,21 @@ use windows::{
         Storage::FileSystem::{GetFileVersionInfoSizeW, GetFileVersionInfoW, VerQueryValueW},
         System::{
             ProcessStatus::{GetModuleBaseNameW, GetModuleFileNameExW},
-            Threading::{GetCurrentProcessId, PROCESS_QUERY_LIMITED_INFORMATION},
+            Threading::{
+                GetCurrentProcessId, GetCurrentThreadId, PROCESS_QUERY_LIMITED_INFORMATION,
+            },
         },
         UI::WindowsAndMessaging::{
             EnumWindows, GWL_EXSTYLE, GetClassNameW, GetForegroundWindow, GetWindowLongPtrW,
             GetWindowTextLengthW, GetWindowTextW, GetWindowThreadProcessId, IsIconic, IsWindow,
-            IsWindowVisible, IsZoomed, WINDOW_EX_STYLE, WS_EX_TOOLWINDOW,
+            IsWindowVisible, IsZoomed, SMTO_ABORTIFHUNG, SMTO_BLOCK, SMTO_ERRORONEXIT,
+            SendMessageTimeoutW, WINDOW_EX_STYLE, WM_GETTEXT, WM_GETTEXTLENGTH, WS_EX_TOOLWINDOW,
         },
     },
     core::{BOOL, HSTRING, PCWSTR},
 };
 
-use crate::error::XCapResult;
+use crate::error::{XCapError, XCapResult};
 
 use super::{
     capture::capture_window,
@@ -90,28 +97,14 @@ fn is_valid_window(hwnd: HWND) -> bool {
 
         let gwl_ex_style = WINDOW_EX_STYLE(GetWindowLongPtrW(hwnd, GWL_EXSTYLE) as u32);
 
-        // 过滤掉具有 WS_EX_TOOLWINDOW 样式的窗口
-        if gwl_ex_style.contains(WS_EX_TOOLWINDOW) {
-            let title = get_window_title(hwnd).unwrap_or_default();
-
-            // windows 任务栏可以捕获
-            if class_name.ne(&"Shell_TrayWnd") && title.is_empty() {
-                return false;
-            }
-        }
-
-        // GetWindowText* are potentially blocking operations if `hwnd` is
-        // owned by the current process. The APIs will send messages to the window's
-        // message loop, and if the message loop is waiting on this operation we will
-        // enter a deadlock.
-        // https://docs.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-getwindowtexta#remarks
-        //
-        // To help consumers avoid this, there is a DesktopCaptureOption to ignore
-        // windows owned by the current process. Consumers should either ensure that
-        // the thread running their message loop never waits on this operation, or use
-        // the option to exclude these windows from the source list.
-        let lp_dw_process_id = get_window_pid(hwnd);
-        if lp_dw_process_id == GetCurrentProcessId() {
+        // GetWindowText* can synchronously message a window owned by this process.
+        // Skip its title check so enumeration can finish even if its UI thread is waiting.
+        // Keep the taskbar eligible for capture regardless of its title.
+        if gwl_ex_style.contains(WS_EX_TOOLWINDOW)
+            && class_name != "Shell_TrayWnd"
+            && get_window_pid(hwnd) != GetCurrentProcessId()
+            && get_window_title(hwnd).unwrap_or_default().is_empty()
+        {
             return false;
         }
 
@@ -164,15 +157,93 @@ extern "system" fn enum_all_windows(hwnd: HWND, state: LPARAM) -> BOOL {
     }
 }
 
-fn get_window_title(hwnd: HWND) -> XCapResult<String> {
-    unsafe {
-        let text_length = GetWindowTextLengthW(hwnd);
-        let mut wide_buffer = vec![0u16; (text_length + 1) as usize];
-        GetWindowTextW(hwnd, &mut wide_buffer);
-        let window_title = U16CString::from_vec_truncate(wide_buffer).to_string()?;
+fn read_window_title(
+    length: impl Fn() -> XCapResult<usize>,
+    copy: impl Fn(&mut [u16]) -> XCapResult<usize>,
+) -> XCapResult<String> {
+    // Leave one spare UTF-16 unit beyond the terminator. A stable title then
+    // fits without a retry, even when the reported length is exact.
+    for _ in 0..3 {
+        let capacity = length()?
+            .checked_add(2)
+            .filter(|&capacity| capacity <= i32::MAX as usize)
+            .ok_or_else(|| XCapError::new("Invalid window title length"))?;
+        let mut buffer = Vec::new();
+        buffer
+            .try_reserve_exact(capacity)
+            .map_err(|_| XCapError::new("Could not allocate window title buffer"))?;
+        buffer.resize(capacity, 0u16);
 
-        Ok(window_title)
+        let copied = copy(&mut buffer)?;
+        if copied >= capacity {
+            return Err(XCapError::new("Invalid window title length"));
+        }
+        // A full buffer may end halfway through a surrogate pair. Measure
+        // again before decoding, but do not loop forever on a changing title.
+        if copied == capacity - 1 {
+            continue;
+        }
+        buffer.truncate(copied);
+        return Ok(U16CString::from_vec_truncate(buffer).to_string()?);
     }
+    Err(XCapError::new("Window title kept growing while reading"))
+}
+
+fn get_window_title(hwnd: HWND) -> XCapResult<String> {
+    // SAFETY: GetWindowTextW receives a writable slice whose length fits i32.
+    read_window_title(
+        || Ok(unsafe { GetWindowTextLengthW(hwnd) } as usize),
+        |buffer| Ok(unsafe { GetWindowTextW(hwnd, buffer) } as usize),
+    )
+}
+
+fn get_window_title_with_timeout(hwnd: HWND) -> XCapResult<String> {
+    const TITLE_TIMEOUT: Duration = Duration::from_millis(250);
+    let deadline = Instant::now() + TITLE_TIMEOUT;
+    let send = |message, wparam, lparam| {
+        let remaining = deadline.saturating_duration_since(Instant::now());
+        if remaining.is_zero() {
+            return Err(XCapError::new("Timed out reading window title"));
+        }
+        let timeout_ms = remaining.as_nanos().div_ceil(1_000_000) as u32;
+        let mut result = 0;
+        // WM_GETTEXTLENGTH carries no pointer. For WM_GETTEXT, the caller
+        // supplies a writable buffer of wparam UTF-16 units for the call.
+        // User32 marshals this system message and owns any data needed by a
+        // receiving thread that continues processing after a timeout.
+        unsafe {
+            SetLastError(ERROR_SUCCESS);
+            let sent = SendMessageTimeoutW(
+                hwnd,
+                message,
+                wparam,
+                lparam,
+                // Keep incoming synchronous messages from reentering the caller while it waits.
+                SMTO_ABORTIFHUNG | SMTO_BLOCK | SMTO_ERRORONEXIT,
+                timeout_ms,
+                Some(&mut result),
+            );
+            if sent.0 == 0 {
+                return Err(match GetLastError() {
+                    ERROR_TIMEOUT => XCapError::new("Timed out reading window title"),
+                    ERROR_SUCCESS => XCapError::new("Could not read window title"),
+                    error => windows::core::Error::from_hresult(error.to_hresult()).into(),
+                });
+            }
+        }
+        Ok(result)
+    };
+
+    read_window_title(
+        || send(WM_GETTEXTLENGTH, WPARAM(0), LPARAM(0)),
+        |buffer| {
+            send(
+                WM_GETTEXT,
+                WPARAM(buffer.len()),
+                LPARAM(buffer.as_mut_ptr() as isize),
+            )
+        },
+    )
 }
 
 #[derive(Debug, Default)]
@@ -344,6 +415,14 @@ impl ImplWindow {
     }
 
     pub fn title(&self) -> XCapResult<String> {
+        let mut pid = 0;
+        let owner = unsafe { GetWindowThreadProcessId(self.hwnd, Some(&mut pid)) };
+        if owner == 0 {
+            return Err(windows::core::Error::from_thread().into());
+        }
+        if pid == unsafe { GetCurrentProcessId() } && owner != unsafe { GetCurrentThreadId() } {
+            return get_window_title_with_timeout(self.hwnd);
+        }
         get_window_title(self.hwnd)
     }
 
@@ -417,6 +496,111 @@ impl Drop for ImplWindow {
 
         if let Ok(mut monitor_items) = WINDOW_GRAPHICS_CAPTURE_ITEM.lock() {
             monitor_items.remove(&(self.hwnd.0 as usize));
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::cell::Cell;
+    use windows::{
+        Win32::{
+            Foundation::LRESULT,
+            System::LibraryLoader::GetModuleHandleW,
+            UI::WindowsAndMessaging::{
+                CreateWindowExW, DefWindowProcW, DestroyWindow, HWND_MESSAGE, RegisterClassW,
+                SetWindowTextW, UnregisterClassW, WNDCLASSW,
+            },
+        },
+        core::w,
+    };
+
+    #[test]
+    fn title_read_stops_if_the_title_keeps_growing() {
+        let attempts = Cell::new(0);
+        let result = read_window_title(
+            || Ok(attempts.get()),
+            |buffer| {
+                attempts.set(attempts.get() + 1);
+                assert!(attempts.get() <= 3);
+                Ok(buffer.len() - 1)
+            },
+        );
+        assert!(result.is_err());
+        assert_eq!(attempts.get(), 3);
+    }
+
+    #[test]
+    fn title_read_propagates_invalid_lengths_and_timeouts_without_retrying() {
+        assert!(read_window_title(|| Ok(usize::MAX), |_| unreachable!()).is_err());
+        let measured = Cell::new(false);
+        let length = || {
+            assert!(!measured.replace(true));
+            Ok(1)
+        };
+        assert!(read_window_title(length, |buffer| Ok(buffer.len())).is_err());
+        measured.set(false);
+        let error = read_window_title(length, |_| Err(XCapError::new("timeout"))).unwrap_err();
+        assert_eq!(error.to_string(), "timeout");
+    }
+
+    #[test]
+    fn title_growing_between_length_and_copy_is_read_in_full() {
+        unsafe extern "system" fn grow_title(
+            hwnd: HWND,
+            message: u32,
+            wparam: WPARAM,
+            lparam: LPARAM,
+        ) -> LRESULT {
+            // SAFETY: forward User32's arguments unchanged. Replace the title
+            // after measuring it, so the first length is deterministically stale.
+            unsafe {
+                let result = DefWindowProcW(hwnd, message, wparam, lparam);
+                if message == WM_GETTEXTLENGTH {
+                    let _ = SetWindowTextW(hwnd, w!("A🌈 longer title"));
+                }
+                result
+            }
+        }
+
+        // SAFETY: the callback and class name are static. The creating thread
+        // destroys the message-only window before unregistering its class.
+        unsafe {
+            let class = WNDCLASSW {
+                hInstance: GetModuleHandleW(None).unwrap().into(),
+                lpszClassName: w!("XCapGrowingTitle"),
+                lpfnWndProc: Some(grow_title),
+                ..Default::default()
+            };
+            assert_ne!(RegisterClassW(&class), 0);
+            scopeguard::defer! {
+                UnregisterClassW(class.lpszClassName, Some(class.hInstance)).unwrap();
+            }
+            let hwnd = CreateWindowExW(
+                Default::default(),
+                class.lpszClassName,
+                w!(""),
+                Default::default(),
+                0,
+                0,
+                0,
+                0,
+                Some(HWND_MESSAGE),
+                None,
+                Some(class.hInstance),
+                None,
+            )
+            .unwrap();
+            scopeguard::defer! { DestroyWindow(hwnd).unwrap(); }
+
+            // Copying two UTF-16 units would split the surrogate pair in the new title.
+            for read in [get_window_title, get_window_title_with_timeout] {
+                for initial in [w!("ab"), w!("a"), w!("")] {
+                    SetWindowTextW(hwnd, initial).unwrap();
+                    assert_eq!(read(hwnd).unwrap(), "A🌈 longer title");
+                }
+            }
         }
     }
 }

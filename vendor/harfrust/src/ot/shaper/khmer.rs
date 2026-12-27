@@ -129,6 +129,7 @@ fn setup_syllables(_: &ShapePlan, _: &ShaperFont<'_, '_>, buffer: &mut Buffer) -
     let mut start = 0;
     let mut end = buffer.next_syllable(0);
     while start < buffer.len {
+        record_syllable_cut(buffer, start, end);
         buffer.unsafe_to_break(Some(start), Some(end));
         start = end;
         end = buffer.next_syllable(start);
@@ -152,6 +153,7 @@ fn reorder_khmer(plan: &ShapePlan, font: &ShaperFont<'_, '_>, buffer: &mut Buffe
         SyllableType::BrokenCluster as u8,
         category::OT_DOTTEDCIRCLE,
         Some(category::OT_Repha),
+        None,
         None,
     )? {
         ret = true;
@@ -230,7 +232,7 @@ fn reorder_consonant_syllable(
         // before the base glyph. Then the COENG + RO characters are assigned to have
         // the 'pref' OpenType feature applied to them.
         let cat = buffer.info.get(i)?.indic_category();
-        if cat == category::OT_H && num_coengs <= 2 && i + 1 < end {
+        if cat == category::OT_H && num_coengs < 2 && i + 1 < end {
             num_coengs += 1;
 
             if buffer.info.get(i + 1)?.indic_category() == category::OT_Ra {
@@ -298,5 +300,34 @@ fn setup_masks(_: &ShapePlan, _: &ShaperFont<'_, '_>, buffer: &mut Buffer) {
     // and setup masks later on in a pause-callback.
     for info in buffer.info_slice_mut() {
         info.set_khmer_properties();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::khmer_machine::{find_syllables_khmer, SyllableType};
+    use super::*;
+
+    // A consonant followed by a long joiner run used to take quadratic time:
+    // `xgroup` kept the scanner reading to the end of the buffer for every
+    // token while it waited for an Xgroup that never came.
+    #[test]
+    fn joiner_run_is_scanned_in_linear_time() {
+        let mut buffer = Buffer::new();
+        buffer.push(0x1780, 0);
+        buffer.info[0].set_khmer_category(category::OT_C);
+        for i in 1..=100_000 {
+            buffer.push(0x200D, i);
+            buffer.info[i as usize].set_khmer_category(category::OT_ZWJ);
+        }
+        find_syllables_khmer(&mut buffer);
+        assert_eq!(
+            buffer.info[0].syllable() & 0x0F,
+            SyllableType::ConsonantSyllable as u8
+        );
+        assert_eq!(
+            buffer.info[1].syllable() & 0x0F,
+            SyllableType::NonKhmerCluster as u8
+        );
     }
 }

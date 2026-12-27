@@ -529,7 +529,7 @@ Network	Netzwerk
 Backup	Sicherung
 Troubleshooting	Fehlersuche
 After a capture	Nach einer Aufnahme
-Used when a region or display is captured, and by Enter in the tools. New screenshot always keeps the tools open.	Gilt für Aufnahmen von Bereich oder Bildschirm und für Enter in den Werkzeugen. „Neuer Screenshot“ lässt die Werkzeuge immer offen.
+Used for every screenshot, and by Enter in the tools. Hold Ctrl while releasing the mouse to annotate one.	Gilt für jeden Screenshot und für Enter in den Werkzeugen. Halte beim Loslassen der Maus Strg gedrückt, um einen zu beschriften.
 Countdown	Countdown
 Desktop message	Desktop-Meldung
 Picture	Bild

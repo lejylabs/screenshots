@@ -9,15 +9,27 @@ use crate::Mask;
 use crate::Scale;
 use crate::U32Set;
 use alloc::vec::Vec;
+use core::mem::size_of;
 use read_fonts::tables::aat::*;
 use read_fonts::types::{FixedSize, GlyphId};
 use read_fonts::FontData;
 
 pub const HB_BUFFER_SCRATCH_FLAG_AAT_HAS_DELETED: u32 = HB_BUFFER_SCRATCH_FLAG_SHAPER0;
 
-pub(crate) const START_OF_TEXT: u16 = 0;
+pub(crate) const START_OF_TEXT: i32 = 0;
 
 pub(crate) type ClassCache = MappingCache;
+
+/// A transition that stays on the current glyph spends one operation.
+#[inline]
+pub(super) fn advance_state_machine(buffer: &mut Buffer, advance: bool) -> bool {
+    if advance {
+        buffer.next_glyph();
+        buffer.successful
+    } else {
+        buffer.charge_ops(1)
+    }
+}
 
 pub(crate) fn get_class<T: bytemuck::AnyBitPattern + FixedSize>(
     machine: &ExtendedStateTable<'_, T>,
@@ -59,6 +71,7 @@ pub struct AatApplyContext<'a, 'f, 'c> {
     /// A digest of `first_set`.
     pub(crate) first_digest: SetDigest,
     pub(crate) second_set: Option<&'a U32Set>,
+    pub(crate) second_set_gates: bool,
     pub(crate) machine_class_cache: Option<&'a ClassCache>,
     pub(crate) start_end_safe_to_break: u64,
     pub(crate) safe_to_break: SafeToBreak<'a>,
@@ -92,6 +105,7 @@ impl<'a, 'f, 'c> AatApplyContext<'a, 'f, 'c> {
             first_set: None,
             first_digest: SetDigest::full(),
             second_set: None,
+            second_set_gates: false,
             machine_class_cache: None,
             start_end_safe_to_break: 0,
             safe_to_break: SafeToBreak::default(),
@@ -138,7 +152,7 @@ impl<'a, 'f, 'c> AatApplyContext<'a, 'f, 'c> {
             if self.using_buffer_glyph_set {
                 return self.buffer.glyph_set.intersects_set(first_set);
             }
-            for info in &self.buffer.info {
+            for info in self.buffer.glyph_infos() {
                 if first_set.contains(info.glyph_id) {
                     return true;
                 }
@@ -147,6 +161,24 @@ impl<'a, 'f, 'c> AatApplyContext<'a, 'f, 'c> {
         } else {
             true
         }
+    }
+
+    /// A machine can act only when the buffer contains a completer glyph.
+    /// Pair formats keep their finer per-pair check instead.
+    pub(crate) fn buffer_intersects_second(&self) -> bool {
+        if !self.second_set_gates {
+            return true;
+        }
+        let Some(second_set) = self.second_set else {
+            return true;
+        };
+        if self.using_buffer_glyph_set {
+            return self.buffer.glyph_set.intersects_set(second_set);
+        }
+        self.buffer
+            .glyph_infos()
+            .iter()
+            .any(|info| second_set.contains(info.glyph_id))
     }
 
     pub fn output_glyph(&mut self, glyph: u32) -> Option<()> {
@@ -246,6 +278,22 @@ impl<'a, 'f, 'c> AatApplyContext<'a, 'f, 'c> {
 /// Tables with fewer subtables than this skip the buffer digest.
 const MIN_DIGESTED_SUBTABLES: usize = 4;
 
+/// The heap bytes that `set` keeps: a page of 512 bits with its length and
+/// page-map entry for every block of 512 glyph ids it has a member in. A
+/// lookup segment spanning the glyph space fills 128 pages from six bytes
+/// of font data, so this is charged to the table's preprocessing budget.
+pub(crate) fn set_heap_bytes(set: &U32Set) -> usize {
+    const PAGE_BYTES: usize = 80;
+    let mut pages = 0;
+    let mut last_page = None;
+    for range in set.iter_ranges() {
+        let (first, last) = (*range.start() / 512, *range.end() / 512);
+        pages += (last - first) as usize + usize::from(last_page != Some(first));
+        last_page = Some(last);
+    }
+    pages * PAGE_BYTES
+}
+
 /// A digest of the glyphs in `set`.
 pub(crate) fn set_digest(set: &U32Set) -> SetDigest {
     let mut digest = SetDigest::new();
@@ -263,7 +311,7 @@ pub(crate) fn set_digest(set: &U32Set) -> SetDigest {
 /// subtable cache while retaining O(classes) + O(states) storage.
 #[derive(Default)]
 pub(crate) struct SafeToBreakAccel {
-    wouldbe: Vec<u16>,
+    wouldbe: Vec<i32>,
     eot_tail: Vec<u64>,
 }
 
@@ -279,26 +327,24 @@ pub(crate) struct SafeToBreakSubtable {
 #[derive(Clone, Copy, Default)]
 pub(crate) struct SafeToBreak<'a> {
     n_classes: u32,
-    /// Per class: `entry(START_OF_TEXT, class)` packed as 15 bits of
-    /// new state with the advance bit on top when present and
-    /// non-actionable, `!0` otherwise — so condition 2c is a single
-    /// compare. Real machines' state counts fit 15 bits.
-    wouldbe: &'a [u16],
-    /// Condition-3 bits for states 64 and up; states below 64 keep
-    /// using the `start_end_safe_to_break` word. Empty for machines
-    /// with at most 64 states.
+    /// Per class: the signed new state of `entry(START_OF_TEXT, class)`
+    /// shifted left with the advance bit at the bottom when present and
+    /// non-actionable, `WOULDBE_NONE` otherwise — so condition 2c is a
+    /// single compare. Legacy tables can transition to negative states.
+    wouldbe: &'a [i32],
+    /// Condition-3 bits for states 64 and up; states 0 through 63 use
+    /// the `start_end_safe_to_break` word. Negative states are probed
+    /// directly. Empty for machines with at most 64 non-negative states.
     eot_tail: &'a [u64],
 }
 
-pub(crate) const WOULDBE_NONE: u16 = !0;
+pub(crate) const WOULDBE_NONE: i32 = i32::MAX;
 
 #[inline(always)]
-pub(crate) fn pack_wouldbe(new_state: u16, advance: bool) -> u16 {
-    // States fit 15 bits in any real font. A pathological new state
-    // that doesn't can alias the sentinel and misreport condition 2c,
-    // which only perturbs unsafe-to-break flags -- not worth runtime
-    // checks on this path.
-    new_state | ((advance as u16) << 15)
+pub(crate) fn pack_wouldbe(new_state: i32, advance: bool) -> i32 {
+    // State indices are resolved from u16 offsets or indices, so shifting
+    // preserves their sign and cannot collide with WOULDBE_NONE.
+    (new_state << 1) | i32::from(advance)
 }
 
 impl SafeToBreak<'_> {
@@ -306,7 +352,7 @@ impl SafeToBreak<'_> {
     /// take a non-actionable transition to the same state, advancing
     /// the same way?
     #[inline(always)]
-    pub(crate) fn wouldbe_matches(&self, class: u16, next_state: u16, advance: bool) -> bool {
+    pub(crate) fn wouldbe_matches(&self, class: u16, next_state: i32, advance: bool) -> bool {
         let mut class = class as usize;
         if class >= self.n_classes as usize {
             class = class::OUT_OF_BOUNDS as usize;
@@ -317,7 +363,7 @@ impl SafeToBreak<'_> {
     /// Condition 3 for states 64 and up: no end-of-text action can fire
     /// out of this state.
     #[inline(always)]
-    pub(crate) fn eot_safe_high(&self, state: u16) -> bool {
+    pub(crate) fn eot_safe_high(&self, state: i32) -> bool {
         let ix = (state - 64) as usize;
         self.eot_tail
             .get(ix / 64)
@@ -369,11 +415,10 @@ impl SafeToBreakAccel {
         // Cover the OUT_OF_BOUNDS column the runtime clamp can select
         // even on degenerate machines; entry() applies the same clamp
         // internally, so the aliasing matches.
-        // Classes are u16 values, so columns past 0x10000 are
-        // unreachable and need no slots.
-        let wouldbe_len = n_classes
-            .max(class::OUT_OF_BOUNDS as usize + 1)
-            .min(1 << 16);
+        // Columns that cannot hold an entry need no slots: the drive
+        // loops stop when entry() fails, before consulting this table.
+        let wouldbe_len =
+            extended_class_count(n_classes, data).max(class::OUT_OF_BOUNDS as usize + 1);
         self.wouldbe.reserve(wouldbe_len);
         for class in 0..wouldbe_len {
             self.wouldbe
@@ -400,7 +445,7 @@ impl SafeToBreakAccel {
                         .resize(eot_tail_start + (n_rows - 64).div_ceil(64), 0);
                     for state in 64..n_rows {
                         if let Ok(entry) =
-                            machine.entry(state as u16, u16::from(class::END_OF_TEXT))
+                            machine.entry(state as i32, u16::from(class::END_OF_TEXT))
                         {
                             if !is_actionable(&entry) {
                                 let ix = state - 64;
@@ -455,7 +500,7 @@ impl SafeToBreakAccel {
                     self.eot_tail
                         .resize(eot_tail_start + (n_rows - 64).div_ceil(64), 0);
                     for state in 64..n_rows {
-                        if let Ok(entry) = machine.entry(state as u16, class::END_OF_TEXT) {
+                        if let Ok(entry) = machine.entry(state as i32, class::END_OF_TEXT) {
                             if !is_actionable(&entry) {
                                 let ix = state - 64;
                                 self.eot_tail[eot_tail_start + ix / 64] |= 1 << (ix % 64);
@@ -492,6 +537,75 @@ impl SafeToBreakSubtable {
             eot_tail_end: eot_tail_end as u32,
         }
     }
+
+    /// The bytes of [`SafeToBreakAccel`] that this subtable's view covers.
+    pub(crate) fn accel_bytes(&self) -> usize {
+        (self.wouldbe_end - self.wouldbe_start) as usize * size_of::<i32>()
+            + (self.eot_tail_end - self.eot_tail_start) as usize * size_of::<u64>()
+    }
+}
+
+/// Returns how many columns of the extended state table at the start of
+/// `data` can hold an entry. `nClasses` is not checked against the state
+/// array, which runs from its offset to the end of the subtable, matching
+/// how the table reader slices it; a column past its end fails `entry()`
+/// in every state. Classes are u16 values, so columns past 0x10000 are
+/// unreachable as well.
+pub(crate) fn extended_class_count(n_classes: usize, data: &[u8]) -> usize {
+    let n_cells = StateTableParts::read(FontData::new(data)).map_or(0, |parts| {
+        data.len().saturating_sub(parts.state_array_offset as usize) / u16::RAW_BYTE_LEN
+    });
+    n_classes.min(n_cells).min(1 << 16)
+}
+
+/// Collect glyphs whose class triggers an action from a reachable state.
+/// `None` means the set cannot gate this machine: an end-of-text or
+/// out-of-bounds transition can act without a glyph from the class lookup,
+/// or the machine is malformed or has too many classes to collect cheaply.
+/// Legacy machines are excluded by their callers, since states can be negative.
+#[inline(never)]
+pub(crate) fn collect_second_glyphs<T: bytemuck::AnyBitPattern + FixedSize>(
+    machine: &ExtendedStateTable<T>,
+    num_glyphs: u32,
+    is_actionable: &dyn Fn(&StateEntry<T>) -> bool,
+) -> Option<U32Set> {
+    // Match HarfBuzz's one-page class filter. Require the reserved columns
+    // as well, so even a degenerate machine's OUT_OF_BOUNDS clamp is covered.
+    if !(4..=512).contains(&machine.n_classes) {
+        return None;
+    }
+
+    let mut classes = U32Set::default();
+    let mut visited = U32Set::default();
+    let mut queue = Vec::new();
+    visited.insert(START_OF_TEXT as u32);
+    queue.push(START_OF_TEXT);
+    while let Some(state) = queue.pop() {
+        for class in 0..machine.n_classes {
+            let entry = machine.entry(state, class as u16).ok()?;
+            if is_actionable(&entry) {
+                if class == usize::from(class::END_OF_TEXT)
+                    || class == usize::from(class::OUT_OF_BOUNDS)
+                {
+                    return None;
+                }
+                classes.insert(class as u32);
+            }
+            if visited.insert(entry.new_state as u32) {
+                queue.push(entry.new_state);
+            }
+        }
+    }
+
+    let mut glyphs = U32Set::default();
+    let filter = class_set_filter(&classes);
+    if filter(u16::from(class::DELETED_GLYPH)) {
+        glyphs.insert(DELETED_GLYPH);
+    }
+    machine
+        .class_table
+        .collect_glyphs_filtered(&mut glyphs, num_glyphs, filter);
+    Some(glyphs)
 }
 
 // Keep one closure type for the morx and kerx class-set filters so that
@@ -611,6 +725,31 @@ impl CollectGlyphs for Lookup0<'_> {
         }
     }
 }
+/// Insert a union of segment ranges without repeatedly rewriting the same
+/// bitset pages. Malformed lookups may overlap or list ranges out of order.
+fn insert_glyph_ranges(set: &mut U32Set, ranges: impl Iterator<Item = (u32, u32)>) {
+    let mut ranges: Vec<_> = ranges
+        .filter(|&(first, last)| first != DELETED_GLYPH && first <= last)
+        .collect();
+    ranges.sort_unstable();
+    let mut merged: Option<(u32, u32)> = None;
+    for (first, last) in ranges {
+        if let Some((start, end)) = merged {
+            if first <= end + 1 {
+                merged = Some((start, end.max(last)));
+            } else {
+                set.insert_range(start..=end);
+                merged = Some((first, last));
+            }
+        } else {
+            merged = Some((first, last));
+        }
+    }
+    if let Some((first, last)) = merged {
+        set.insert_range(first..=last);
+    }
+}
+
 impl CollectGlyphs for Lookup2<'_> {
     fn collect_glyphs_filtered<T, F>(&self, set: &mut U32Set, _num_glyphs: u32, filter: F)
     where
@@ -618,17 +757,16 @@ impl CollectGlyphs for Lookup2<'_> {
         F: Fn(T) -> bool,
     {
         if let Ok(segments) = self.segments::<T>() {
-            for segment in segments {
-                let value = segment.value;
-                if filter(value.get()) {
-                    if segment.first_glyph.get() as u32 == DELETED_GLYPH {
-                        continue;
-                    }
-                    set.insert_range(
-                        segment.first_glyph.get() as u32..=segment.last_glyph.get() as u32,
-                    );
-                }
-            }
+            insert_glyph_ranges(
+                set,
+                segments.iter().filter_map(|segment| {
+                    let value = segment.value;
+                    filter(value.get()).then_some((
+                        u32::from(segment.first_glyph.get()),
+                        u32::from(segment.last_glyph.get()),
+                    ))
+                }),
+            );
         }
     }
 }
@@ -637,31 +775,46 @@ impl CollectGlyphs for Lookup4<'_> {
     where
         T: LookupValue,
     {
-        for segment in self.segments() {
-            if segment.first_glyph.get() as u32 == DELETED_GLYPH {
-                continue;
-            }
-            set.insert_range(segment.first_glyph.get() as u32..=segment.last_glyph.get() as u32);
-        }
+        insert_glyph_ranges(
+            set,
+            self.segments().iter().map(|segment| {
+                (
+                    u32::from(segment.first_glyph.get()),
+                    u32::from(segment.last_glyph.get()),
+                )
+            }),
+        );
     }
     fn collect_glyphs_filtered<T, F>(&self, set: &mut U32Set, _num_glyphs: u32, filter: F)
     where
         T: LookupValue,
         F: Fn(T) -> bool,
     {
+        // Walk disjoint segments once. Overlapping or unordered segments
+        // contribute unfiltered ranges, keeping the result conservative
+        // without repeatedly scanning aliased arrays or rewriting set pages.
+        let mut next_glyph = 0u32;
+        let mut unwalked = Vec::new();
         for (segment_idx, segment) in self.segments().iter().enumerate() {
-            if segment.first_glyph.get() as u32 == DELETED_GLYPH {
+            let first_glyph = segment.first_glyph.get() as u32;
+            let last_glyph = segment.last_glyph.get() as u32;
+            if first_glyph == DELETED_GLYPH || first_glyph > last_glyph {
                 continue;
             }
-            let segment_values = self.segment_values(segment_idx);
-            if let Ok(segment_values) = segment_values {
+            if first_glyph < next_glyph {
+                unwalked.push((first_glyph, last_glyph));
+                continue;
+            }
+            next_glyph = last_glyph + 1;
+            if let Ok(segment_values) = self.segment_values(segment_idx) {
                 for (i, value) in segment_values.iter().enumerate() {
                     if filter(value.get()) {
-                        set.insert(segment.first_glyph.get() as u32 + i as u32);
+                        set.insert(first_glyph + i as u32);
                     }
                 }
             }
         }
+        insert_glyph_ranges(set, unwalked.into_iter());
     }
 }
 impl CollectGlyphs for Lookup6<'_> {
@@ -757,6 +910,145 @@ mod tests {
     use crate::{Buffer, Direction, ShapePlan, ShaperFont};
     use core::mem::size_of;
 
+    fn completer_machine_data() -> Vec<u8> {
+        // Class 4 reaches state 2; class 5 completes it. State 1 is
+        // unreachable and has actions even on end-of-text/out-of-bounds.
+        #[rustfmt::skip]
+        let words = [
+            0u16, 7, 0, 16, 0, 28, 0, 70, // extended header
+            8, 1, 3, 4, 5, 6, // lookup: glyphs 1, 2, 3 -> classes 4, 5, 6
+            0, 0, 0, 0, 1, 0, 0, // state 0
+            2, 2, 2, 2, 2, 2, 2, // state 1 (unreachable)
+            0, 0, 0, 0, 1, 2, 0, // state 2
+            0, 0, // entry 0: return to start, no action
+            2, 0, // entry 1: enter/stay in state 2, no action
+            2, 1, // entry 2: action, stay in state 2
+        ];
+        words.iter().flat_map(|word| word.to_be_bytes()).collect()
+    }
+
+    #[test]
+    fn state_machine_can_spend_its_last_operation_without_advancing() {
+        let mut buffer = Buffer::new();
+        buffer.push_str("ab");
+        buffer.max_ops = 1;
+        assert!(advance_state_machine(&mut buffer, false));
+        assert_eq!((buffer.idx, buffer.max_ops), (0, 0));
+        assert!(advance_state_machine(&mut buffer, true));
+        assert_eq!((buffer.idx, buffer.max_ops), (1, 0));
+        assert!(!advance_state_machine(&mut buffer, false));
+        assert!(!buffer.successful);
+    }
+
+    #[test]
+    fn second_glyphs_follow_only_reachable_states() {
+        use read_fonts::FontRead;
+        let data = completer_machine_data();
+        let machine = ExtendedStateTable::<NoPayload>::read(FontData::new(&data)).unwrap();
+        let glyphs = collect_second_glyphs(&machine, 4, &|entry| entry.flags != 0).unwrap();
+        assert_eq!(glyphs.iter().collect::<Vec<_>>(), [2]);
+
+        // A machine with no actions can always be skipped.
+        assert!(collect_second_glyphs(&machine, 4, &|_| false)
+            .unwrap()
+            .is_empty());
+    }
+
+    #[test]
+    fn second_glyphs_handle_reserved_classes() {
+        use read_fonts::FontRead;
+        for class in [
+            class::END_OF_TEXT,
+            class::OUT_OF_BOUNDS,
+            class::DELETED_GLYPH,
+        ] {
+            let mut data = completer_machine_data();
+            let cell = 28 + (2 * 7 + usize::from(class)) * 2;
+            data[cell..cell + 2].copy_from_slice(&2u16.to_be_bytes());
+            let machine = ExtendedStateTable::<NoPayload>::read(FontData::new(&data)).unwrap();
+            let glyphs = collect_second_glyphs(&machine, 4, &|entry| entry.flags != 0);
+            if class == class::DELETED_GLYPH {
+                assert_eq!(
+                    glyphs.unwrap().iter().collect::<Vec<_>>(),
+                    [2, DELETED_GLYPH]
+                );
+            } else {
+                assert!(glyphs.is_none());
+            }
+        }
+    }
+
+    #[test]
+    fn second_glyphs_leave_malformed_or_large_machines_ungated() {
+        use read_fonts::FontRead;
+        for n_classes in [0u32, 1, 3, 513, u32::MAX] {
+            let mut data = completer_machine_data();
+            data[..4].copy_from_slice(&n_classes.to_be_bytes());
+            let machine = ExtendedStateTable::<NoPayload>::read(FontData::new(&data)).unwrap();
+            assert!(collect_second_glyphs(&machine, 4, &|entry| entry.flags != 0).is_none());
+        }
+        let mut data = completer_machine_data();
+        // A reachable transition names a state beyond the state array.
+        data[74..76].copy_from_slice(&u16::MAX.to_be_bytes());
+        let machine = ExtendedStateTable::<NoPayload>::read(FontData::new(&data)).unwrap();
+        assert!(collect_second_glyphs(&machine, 4, &|entry| entry.flags != 0).is_none());
+    }
+
+    #[test]
+    fn second_gate_uses_live_glyphs_in_short_and_cached_buffers() {
+        let font = crate::Font::new(
+            include_bytes!("../../tests/fonts/text-rendering-tests/TestMORXOne.ttf").to_vec(),
+            0,
+        )
+        .unwrap();
+        let shaper_font = ShaperFont::new(&font);
+        let plan = ShapePlan::new(&font, Direction::LeftToRight, None, None, &[]);
+        let mut second_set = U32Set::default();
+        second_set.insert(2);
+        let empty_set = U32Set::default();
+        for len in [1, 3, 4, 8] {
+            let mut buffer = Buffer::new();
+            for i in 0..len {
+                buffer.push(1, i as u32);
+            }
+            let mut c = AatApplyContext::new(
+                &plan,
+                shaper_font.layout(),
+                Scale::default(),
+                &mut buffer,
+                #[cfg(feature = "tracing")]
+                &shaper_font,
+            );
+            c.setup_buffer_glyph_set();
+            c.second_set = Some(&second_set);
+            assert!(c.buffer_intersects_second()); // Pair/ungateable format.
+            c.second_set_gates = true;
+            assert!(!c.buffer_intersects_second());
+            c.replace_glyph_inplace(len - 1, 2).unwrap();
+            assert!(c.buffer_intersects_second());
+            c.second_set = Some(&empty_set);
+            assert!(!c.buffer_intersects_second());
+        }
+    }
+
+    #[test]
+    fn safe_to_break_distinguishes_signed_states_and_advance() {
+        for state in [-65535, -1, 0, 32767, 32768, 65535] {
+            for advance in [false, true] {
+                let wouldbe = [pack_wouldbe(state, advance), WOULDBE_NONE];
+                let safe = SafeToBreak {
+                    n_classes: 2,
+                    wouldbe: &wouldbe,
+                    eot_tail: &[],
+                };
+                assert!(safe.wouldbe_matches(0, state, advance));
+                assert!(!safe.wouldbe_matches(0, state, !advance));
+                assert!(!safe.wouldbe_matches(0, state ^ 0x8000, advance));
+                assert!(!safe.wouldbe_matches(1, state, advance));
+            }
+        }
+    }
+
     #[test]
     fn safe_to_break_subtable_views_are_packed_and_bounded() {
         assert_eq!(size_of::<SafeToBreakSubtable>(), 16);
@@ -791,6 +1083,45 @@ mod tests {
         assert!(last.wouldbe_matches(99, 9, false));
         assert!(!last.eot_safe_high(64));
         assert!(last.eot_safe_high(65));
+
+        assert_eq!(first_subtable.accel_bytes(), 4 * 4 + 8);
+        assert_eq!(empty_subtable.accel_bytes(), 0);
+    }
+
+    #[test]
+    fn set_heap_bytes_counts_each_page_once() {
+        let mut set = U32Set::default();
+        assert_eq!(set_heap_bytes(&set), 0);
+        set.extend_unsorted([1, 3, 511, 512, 2000]);
+        assert_eq!(set_heap_bytes(&set), 3 * 80);
+        set.insert_range(0..=0xFFFE);
+        assert_eq!(set_heap_bytes(&set), 128 * 80);
+    }
+
+    #[test]
+    fn safe_to_break_table_is_bounded_by_the_state_array() {
+        use read_fonts::{types::BigEndian, FontRead};
+
+        #[rustfmt::skip]
+        let data = [
+            0, 1, 0, 0, // nClasses: 65536
+            0, 0, 0, 16, // classTableOffset
+            0, 0, 0, 24, // stateArrayOffset
+            0, 0, 0, 34, // entryTableOffset
+            0, 8, 0, 1, 0, 1, 0, 4, // lookup format 8: glyph 1 is class 4
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, // five cells, followed by the entry
+            0, 0, 0, 0, 0xFF, 0xFF, // entry 0
+        ];
+        let machine = ExtendedStateTable::<BigEndian<u16>>::read(FontData::new(&data)).unwrap();
+        // The state array is read to the end of the data: 8 cells.
+        assert_eq!(extended_class_count(machine.n_classes, &data), 8);
+        let mut accel = SafeToBreakAccel::default();
+        let subtable = accel.build_extended(&machine, &data, &|_| false, &|_| true);
+        assert_eq!(accel.wouldbe.len(), 8);
+        assert!(accel
+            .subtable(subtable)
+            .unwrap()
+            .wouldbe_matches(4, 0, true));
     }
 
     #[test]
@@ -842,5 +1173,54 @@ mod tests {
                 .collect();
             assert_eq!(glyphs, expected, "{text}");
         }
+    }
+
+    #[test]
+    fn lookup2_merges_accepted_overlapping_and_unordered_ranges() {
+        let mut words = alloc::vec![2u16, 6, 5, 0, 0, 0];
+        for (first, last, value) in [
+            (100, 199, 1),
+            (0, 99, 1),
+            (50, 149, 1),
+            (300, 399, 0),
+            (500, 499, 1),
+        ] {
+            words.extend([last, first, value]);
+        }
+        let data: Vec<u8> = words.iter().flat_map(|word| word.to_be_bytes()).collect();
+        let lookup = <Lookup as read_fonts::FontRead>::read(FontData::new(&data)).unwrap();
+        let mut set = U32Set::default();
+        lookup.collect_glyphs_filtered::<u16, _>(&mut set, 600, |value| value == 1);
+        assert_eq!(set.len(), 200);
+        assert!((0..200).all(|glyph| set.contains(glyph)));
+        assert!(!set.contains(300));
+    }
+
+    #[test]
+    fn lookup4_overlapping_segments_are_walked_once() {
+        // A format 4 lookup with 100 segments that all cover glyphs 0..=999
+        // and share one value array, followed by one well-formed segment.
+        let n_segments = 101u16;
+        let values_offset = 12 + 6 * n_segments;
+        let mut words = alloc::vec![4u16, 6, n_segments, 0, 0, 0];
+        for _ in 0..100 {
+            words.extend([999, 0, values_offset]);
+        }
+        words.extend([1999, 1000, values_offset]);
+        words.extend([1u16; 1000]);
+        let data: Vec<u8> = words.iter().flat_map(|word| word.to_be_bytes()).collect();
+        let lookup = <Lookup as read_fonts::FontRead>::read(FontData::new(&data)).unwrap();
+
+        let filter_calls = core::cell::Cell::new(0u32);
+        let mut set = U32Set::default();
+        lookup.collect_glyphs_filtered::<u16, _>(&mut set, 2000, |class| {
+            filter_calls.set(filter_calls.get() + 1);
+            class == 1
+        });
+
+        // Each glyph is visited once, not once per segment that covers it.
+        assert_eq!(filter_calls.get(), 2000);
+        assert!((0..2000).all(|glyph| set.contains(glyph)));
+        assert!(!set.contains(2000));
     }
 }

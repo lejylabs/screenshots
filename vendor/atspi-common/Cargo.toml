@@ -13,7 +13,7 @@
 edition = "2021"
 rust-version = "1.77.2"
 name = "atspi-common"
-version = "0.13.0"
+version = "0.14.0"
 build = false
 include = [
     "LICENSE-*",
@@ -45,7 +45,11 @@ default = [
     "zbus",
 ]
 wrappers = []
-zbus = ["zbus/default-rt", "zbus/proxy", "zbus/service"]
+zbus = [
+    "zbus/default-rt",
+    "zbus/proxy",
+    "zbus/service",
+]
 
 [lib]
 name = "atspi_common"
@@ -61,17 +65,14 @@ version = "1.0.200"
 version = "1.1.0"
 
 [dependencies.zbus]
-version = "6.2.1"
-features = []
+version = "6.9"
 default-features = false
 
 [dependencies.zbus-lockstep]
-version = "0.5.1"
+version = "0.8"
 
 [dependencies.zbus-lockstep-macros]
-version = "0.5.1"
-
-
+version = "0.8"
 
 [dev-dependencies.assert_matches]
 version = "1.5.0"
@@ -102,8 +103,12 @@ default-features = false
 version = "0.4.2"
 
 [dev-dependencies.zbus]
-version = "6.2.1"
-features = ["default-rt", "proxy", "service"]
+version = "6.9"
+features = [
+    "default-rt",
+    "proxy",
+    "service",
+]
 default-features = false
 
 [dev-dependencies.zbus_xml]

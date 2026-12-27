@@ -10,6 +10,7 @@ use super::OtData;
 use crate::hint::Likely;
 use crate::unicode::GeneralCategory;
 use crate::Scale;
+use core::cell::Cell;
 use read_fonts::tables::layout::SequenceLookupRecord;
 use read_fonts::types::GlyphId;
 
@@ -26,7 +27,7 @@ pub fn match_always(_info: &mut GlyphInfo, _value: u32) -> bool {
 
 pub fn match_input(
     ctx: &mut ApplyContext,
-    input_len: u16,
+    input: impl ExactSizeIterator<Item = u32>,
     match_func: impl Fn(&mut GlyphInfo, u32) -> bool,
     end_position: &mut usize,
     p_total_component_count: Option<&mut u8>,
@@ -60,7 +61,7 @@ pub fn match_input(
         MaySkip,
     }
 
-    let count = usize::from(input_len) + 1;
+    let count = input.len() + 1;
 
     if count == 1 {
         *end_position = ctx.buffer.idx + 1;
@@ -81,7 +82,6 @@ pub fn match_input(
     if iter.reset(iter.buffer.idx).is_none() {
         iter.buffer.index_failed();
     }
-    iter.set_glyph_data(0);
 
     let first = *iter.buffer.cur(0)?;
     let first_lig_id = first.lig_id();
@@ -89,14 +89,14 @@ pub fn match_input(
     let mut total_component_count = 0;
     let mut ligbase = Ligbase::NotChecked;
 
-    for i in 1..count {
+    for (index, glyph_data) in input.enumerate() {
         let mut unsafe_to = 0;
-        if !iter.next(Some(&mut unsafe_to)) {
+        if !iter.next_with_data(Some(&mut unsafe_to), glyph_data) {
             *end_position = unsafe_to;
             return Some(false);
         }
 
-        iter.set_match_position(i, iter.index());
+        iter.set_match_position(index + 1, iter.index());
 
         let Some(&this) = iter.buffer.info.get(iter.index()) else {
             return Some(false);
@@ -125,6 +125,10 @@ pub fn match_input(
                             break;
                         }
                     }
+
+                    // Charge the walk; it repeats for every match attempt.
+                    iter.buffer.spend_ops(iter.buffer.out_len - j);
+                    let out = iter.buffer.out_info();
 
                     ligbase = if found
                         && out
@@ -167,11 +171,11 @@ pub fn match_input(
 
 pub fn match_backtrack(
     ctx: &mut ApplyContext,
-    backtrack_len: u16,
+    backtrack: impl ExactSizeIterator<Item = u32>,
     match_func: impl Fn(&mut GlyphInfo, u32) -> bool,
     match_start: &mut usize,
 ) -> bool {
-    if backtrack_len == 0 {
+    if backtrack.len() == 0 {
         *match_start = ctx.buffer.backtrack_len();
         return true;
     }
@@ -180,11 +184,10 @@ pub fn match_backtrack(
     if iter.reset_back(iter.buffer.backtrack_len()).is_none() {
         iter.buffer.index_failed();
     }
-    iter.set_glyph_data(0);
 
-    for _ in 0..backtrack_len {
+    for glyph_data in backtrack {
         let mut unsafe_from = 0;
-        if !iter.prev(Some(&mut unsafe_from)) {
+        if !iter.prev_with_data(Some(&mut unsafe_from), glyph_data) {
             *match_start = unsafe_from;
             return false;
         }
@@ -196,12 +199,12 @@ pub fn match_backtrack(
 
 pub fn match_lookahead(
     ctx: &mut ApplyContext,
-    lookahead_len: u16,
+    lookahead: impl ExactSizeIterator<Item = u32>,
     match_func: impl Fn(&mut GlyphInfo, u32) -> bool,
     start_index: usize,
     end_index: &mut usize,
 ) -> bool {
-    if lookahead_len == 0 {
+    if lookahead.len() == 0 {
         *end_index = start_index;
         return true;
     }
@@ -213,11 +216,10 @@ pub fn match_lookahead(
     if iter.reset(start_index - 1).is_none() {
         iter.buffer.index_failed();
     }
-    iter.set_glyph_data(0);
 
-    for _ in 0..lookahead_len {
+    for glyph_data in lookahead {
         let mut unsafe_to = 0;
-        if !iter.next(Some(&mut unsafe_to)) {
+        if !iter.next_with_data(Some(&mut unsafe_to), glyph_data) {
             *end_index = unsafe_to;
             return false;
         }
@@ -284,11 +286,8 @@ impl Matcher {
         info: &mut GlyphInfo,
         glyph_data: u32,
         match_func: Option<&impl Fn(&mut GlyphInfo, u32) -> bool>,
-        syllable: u8,
     ) -> MayMatch {
-        if (info.mask & self.mask) == 0
-            || (self.per_syllable && syllable != 0 && syllable != info.syllable())
-        {
+        if (info.mask & self.mask) == 0 {
             return MayMatch::No;
         }
 
@@ -331,13 +330,18 @@ fn match_info<F: Fn(&mut GlyphInfo, u32) -> bool>(
     match_func: Option<&F>,
     syllable: u8,
 ) -> MatchResult {
+    // Do not skip glyphs from another syllable.
+    if matcher.per_syllable && syllable != 0 && syllable != info.syllable() {
+        return MatchResult::NotMatch;
+    }
+
     let skip = matcher.may_skip(info, ot, lookup_props);
 
     if skip == MaySkip::Yes {
         return MatchResult::Skip;
     }
 
-    let _match = matcher.may_match(info, glyph_data, match_func, syllable);
+    let _match = matcher.may_match(info, glyph_data, match_func);
 
     if _match == MayMatch::Yes || (_match == MayMatch::Maybe && skip == MaySkip::No) {
         return MatchResult::Match;
@@ -348,6 +352,33 @@ fn match_info<F: Fn(&mut GlyphInfo, u32) -> bool>(
     }
 
     MatchResult::Skip
+}
+
+/// Charges a nonempty run of skipped glyphs.
+///
+/// A work-budget unit stands for roughly a hundred nanoseconds of shaping;
+/// skipping a glyph costs a few. Charge the run accordingly; short runs are
+/// free.
+#[inline]
+fn spend_skip_ops(buffer: &mut Buffer, count: usize) {
+    debug_assert!(count > 0);
+    let count = count / 32;
+    if let Ok(count) = i32::try_from(count) {
+        buffer.spend_ops(count as usize);
+    } else {
+        spend_large_skip_ops(buffer, count);
+    }
+}
+
+#[inline(never)]
+fn spend_large_skip_ops(buffer: &mut Buffer, count: usize) {
+    // spend_ops clamps the count to i32::MAX. A run can be longer after
+    // GSUB expansion, so subtract in a wider type instead. Any count beyond
+    // i64::MAX necessarily saturates the final i32, for every initial budget.
+    let count = i64::try_from(count).unwrap_or(i64::MAX);
+    let remaining = i64::from(buffer.max_ops).saturating_sub(count);
+    buffer.max_ops = remaining.max(i64::from(i32::MIN)) as i32;
+    buffer.successful &= buffer.max_ops >= 0;
 }
 
 // In harfbuzz, skipping iterator works quite differently than it works here. In harfbuzz,
@@ -362,7 +393,6 @@ pub struct SkippingIterator<'f, 'c, F> {
     matcher: &'c Matcher,
     match_positions: &'c mut MatchPositions,
     buf_len: usize,
-    glyph_data: u32,
     pub(crate) buf_idx: usize,
     match_func: Option<F>,
     lookup_props: u32,
@@ -393,7 +423,6 @@ where
         SkippingIterator {
             buffer: ctx.buffer,
             ot: ctx.layout.ot,
-            glyph_data: 0,
             buf_len,
             buf_idx: 0,
             matcher,
@@ -413,14 +442,6 @@ where
         self.match_positions[idx] = position as u32;
     }
 
-    pub fn set_glyph_data(&mut self, glyph_data: u32) {
-        self.glyph_data = glyph_data;
-    }
-
-    fn advance_glyph_data(&mut self) {
-        self.glyph_data += 1;
-    }
-
     pub fn set_lookup_props(&mut self, lookup_props: u32) {
         self.lookup_props = lookup_props;
     }
@@ -429,80 +450,136 @@ where
         self.buf_idx
     }
 
-    #[inline]
+    #[inline(always)]
     pub fn next(&mut self, unsafe_to: Option<&mut usize>) -> bool {
-        let stop = self.buf_len.saturating_sub(1);
+        self.next_with_data(unsafe_to, 0)
+    }
 
-        while self.buf_idx < stop {
+    #[inline(always)]
+    pub fn next_with_data(&mut self, unsafe_to: Option<&mut usize>, glyph_data: u32) -> bool {
+        if self.buf_idx < self.buf_len.saturating_sub(1) {
+            let start = self.buf_idx;
             self.buf_idx += 1;
-
-            match self.match_at(self.buf_idx) {
-                MatchResult::Match => {
-                    self.advance_glyph_data();
-                    return true;
-                }
+            match self.match_at(self.buf_idx, glyph_data) {
+                MatchResult::Match => return true,
                 MatchResult::NotMatch => {
                     if let Some(unsafe_to) = unsafe_to {
                         *unsafe_to = self.buf_idx + 1;
                     }
+                    return false;
+                }
+                MatchResult::Skip => return self.next_slow(start, unsafe_to, glyph_data),
+            }
+        }
+        if let Some(unsafe_to) = unsafe_to {
+            *unsafe_to = self.buf_idx + 1;
+        }
+        false
+    }
 
+    // Entered after the first skip. Finish the walk before charging, as the
+    // callers stop repeated walks once successful clears. Keep budget writes
+    // out of the matching loop and the common first-candidate path.
+    #[inline(never)]
+    fn next_slow(&mut self, start: usize, unsafe_to: Option<&mut usize>, glyph_data: u32) -> bool {
+        let stop = self.buf_len.saturating_sub(1);
+        while self.buf_idx < stop {
+            self.buf_idx += 1;
+            match self.match_at(self.buf_idx, glyph_data) {
+                MatchResult::Match => {
+                    spend_skip_ops(self.buffer, self.buf_idx - start - 1);
+                    return true;
+                }
+                MatchResult::NotMatch => {
+                    spend_skip_ops(self.buffer, self.buf_idx - start - 1);
+                    if let Some(unsafe_to) = unsafe_to {
+                        *unsafe_to = self.buf_idx + 1;
+                    }
                     return false;
                 }
                 MatchResult::Skip => continue,
             }
         }
-
+        spend_skip_ops(self.buffer, self.buf_idx - start);
         if let Some(unsafe_to) = unsafe_to {
             *unsafe_to = self.buf_idx + 1;
         }
-
         false
     }
 
-    #[inline]
+    #[inline(always)]
     pub fn prev(&mut self, unsafe_from: Option<&mut usize>) -> bool {
-        let stop: usize = 0;
-        let out_info = self.buffer.out_info_mut();
+        self.prev_with_data(unsafe_from, 0)
+    }
 
-        while self.buf_idx > stop {
+    #[inline(always)]
+    pub fn prev_with_data(&mut self, unsafe_from: Option<&mut usize>, glyph_data: u32) -> bool {
+        if self.buf_idx > 0 {
+            let start = self.buf_idx;
             self.buf_idx -= 1;
-
-            // A position outside the output ends the search.
-            let result = match out_info.get_mut(self.buf_idx) {
-                Some(info) => match_info(
-                    self.matcher,
-                    info,
-                    self.ot,
-                    self.lookup_props,
-                    self.glyph_data,
-                    self.match_func.as_ref(),
-                    self.syllable,
-                ),
-                None => MatchResult::NotMatch,
-            };
-            match result {
-                MatchResult::Match => {
-                    self.advance_glyph_data();
-                    return true;
-                }
+            match self.match_back_at(self.buf_idx, glyph_data) {
+                MatchResult::Match => return true,
                 MatchResult::NotMatch => {
                     if let Some(unsafe_from) = unsafe_from {
                         *unsafe_from = self.buf_idx.max(1) - 1;
                     }
-
                     return false;
                 }
-                MatchResult::Skip => {
-                    continue;
-                }
+                MatchResult::Skip => return self.prev_slow(start, unsafe_from, glyph_data),
             }
         }
-
         if let Some(unsafe_from) = unsafe_from {
             *unsafe_from = 0;
         }
-
         false
+    }
+
+    #[inline(never)]
+    fn prev_slow(
+        &mut self,
+        start: usize,
+        unsafe_from: Option<&mut usize>,
+        glyph_data: u32,
+    ) -> bool {
+        while self.buf_idx > 0 {
+            self.buf_idx -= 1;
+            match self.match_back_at(self.buf_idx, glyph_data) {
+                MatchResult::Match => {
+                    spend_skip_ops(self.buffer, start - self.buf_idx - 1);
+                    return true;
+                }
+                MatchResult::NotMatch => {
+                    spend_skip_ops(self.buffer, start - self.buf_idx - 1);
+                    if let Some(unsafe_from) = unsafe_from {
+                        *unsafe_from = self.buf_idx.max(1) - 1;
+                    }
+                    return false;
+                }
+                MatchResult::Skip => continue,
+            }
+        }
+        spend_skip_ops(self.buffer, start - self.buf_idx);
+        if let Some(unsafe_from) = unsafe_from {
+            *unsafe_from = 0;
+        }
+        false
+    }
+
+    #[inline(always)]
+    fn match_back_at(&mut self, idx: usize, glyph_data: u32) -> MatchResult {
+        // A position outside the output ends the search without charging it.
+        match self.buffer.out_info_mut().get_mut(idx) {
+            Some(info) => match_info(
+                self.matcher,
+                info,
+                self.ot,
+                self.lookup_props,
+                glyph_data,
+                self.match_func.as_ref(),
+                self.syllable,
+            ),
+            None => MatchResult::NotMatch,
+        }
     }
 
     pub fn reset(&mut self, start_index: usize) -> Option<()> {
@@ -529,8 +606,8 @@ where
         self.matcher.may_skip(info, self.ot, self.lookup_props)
     }
 
-    #[inline]
-    pub fn match_at(&mut self, idx: usize) -> MatchResult {
+    #[inline(always)]
+    pub fn match_at(&mut self, idx: usize, glyph_data: u32) -> MatchResult {
         // A position outside the buffer never matches.
         let Some(info) = self.buffer.info.get_mut(idx).likely() else {
             return MatchResult::NotMatch;
@@ -540,7 +617,7 @@ where
             info,
             self.ot,
             self.lookup_props,
-            self.glyph_data,
+            glyph_data,
             self.match_func.as_ref(),
             self.syllable,
         )
@@ -576,8 +653,11 @@ pub(crate) fn apply_lookup(
             break;
         }
 
+        // A record that recurses is charged by recurse(); the ones skipped
+        // below are charged here, as a rule can carry up to 65535 of them.
         let idx = usize::from(record.sequence_index.get());
         if idx >= count {
+            ctx.buffer.charge_ops(1);
             continue;
         }
 
@@ -585,6 +665,7 @@ pub(crate) fn apply_lookup(
 
         // This can happen if earlier recursed lookups deleted many entries.
         if ctx.match_positions[idx] as usize >= orig_len {
+            ctx.buffer.charge_ops(1);
             continue;
         }
 
@@ -730,6 +811,19 @@ impl RuleSetDigest {
 pub struct WouldApplyContext<'a> {
     pub glyphs: &'a [GlyphId],
     pub zero_context: bool,
+    /// The buffer's remaining operations, which the walks draw on.
+    pub max_ops: &'a Cell<i32>,
+}
+
+impl WouldApplyContext<'_> {
+    /// Charges `count` lookups, subtables, rules or ligatures about to be
+    /// examined. Returns false once the operations are spent.
+    pub fn charge(&self, count: usize) -> bool {
+        let count = i32::try_from(count).unwrap_or(i32::MAX);
+        let left = self.max_ops.get().saturating_sub(count);
+        self.max_ops.set(left);
+        left >= 0
+    }
 }
 
 fn match_properties_mark(
@@ -1115,10 +1209,12 @@ pub fn ligate_input(
     if !is_mark_ligature && last_lig_id != 0 {
         // Re-adjust components for any marks following.
         let idx = ctx.buffer.idx;
+        let mut walked = 0;
         for info in ctx.buffer.info_slice_mut().iter_mut().skip(idx) {
             if last_lig_id != info.lig_id() {
                 break;
             }
+            walked += 1;
 
             let this_comp = info.lig_comp();
             if this_comp == 0 {
@@ -1131,7 +1227,149 @@ pub fn ligate_input(
             let new_lig_comp = comps_so_far - last_num_comps + this_comp.min(last_num_comps);
             info.set_lig_props_for_mark(lig_id, new_lig_comp);
         }
+        // The marks are rewritten again by the next ligation, so a run of
+        // ligatures over the same marks is quadratic; charge the walk once.
+        ctx.buffer.charge_ops(walked);
     }
 
     Some(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::aat::EMPTY_AAT_DATA;
+    use crate::ot::EMPTY_OT_DATA;
+    use alloc::vec;
+    use alloc::vec::Vec;
+
+    #[test]
+    fn skipped_run_charges_do_not_clamp_the_count() {
+        let limit = i32::MAX as u64;
+        let large_counts = [32 * limit, 32 * (limit + 1)]
+            .into_iter()
+            .filter_map(|count| usize::try_from(count).ok());
+        for count in [1, 31, 32, usize::MAX].into_iter().chain(large_counts) {
+            for budget in [i32::MAX, 0, -1, i32::MIN + 1, i32::MIN] {
+                for successful in [false, true] {
+                    let mut buffer = Buffer::new();
+                    buffer.max_ops = budget;
+                    buffer.successful = successful;
+                    spend_skip_ops(&mut buffer, count);
+                    let expected = (i128::from(budget) - (count / 32) as i128)
+                        .max(i128::from(i32::MIN)) as i32;
+                    assert_eq!(buffer.max_ops, expected);
+                    assert_eq!(buffer.successful, successful && expected >= 0);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn skipping_iterator_preserves_budget_and_unsafe_endpoints() {
+        // 2 is an ignorable that fails the predicate; 1 matches and 3 is a
+        // visible nonmatch. Try direct matches, skipped runs and both ends.
+        for reverse in [false, true] {
+            for skips in [0, 1, 3, 70] {
+                for terminal in [Some(1), Some(3), None] {
+                    let charge = skips / 32;
+                    for budget in [0, charge, charge - 1, i32::MIN + 1] {
+                        for successful in [false, true] {
+                            let mut glyphs: Vec<u32> = vec![0];
+                            glyphs.extend(core::iter::repeat_n(2, skips as usize));
+                            glyphs.extend(terminal);
+                            if terminal.is_some() {
+                                // Leave unvisited glyphs beyond the result so the
+                                // unsafe endpoint need not be a buffer boundary.
+                                glyphs.extend([3, 3]);
+                            }
+                            if reverse {
+                                glyphs.reverse();
+                            }
+                            let mut buffer = Buffer::new();
+                            assert!(buffer.set_length(glyphs.len()));
+                            for (info, glyph) in buffer.info.iter_mut().zip(glyphs) {
+                                info.glyph_id = glyph;
+                                info.mask = 1;
+                                if glyph == 2 {
+                                    info._set_default_ignorable();
+                                }
+                            }
+                            buffer.max_ops = budget;
+                            buffer.successful = successful;
+                            if reverse {
+                                buffer.have_output = true;
+                                buffer.out_len = buffer.len;
+                            }
+                            let layout = crate::LayoutData {
+                                ot: &EMPTY_OT_DATA,
+                                aat: &EMPTY_AAT_DATA,
+                                units_per_em: 1000,
+                                apply_trak: false,
+                            };
+                            #[cfg(feature = "tracing")]
+                            let font = crate::Font::new(
+                                include_bytes!(
+                                    "../../tests/fonts/text-rendering-tests/TestMORXOne.ttf"
+                                )
+                                .to_vec(),
+                                0,
+                            )
+                            .unwrap();
+                            #[cfg(feature = "tracing")]
+                            let shaper_font = crate::ShaperFont::new(&font);
+                            let mut ctx = ApplyContext::new(
+                                LayoutTableKind::Gsub,
+                                layout,
+                                Scale::default(),
+                                &mut buffer,
+                                #[cfg(feature = "tracing")]
+                                &shaper_font,
+                            );
+                            ctx.matcher.mask = 1;
+                            let mut iter = SkippingIterator::with_match_fn(
+                                &mut ctx,
+                                false,
+                                Some(|info: &mut GlyphInfo, data| {
+                                    assert_eq!(data, 9);
+                                    info.glyph_id == 1
+                                }),
+                            );
+                            iter.buf_idx = if reverse { iter.buf_len - 1 } else { 0 };
+                            let mut unsafe_end = usize::MAX;
+                            let matched = if reverse {
+                                iter.prev_with_data(Some(&mut unsafe_end), 9)
+                            } else {
+                                iter.next_with_data(Some(&mut unsafe_end), 9)
+                            };
+                            assert_eq!(matched, terminal == Some(1));
+                            let walked = skips as usize + usize::from(terminal.is_some());
+                            let expected_index = if reverse {
+                                iter.buf_len - 1 - walked
+                            } else {
+                                walked
+                            };
+                            assert_eq!(iter.buf_idx, expected_index);
+                            assert_eq!(
+                                unsafe_end,
+                                if matched {
+                                    usize::MAX
+                                } else if reverse {
+                                    expected_index.max(1) - 1
+                                } else {
+                                    expected_index + 1
+                                }
+                            );
+                            let remaining = budget.saturating_sub(charge);
+                            assert_eq!(iter.buffer.max_ops, remaining);
+                            assert_eq!(
+                                iter.buffer.successful,
+                                successful && (skips == 0 || remaining >= 0)
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
 }

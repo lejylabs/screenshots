@@ -186,17 +186,14 @@ valid zero-domain/junction-rounding boundaries, a 24 MiB padded tiny JPEG refuse
 before any decoder input read, a capacity-sensitive 20 MiB PNG refused before any
 managed index allocation, signaled snapshot cancellation and URL cancellation.
 
-Independent per-channel ICC profiles remain admitted. The exact moxcms 0.8.1
-source had two common-TRC predicates that accepted equality of only two neighboring
-channels; its optimized path then reused red's transfer curve for every channel.
-`vendor/moxcms` changes exactly those two predicates from OR to AND. The ordinary
-per-channel engine is retained, with all-equal optimized paths unchanged. Its
-three source/destination pairs of 65536-entry f32 tables total 1.5 MiB, versus
-512 KiB for the all-equal path. The additional 1 MiB fits the existing 4 MiB
-reserve. No version, runtime,
-cache, image buffer or profile restriction is added. Exact archive checksum,
-VCS revision, licenses and original byte inventory are in
-`vendor/moxcms/LOCAL-PATCH.md` and `UPSTREAM-SHA256.txt`.
+Independent per-channel ICC profiles remain admitted. moxcms 0.8.1 had two
+common-TRC predicates that accepted equality of only two neighboring channels; its
+optimized path then reused red's transfer curve for every channel. The former local
+patch for this is gone: app-core uses moxcms 0.9.3 from crates.io, which contains the
+fix. Its three source/destination pairs of 65536-entry f32 tables total 1.5 MiB, versus
+512 KiB for the all-equal path. The additional 1 MiB fits the existing 4 MiB reserve.
+The `image` crate still depends on moxcms 0.8 with the old predicates. It uses them
+only for its built-in CICP color spaces, whose channels share one curve.
 
 `scripts/generate-color-channel-oracle.py` independently uses LittleCMS 2.19 to
 write and reopen parametric function0 and 257-entry `curv` profiles with sRGB

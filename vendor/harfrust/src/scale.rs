@@ -1,7 +1,7 @@
 use crate::GlyphExtents;
 use read_fonts::types::{BoundingBox, F48Dot16};
 
-// libm used for f32::floor() and f32::ceil()
+// libm used for floor() and ceil()
 #[cfg(not(feature = "std"))]
 #[allow(unused_imports)]
 use core_maths::CoreFloat as _;
@@ -65,15 +65,25 @@ impl Scale {
     }
 
     /// Scales a fractional (font-unit) value, matching HarfBuzz's `em_scalef`
-    /// (`roundf(v * scale / upem)`).
+    /// (round to nearest, with halfway cases towards positive infinity).
     #[inline(always)]
     pub(crate) fn scale_x_f(&self, x: f32) -> i32 {
-        (x * self.x_multf).round() as i32
+        Self::scale_by_mult_f(x, self.x_multf)
     }
 
     #[inline(always)]
     pub(crate) fn scale_y_f(&self, y: f32) -> i32 {
-        (y * self.y_multf).round() as i32
+        Self::scale_by_mult_f(y, self.y_multf)
+    }
+
+    #[inline(always)]
+    pub(crate) fn scale_x_unrounded(&self, x: f32) -> f32 {
+        x * self.x_multf
+    }
+
+    #[inline(always)]
+    pub(crate) fn scale_y_unrounded(&self, y: f32) -> f32 {
+        y * self.y_multf
     }
 
     /// Clamps a scaled advance to the sign of its scale. This applies the
@@ -96,22 +106,32 @@ impl Scale {
 
     /// Scales glyph extents using HarfBuzz's corner rounding.
     ///
-    /// Floors the near corners and ceils the far corners before calculating
-    /// width and height.
+    /// Rounds each corner outward, also when a scale reverses its axis,
+    /// before calculating width and height.
     pub fn scale_extents(&self, mut extents: GlyphExtents) -> GlyphExtents {
         let x1 = extents.x_bearing as f32 * self.x_multf;
         let y1 = extents.y_bearing as f32 * self.y_multf;
         let x2 = (i64::from(extents.x_bearing) + i64::from(extents.width)) as f32 * self.x_multf;
         let y2 = (i64::from(extents.y_bearing) + i64::from(extents.height)) as f32 * self.y_multf;
-        let rx1 = x1.floor();
-        let ry1 = y1.floor();
-        let rx2 = x2.ceil();
-        let ry2 = y2.ceil();
+        let (rx1, ry1, rx2, ry2) = Self::round_outward(x1, y1, x2, y2);
         extents.x_bearing = rx1 as i32;
         extents.y_bearing = ry1 as i32;
-        extents.width = (f64::from(rx2) - f64::from(rx1)) as i32;
-        extents.height = (f64::from(ry2) - f64::from(ry1)) as i32;
+        extents.width = (f64::from(rx2) - f64::from(extents.x_bearing)) as i32;
+        extents.height = (f64::from(ry2) - f64::from(extents.y_bearing)) as i32;
         extents
+    }
+
+    /// Rounds the origin corner `(x1, y1)` and the opposite corner
+    /// `(x2, y2)` of a y-up box away from each other.
+    fn round_outward(x1: f32, y1: f32, x2: f32, y2: f32) -> (f32, f32, f32, f32) {
+        let x_forward = x1 <= x2;
+        let y_forward = y1 >= y2;
+        (
+            if x_forward { x1.floor() } else { x1.ceil() },
+            if y_forward { y1.ceil() } else { y1.floor() },
+            if x_forward { x2.ceil() } else { x2.floor() },
+            if y_forward { y2.floor() } else { y2.ceil() },
+        )
     }
 
     #[inline(always)]
@@ -126,6 +146,18 @@ impl Scale {
     #[inline(always)]
     fn scale_by_mult(value: i32, mult: i64) -> i32 {
         ((i64::from(value) * mult + 32768) >> 16) as i32
+    }
+
+    #[inline(always)]
+    fn scale_by_mult_f(value: f32, mult: f32) -> i32 {
+        Self::round(value * mult)
+    }
+
+    #[inline(always)]
+    pub(crate) fn round(value: f32) -> i32 {
+        // HarfBuzz's _hb_roundf promotes to double before adding 0.5, so
+        // values just below a half and large integers round correctly.
+        (f64::from(value) + 0.5).floor() as i32
     }
 }
 
@@ -146,33 +178,41 @@ impl read_fonts::model::metrics::Scale for Scale {
 
     fn scale_x(&self, value: F48Dot16) -> i32 {
         if value.to_bits().trailing_zeros() >= 16 {
-            self.scale_x(value.to_i32())
-        } else {
-            self.scale_x_f(value.to_f32())
+            if let Ok(integer) = i32::try_from(value.to_bits() >> 16) {
+                return self.scale_x(integer);
+            }
         }
+        self.scale_x_f(value.to_f32())
     }
 
     fn scale_y(&self, value: F48Dot16) -> i32 {
         if value.to_bits().trailing_zeros() >= 16 {
-            self.scale_y(value.to_i32())
-        } else {
-            self.scale_y_f(value.to_f32())
+            if let Ok(integer) = i32::try_from(value.to_bits() >> 16) {
+                return self.scale_y(integer);
+            }
         }
+        self.scale_y_f(value.to_f32())
     }
 
     fn scale_glyph_extents(
         &self,
         extents: read_fonts::model::metrics::GlyphExtents<F48Dot16>,
     ) -> read_fonts::model::metrics::GlyphExtents<i32> {
-        let left = (extents.x_bearing.to_f32() * self.x_multf).floor();
-        let top = (extents.y_bearing.to_f32() * self.y_multf).floor();
-        let right = ((extents.x_bearing + extents.width).to_f32() * self.x_multf).ceil();
-        let bottom = ((extents.y_bearing - extents.height).to_f32() * self.y_multf).ceil();
+        // Scale the unrounded corners, so the box stays tight around
+        // fractional outlines.
+        let (left, top, right, bottom) = Self::round_outward(
+            extents.x_bearing.to_f32() * self.x_multf,
+            extents.y_bearing.to_f32() * self.y_multf,
+            (extents.x_bearing + extents.width).to_f32() * self.x_multf,
+            (extents.y_bearing - extents.height).to_f32() * self.y_multf,
+        );
+        let x_bearing = left as i32;
+        let y_bearing = top as i32;
         read_fonts::model::metrics::GlyphExtents {
-            x_bearing: left as i32,
-            y_bearing: top as i32,
-            width: (f64::from(right) - f64::from(left)) as i32,
-            height: (f64::from(top) - f64::from(bottom)) as i32,
+            x_bearing,
+            y_bearing,
+            width: (f64::from(right) - f64::from(x_bearing)) as i32,
+            height: (f64::from(y_bearing) - f64::from(bottom)) as i32,
         }
     }
 
@@ -183,5 +223,77 @@ impl read_fonts::model::metrics::Scale for Scale {
             x_max: self.scale_x_f(bounds.x_max.to_f32()),
             y_max: self.scale_y_f(bounds.y_max.to_f32()),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use read_fonts::model::metrics::Scale as MetricsScale;
+
+    #[test]
+    fn fractional_scaling_rounds_halves_towards_positive_infinity() {
+        for (value, expected) in [
+            (-2.5, -2),
+            (-1.5, -1),
+            (-0.5, 0),
+            (0.0, 0),
+            (0.5, 1),
+            (1.5, 2),
+            (2.5, 3),
+        ] {
+            for factor in [-2_i16, -1, 0, 1, 2] {
+                let units = i32::from(factor) * 1000;
+                let scale = Scale::new(Some((units, -units)), 1000);
+                // Divide the input by the factor so both axes encounter the
+                // same halfway cases at positive and negative font scales.
+                if factor == 0 {
+                    assert_eq!(scale.scale_x_f(value), 0);
+                    assert_eq!(scale.scale_y_f(value), 0);
+                } else {
+                    let input = value / f32::from(factor);
+                    assert_eq!(scale.scale_x_f(input), expected);
+                    assert_eq!(scale.scale_y_f(-input), expected);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn fractional_scaling_preserves_precision_when_rounding() {
+        let scale = Scale::default();
+        for (value, expected) in [
+            (f32::from_bits(0.5_f32.to_bits() - 1), 0),
+            (f32::from_bits((-0.5_f32).to_bits() + 1), -1),
+            (8_388_609.0, 8_388_609),
+            (-8_388_609.0, -8_388_609),
+        ] {
+            assert_eq!(scale.scale_x_f(value), expected);
+            assert_eq!(scale.scale_y_f(value), expected);
+        }
+    }
+
+    #[test]
+    fn font_metrics_and_rectangles_use_the_same_rounding() {
+        let scale = Scale::new(Some((500, -500)), 1000);
+        assert_eq!(MetricsScale::scale_x(&scale, F48Dot16::from_f64(-5.0)), -2);
+        assert_eq!(MetricsScale::scale_y(&scale, F48Dot16::from_f64(5.0)), -2);
+        let scale = Scale::default();
+        assert_eq!(MetricsScale::scale_x(&scale, F48Dot16::from_f64(-2.5)), -2);
+        assert_eq!(MetricsScale::scale_y(&scale, F48Dot16::from_f64(-2.5)), -2);
+        assert_eq!(
+            scale.scale_rect(BoundingBox {
+                x_min: F48Dot16::from_f64(-2.5),
+                y_min: F48Dot16::from_f64(-1.5),
+                x_max: F48Dot16::from_f64(0.5),
+                y_max: F48Dot16::from_f64(2.5),
+            }),
+            BoundingBox {
+                x_min: -2,
+                y_min: -1,
+                x_max: 1,
+                y_max: 3,
+            }
+        );
     }
 }

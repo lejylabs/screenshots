@@ -9,7 +9,6 @@ members = [
     "crates/shared",
 ]
 exclude = [
-    "vendor/moxcms",
     "vendor/accesskit_unix",
     "vendor/accesskit_atspi_common",
     "vendor/atspi-common",
@@ -43,7 +42,7 @@ app-core = { path = "crates/app-core" }
 app-ui = { path = "crates/app-ui" }
 shared = { path = "crates/shared" }
 
-gpui-kit = "=0.9.1" # Kit pins a matching GPUI family; optional JS, speech and syntax engines stay disabled.
+gpui-kit = "=1.1.0" # Kit pins a matching GPUI family; optional JS, speech and syntax engines stay disabled.
 anyhow = "1.0.105"
 base64 = "0.23.1"
 # The TLS stack already contains it; here it checks update signatures.
@@ -74,7 +73,7 @@ uuid = { version = "1.30.0", features = ["v4", "v7", "serde"] }
 zeroize = "1.9.2"
 
 # Phase 0 still-image spike. Not a committed product backend yet.
-xcap = "=0.9.10"
+xcap = "=0.11.0"
 
 # Left out on purpose:
 # - FFmpeg: recording, after the MVP, license check first
@@ -82,30 +81,28 @@ xcap = "=0.9.10"
 # - notify-rust: Linux/macOS oriented; Windows notifications come later
 # - GPUI forks that bundle tray/hotkeys/overlays
 
+# Keeps target/ small: old incremental states and dependency PDBs grew to hundreds of GB.
+[profile.dev]
+incremental = false
+
 [profile.dev.package."*"]
 opt-level = 1
+debug = false
 
 [patch.crates-io]
-gpui-pre-wgpu = { path = "vendor/gpui-pre-wgpu" }
-moxcms = { path = "vendor/moxcms" }
+gpui = { path = "vendor/gpui" }
+gpui_platform_windows = { path = "vendor/gpui_platform_windows" }
+gpui_platform_linux = { path = "vendor/gpui_platform_linux" }
+gpui_platform_macos = { path = "vendor/gpui_platform_macos" }
+gpui_renderer_wgpu = { path = "vendor/gpui_renderer_wgpu" }
 harfrust = { path = "vendor/harfrust" }
 xcap = { path = "vendor/xcap" }
-zbus-lockstep-macros = { path = "vendor/zbus-lockstep-macros" }
-zbus-lockstep = { path = "vendor/zbus-lockstep" }
 atspi-proxies = { path = "vendor/atspi-proxies" }
 atspi-common = { path = "vendor/atspi-common" }
 atspi = { path = "vendor/atspi" }
 accesskit_atspi_common = { path = "vendor/accesskit_atspi_common" }
 accesskit_unix = { path = "vendor/accesskit_unix" }
-gpui-pre-linux = { path = "vendor/gpui-pre-linux" }
-gpui-pre-macos = { path = "vendor/gpui-pre-macos" }
-gpui-kit = { path = "vendor/gpui-kit" }
-gpui-pre-scheduler = { path = "vendor/gpui-pre-scheduler" }
-gpui-pre = { path = "vendor/gpui-pre" }
 cosmic-text = { path = "vendor/cosmic-text" }
-gpui-pre-windows = { path = "vendor/gpui-pre-windows" }
-gpui-pre-reqwest = { path = "vendor/gpui-pre-reqwest" }
-gpui-base = { path = "vendor/gpui-base" }
 gpui-component = { path = "vendor/gpui-component" }
 
 [profile.release]

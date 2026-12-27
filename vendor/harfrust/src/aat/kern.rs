@@ -1,15 +1,17 @@
 use crate::aat::layout::DELETED_GLYPH;
 use alloc::boxed::Box;
+use core::mem::{size_of, size_of_val};
 use read_fonts::{
     tables::{
         aat,
-        kern::{Subtable, Subtable0, Subtable2, Subtable3, SubtableKind},
+        kern::{Subtable, Subtable2, Subtable3, SubtableKind},
     },
     types::{GlyphId, GlyphId16},
 };
 
 use crate::aat::common::{
-    set_digest, AatApplyContext, ClassCache, SafeToBreakAccel, SafeToBreakSubtable, START_OF_TEXT,
+    advance_state_machine, set_digest, set_heap_bytes, AatApplyContext, ClassCache,
+    SafeToBreakAccel, SafeToBreakSubtable, START_OF_TEXT,
 };
 use crate::aat::kerx::SimpleKerning;
 use crate::buffer::*;
@@ -28,8 +30,12 @@ pub(crate) fn get_class(machine: &aat::StateTable, glyph_id: GlyphId, cache: &Cl
     if let Some(klass) = cache.get(glyph_id.to_u32()) {
         return klass as u8;
     }
-    let klass = machine
-        .class(GlyphId16::new(glyph_id.to_u32() as u16))
+    // Legacy kern class tables are indexed by a 16-bit glyph id. A wider id
+    // is out of bounds, matching `morx` and HarfBuzz. Truncating would alias
+    // it onto a different glyph, or onto the deleted-glyph sentinel at 0xFFFF.
+    let klass = u16::try_from(glyph_id.to_u32())
+        .ok()
+        .and_then(|id| machine.class(GlyphId16::new(id)).ok())
         .unwrap_or(aat::class::OUT_OF_BOUNDS);
     cache.set(glyph_id.to_u32(), klass as u32);
     klass
@@ -57,18 +63,17 @@ pub fn apply(
         return None;
     }
 
-    c.setup_buffer_glyph_set();
-
     let cache = layout.aat.kern_cache()?;
     let subtable_caches = &cache.subtables;
+    // A single intersection can stop at the first matching input glyph.
+    if subtable_caches.len() > 1 {
+        c.setup_buffer_glyph_set();
+    }
     c.setup_buffer_digest(subtable_caches.len());
     let safe_to_break = &cache.safe_to_break;
 
     let mut seen_cross_stream = false;
     for (_index, subtable_cache) in subtable_caches.iter().enumerate() {
-        if c.buffer.strict_runtime_budget && !c.buffer.successful {
-            break;
-        }
         let subtable = &subtable_cache.subtable;
         #[cfg(feature = "tracing")]
         let message_index = _index;
@@ -81,10 +86,18 @@ pub fn apply(
             continue;
         }
 
+        // Only simple, in-stream kerning may run alongside GPOS.
+        if c.plan.apply_gpos
+            && (subtable.is_cross_stream()
+                || matches!(&subtable_cache.kind, Some(SubtableKind::Format1(_))))
+        {
+            continue;
+        }
+
         c.first_set = Some(&subtable_cache.first_set);
         c.first_digest = subtable_cache.first_digest.clone();
         c.second_set = Some(&subtable_cache.second_set);
-        c.machine_class_cache = Some(&subtable_cache.class_cache);
+        c.machine_class_cache = subtable_cache.class_cache.as_deref();
         c.start_end_safe_to_break = subtable_cache.start_end_safe_to_break;
         c.safe_to_break = safe_to_break.subtable(subtable_cache.safe_to_break)?;
 
@@ -105,7 +118,8 @@ pub fn apply(
             seen_cross_stream = true;
 
             // Attach all glyphs into a chain.
-            for pos in &mut c.buffer.pos {
+            let len = c.buffer.len;
+            for pos in c.buffer.pos.get_mut(..len).unwrap_or_default() {
                 pos.set_attach_type(attach_type::CURSIVE);
                 pos.set_attach_chain(if c.buffer.direction.is_forward() {
                     -1
@@ -128,7 +142,12 @@ pub fn apply(
 
         match kind {
             SubtableKind::Format0(format0) if plan.requested_kerning => {
-                apply_simple_kerning(&mut c, format0, is_cross_stream);
+                apply_simple_kerning(
+                    &mut c,
+                    is_cross_stream,
+                    subtable_cache.pair_filter.as_deref(),
+                    |l, r| format0.kerning(l, r),
+                );
             }
             SubtableKind::Format1(format1) => {
                 if apply_state_machine_kerning(&mut c, format1, is_cross_stream).is_none() {
@@ -136,17 +155,27 @@ pub fn apply(
                 }
             }
             SubtableKind::Format2(format2) if plan.requested_kerning => {
-                apply_simple_kerning(&mut c, format2, is_cross_stream);
+                apply_simple_kerning(&mut c, is_cross_stream, None, |l, r| format2.kerning(l, r));
             }
             SubtableKind::Format3(format3) if plan.requested_kerning => {
-                apply_simple_kerning(&mut c, format3, is_cross_stream);
+                apply_simple_kerning(&mut c, is_cross_stream, None, |l, r| format3.kerning(l, r));
             }
             _ => {}
         }
         message!(c, "end subtable {}", message_index);
+
+        if !c.buffer.successful {
+            break;
+        }
     }
     if c.buffer_is_reversed {
         c.reverse_buffer();
+    }
+
+    // Cross-stream offsets propagate beyond the matched pairs.
+    if seen_cross_stream && c.buffer.scratch_flags & HB_BUFFER_SCRATCH_FLAG_HAS_GPOS_ATTACHMENT != 0
+    {
+        c.buffer.unsafe_to_break(None, None);
     }
     buffer_message!(c.buffer, font, "end table kern");
     Some(())
@@ -180,7 +209,6 @@ fn machine_kern<F>(
     ctx.update_matchers();
 
     let horizontal = ctx.buffer.direction.is_horizontal();
-    let use_x_scale = horizontal ^ cross_stream;
     let mut i = 0;
     let mut iter = SkippingIterator::new(&mut ctx, false);
     while i < iter.buffer.len {
@@ -194,15 +222,23 @@ fn machine_kern<F>(
             continue;
         }
 
-        iter.reset_fast(i);
-
-        let mut unsafe_to = 0;
-        if !iter.next(Some(&mut unsafe_to)) {
-            i = unsafe_to;
-            continue;
-        }
-
-        let j = iter.index();
+        // With IgnoreMarks and no match function, an enabled ordinary glyph
+        // is an immediate match. Let the iterator handle all other cases.
+        let next = i + 1;
+        let j = if next < iter.buffer.len
+            && iter.buffer.info.get(next).is_some_and(|info| {
+                info.mask & kern_mask != 0 && !info.is_mark() && !info.is_default_ignorable()
+            }) {
+            next
+        } else {
+            iter.reset_fast(i);
+            let mut unsafe_to = 0;
+            if !iter.next(Some(&mut unsafe_to)) {
+                i = unsafe_to;
+                continue;
+            }
+            iter.index()
+        };
 
         let info = &iter.buffer.info;
         let (Some(first), Some(second)) = (info.get(i), info.get(j)) else {
@@ -210,14 +246,9 @@ fn machine_kern<F>(
             continue;
         };
         let kern = get_kerning(first.glyph_id, second.glyph_id);
-        let kern = if use_x_scale {
-            scale.scale_x(kern)
-        } else {
-            scale.scale_y(kern)
-        };
         let pos = &mut iter.buffer.pos;
         if kern != 0 {
-            apply_pair_kerning(pos, i, j, kern, horizontal, cross_stream);
+            apply_pair_kerning(pos, i, j, kern, horizontal, cross_stream, scale);
             if cross_stream {
                 iter.buffer.scratch_flags |= HB_BUFFER_SCRATCH_FLAG_HAS_GPOS_ATTACHMENT;
             }
@@ -239,7 +270,24 @@ pub(super) fn apply_pair_kerning(
     kern: i32,
     horizontal: bool,
     cross_stream: bool,
+    scale: Scale,
 ) -> Option<()> {
+    if cross_stream && kern == -0x8000 {
+        let second = pos.get_mut(j)?;
+        second.set_attach_type(0);
+        second.set_attach_chain(0);
+        if horizontal {
+            second.y_offset = 0;
+        } else {
+            second.x_offset = 0;
+        }
+        return Some(());
+    }
+    let kern = if horizontal ^ cross_stream {
+        scale.scale_x(kern)
+    } else {
+        scale.scale_y(kern)
+    };
     if cross_stream {
         let second = pos.get_mut(j)?;
         if horizontal {
@@ -251,27 +299,30 @@ pub(super) fn apply_pair_kerning(
     }
     let kern1 = kern >> 1;
     let kern2 = kern - kern1;
+    // A positive value moves the glyphs apart. Vertical advances are
+    // negative, so there the value is subtracted.
     let first = pos.get_mut(i)?;
     if horizontal {
         first.x_advance = first.x_advance.saturating_add(kern1);
     } else {
-        first.y_advance = first.y_advance.saturating_add(kern1);
+        first.y_advance = first.y_advance.saturating_sub(kern1);
     }
     let second = pos.get_mut(j)?;
     if horizontal {
         second.x_advance = second.x_advance.saturating_add(kern2);
         second.x_offset = second.x_offset.saturating_add(kern2);
     } else {
-        second.y_advance = second.y_advance.saturating_add(kern2);
-        second.y_offset = second.y_offset.saturating_add(kern2);
+        second.y_advance = second.y_advance.saturating_sub(kern2);
+        second.y_offset = second.y_offset.saturating_sub(kern2);
     }
     Some(())
 }
 
-fn apply_simple_kerning<T: SimpleKerning>(
+fn apply_simple_kerning(
     c: &mut AatApplyContext,
-    subtable: &T,
     is_cross_stream: bool,
+    pair_filter: Option<&PairFilter>,
+    kerning: impl Fn(GlyphId, GlyphId) -> Option<i32>,
 ) {
     let first_set = c.first_set.as_ref().unwrap();
     let second_set = c.second_set.as_ref().unwrap();
@@ -285,12 +336,14 @@ fn apply_simple_kerning<T: SimpleKerning>(
         c.plan.kern_mask,
         is_cross_stream,
         |left, right| {
-            if !first_set.contains(left) || !second_set.contains(right) {
-                0
+            let possible = match pair_filter {
+                Some(filter) if (left | right) < 256 => filter.may_contain(left, right),
+                _ => first_set.contains(left) && second_set.contains(right),
+            };
+            if possible {
+                kerning(left.into(), right.into()).unwrap_or(0)
             } else {
-                subtable
-                    .simple_kerning(left.into(), right.into())
-                    .unwrap_or(0)
+                0
             }
         },
     );
@@ -419,11 +472,6 @@ fn apply_state_machine_kerning(
                 if c.buffer.idx >= c.buffer.len {
                     break 'drive;
                 }
-                c.buffer.max_ops -= 1;
-                if c.buffer.max_ops < 0 && c.buffer.fail_runtime_budget() {
-                    // The failure is recorded; `None` means an index error.
-                    return Some(());
-                }
                 c.buffer.next_glyph();
 
                 let new_class = if c.buffer.idx < c.buffer.len {
@@ -487,7 +535,10 @@ fn apply_state_machine_kerning(
 
             // 3
             (
-                if state < 64 {
+                if state < 0 {
+                    subtable.entry(state, aat::class::END_OF_TEXT)
+                        .map_or(true, |entry| !entry.is_actionable())
+                } else if state < 64 {
                     (c.start_end_safe_to_break & (1 << state)) != 0
                 } else {
                     c.safe_to_break.eot_safe_high(state)
@@ -510,14 +561,8 @@ fn apply_state_machine_kerning(
             break;
         }
 
-        c.buffer.max_ops -= 1;
-        if (c.buffer.max_ops < 0 || (c.buffer.max_ops == 0 && !entry.has_advance()))
-            && c.buffer.fail_runtime_budget()
-        {
-            return Some(());
-        }
-        if entry.has_advance() || c.buffer.max_ops <= 0 {
-            c.buffer.next_glyph();
+        if !advance_state_machine(c.buffer, entry.has_advance()) {
+            break;
         }
     }
     Some(())
@@ -615,10 +660,11 @@ fn state_machine_transition(
                         has_gpos_attachment = true;
                     }
                 } else if glyph_mask & kern_mask != 0 {
-                    if pos.y_offset == 0 {
-                        pos.y_advance = pos.y_advance.saturating_add(scaled_v);
-                        pos.y_offset = pos.y_offset.saturating_add(scaled_v);
-                    }
+                    // A positive value moves the glyph away from the one
+                    // before it. Vertical advances are negative, so the
+                    // value is subtracted.
+                    pos.y_advance = pos.y_advance.saturating_sub(scaled_v);
+                    pos.y_offset = pos.y_offset.saturating_sub(scaled_v);
                 }
             }
 
@@ -663,18 +709,6 @@ impl<T> KernStateEntryExt for aat::StateEntry<T> {
     }
 }
 
-impl SimpleKerning for Subtable0<'_> {
-    fn simple_kerning(&self, left: GlyphId, right: GlyphId) -> Option<i32> {
-        self.kerning(left, right)
-    }
-    fn collect_glyphs(&self, first_set: &mut U32Set, second_set: &mut U32Set, _num_glyphs: u32) {
-        for &pair in self.pairs() {
-            first_set.insert(pair.left.get().to_u32());
-            second_set.insert(pair.right.get().to_u32());
-        }
-    }
-}
-
 impl SimpleKerning for Subtable2<'_> {
     fn simple_kerning(&self, left: GlyphId, right: GlyphId) -> Option<i32> {
         self.kerning(left, right)
@@ -703,13 +737,30 @@ impl SimpleKerning for Subtable3<'_> {
     }
 }
 
+/// A cheap negative test for pairs of low glyph IDs. Rows and columns alias
+/// modulo 64. A set bit still requires an exact lookup in the font.
+struct PairFilter([u64; 64]);
+
+impl PairFilter {
+    fn insert(&mut self, left: u32, right: u32) {
+        if (left | right) < 256 {
+            self.0[(left & 63) as usize] |= 1u64 << (right & 63);
+        }
+    }
+
+    fn may_contain(&self, left: u32, right: u32) -> bool {
+        self.0[(left & 63) as usize] & (1u64 << (right & 63)) != 0
+    }
+}
+
 pub(crate) struct KernSubtableCache<'a> {
     start_end_safe_to_break: u64,
     safe_to_break: SafeToBreakSubtable,
     first_set: U32Set,
     first_digest: SetDigest,
     second_set: U32Set,
-    class_cache: Box<ClassCache>,
+    class_cache: Option<Box<ClassCache>>,
+    pair_filter: Option<Box<PairFilter>>,
     subtable: Subtable<'a>,
     /// The parsed subtable, or `None` if it is unreadable.
     kind: Option<SubtableKind<'a>>,
@@ -725,13 +776,24 @@ impl<'a> KernSubtableCache<'a> {
         let mut safe_to_break_subtable = safe_to_break.empty_subtable();
         let mut first_set = U32Set::default();
         let mut second_set = U32Set::default();
+        let mut class_cache = None;
+        let mut pair_filter = None;
         let kind = subtable.kind().ok();
         if let Some(kind) = &kind {
             match kind {
                 SubtableKind::Format0(format0) => {
-                    format0.collect_glyphs(&mut first_set, &mut second_set, num_glyphs);
+                    let mut filter = Box::new(PairFilter([0; 64]));
+                    for pair in format0.pairs() {
+                        let left = pair.left().to_u32();
+                        let right = pair.right().to_u32();
+                        first_set.insert(left);
+                        second_set.insert(right);
+                        filter.insert(left, right);
+                    }
+                    pair_filter = Some(filter);
                 }
                 SubtableKind::Format1(format1) => {
+                    class_cache = Some(Box::new(ClassCache::new()));
                     start_end_safe_to_break = collect_start_end_safe_to_break(format1);
                     safe_to_break_subtable = safe_to_break.build_legacy(
                         format1,
@@ -754,9 +816,57 @@ impl<'a> KernSubtableCache<'a> {
             first_digest: set_digest(&first_set),
             first_set,
             second_set,
-            class_cache: Box::new(ClassCache::new()),
+            class_cache,
+            pair_filter,
             subtable: subtable.clone(),
             kind,
         }
+    }
+
+    /// The bytes this entry keeps for the life of the font. Its glyph sets
+    /// and safe-to-break data can be far larger than the subtable.
+    pub(crate) fn retained_bytes(&self) -> usize {
+        size_of::<Self>()
+            + self.class_cache.as_deref().map_or(0, size_of_val)
+            + self.pair_filter.as_deref().map_or(0, size_of_val)
+            + set_heap_bytes(&self.first_set)
+            + set_heap_bytes(&self.second_set)
+            + self.safe_to_break.accel_bytes()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use read_fonts::FontData;
+
+    #[test]
+    fn legacy_kern_class_does_not_truncate_glyph_ids() {
+        // Class table covers only glyph 2, which is class 4. A 32-bit id that
+        // truncates to 2 or to 0xFFFF must be out of bounds, not that class
+        // and not the deleted-glyph class.
+        #[rustfmt::skip]
+        let data: &[u8] = &[
+            0x00, 0x01, // stateSize
+            0x00, 0x0A, // class table offset
+            0x00, 0x0F, // state array offset
+            0x00, 0x10, // entry table offset
+            0x00, 0x10, // values offset
+            0x00, 0x02, // firstGlyph
+            0x00, 0x01, // nGlyphs
+            0x04, // glyph 2 -> class 4
+            0x00, // state array
+            0x00, // entry
+        ];
+        let machine = aat::StateTable::read(FontData::new(data)).unwrap();
+        assert_eq!(get_class(&machine, GlyphId::new(2), &ClassCache::new()), 4);
+        assert_eq!(
+            get_class(&machine, GlyphId::new(65_538), &ClassCache::new()),
+            aat::class::OUT_OF_BOUNDS
+        );
+        assert_eq!(
+            get_class(&machine, GlyphId::new(0x1_FFFF), &ClassCache::new()),
+            aat::class::OUT_OF_BOUNDS
+        );
     }
 }

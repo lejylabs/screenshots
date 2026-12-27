@@ -1,11 +1,11 @@
 # Observable OpenType preprocessing exhaustion
 
-Based on the published `harfrust 0.15.0` crate (MIT), upstream repository
+Based on the published `harfrust 0.16.2` crate (MIT), upstream repository
 <https://github.com/harfbuzz/harfrust>, revision
-`71d965130ea93905f81b8f03a03d7ecc794fbc47`, path `harfrust`.
-The original crate manifest, source, README and MIT license are retained. The
+`bc38b4e8f1e42a67b063e23151346edcabdb0a91`, path `harfrust`.
+The original crate manifest, source, README, MIT license and Unicode license are retained. The
 Cargo registry checksum remains recorded in this file for provenance:
-`865dcc4105d51c323d8fedbb2d75b5e9c8ecddf5613f74c82f851d0afbc97114`.
+`d29463af2039b1bd7ccf60cb9f11fafbfe14b18ab6fb1790dab57aba456e155f`.
 
 The upstream `Budget` skips and memoizes lookups when work/allocation
 allowances are insufficient. The editor must explicitly refuse such a result.
@@ -53,27 +53,25 @@ documented in [KERN-BOUND.md](KERN-BOUND.md). Its returned peak is accounted
 separately from OT and glyph/outline scratch; refusal is explicit.
 
 The editor also opts into `Buffer::set_fail_on_runtime_budget_exhaustion(true)`.
-Published legacy-kern state machines can force advancement when their operation
-allowance runs out, and OpenType contextual lookup application can skip required
-recursion at zero without marking the buffer unsuccessful. In strict mode these
-paths instead retain an unsuccessful status before glyphs can be accepted.
-Natural advancing transitions that use the last operation successfully remain
-valid; a further operation, or zero-budget forced advancement, fails and the
-legacy loop does not enter later subtables. The fast advancing branch is checked
-too. `clear` clears the failure and retains the option; `reset` also disables it.
-Default callers retain the published control flow, glyphs and status. The patch
-adds one boolean to each existing Buffer and no allocations or idle work.
+OpenType contextual lookup application can skip a required recursion when its
+operation allowance is used up, without marking the buffer unsuccessful. In
+strict mode this one path records the failure, so the glyphs are not accepted.
+`clear` clears the failure and retains the option; `reset` also disables it.
+Other callers keep the published behavior. The patch adds one boolean to each
+Buffer and no allocations or idle work.
 
-Actual private-engine boundary tests are in `src/runtime_budget_tests.rs`.
-The application and executable fixtures build a valid format1 PUSH/DONT_ADVANCE
-self-loop from the existing OFL font and require explicit refusal with no final
-or staging output. Default shaping and naturally advancing controls remain
-unchanged. The editor rejects `morx`, `mort` and `kerx` at admission; this opt-in
-does not claim to harden those unrelated upstream state-machine paths.
+Up to 0.15.0 this option also covered the state machines of the legacy `kern`
+table. Since 0.16 upstream ends them unsuccessfully by itself, for every caller,
+and ignores tables with more than 1,024 subtables. That part of the patch is gone.
+
+The engine boundary tests are in `src/runtime_budget_tests.rs`. The application
+and executable fixtures build a valid format1 PUSH/DONT_ADVANCE self-loop from
+the existing OFL font and require explicit refusal with no final or staging
+output. The editor rejects `morx`, `mort` and `kerx` at admission.
 
 The root `.gitattributes` preserves this vendored tree's published line endings,
 including CRLF generated tables, and treats carriage returns as line endings for
 whitespace checks. Source/provenance hashes refer to those retained bytes.
 
-A legacy-kern budget failure returns normally after recording the unsuccessful status:
-`None` is reserved for index errors, which assert in debug builds.
+SVG text does not use this copy: usvg 0.50 requires HarfRust 0.15 and cosmic-text
+requires 0.5, both from crates.io.

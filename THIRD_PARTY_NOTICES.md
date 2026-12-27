@@ -26,19 +26,19 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-The vendored GPUI core 0.3.12 and cosmic-text 0.19.0 retain their upstream
+The vendored GPUI core 0.3.0 and cosmic-text 0.19.0 retain their upstream
 licenses. Their maintained SVG/font dependency migration and glyph-coverage
-adapter are documented in `vendor/gpui-pre/LOCAL-PATCH.md` and
+adapter are documented in `vendor/gpui/LOCAL-PATCH.md` and
 `vendor/cosmic-text/LOCAL-PATCH.md`. The GPUI Component Windows menu uses the
 same upstream resvg family; no application layout/design was changed.
 
-The narrowly vendored GPUI Linux 0.3.12, AccessKit Unix 0.22.1,
-AccessKit AT-SPI common 0.19.1, AT-SPI 0.29.0/common and proxies 0.13.0,
-and zbus-lockstep/macros 0.5.2 retain their published versions and original
-MIT and/or Apache license files. Their `LOCAL-PATCH.md` files describe the
-maintained zbus 6 consumer migration. The active application graph removes the
-standalone abandoned wire/name crates; this does not replace their source with
-renamed copies. The lockfile retains upstream dormant optional backends.
+The vendored GPUI backends 0.3.0 for Windows, Linux, macOS and wgpu
+(`gpui_platform_windows`, `gpui_platform_linux`, `gpui_platform_macos`,
+`gpui_renderer_wgpu`) retain their upstream Apache-2.0 license. The vendored
+AccessKit Unix 0.24.2, AccessKit AT-SPI common 0.21.2, AT-SPI 0.30.0 and its
+common and proxies crates 0.14.0 retain their published versions and original
+MIT and/or Apache license files. Every copy has a `LOCAL-PATCH.md` that names
+the source revision, the archive checksum and the local changes.
 
 The specialized cancellable history-thumbnail reduction is derived from the
 image crate 0.25.10 `src/imageops/sample.rs` and `src/math/utils.rs`, under its
@@ -78,18 +78,12 @@ The archive includes Google's BSD license and patent grant as
 `licenses/libwebp-sys-0.14.4/COPYING` and `PATENTS`, together with dependency
 metadata. The full source notices reside in the crate's `vendor` directory.
 
-The application uses GPUI Kit (Apache-2.0) and the matching GPUI snapshot
+The application uses GPUI Kit (Apache-2.0) and Zed's published GPUI 0.3.0
 (Apache-2.0). Their source, license and provenance are available through Cargo.lock:
-https://github.com/longbridge/gpui-kit and https://github.com/zed-industries/zed.
-The vendored Windows backend retains its upstream Apache-2.0 license.
+https://github.com/longbridge/gpui-kit and https://github.com/zed-industries/gpui.
 
-The vendored gpui-pre-reqwest 0.12.15 keeps its MIT and Apache-2.0 licenses.
-Its PEM-parser dependency migration is documented in
-`vendor/gpui-pre-reqwest/LOCAL-PATCH.md`.
-
-The vendored GPUI Base and GPUI Component 0.9.1 crates retain their Apache-2.0
-licenses. Their `instant` to `web-time` dependency migration is documented in
-each crate's `LOCAL-PATCH.md`.
+The vendored GPUI Component 1.1.0 crate retains its Apache-2.0 license. Its
+local changes are documented in `vendor/gpui-component/LOCAL-PATCH.md`.
 
 The selected embedded UI icons are provided by Lucide. Their notices follow.
 
@@ -137,45 +131,21 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-The vendored HarfRust 0.15.0 retains its upstream MIT license and published
-version in `vendor/harfrust/LICENSE`. Its observational preprocessing-budget
+The vendored HarfRust 0.16.2 retains its upstream MIT license and the Unicode
+license of its data in `vendor/harfrust/LICENSE` and `LICENSE-UNICODE`. Its observational preprocessing-budget
 exhaustion patch, opt-in legacy-kern admission bounds and exact upstream
 provenance are documented in `vendor/harfrust/LOCAL-PATCH.md` and
 `vendor/harfrust/KERN-BOUND.md`.
 Existing upstream shaping defaults remain unchanged; the editor refuses
 exhausted preprocessing or legacy caches without a bounded admission proof.
 
-The vendored moxcms 0.8.1 retains its published BSD-3-Clause OR Apache-2.0
-licenses in `vendor/moxcms/LICENSE.md` and `LICENSE-APACHE.md`. The local patch
-changes two equality predicates so profiles with different channel transfer
-curves use the existing per-channel converter. The original crate checksum,
-upstream revision and byte inventory are in `vendor/moxcms/LOCAL-PATCH.md` and
-`UPSTREAM-SHA256.txt`. No crate version, runtime or color-profile restriction is
-added by this correction.
-
 GPUI's test-only font fixtures retain the exact IBM Plex Sans and Lilex files
 from Zed revision `d2a4fb6ded7c470be25d1541281da3882495b65b`. Their original SIL
 Open Font License texts are retained beside the fonts under
-`vendor/gpui-pre/test-assets/fonts/ibm-plex-sans/license.txt` and
-`vendor/gpui-pre/test-assets/fonts/lilex/OFL.txt`. These files support toolkit
+`vendor/gpui/test-assets/fonts/ibm-plex-sans/license.txt` and
+`vendor/gpui/test-assets/fonts/lilex/OFL.txt`. These files support toolkit
 unit tests and are not loaded into the application.
 
-The vendored gpui-pre-wgpu 0.3.12 retains the upstream Apache-2.0 license in
-`vendor/gpui-pre-wgpu/LICENSE-APACHE`. Its lazy path-target allocation and focused
-GPU regressions are documented in `vendor/gpui-pre-wgpu/LOCAL-PATCH.md`; the
-original package inventory is retained in `UPSTREAM-SHA256.txt`. No production
-package version or dependency is added by this same-version source override.
-
-The Chrono maintenance migration uses Jiff 0.2.43, jiff-core 0.1.5 and
-resolved jiff-static 0.2.43 under their Unlicense-or-MIT terms. The newly vendored GPUI scheduler 0.3.12 and
-Kit 0.9.1 keep their original Apache-2.0 license and published source. Their
-`LOCAL-PATCH.md` files record the date API changes and archive checksums.
+Dates and times use Jiff 1.1 and jiff-core under their Unlicense-or-MIT terms.
 Application RFC3339 validation is original boundary code preserving the
 previously accepted spellings; it does not copy or rename Chrono source.
-
-Kit's published archive omits its repository-root license file. The unchanged
-Longbridge Apache-2.0 license/copyright text is therefore retained from the exact
-archive VCS commit, 39ab849a93b5f15507b969164d49891db8d5b470, at
-`vendor/gpui-kit/LICENSE-APACHE`; provenance and exact hashes are recorded in its
-LOCAL-PATCH.md. Original archive-derived source counts are separate from this
-10,305-byte attribution file.

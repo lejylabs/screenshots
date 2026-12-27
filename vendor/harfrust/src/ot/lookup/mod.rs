@@ -170,7 +170,7 @@ impl CachedLookup<'_> {
         if !self.uses_class_cache || !ctx.buffer.try_allocate_var(GlyphInfo::SYLLABLE_VAR) {
             return false;
         }
-        for info in &mut ctx.buffer.info {
+        for info in ctx.buffer.info_slice_mut() {
             info.set_syllable(255);
         }
         ctx.new_syllables = Some(255);
@@ -186,7 +186,7 @@ impl CachedLookup<'_> {
 
     pub fn would_apply(&self, ctx: &WouldApplyContext) -> Option<bool> {
         let glyph = ctx.glyphs[0].into();
-        if !self.digest.may_have(glyph) {
+        if !self.digest.may_have(glyph) || !ctx.charge(1 + self.subtables.len()) {
             return Some(false);
         }
         for subtable in &self.subtables {
@@ -232,6 +232,9 @@ fn walk_each(
         if subtable.fns.apply[is_cached as usize](subtable, ctx, index).is_some() {
             return Some(());
         }
+        if !ctx.buffer.successful {
+            return None;
+        }
     }
     None
 }
@@ -255,6 +258,14 @@ fn walk_sharing_second_glyph(lookup: &CachedLookup, ctx: &mut ApplyContext, _: b
     None
 }
 
+/// First-input membership needs no coverage index.
+type BinaryCache = crate::cache::Cache<14, 1, 256, 8>;
+
+enum CoverageCache {
+    Index(Box<MappingCache>),
+    Binary(Box<BinaryCache>),
+}
+
 /// A parsed subtable and the functions that apply it.
 pub(crate) struct CachedSubtable<'a> {
     kind: CachedSubtableKind<'a>,
@@ -262,7 +273,7 @@ pub(crate) struct CachedSubtable<'a> {
     digest: SetDigest,
     /// The coverage of the glyph that a match starts at.
     coverage: Coverage<'a>,
-    coverage_cache: Option<Box<MappingCache>>,
+    coverage_cache: Option<CoverageCache>,
     /// How `kind` applies.
     fns: &'static KindFns,
     /// `fns.apply_sharing`, kept here for the pair walk.
@@ -273,13 +284,18 @@ impl CachedSubtable<'_> {
     /// The coverage index of the glyph a match would start at.
     #[inline(always)]
     fn coverage_index(&self, glyph: u32) -> Option<u32> {
-        let Some(cache) = &self.coverage_cache else {
-            return self.coverage.get(glyph);
-        };
-        match cache.get(glyph) {
-            Some(MappingCache::MAX_VALUE) => None,
-            Some(index) => Some(index),
-            None => self.coverage_index_uncached(glyph, cache),
+        match &self.coverage_cache {
+            None => self.coverage.get(glyph),
+            Some(CoverageCache::Index(cache)) => match cache.get(glyph) {
+                Some(MappingCache::MAX_VALUE) => None,
+                Some(index) => Some(index),
+                None => self.coverage_index_uncached(glyph, cache),
+            },
+            Some(CoverageCache::Binary(cache)) => match cache.get(glyph) {
+                Some(0) => Some(0),
+                Some(_) => None,
+                None => self.coverage_membership_uncached(glyph, cache),
+            },
         }
     }
 
@@ -288,6 +304,14 @@ impl CachedSubtable<'_> {
     #[inline(never)]
     fn coverage_index_uncached(&self, glyph: u32, cache: &MappingCache) -> Option<u32> {
         coverage_index_cached(|gid| self.coverage.get(gid), glyph.into(), cache)
+    }
+
+    #[inline(never)]
+    fn coverage_membership_uncached(&self, glyph: u32, cache: &BinaryCache) -> Option<u32> {
+        let covered = self.coverage.covers(glyph);
+        cache.set(glyph, u32::from(!covered));
+        // Only chained format 3 uses this cache; it ignores the index.
+        covered.then_some(0)
     }
 }
 
@@ -459,6 +483,10 @@ trait SubtableDigests<'a> {
     /// Whether looking up the first glyph's coverage gains from a cache.
     const CACHES_COVERAGE: bool = false;
 
+    fn caches_coverage_membership(&self) -> bool {
+        false
+    }
+
     /// The glyphs that may follow the first one in a match.
     fn digest_second(&self, _budget: &Budget) -> Result<SetDigest, Exhausted> {
         Ok(SetDigest::full())
@@ -608,7 +636,7 @@ impl<'a, const W: usize> Values<'a, W> {
         self.get(0)
     }
 
-    pub fn iter(&self) -> impl Iterator<Item = u32> + '_ {
+    pub fn iter(&self) -> impl ExactSizeIterator<Item = u32> + '_ {
         self.values.iter().map(be_value)
     }
 }
@@ -759,6 +787,41 @@ mod tests {
             cache.gsub.budget.as_ref().unwrap(),
             cache.gpos.budget.as_ref().unwrap()
         ));
+    }
+
+    #[test]
+    fn would_apply_charges_aliased_rules_to_max_ops() {
+        // A context lookup covering glyph 1, whose rule set lists one
+        // two-glyph rule (second glyph 2) many times over.
+        let rule_count: u16 = 1000;
+        let mut bytes = alloc::vec![0, 5, 0, 0, 0, 1, 0, 8];
+        bytes.extend_from_slice(&[0, 1, 0, 8, 0, 1, 0, 14]);
+        bytes.extend_from_slice(&[0, 1, 0, 1, 0, 1]);
+        bytes.extend_from_slice(&rule_count.to_be_bytes());
+        for _ in 0..rule_count {
+            bytes.extend_from_slice(&(2 + 2 * rule_count).to_be_bytes());
+        }
+        bytes.extend_from_slice(&[0, 2, 0, 0, 0, 2]);
+        let lookup = build::build_lookup_at(
+            FontData::new(&bytes),
+            0,
+            true,
+            &Budget::for_table_bytes(bytes.len()),
+        )
+        .unwrap();
+        let glyphs = [GlyphId::new(1), GlyphId::new(2)];
+        let max_ops = core::cell::Cell::new(i32::MAX);
+        let ctx = WouldApplyContext {
+            glyphs: &glyphs,
+            zero_context: true,
+            max_ops: &max_ops,
+        };
+        assert_eq!(lookup.would_apply(&ctx), Some(true));
+        assert!(max_ops.get() <= i32::MAX - i32::from(rule_count));
+        // With fewer operations left than rules, the walk does not run.
+        max_ops.set(i32::from(rule_count) - 1);
+        assert_ne!(lookup.would_apply(&ctx), Some(true));
+        assert!(max_ops.get() < 0);
     }
 
     /// Allows checking every lookup, including ones sample text won't select.
