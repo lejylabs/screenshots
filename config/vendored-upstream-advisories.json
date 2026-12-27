@@ -55,19 +55,6 @@
       }
     },
     {
-      "name": "ashpd",
-      "version": "0.14.0",
-      "path": "vendor/ashpd",
-      "published_archive_sha256": "8ba377f1fb1e3972907220f1f8e7c0a45164580905c981d872c1fb90d921cbcc",
-      "published_manifest_sha256": "43cdfcbf90b17e53f9ff67247a962d29cd75bb712aa6b5a7dcd83fde53495b94",
-      "published_checksum_api": "https://crates.io/api/v1/crates/ashpd/0.14.0",
-      "local_source": {
-        "sha256": "b7e6abcb1dff9012a07b885914639ed6de7b9bb3d746fc699669797a3e137f13",
-        "files": 86,
-        "bytes": 732799
-      }
-    },
-    {
       "name": "atspi",
       "version": "0.29.0",
       "path": "vendor/atspi",
@@ -117,45 +104,6 @@
         "sha256": "253c8826696218bb3b95d11d68390cb38931619126493195b70f6a96dd53359c",
         "files": 114,
         "bytes": 5828428
-      }
-    },
-    {
-      "name": "curl-sys",
-      "version": "0.4.91+curl-8.22.0",
-      "path": "vendor/curl-sys",
-      "published_archive_sha256": "cd39579123e45bf762716bb893d43886ed1cabe6289455be29a4f1d4e37afb06",
-      "published_manifest_sha256": "8b059e25c0cfb113ba1019a21fe51cc515cb3796105c6d31cd2aa77a00760d1c",
-      "published_checksum_api": "https://crates.io/api/v1/crates/curl-sys/0.4.91+curl-8.22.0",
-      "local_source": {
-        "sha256": "9436afa3f8781aca33f1ae58d2de290fcf1d98a5f779e0e2cc073cf06aa3ba28",
-        "files": 762,
-        "bytes": 9153790
-      }
-    },
-    {
-      "name": "glib",
-      "version": "0.18.5",
-      "path": "vendor/glib",
-      "published_archive_sha256": "233daaf6e83ae6a12a52055f568f9d7cf4671dabb78ff9560ab6da230ce00ee5",
-      "published_manifest_sha256": "bcd52d812b4c111864ae8e88ba6c0a8311eb0cf781b5e81634950b4619592132",
-      "published_checksum_api": "https://crates.io/api/v1/crates/glib/0.18.5",
-      "local_source": {
-        "sha256": "fc1ff42703c2b6bfa3090349e22361548a42b4dcb7fd8bfbf5a77609266edabd",
-        "files": 121,
-        "bytes": 1716785
-      }
-    },
-    {
-      "name": "glib-macros",
-      "version": "0.18.5",
-      "path": "vendor/glib-macros",
-      "published_archive_sha256": "0bb0228f477c0900c880fd78c8759b95c7636dbd7842707f49e132378aa2acdc",
-      "published_manifest_sha256": "1d7cd2a7224a56fed7c8865d76e4837aaad9daabc0b80a2387c0047fe59bc3e3",
-      "published_checksum_api": "https://crates.io/api/v1/crates/glib-macros/0.18.5",
-      "local_source": {
-        "sha256": "e9341bccd97ab33ffaeb470c9b360558bc69cac80843b5ec814ebfed1e50f641",
-        "files": 27,
-        "bytes": 272808
       }
     },
     {
@@ -289,19 +237,6 @@
       }
     },
     {
-      "name": "gtk3-macros",
-      "version": "0.18.2",
-      "path": "vendor/gtk3-macros",
-      "published_archive_sha256": "52ff3c5b21f14f0736fed6dcfc0bfb4225ebf5725f3c0209edeec181e4d73e9d",
-      "published_manifest_sha256": "1f16acd147741cfc2edbe4475fccd34ee4d7da7428d1aa4f995786ead7bdcb04",
-      "published_checksum_api": "https://crates.io/api/v1/crates/gtk3-macros/0.18.2",
-      "local_source": {
-        "sha256": "c14cffd9789fb541ef0871e1cb5ad2a7d76018a6faac6e0d1e8aace02bfae391",
-        "files": 8,
-        "bytes": 16953
-      }
-    },
-    {
       "name": "harfrust",
       "version": "0.15.0",
       "path": "vendor/harfrust",
@@ -325,19 +260,6 @@
         "sha256": "05dc67cd0411632fbb947615cd7177e04f7dce5d0d8e338c839d1c4d1ec5d1f7",
         "files": 129,
         "bytes": 1568238
-      }
-    },
-    {
-      "name": "rav1e",
-      "version": "0.8.1",
-      "path": "vendor/rav1e",
-      "published_archive_sha256": "43b6dd56e85d9483277cde964fd1bdb0428de4fec5ebba7540995639a21cb32b",
-      "published_manifest_sha256": "31addb537f320450c199e4e4154c785ad563fe31ebd4c475228dc11743b6dd60",
-      "published_checksum_api": "https://crates.io/api/v1/crates/rav1e/0.8.1",
-      "local_source": {
-        "sha256": "baae5c8dad8bd5b9237ca2cf467ff4d23221085ec530f447decf4110e2cb6b5d",
-        "files": 220,
-        "bytes": 9880451
       }
     },
     {
@@ -377,43 +299,6 @@
         "sha256": "03815e1c7cbc855d0f54ea020a1cebdb91030d84a0be727bdfb2180acb9e3543",
         "files": 6,
         "bytes": 16985
-      }
-    }
-  ],
-  "mitigations": [
-    {
-      "id": "RUSTSEC-2024-0429",
-      "package": "glib",
-      "version": "0.18.5",
-      "kind": "glib-variant-out-argument-v1",
-      "advisory_path": "crates/glib/RUSTSEC-2024-0429.md",
-      "advisory_sha256": "0c1ab1d4a0ebe5948e362728b31613ab588b84a0284dadbc119f7424fdd9c6d0",
-      "source_file": "src/variant_iter.rs",
-      "published_file_sha256": "1fd02859333761c45321b32f28b24233446b97d0022a90d3a937ed162585b90e",
-      "patched_file_sha256": "a0f5ee8acb8faa089bcdfbc9a57372609fce7654026ccef7d9a224d05a654ccc",
-      "upstream_fix": {
-        "url": "https://github.com/gtk-rs/gtk-rs-core/commit/b5a4071e439bef2b5eea76c3aa25e5ae84839e34.patch",
-        "sha256": "a742bf59f1b00af0f434623b34e2fd969dc8697d37c796efdf909dd9eb19b854"
-      },
-      "evidence": {
-        "scope": "Existing exact two-line source backport verified against published archive and official upstream fix;prior execution logs,not new author runs.",
-        "logs": [
-          {
-            "path_at_execution": "target/glib-upstream-variant-tests.log",
-            "sha256": "75480a116cad3b4e2a2af1ce6f5eeea5bdad8d45678030364b1c8a53fa319a51",
-            "meaning": "Prior optimized isolated upstream iterator suite:11 passed,0 failed;215 filtered."
-          },
-          {
-            "path_at_execution": "target/glib-variant-regression.log",
-            "sha256": "85d8a0e57c880b6530ce4ffaecafd72298185bb4088d4eca952cad4a7356ac9f",
-            "meaning": "Prior optimized actual workspace regression:1 passed,0 failed."
-          },
-          {
-            "path_at_execution": "target/glib-variant-tests.log",
-            "sha256": "20b876d3b9bbe2eaa51850a34857098d9130f262fd6acaafbcae6768648e229f",
-            "meaning": "Initial vendor workspace-admission attempt failed before tests;not a pass."
-          }
-        ]
       }
     }
   ]

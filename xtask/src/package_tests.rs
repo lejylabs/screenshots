@@ -2,10 +2,7 @@
 //! Port of the former `scripts/test-package.py` (runtime-bundle cases were dropped
 //! together with the separate SXCU runtime).
 use super::*;
-use std::{collections::BTreeMap, sync::Mutex};
-
-/// Environment-variable tests must not interleave.
-static ENV: Mutex<()> = Mutex::new(());
+use std::collections::BTreeMap;
 
 struct Fixture {
     dir: TempDir,
@@ -109,74 +106,6 @@ fn native_abi_is_measured_from_the_frozen_staged_binary() {
     let info: Value = serde_json::from_slice(&contents["abi-test/BUILD-INFO.json"].1).unwrap();
     assert_eq!(info["linux_abi"], json!({"glibc": "2.39"}));
     assert_eq!(contents["abi-test/screenshots"].1, b"synthetic frozen executable");
-}
-
-fn notices(root: &Path, triplet: &str, names: &[&str]) {
-    for name in names {
-        let folder = root.join(triplet).join("share").join(name);
-        fs::create_dir_all(&folder).unwrap();
-        fs::write(folder.join("copyright"), format!("{name} native notice")).unwrap();
-    }
-}
-fn with_vcpkg<T>(root: &Path, triplet: &str, run: impl FnOnce() -> T) -> T {
-    // SAFETY: serialized by ENV; no other test reads these variables.
-    unsafe {
-        std::env::set_var("VCPKG_INSTALLED_ROOT", root);
-        std::env::set_var("VCPKGRS_TRIPLET", triplet);
-    }
-    let result = run();
-    unsafe {
-        std::env::remove_var("VCPKG_INSTALLED_ROOT");
-        std::env::remove_var("VCPKGRS_TRIPLET");
-    }
-    result
-}
-const NATIVE: [&str; 4] = ["curl", "libssh2", "openssl", "zlib"];
-
-#[test]
-fn static_mac_native_notices_use_the_matching_target_triplet() {
-    let _guard = ENV.lock().unwrap_or_else(|p| p.into_inner());
-    for (target, triplet, other) in [("aarch64-apple-darwin", "arm64-osx", "x64-osx"), ("x86_64-apple-darwin", "x64-osx", "arm64-osx")] {
-        let dir = TempDir::new("xtask-vcpkg-").unwrap();
-        notices(dir.path(), triplet, &NATIVE);
-        assert_eq!(with_vcpkg(dir.path(), triplet, || native_licenses(target)).unwrap().len(), 4);
-        assert!(with_vcpkg(dir.path(), other, || native_licenses(target)).is_err());
-    }
-}
-
-#[test]
-fn static_windows_native_notices_are_required_bounded_and_packaged() {
-    let _guard = ENV.lock().unwrap_or_else(|p| p.into_inner());
-    let target = "x86_64-pc-windows-msvc";
-    let triplet = "x64-windows-static-md";
-    let fixture = Fixture::new(b"synthetic executable");
-    let root = fixture.dir.path().join("vcpkg");
-    assert!(native_licenses("x86_64-unknown-linux-gnu").unwrap().is_empty());
-    assert!(with_vcpkg(&root, triplet, || native_licenses(target)).is_err(), "missing notices are refused");
-    notices(&root, triplet, &NATIVE);
-    let found = with_vcpkg(&root, triplet, || native_licenses(target)).unwrap();
-    assert_eq!(found.len(), 4);
-    let copyright = root.join(triplet).join("share/curl/copyright");
-    fs::write(&copyright, vec![b'x'; 1024 * 1024 + 1]).unwrap();
-    assert!(with_vcpkg(&root, triplet, || native_licenses(target)).is_err(), "oversized notice is refused");
-    fs::write(&copyright, b"curl native notice").unwrap();
-    let rust_license = fixture.dir.path().join("LICENSE-fixture");
-    fs::write(&rust_license, b"existing Rust notice").unwrap();
-    let mut licenses = vec![json!({"name": "rust-fixture", "version": "1", "license_files": [rust_license]})];
-    licenses.extend(found.clone());
-    let archive = fixture.package("packages", "native-test", target, 0, json!({}), licenses).unwrap();
-    let contents = files(&archive);
-    let dependencies: Value = serde_json::from_slice(&contents["native-test/licenses/dependencies.json"].1).unwrap();
-    let names: std::collections::BTreeSet<&str> = dependencies.as_array().unwrap().iter().filter_map(|i| i["name"].as_str()).collect();
-    assert_eq!(names, ["native-curl", "native-libssh2", "native-openssl", "native-zlib", "rust-fixture"].into_iter().collect());
-    for item in &found {
-        let name = item["name"].as_str().unwrap();
-        let path = format!("native-test/licenses/{name}-{}/copyright", item["version"].as_str().unwrap());
-        assert_eq!(contents[&path].1, format!("{} native notice", &name[7..]).into_bytes());
-    }
-    assert_eq!(contents["native-test/licenses/rust-fixture-1/LICENSE-fixture"].1, b"existing Rust notice");
-    let listing = String::from_utf8_lossy(&contents["native-test/licenses/dependencies.json"].1).into_owned();
-    assert!(!listing.contains(&*fixture.dir.path().to_string_lossy()), "no local paths leak into the listing");
 }
 
 #[test]

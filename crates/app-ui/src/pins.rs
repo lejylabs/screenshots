@@ -3,12 +3,15 @@ use super::*;
 
 /// A bound for memory, not a feature limit anyone should notice.
 const MAX: usize = 12;
+/// Decoded pixels of all pinned images together; about seven full 4K screens.
+const MAX_BYTES: usize = 256 * 1024 * 1024;
 
 #[derive(Default)]
 pub(super) struct Pins {
     open: usize,
     /// An image is being prepared; the graphics must stay attached for it.
     preparing: usize,
+    bytes: usize,
 }
 
 impl Pins {
@@ -22,6 +25,10 @@ struct Origin {
     display: String,
     region: app_core::PixelRegion,
     display_width: u32,
+}
+
+fn picture_bytes(picture: &gpui::RenderImage) -> usize {
+    picture.as_bytes(0).map_or(0, <[u8]>::len)
 }
 
 impl CaptureWorkspace {
@@ -89,8 +96,20 @@ impl CaptureWorkspace {
                 .background_spawn(async move { load().map(thumbnail_render_image) })
                 .await;
             this.update(cx, |this, cx| match picture {
-                Ok(picture) if !this.quitting => this.open_pin(picture, origin, cx),
+                Ok(picture)
+                    if !this.quitting
+                        && this.pins.bytes + picture_bytes(&picture) <= MAX_BYTES =>
+                {
+                    this.open_pin(picture, origin, cx)
+                }
                 result => {
+                    let result = result.and_then(|_| {
+                        if this.quitting {
+                            Ok(())
+                        } else {
+                            Err("Close a pinned image first; together they are too large".into())
+                        }
+                    });
                     this.pins.preparing -= 1;
                     if let Err(error) = result {
                         this.capture_status = format!("Not pinned: {error}");
@@ -129,6 +148,8 @@ impl CaptureWorkspace {
             self.finish_quit_if_idle(cx);
             return;
         };
+        let bytes = picture_bytes(&picture);
+        self.pins.bytes += bytes;
         let pixels = picture.size(0);
         let pixels = [pixels.width.0 as f32, pixels.height.0 as f32];
         let (bounds, scale) = match origin.filter(|_| placed) {
@@ -178,6 +199,7 @@ impl CaptureWorkspace {
                     match opened {
                         Ok(_) => this.pins.open += 1,
                         Err(error) => {
+                            this.pins.bytes = this.pins.bytes.saturating_sub(bytes);
                             tracing::warn!(%error, "could not pin the image");
                             this.capture_status = "Not pinned: no window available".into();
                         }
@@ -210,10 +232,12 @@ impl Pin {
     ) -> Self {
         cx.on_release(|this: &mut Self, cx| {
             let owner = this.owner.clone();
+            let bytes = picture_bytes(&this.picture);
             cx.defer(move |cx| {
                 owner
                     .update(cx, |owner, cx| {
                         owner.pins.open = owner.pins.open.saturating_sub(1);
+                        owner.pins.bytes = owner.pins.bytes.saturating_sub(bytes);
                         owner.finish_quit_if_idle(cx);
                     })
                     .ok();
@@ -379,13 +403,22 @@ mod tests {
             .find(|window| *window != gpui::AnyWindowHandle::from(handle))
             .expect("pin window");
         handle
-            .update(cx, |this, _, _| assert_eq!((this.pins.open, this.pins.preparing), (1, 0)))
+            .update(cx, |this, _, _| assert_eq!((this.pins.open, this.pins.preparing, this.pins.bytes), (1, 0, 80_000)))
             .unwrap();
         pin.update(cx, |_, window, _| window.remove_window()).unwrap();
         cx.run_until_parked();
         handle
             .update(cx, |this, _, cx| {
-                assert!(!this.pins.active());
+                assert!(!this.pins.active() && this.pins.bytes == 0);
+                this.pins.bytes = MAX_BYTES - 79_999;
+                this.prepare_pin(|| Ok(image::RgbaImage::new(200, 100)), None, cx);
+            })
+            .unwrap();
+        cx.run_until_parked();
+        handle
+            .update(cx, |this, _, cx| {
+                assert!(!this.pins.active() && this.capture_status.contains("too large"));
+                this.pins.bytes = 0;
                 this.prepare_pin(|| Err("broken".into()), None, cx);
             })
             .unwrap();

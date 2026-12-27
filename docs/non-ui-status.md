@@ -35,9 +35,8 @@ Still without a Rust replacement:
 - FFmpeg decoding of strip and editor output; the capture performance comparisons.
 - Regeneration of the color reference data; the generated data remains in use.
 
-Still not Rust: C libraries compiled by dependencies (SQLite, libcurl, libwebp, zlib,
-AWS-LC), small inline `/bin/sh` stand-ins for external tools in Unix tests, and
-operating-system tools such as `osascript` and `notify-send`.
+Still not Rust: C libraries compiled by dependencies (SQLite, libwebp, AWS-LC),
+small inline `/bin/sh` stand-ins for external tools in Unix tests, and operating-system tools such as `osascript` and `notify-send`.
 The Unix tests were only type-checked so far; CI must execute them.
 
 Date: 2026-11-19
@@ -98,7 +97,7 @@ Not verified or open:
   one run during the Jiff 1.0 transition and are not yet classified.
 - `sharex::tests::multipart_tracks_each_argument_and_file_with_exact_limits_and_refuses_early_2xx`
   fails on Windows; it fails identically on the pre-change source.
-- `cargo xtask package` was not run end to end (no vcpkg environment here);
+- `cargo xtask package` was not run end to end;
   real signing, `.deb`, `.app` and `.msix` builds are unverified. `cargo-deny`
   was not run locally.
 - The `uuid` 1.29.3 requirement violates the repository's 3-day minimum publish
@@ -463,8 +462,8 @@ completion is listed separately.
   coverage-guided/sanitizer campaign remains separate.
 - [ ] **Dependency maintenance:** maintained font/SVG and D-Bus active families
   and focused regression coverage are implemented. Recheck the exact final graph;
-  dormant upstream optional-backend lock entries and the default-branch GLib alert
-  remain separate facts. [Current scope](dependency-maintenance.md).
+  dormant upstream optional-backend lock entries remain a separate fact. GTK/GLib
+  and its alert's cause were removed on 2026-12-27. [Current scope](dependency-maintenance.md).
 
 Sources for these families are the [current gap reconciliation](gap-analysis.md#historical-reconciliation-feature-branch-2026-11-15),
 its detailed [capture](gap-analysis.md#1-everyday-capture-and-task-configuration),
@@ -539,8 +538,7 @@ themes and editor controls are preserved, not redesigned.
   `zbus_names`, `zvariant`, `zvariant_derive`. Those dormant optional names may remain in the
   lockfile, but the subsequent active production graph migration now passes the
   default advisory audit without ignores. The older failure counts are historical,
-  not a current active-graph failure. The glib defect has a source backport; its version-based
-  alert is not claimed closed. [License/provenance notices](../THIRD_PARTY_NOTICES.md).
+  not a current active-graph failure. The glib defect left with GTK/GLib on 2026-12-27. [License/provenance notices](../THIRD_PARTY_NOTICES.md).
 - Source review, compile checks, regular tests, explicitly run ignored fixtures,
   emulated tests and real hardware/account tests are different evidence. The
   51 excluded GIF-tree cases are not 51 passing cases, although some have separate

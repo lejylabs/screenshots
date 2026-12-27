@@ -236,12 +236,9 @@ mod linux {
                 "\"/tmp/a b'c\\\\\"d\\\\\\\\e\\\\$f\\\\`g%%F;|&<>~*?()#\""
             );
             let value = quoted.replace("\\\\", "\\");
-            let parsed = glib::shell_parse_argv(&value).unwrap();
+            let parsed = shlex::split(&value).unwrap();
             assert_eq!(parsed.len(), 1);
-            assert_eq!(
-                parsed[0].to_str().unwrap().replace("%%", "%"),
-                path.to_str().unwrap()
-            );
+            assert_eq!(parsed[0].replace("%%", "%"), path.to_str().unwrap());
         }
 
         #[test]

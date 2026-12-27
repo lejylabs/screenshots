@@ -185,12 +185,7 @@ impl CaptureWorkspace {
     pub(super) fn render_storage_form(&self, cx: &mut Context<Self>) -> Option<gpui::Div> {
         let form = self.storage_form.as_ref()?;
         let disabled = self.uploads_blocked();
-        let protocols: &[FtpProtocol] =
-            if app_core::storage_backend().is_some_and(|backend| (backend.sftp)()) {
-                &[FtpProtocol::Ftps, FtpProtocol::Sftp, FtpProtocol::Ftp]
-            } else {
-                &[FtpProtocol::Ftps, FtpProtocol::Ftp]
-            };
+        let protocols: &[_] = &[FtpProtocol::Ftps, FtpProtocol::Sftp, FtpProtocol::Ftp];
         let place = match form.kind {
             StorageKind::S3 => 0,
             StorageKind::Ftp(_) => 1,

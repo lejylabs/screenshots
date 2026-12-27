@@ -113,25 +113,27 @@ operation accesses the named entry; no enumeration or guessed user-secret path.
 Use a versioned compact payload and zeroizing allocations. Windows payloads
 respect the actual Credential Manager blob cap; reject rather than truncate.
 
-## Real curl transport and process bounds
+## Real transports and process bounds
 
 FTP/FTPS use the separately installed curl executable. SFTP uses an isolated
-private `provider-engine` mode of the application, calling raw `curl-sys` only
-inside that child. The CLI cannot express an authentication mask that disables
-all SSH agents across libssh/libssh2/Windows backends; password uploads must
-also work when the server advertises public-key authentication first. The
-worker therefore sets `SSH_AUTH_TYPES` to exactly PASSWORD or PUBLICKEY, never
-AGENT or keyboard-interactive. Explicit private keys supply their own public
-key derivation; the public-key-file option is explicitly empty. Host identity
-uses the required SHA256 pin before authentication or source transfer.
+private `provider-engine` mode of the application with the Rust SSH client
+`russh` and `russh-sftp`. Every build therefore has SFTP; no system or static
+libcurl, libssh2 or OpenSSL is linked. The curl CLI cannot be used for it: it
+cannot disable all SSH agents.
 
-Raw libcurl has no eager Rust wrapper constructor: global initialization happens
-only inside an invoked private worker. Linux links the separately installed
-system libcurl; that library must have SFTP and SHA256 host-pin support. Native
-macOS/Windows packaging must provide its configured SSH-capable libcurl build;
-the linked-library SFTP self-check runs on every native OS. Windows CI uses
-pinned vcpkg static curl with SSH and TLS. Native linkage and its licenses are
-part of packaging; an arbitrary installed CLI is not the SFTP backend.
+The worker offers the server exactly one login method, the password or the
+explicitly named private key, never an agent, a keyboard prompt or a proxy.
+OpenSSH, PEM and PuTTY key files are read (at most 64 KiB). The required SHA256
+host pin is checked before the login and before any source byte is sent. A server
+shows one host key per connection, so the worker reconnects per key kind
+(Ed25519, ECDSA, RSA) until the pinned key appears; host certificates are not
+accepted. Each connection attempt has five seconds, the whole operation sixty.
+Success means the server acknowledged every write and the close.
+
+Resource cost: a single-threaded runtime lives only inside the one-shot child.
+Source blocks are 64 KiB, with at most 16 unacknowledged writes of 32 KiB. The
+resident application starts nothing for it. The dependency adds about 70 small
+crates to the lockfile and compile time.
 
 Start the FTP curl executable with `-q` first to disable ambient configuration.
 Supply fixed direct-connection/no-proxy, FTP-only protocol allowlist, no-retry,
@@ -310,13 +312,9 @@ tested against that inventory.
    `sharing_provider_worker.rs`, `apps/desktop/tests/sharing_provider.rs` and
    `scripts/test-provider-upload.py`. Root wires command/Task actions.
    Keep protocol/profile and credential validation separate from process work.
-   Native library admission additionally reaches desktop/root Cargo manifests
-   and lockfile, `vendor/curl-sys/build.rs` and `LOCAL-PATCH.md`,
-   `packaging/windows/vcpkg.json`, `.github/workflows/rust.yml`, and native
-   notices in `scripts/package.py` / `scripts/test-package.py`. The common
-   native worker enforces SFTP authentication types on Unix and Windows;
-   FTP/FTPS use external curl. These are operation-scoped processes and native
-   build dependencies, not another resident runtime.
+   The common native worker enforces SFTP authentication types on Unix and
+   Windows; FTP/FTPS use external curl. These are operation-scoped processes,
+   not another resident runtime.
 3. Add `apps/desktop/src/oauth_provider.rs`,
    `crates/app-core/src/oauth_provider.rs` and focused core/executable tests.
    Reuse existing HTTP runtime and native-secret adapters; no second resident
@@ -395,8 +393,14 @@ passed binary/empty key uploads, wrong pin, password denial and invalid-key
 refusal. A private hidden Pageant mock received zero requests. A deliberately
 unsafe AUTH_ANY mutation with an invalid explicit key did contact the mock,
 proving the negative control detects agent access. All windows were confined
-to private authenticated Xvfb. This is Wine/official-DLL evidence; the production
-native Windows vcpkg build and native account-free CI remain separate gates.
+to private authenticated Xvfb. This is Wine/official-DLL evidence for the former
+libcurl worker.
+
+Since 2026-12-27 the worker uses russh. Its unit tests run on every platform against
+an in-process SSH/SFTP server: empty, small and 3 MiB uploads, password, plain,
+encrypted and RSA keys, a pin for a non-preferred host key, wrong pin, wrong
+password, refused writes and short input. A separate test uploads to a real
+OpenSSH server; Linux CI runs it.
 
 Current focused evidence: `target/provider-transport-review-unit.log`,
 `target/provider-transport-review-e2e.log`,

@@ -101,8 +101,7 @@ Clippy enforces the repository's configured denied lints. Existing compiler/
 Clippy warnings are reported; this new workflow does not claim a warning-free
 baseline. The current active native dependency graph passes the default
 `cargo deny check advisories` policy, without ignores. Dormant upstream optional
-backends in the lockfile and the separate default-branch GLib alert are described
-in `dependency-maintenance.md`; package creation is not security signoff.
+backends in the lockfile are described in `dependency-maintenance.md`; package creation is not security signoff.
 
 
 Linux build hosts determine the executable's glibc requirement. Packaging reads

@@ -703,6 +703,42 @@ fn copy_file_path_requires_a_saved_capture_and_reports_worker_failure(cx: &mut T
         .unwrap();
 }
 
+#[gpui::test]
+fn a_copied_image_is_released_only_without_an_open_window(cx: &mut TestAppContext) {
+    let handle = open_workspace(cx);
+    handle
+        .update(cx, |this, _, cx| {
+            this.last_capture = Some(CapturedImage {
+                desktop_layout: None,
+                width: 1,
+                height: 1,
+                pixels: Arc::new(image::RgbaImage::new(1, 1)),
+                png_path: PathBuf::from("copied.png"),
+                display_id: "fixture".into(),
+                window_id: None,
+                elapsed_ms: 0,
+                source_format: app_core::PixelFormat::Rgba8UnormSrgb,
+                display_geometry: None,
+            });
+            this.control = Some(handle.into());
+            this.expire_last_capture(cx);
+        })
+        .unwrap();
+    let kept_after = |minutes: u64, cx: &mut TestAppContext| {
+        cx.run_until_parked();
+        cx.background_executor
+            .advance_clock(std::time::Duration::from_secs(minutes * 60));
+        cx.run_until_parked();
+        handle
+            .update(cx, |this, _, _| this.last_capture.is_some())
+            .unwrap()
+    };
+    assert!(kept_after(11, cx));
+    handle.update(cx, |this, _, _| this.control = None).unwrap();
+    assert!(kept_after(5, cx));
+    assert!(!kept_after(6, cx));
+}
+
 #[cfg(target_os = "windows")]
 #[gpui::test]
 // The native worker owns the missing-file check and is not installed here; this covers

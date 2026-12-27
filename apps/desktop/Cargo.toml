@@ -18,7 +18,10 @@ native-drop-probe = ["app-ui/native-drop-probe"]
 
 [dependencies]
 crossbeam-queue = "=0.3.14"
-curl-sys = { version = "=0.4.91", default-features = false, features = ["ssl", "protocol-ftp"] }
+# SFTP, only inside its isolated child. No agent, compression or legacy algorithms.
+russh = { version = "0.67.1", default-features = false, features = ["aws-lc-rs", "cipher-aes-ctr", "cipher-aes-gcm", "kex-dh", "key-ecdsa", "key-encryption", "key-rsa"] }
+russh-sftp = "4.0.0"
+tokio = { workspace = true, features = ["net"] }
 anyhow.workspace = true
 app-core.workspace = true
 app-ui.workspace = true
@@ -27,7 +30,6 @@ global-hotkey.workspace = true
 shared.workspace = true
 tracing.workspace = true
 tracing-subscriber.workspace = true
-tray-icon.workspace = true
 serde_json.workspace = true
 serde.workspace = true
 uuid.workspace = true
@@ -46,7 +48,7 @@ wayland-client = "=0.31.15"
 wayland-protocols = { version = "=0.32.13", features = ["client", "staging"] }
 wayland-protocols-wlr = { version = "=0.3.12", features = ["client"] }
 dbus = "=0.9.12"
-ashpd = { version = "=0.14.0", default-features = false, features = ["async-io", "screencast"] }
+ashpd = { version = "=0.14.3", default-features = false, features = ["async-io", "screencast"] }
 pipewire = "=0.10.1"
 async-io = "=2.6.0"
 futures-lite = "=2.6.1"
@@ -60,13 +62,16 @@ arboard.workspace = true
 windows = { version = "=0.62.2", features = ["Data_Xml_Dom", "Foundation_Collections", "Globalization", "Graphics_Imaging", "Media_Ocr", "Storage_Streams", "UI_Notifications"] }
 windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_System_JobObjects", "Win32_System_Console", "Win32_System_Pipes", "Win32_System_Threading", "Win32_System_Diagnostics_ToolHelp", "Win32_System_Registry", "Win32_System_SystemServices", "Win32_Security", "Win32_Security_Authorization", "Win32_Storage_FileSystem", "Win32_UI_HiDpi"] }
 
-[target.'cfg(target_os = "linux")'.dev-dependencies]
+[dev-dependencies]
+aws-lc-rs.workspace = true
 base64.workspace = true
+
+[target.'cfg(target_os = "linux")'.dev-dependencies]
 rustls = { version = "0.23.46", default-features = false, features = ["aws_lc_rs", "std", "tls12"] }
 wayland-server = "=0.31.14"
 wayland-protocols = { version = "=0.32.13", features = ["server"] }
 wayland-protocols-wlr = { version = "=0.3.12", features = ["server"] }
-glib = "=0.18.5"
+shlex = "2.0.1"
 accesskit = "=0.24.1"
 accesskit_unix = { path = "../../vendor/accesskit_unix" }
 accesskit_atspi_common = { path = "../../vendor/accesskit_atspi_common" }

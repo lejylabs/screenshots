@@ -31,6 +31,20 @@ pub fn install_native_capture_executor(
         .set(executor)
         .map_err(|_| CaptureError::Backend("Native capture executor is already installed".into()))
 }
+static PREPARATION: OnceLock<fn()> = OnceLock::new();
+
+/// Optional: lets the executor start its process while the caller still prepares windows.
+pub fn install_native_capture_preparation(prepare: fn()) -> Result<(), CaptureError> {
+    PREPARATION
+        .set(prepare)
+        .map_err(|_| CaptureError::Backend("Native capture executor is already installed".into()))
+}
+/// A capture follows within moments. Blocks briefly; reads no pixels.
+pub fn prepare_native_capture() {
+    if let Some(prepare) = PREPARATION.get() {
+        prepare();
+    }
+}
 pub(crate) fn executor() -> Option<NativeCaptureExecutor> {
     EXECUTOR.get().copied()
 }

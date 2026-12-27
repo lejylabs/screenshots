@@ -49,39 +49,6 @@ fn license_files(item: &Value) -> Result<Vec<PathBuf>> {
     Ok(files)
 }
 
-fn bounded_license(path: &Path) -> Result<Vec<u8>> {
-    let bytes = regular_bytes(path, 1024 * 1024)?;
-    ensure!(!bytes.is_empty(), "Native dependency notice must be a regular file of at most 1 MiB");
-    Ok(bytes)
-}
-
-fn native_licenses(target: &str) -> Result<Vec<Value>> {
-    let expected = if target.contains("windows") {
-        "x64-windows-static-md"
-    } else if target == "aarch64-apple-darwin" {
-        "arm64-osx"
-    } else if target == "x86_64-apple-darwin" {
-        "x64-osx"
-    } else {
-        return Ok(Vec::new());
-    };
-    let installed = std::env::var("VCPKG_INSTALLED_ROOT").ok().filter(|p| Path::new(p).is_absolute());
-    let triplet = std::env::var("VCPKGRS_TRIPLET").ok();
-    let (Some(installed), true) = (installed, triplet.as_deref() == Some(expected)) else {
-        bail!("Native packaging requires the pinned static vcpkg installation and target triplet");
-    };
-    let manifest = screenshots_install::read_json(&root().join("packaging/windows/vcpkg.json"), 1024 * 1024)?;
-    let baseline = manifest["builtin-baseline"].as_str().context("vcpkg baseline")?;
-    let mut result = Vec::new();
-    for (name, license) in [("curl", "curl"), ("libssh2", "BSD-3-Clause"), ("openssl", "Apache-2.0"), ("zlib", "Zlib")] {
-        let path = Path::new(&installed).join(expected).join("share").join(name).join("copyright");
-        bounded_license(&path)?;
-        result.push(json!({"name": format!("native-{name}"), "version": format!("vcpkg-{baseline}"), "license": license,
-                           "source": format!("vcpkg baseline {baseline}"), "license_files": [path], "bounded_native_notice": true}));
-    }
-    Ok(result)
-}
-
 /// Record the executable's linked glibc requirement rather than guessing its build host.
 fn linux_abi(binary: &Path) -> Result<Value> {
     let output = Command::new("readelf").args(["--version-info", "--wide"]).arg(binary).output()?;
@@ -228,7 +195,6 @@ pub fn package(inputs: Inputs<'_>) -> Result<PathBuf> {
             let mut item = item.clone();
             if let Some(map) = item.as_object_mut() {
                 map.remove("license_files");
-                map.remove("bounded_native_notice");
             }
             item
         })
@@ -241,11 +207,7 @@ pub fn package(inputs: Inputs<'_>) -> Result<PathBuf> {
             let directory = license_dir.join(format!("{}-{}", item["name"].as_str().unwrap_or_default(), item["version"].as_str().unwrap_or_default()));
             fs::create_dir_all(&directory)?;
             let target_file = directory.join(source.file_name().context("license name")?);
-            if item["bounded_native_notice"] == true {
-                fs::write(target_file, bounded_license(source)?)?;
-            } else {
-                fs::copy(source, target_file)?;
-            }
+            fs::copy(source, target_file)?;
         }
     }
     let archive_path = staging.path().join(&filename);
@@ -294,7 +256,6 @@ pub fn main(args: &[String]) -> Result<()> {
         let files: Vec<String> = license_files(item)?.iter().map(|p| p.to_string_lossy().into_owned()).collect();
         licenses.push(json!({"name": item["name"], "version": item["version"], "license": item["license"], "source": item["source"], "license_files": files}));
     }
-    licenses.extend(native_licenses(&host)?);
     let epoch: u64 = match std::env::var("SOURCE_DATE_EPOCH") {
         Ok(value) => value.parse()?,
         Err(_) => command(&["git", "show", "-s", "--format=%ct", "HEAD"])?.parse()?,

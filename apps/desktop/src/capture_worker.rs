@@ -44,8 +44,61 @@ mod windows;
 #[path = "credential_worker.rs"]
 mod credentials;
 
+/// A worker started ahead of a capture that is certain to follow. It loads the display drivers,
+/// then waits for its request and ends itself after a few seconds without one.
+#[cfg(target_os = "windows")]
+struct Standby {
+    job: Job,
+    transport: transport::Transport,
+    nonce: [u8; 16],
+    started: Instant,
+}
+#[cfg(target_os = "windows")]
+static STANDBY: Mutex<Option<Standby>> = Mutex::new(None);
+#[cfg(target_os = "windows")]
+const STANDBY_ARGUMENT: &str = "__native-capture-standby";
+/// Well below the worker's own limit, so a request never meets a leaving process.
+#[cfg(target_os = "windows")]
+const STANDBY_AGE: Duration = Duration::from_secs(3);
+#[cfg(target_os = "windows")]
+fn prepare() {
+    // Held while starting: a capture that arrives meanwhile waits for this worker.
+    let mut standby = lock(&STANDBY);
+    if standby
+        .as_ref()
+        .is_some_and(|standby| standby.started.elapsed() < STANDBY_AGE)
+    {
+        return;
+    }
+    // Closing the job of an unused worker ends it.
+    *standby = None;
+    *standby = command_for(STANDBY_ARGUMENT).and_then(start_standby).ok();
+}
+#[cfg(target_os = "windows")]
+fn start_standby(mut command: Command) -> Result<Standby> {
+    let started = Instant::now();
+    private_environment(&mut command);
+    let prepared = transport::Prepared::new(&mut command)?;
+    let job = launch(&mut command, &prepared)?;
+    let (transport, nonce) = prepared.parent();
+    Ok(Standby {
+        job,
+        transport,
+        nonce,
+        started,
+    })
+}
+#[cfg(target_os = "windows")]
+fn take_standby() -> Option<Standby> {
+    lock(&STANDBY)
+        .take()
+        .filter(|standby| standby.started.elapsed() < STANDBY_AGE)
+}
+
 /// Called after CLI/desktop completion, before process exit can discard retained ownership.
 pub(crate) fn drain_owned_workers() {
+    #[cfg(target_os = "windows")]
+    lock(&STANDBY).take();
     let pending = lock(&PENDING).take();
     if let Some(pending) = pending {
         if let Some(job) = lock(&pending.job).as_mut() {
@@ -207,6 +260,8 @@ fn admit_priority(
 type SharedJob = Arc<Mutex<Option<Job>>>;
 enum Operation {
     Still,
+    #[cfg(target_os = "windows")]
+    Prepared(Standby),
     #[cfg(unix)]
     Video(video::Plan),
 }
@@ -720,35 +775,53 @@ fn coordinate(
     check()?;
     #[cfg(target_os = "linux")]
     admit_original_context(&command, &call)?;
-    private_environment(&mut command);
-    let prepared = transport::Prepared::new(&mut command).map_err(error)?;
-    #[cfg(unix)]
-    if let Operation::Video(plan) = &mut operation {
-        plan.prepare(&mut command, &prepared.nonce).map_err(error)?;
-    }
-    check()?;
-    let job = launch(&mut command, &prepared).map_err(error)?;
-    *lock(&owned) = Some(job);
-    #[cfg(unix)]
-    if let Operation::Video(plan) = &mut operation {
-        plan.after_launch();
-    }
-    let (transport, nonce) = prepared.parent();
+    #[cfg_attr(not(target_os = "windows"), allow(unused_mut))]
+    let mut start = |operation: &mut Operation| -> Result<_, CaptureError> {
+        #[cfg(not(unix))]
+        let _ = operation;
+        private_environment(&mut command);
+        let prepared = transport::Prepared::new(&mut command).map_err(error)?;
+        #[cfg(unix)]
+        if let Operation::Video(plan) = operation {
+            plan.prepare(&mut command, &prepared.nonce).map_err(error)?;
+        }
+        check()?;
+        let job = launch(&mut command, &prepared).map_err(error)?;
+        *lock(&owned) = Some(job);
+        #[cfg(unix)]
+        if let Operation::Video(plan) = operation {
+            plan.after_launch();
+        }
+        Ok(prepared.parent())
+    };
+    #[cfg(not(target_os = "windows"))]
+    let (transport, nonce) = start(&mut operation)?;
+    #[cfg(target_os = "windows")]
+    let (transport, nonce) = match operation {
+        Operation::Prepared(standby) => {
+            *lock(&owned) = Some(standby.job);
+            (standby.transport, standby.nonce)
+        }
+        mut operation => start(&mut operation)?,
+    };
     let mut io = transport::ActiveIo {
         transport,
         deadline,
         check: &check,
     };
-    let result = match operation {
-        #[cfg(unix)]
-        Operation::Video(plan) => plan.exchange(&mut io, &nonce, &owned, cancel.clone(), deadline),
-        Operation::Still => (|| -> Result<NativeCaptureReply> {
-            protocol::handshake(&mut io, protocol::HELLO, &nonce)?;
-            protocol::expect_handshake(&mut io, protocol::ACK, &nonce)?;
-            protocol::request(&mut io, &call)?;
-            protocol::read_reply(&mut io, &call)
-        })(),
+    let exchange = |io: &mut transport::ActiveIo<'_>| -> Result<NativeCaptureReply> {
+        protocol::handshake(io, protocol::HELLO, &nonce)?;
+        protocol::expect_handshake(io, protocol::ACK, &nonce)?;
+        protocol::request(io, &call)?;
+        protocol::read_reply(io, &call)
     };
+    #[cfg(unix)]
+    let result = match operation {
+        Operation::Video(plan) => plan.exchange(&mut io, &nonce, &owned, cancel.clone(), deadline),
+        Operation::Still => exchange(&mut io),
+    };
+    #[cfg(not(unix))]
+    let result = exchange(&mut io);
     drop(io);
     let mut result = match result {
         Ok(reply) => Ok(reply),
@@ -789,6 +862,8 @@ fn finish_owned<T>(
 
 pub(crate) fn install() -> Result<()> {
     app_core::install_native_capture_executor(execute)?;
+    #[cfg(target_os = "windows")]
+    app_core::install_native_capture_preparation(prepare)?;
     #[cfg(any(target_os = "linux", target_os = "macos"))]
     credentials::install()?;
     Ok(())
@@ -807,7 +882,14 @@ fn execute(
         ));
     }
     let timeout = operation_timeout(&call);
-    execute_factory(
+    #[cfg(target_os = "windows")]
+    let operation = match take_standby() {
+        Some(standby) => Operation::Prepared(standby),
+        None => Operation::Still,
+    };
+    #[cfg(not(target_os = "windows"))]
+    let operation = Operation::Still;
+    execute_operation(
         move || {
             let mut command = command().map_err(|_| {
                 CaptureError::Backend("Native worker executable unavailable".into())
@@ -818,6 +900,7 @@ fn execute(
         call,
         check,
         timeout,
+        operation,
     )
 }
 fn operation_timeout(call: &NativeCaptureCall) -> Duration {
@@ -862,6 +945,7 @@ fn execute_command(
 ) -> Result<NativeCaptureReply, CaptureError> {
     execute_factory(move || Ok(command), call, check, timeout)
 }
+#[cfg(test)]
 fn execute_factory(
     factory: impl FnOnce() -> Result<Command, CaptureError> + Send + 'static,
     call: NativeCaptureCall,
@@ -987,9 +1071,14 @@ pub(crate) fn try_child(arguments: &[OsString]) -> Result<bool> {
     if credentials::try_child(arguments)? {
         return Ok(true);
     }
-    if arguments
-        .first()
-        .is_none_or(|value| value != CHILD_ARGUMENT)
+    #[cfg(target_os = "windows")]
+    let standby = arguments.first().is_some_and(|value| value == STANDBY_ARGUMENT);
+    #[cfg(not(target_os = "windows"))]
+    let standby = false;
+    if !standby
+        && arguments
+            .first()
+            .is_none_or(|value| value != CHILD_ARGUMENT)
     {
         return Ok(false);
     }
@@ -997,11 +1086,15 @@ pub(crate) fn try_child(arguments: &[OsString]) -> Result<bool> {
         arguments.len() == 1,
         "Private native worker arguments are invalid"
     );
-    serve().map_err(|_| anyhow::anyhow!("Private native capture worker failed"))?;
+    serve(standby).map_err(|_| anyhow::anyhow!("Private native capture worker failed"))?;
     Ok(true)
 }
-fn serve() -> Result<()> {
+fn serve(standby: bool) -> Result<()> {
     let (transport, nonce, parent) = transport::Transport::inherited()?;
+    if standby {
+        // Loads the display drivers a capture needs; the list itself is read again later.
+        let _ = NativeCaptureCall::Displays.run_inline(parent);
+    }
     let deadline = Instant::now() + Duration::from_secs(5);
     let mut io = transport::ActiveIo {
         transport,
@@ -1749,6 +1842,62 @@ mod tests {
             }
         }
         assert!(!BUSY.load(Ordering::Acquire));
+    }
+    /// Reads the real screen into memory and discards it; opens no window.
+    #[cfg(target_os = "windows")]
+    #[test]
+    #[ignore = "release measurement of the built program named by SCREENSHOTS_NATIVE_BENCH_BINARY"]
+    fn windows_capture_latency() -> Result<()> {
+        let _serial = lock(&SERIAL);
+        let binary = std::env::var_os("SCREENSHOTS_NATIVE_BENCH_BINARY")
+            .context("Missing benchmark executable")?;
+        let command = |argument: &str| {
+            let mut command = Command::new(&binary);
+            command
+                .arg(argument)
+                .stdin(Stdio::null())
+                .stdout(Stdio::null())
+                .stderr(Stdio::null());
+            command
+        };
+        let run = |call: NativeCaptureCall, operation| -> Result<(NativeCaptureReply, f64)> {
+            let command = command(CHILD_ARGUMENT);
+            let started = Instant::now();
+            let timeout = Duration::from_secs(20);
+            let reply =
+                execute_operation(move || Ok(command), call, &|| Ok(()), timeout, operation)?;
+            Ok((reply, started.elapsed().as_secs_f64() * 1000.0))
+        };
+        let (NativeCaptureReply::Displays(displays), _) =
+            run(NativeCaptureCall::Displays, Operation::Still)?
+        else {
+            anyhow::bail!("Expected displays");
+        };
+        let display = displays
+            .iter()
+            .find(|display| display.is_primary)
+            .context("Missing primary display")?;
+        let request = NativeCaptureCall::Batch {
+            requests: vec![app_core::CaptureRequest::Display(display.id.clone())],
+            options: Default::default(),
+        };
+        let mut samples = [const { Vec::new() }; 3];
+        for _ in 0..105 {
+            samples[0].push(run(NativeCaptureCall::Displays, Operation::Still)?.1);
+            samples[1].push(run(request.clone(), Operation::Still)?.1);
+            let standby = start_standby(command(STANDBY_ARGUMENT))?;
+            // The measured time the graphics need to attach after the shortcut.
+            std::thread::sleep(Duration::from_millis(25));
+            samples[2].push(run(request.clone(), Operation::Prepared(standby))?.1);
+        }
+        let mut report = serde_json::json!({"width": display.width, "height": display.height});
+        for (name, values) in ["displays", "capture", "prepared_capture"].iter().zip(&mut samples) {
+            let values = &mut values[5..];
+            values.sort_by(f64::total_cmp);
+            report[name] = serde_json::json!({"p50_ms": values[49], "p95_ms": values[94], "max_ms": values[99]});
+        }
+        println!("{report}");
+        Ok(())
     }
     #[test]
     fn descriptor_probe() -> Result<()> {

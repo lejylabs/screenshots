@@ -1,287 +1,205 @@
-//! Private SFTP worker: raw libcurl is initialized only in this isolated child.
+//! Private SFTP worker: the SSH client and its runtime exist only in this isolated child.
 //!
-//! The curl CLI cannot disable every Windows SSH agent backend. This worker
-//! sets SSH_AUTH_TYPES to exactly PASSWORD or PUBLICKEY, never AGENT/KEYBOARD.
+//! It offers the server exactly one login method: the password or the explicitly
+//! named private key. It never uses an agent, keyboard prompts or a proxy.
 
 use super::sharing_provider::{Credentials, NativeSftpConfig};
 use anyhow::{Context, Result, ensure};
-use std::{
-    ffi::{CStr, OsString},
-    io::{Read, Write},
-    os::raw::{c_char, c_long, c_void},
-    sync::{Mutex, MutexGuard},
+use russh::{
+    AlgorithmKind,
+    client::{self, Handle},
+    keys::{Algorithm, EcdsaCurve, HashAlg, PrivateKeyWithHashAlg, PublicKeyOrCertificate},
 };
+use russh_sftp::{
+    client::SftpSession,
+    protocol::{FileAttributes, OpenFlags},
+};
+use std::{
+    borrow::Cow,
+    ffi::OsString,
+    io::{Read, Write},
+    sync::Arc,
+    time::Duration,
+};
+use tokio::{io::AsyncWriteExt, time::timeout};
 use zeroize::{Zeroize, Zeroizing};
 
-const HOST_SHA256: curl_sys::CURLoption = curl_sys::CURLOPTTYPE_OBJECTPOINT + 311;
-// CURLPROTO_SFTP from the public curl header (curl-sys does not expose it).
-const SFTP_PROTOCOL: c_long = 1 << 5;
-const AUTH_PUBLICKEY: c_long = 1;
-const AUTH_PASSWORD: c_long = 2;
-static GLOBAL: Mutex<()> = Mutex::new(());
+const CONNECT_LIMIT: Duration = Duration::from_secs(5);
+const TOTAL_LIMIT: Duration = Duration::from_secs(60);
+const KEY_FILE_LIMIT: u64 = 64 * 1024;
+const FAILED: &str = "Native SFTP transfer failed or did not confirm every input byte";
 
-struct Global {
-    _lock: MutexGuard<'static, ()>,
-}
-impl Global {
-    fn new() -> Result<Self> {
-        let lock = GLOBAL
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner());
-        ensure!(
-            unsafe { curl_sys::curl_global_init(curl_sys::CURL_GLOBAL_DEFAULT) }
-                == curl_sys::CURLE_OK,
-            "Native provider engine initialization failed"
-        );
-        Ok(Self { _lock: lock })
+/// A server presents one host key per connection, while the profile may pin any of
+/// its keys, so each kind is asked for in turn.
+const HOST_KEYS: [&[Algorithm]; 5] = [
+    &[Algorithm::Ed25519],
+    &[Algorithm::Ecdsa {
+        curve: EcdsaCurve::NistP256,
+    }],
+    &[
+        Algorithm::Rsa {
+            hash: Some(HashAlg::Sha512),
+        },
+        Algorithm::Rsa {
+            hash: Some(HashAlg::Sha256),
+        },
+        Algorithm::Rsa { hash: None },
+    ],
+    &[Algorithm::Ecdsa {
+        curve: EcdsaCurve::NistP384,
+    }],
+    &[Algorithm::Ecdsa {
+        curve: EcdsaCurve::NistP521,
+    }],
+];
+
+struct PinnedHost(String);
+
+impl client::Handler for PinnedHost {
+    type Error = russh::Error;
+
+    async fn check_server_key(
+        &mut self,
+        presented: &PublicKeyOrCertificate,
+    ) -> Result<bool, Self::Error> {
+        Ok(match presented {
+            PublicKeyOrCertificate::PublicKey { key, .. } => {
+                key.fingerprint(HashAlg::Sha256).to_string() == self.0
+            }
+            PublicKeyOrCertificate::Certificate(_) => false,
+        })
     }
 }
-impl Drop for Global {
-    fn drop(&mut self) {
-        unsafe {
-            curl_sys::curl_global_cleanup();
+
+/// Splits a URL already checked by `NativeSftpConfig::decode`; its path needs no decoding.
+fn target(url: &str) -> Result<(&str, u16, &str)> {
+    let rest = url
+        .strip_prefix("sftp://")
+        .context("Invalid private provider URL")?;
+    let (authority, path) = rest.split_at(rest.find('/').context("Invalid private provider URL")?);
+    let (host, port) = match authority.rsplit_once(':') {
+        Some((host, port)) if !port.ends_with(']') => {
+            (host, port.parse().context("Invalid private provider URL")?)
         }
-    }
-}
-
-struct Easy(*mut curl_sys::CURL);
-impl Easy {
-    fn new() -> Result<Self> {
-        let value = unsafe { curl_sys::curl_easy_init() };
-        ensure!(
-            !value.is_null(),
-            "Native provider engine handle allocation failed"
-        );
-        Ok(Self(value))
-    }
-    fn long(&self, option: curl_sys::CURLoption, value: c_long) -> Result<()> {
-        ensure!(
-            unsafe { curl_sys::curl_easy_setopt(self.0, option, value) } == curl_sys::CURLE_OK,
-            "Native provider engine rejected a required option"
-        );
-        Ok(())
-    }
-    fn string(&self, option: curl_sys::CURLoption, value: &str) -> Result<()> {
-        ensure!(
-            !value.as_bytes().contains(&0),
-            "Native provider option contains a null byte"
-        );
-        let mut bytes = Zeroizing::new(value.as_bytes().to_vec());
-        bytes.push(0);
-        // All string options used here are copied by libcurl (no POSTFIELDS).
-        ensure!(
-            unsafe { curl_sys::curl_easy_setopt(self.0, option, bytes.as_ptr().cast::<c_char>()) }
-                == curl_sys::CURLE_OK,
-            "Native provider engine rejected a required option"
-        );
-        Ok(())
-    }
-}
-impl Drop for Easy {
-    fn drop(&mut self) {
-        unsafe {
-            curl_sys::curl_easy_cleanup(self.0);
-        }
-    }
-}
-
-pub(crate) fn has_sftp() -> bool {
-    let version = unsafe { curl_sys::curl_version_info(curl_sys::CURLVERSION_FIRST) };
-    if version.is_null() {
-        return false;
-    }
-    let protocols = unsafe { (*version).protocols };
-    if protocols.is_null() {
-        return false;
-    }
-    for index in 0..64 {
-        let name = unsafe { *protocols.add(index) };
-        if name.is_null() {
-            return false;
-        }
-        if unsafe { CStr::from_ptr(name) }.to_bytes() == b"sftp" {
-            return true;
-        }
-    }
-    false
-}
-
-fn authentication(credentials: &Credentials) -> c_long {
-    match credentials {
-        Credentials::Password { .. } => AUTH_PASSWORD,
-        Credentials::SshKey { .. } => AUTH_PUBLICKEY,
-    }
-}
-
-struct State<'a> {
-    input: &'a mut dyn Read,
-    remaining: u64,
-    received: usize,
-    failed: bool,
-}
-
-extern "C" fn read(data: *mut c_char, size: usize, count: usize, state: *mut c_void) -> usize {
-    if state.is_null() {
-        return curl_sys::CURL_READFUNC_ABORT;
-    }
-    let state = unsafe { &mut *state.cast::<State<'_>>() };
-    let Some(capacity) = size.checked_mul(count) else {
-        state.failed = true;
-        return curl_sys::CURL_READFUNC_ABORT;
+        _ => (authority, 22),
     };
-    if state.remaining == 0 || capacity == 0 {
-        return 0;
-    }
-    if data.is_null() {
-        state.failed = true;
-        return curl_sys::CURL_READFUNC_ABORT;
-    }
-    let length = capacity.min(64 * 1024).min(state.remaining as usize);
-    let buffer = unsafe { std::slice::from_raw_parts_mut(data.cast::<u8>(), length) };
-    match state.input.read(buffer) {
-        Ok(0) | Err(_) => {
-            state.failed = true;
-            curl_sys::CURL_READFUNC_ABORT
-        }
-        Ok(read) => {
-            state.remaining -= read as u64;
-            read
-        }
-    }
+    let host = host
+        .strip_prefix('[')
+        .and_then(|host| host.strip_suffix(']'))
+        .unwrap_or(host);
+    Ok((host, port, path))
 }
 
-extern "C" fn discard(_: *mut c_char, size: usize, count: usize, state: *mut c_void) -> usize {
-    if state.is_null() {
-        return 0;
+/// Connects without sending credentials; only a server owning the pinned key is returned.
+async fn connect(host: &str, port: u16, pin: &str) -> Result<Handle<PinnedHost>> {
+    let pin = pin.strip_prefix("SHA256:").unwrap_or(pin);
+    let pin = format!("SHA256:{}", pin.trim_end_matches('='));
+    for algorithms in HOST_KEYS {
+        let mut config = client::Config::default();
+        config.nodelay = true;
+        config.preferred.key = Cow::Borrowed(algorithms);
+        let attempt = client::connect(Arc::new(config), (host, port), PinnedHost(pin.clone()));
+        match timeout(CONNECT_LIMIT, attempt).await {
+            Ok(Ok(session)) => return Ok(session),
+            Ok(Err(
+                russh::Error::UnknownKey
+                | russh::Error::NoCommonAlgo {
+                    kind: AlgorithmKind::Key,
+                    ..
+                },
+            )) => {}
+            _ => anyhow::bail!("Could not open an SSH connection to the server"),
+        }
     }
-    let state = unsafe { &mut *state.cast::<State<'_>>() };
-    let Some(length) = size.checked_mul(count) else {
-        state.failed = true;
-        return 0;
-    };
-    let Some(total) = state
-        .received
-        .checked_add(length)
-        .filter(|total| *total <= 4096)
-    else {
-        state.failed = true;
-        return 0;
-    };
-    state.received = total;
-    length
+    anyhow::bail!("The SSH server does not have the pinned host key")
 }
 
-pub(super) fn transfer(config: &NativeSftpConfig, input: &mut dyn Read) -> Result<()> {
-    let _global = Global::new()?;
-    ensure!(
-        has_sftp(),
-        "Native provider library was built without required SFTP support"
-    );
-    let mut state = State {
-        input,
-        remaining: config.bytes,
-        received: 0,
-        failed: false,
-    };
-    let easy = Easy::new()?;
-    easy.string(curl_sys::CURLOPT_URL, &config.url)?;
-    easy.string(curl_sys::CURLOPT_PROXY, "")?;
-    easy.string(curl_sys::CURLOPT_NOPROXY, "*")?;
-    for (option, value) in [
-        (curl_sys::CURLOPT_UPLOAD, 1),
-        (curl_sys::CURLOPT_NOSIGNAL, 1),
-        (curl_sys::CURLOPT_VERBOSE, 0),
-        (curl_sys::CURLOPT_NETRC, 0),
-        (curl_sys::CURLOPT_CONNECTTIMEOUT, 5),
-        (curl_sys::CURLOPT_TIMEOUT, 60),
-        (curl_sys::CURLOPT_FOLLOWLOCATION, 0),
-        (curl_sys::CURLOPT_MAXREDIRS, 0),
-        (curl_sys::CURLOPT_FRESH_CONNECT, 1),
-        (curl_sys::CURLOPT_FORBID_REUSE, 1),
-        (curl_sys::CURLOPT_PROTOCOLS, SFTP_PROTOCOL),
-        (curl_sys::CURLOPT_REDIR_PROTOCOLS, 0),
-    ] {
-        easy.long(option, value)?;
-    }
-    ensure!(
-        unsafe {
-            curl_sys::curl_easy_setopt(
-                easy.0,
-                curl_sys::CURLOPT_INFILESIZE_LARGE,
-                config.bytes as curl_sys::curl_off_t,
-            )
-        } == curl_sys::CURLE_OK,
-        "Native provider engine rejected its byte limit"
-    );
-    let pin = config
-        .host_sha256
-        .strip_prefix("SHA256:")
-        .unwrap_or(&config.host_sha256);
-    easy.string(HOST_SHA256, pin)?;
-    // No fallback mask: direct password or the explicitly supplied private key.
-    easy.long(
-        curl_sys::CURLOPT_SSH_AUTH_TYPES,
-        authentication(&config.credentials),
-    )?;
-    // Derive the public key only from the explicitly supplied private key.
-    easy.string(curl_sys::CURLOPT_SSH_PUBLIC_KEYFILE, "")?;
-    match &config.credentials {
+async fn authenticate(session: &mut Handle<PinnedHost>, credentials: &Credentials) -> Result<()> {
+    let result = match credentials {
         Credentials::Password { username, password } => {
-            easy.string(curl_sys::CURLOPT_USERNAME, username)?;
-            easy.string(curl_sys::CURLOPT_PASSWORD, password)?;
+            session.authenticate_password(username, password).await
         }
         Credentials::SshKey {
             username,
             private_key,
             passphrase,
         } => {
-            easy.string(curl_sys::CURLOPT_USERNAME, username)?;
-            easy.string(curl_sys::CURLOPT_SSH_PRIVATE_KEYFILE, private_key)?;
-            if !passphrase.is_empty() {
-                easy.string(curl_sys::CURLOPT_KEYPASSWD, passphrase)?;
-            }
+            let mut text = Zeroizing::new(String::new());
+            std::fs::File::open(private_key)
+                .and_then(|file| file.take(KEY_FILE_LIMIT).read_to_string(&mut text))
+                .map_err(|_| anyhow::anyhow!("Could not read the SSH private key"))?;
+            let passphrase = Some(passphrase.as_str()).filter(|value| !value.is_empty());
+            let key = russh::keys::decode_secret_key(&text, passphrase)
+                .map_err(|_| anyhow::anyhow!("Could not open the SSH private key"))?;
+            let hash = if key.algorithm().is_rsa() {
+                session
+                    .best_supported_rsa_hash()
+                    .await
+                    .map_err(|_| anyhow::anyhow!(FAILED))?
+                    .flatten()
+            } else {
+                None
+            };
+            let key = PrivateKeyWithHashAlg::new(Arc::new(key), hash);
+            session.authenticate_publickey(username, key).await
         }
-    }
-    let pointer = (&mut state as *mut State<'_>).cast::<c_void>();
-    ensure!(
-        unsafe {
-            curl_sys::curl_easy_setopt(easy.0, curl_sys::CURLOPT_INFILE, pointer)
-                == curl_sys::CURLE_OK
-                && curl_sys::curl_easy_setopt(easy.0, curl_sys::CURLOPT_FILE, pointer)
-                    == curl_sys::CURLE_OK
-                && curl_sys::curl_easy_setopt(
-                    easy.0,
-                    curl_sys::CURLOPT_READFUNCTION,
-                    read as curl_sys::curl_read_callback,
-                ) == curl_sys::CURLE_OK
-                && curl_sys::curl_easy_setopt(
-                    easy.0,
-                    curl_sys::CURLOPT_WRITEFUNCTION,
-                    discard as curl_sys::curl_write_callback,
-                ) == curl_sys::CURLE_OK
-        },
-        "Native provider engine rejected bounded callbacks"
-    );
-    let result = unsafe { curl_sys::curl_easy_perform(easy.0) };
-    let mut uploaded = 0f64;
-    let observed = unsafe {
-        curl_sys::curl_easy_getinfo(
-            easy.0,
-            curl_sys::CURLINFO_SIZE_UPLOAD,
-            &mut uploaded as *mut f64,
-        )
     };
-    // Destroy callbacks while their borrowed state still exists.
-    drop(easy);
     ensure!(
-        result == curl_sys::CURLE_OK
-            && observed == curl_sys::CURLE_OK
-            && !state.failed
-            && state.remaining == 0
-            && uploaded == config.bytes as f64,
-        "Native SFTP transfer failed or did not confirm every input byte"
+        result.is_ok_and(|result| result.success()),
+        "The SSH server refused the login"
     );
     Ok(())
+}
+
+async fn upload(config: &NativeSftpConfig, input: &mut dyn Read) -> Result<()> {
+    let (host, port, path) = target(&config.url)?;
+    let mut session = connect(host, port, &config.host_sha256).await?;
+    authenticate(&mut session, &config.credentials).await?;
+    // Server messages are untrusted and never reach the user.
+    let failed = |_| anyhow::anyhow!(FAILED);
+    let channel = session.channel_open_session().await.map_err(failed)?;
+    channel
+        .request_subsystem(true, "sftp")
+        .await
+        .map_err(failed)?;
+    let failed = |_| anyhow::anyhow!(FAILED);
+    let sftp = SftpSession::new(channel.into_stream())
+        .await
+        .map_err(failed)?;
+    sftp.set_timeout(TOTAL_LIMIT.as_secs());
+    let mut file = sftp
+        .open_with_flags_and_attributes(
+            path,
+            OpenFlags::CREATE | OpenFlags::WRITE | OpenFlags::TRUNCATE,
+            FileAttributes {
+                permissions: Some(0o644),
+                ..FileAttributes::empty()
+            },
+        )
+        .await
+        .map_err(failed)?;
+    let failed = |_| anyhow::anyhow!(FAILED);
+    let mut buffer = vec![0; 64 * 1024];
+    let mut remaining = config.bytes;
+    while remaining > 0 {
+        let length = remaining.min(buffer.len() as u64) as usize;
+        input.read_exact(&mut buffer[..length]).map_err(failed)?;
+        file.write_all(&buffer[..length]).await.map_err(failed)?;
+        remaining -= length as u64;
+    }
+    // Waits until the server has acknowledged every write and the close itself.
+    file.close().await.map_err(failed)
+}
+
+pub(super) fn transfer(config: &NativeSftpConfig, input: &mut dyn Read) -> Result<()> {
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .context("Native provider engine initialization failed")?;
+    let result = runtime.block_on(async { timeout(TOTAL_LIMIT, upload(config, input)).await });
+    // A name lookup that is still running must not hold back the result.
+    runtime.shutdown_background();
+    result.map_err(|_| anyhow::anyhow!(FAILED))?
 }
 
 pub(crate) fn run(args: &[OsString]) -> Result<()> {
@@ -323,52 +241,413 @@ pub(crate) fn run(args: &[OsString]) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    #[test]
-    fn linked_provider_library_has_sftp_support() {
-        let _global = Global::new().unwrap();
-        assert!(
-            has_sftp(),
-            "Build Windows libcurl with the pinned curl[ssh,ssl] vcpkg manifest"
-        );
+    use russh::{
+        Channel, ChannelId,
+        keys::{PrivateKey, key::safe_rng, ssh_key::LineEnding},
+        server::{self, Auth, ChannelOpenHandle, Msg, Session, VerifiedPublicKey},
+    };
+    use russh_sftp::protocol::{self, SftpHandle, SftpString, Status, StatusCode};
+    use std::sync::Mutex;
+
+    const PATH: &str = "/uploads/0123456789abcdef0123456789abcdef.bin";
+
+    #[derive(Default)]
+    struct Seen {
+        logins: Vec<String>,
+        path: String,
+        mode: Option<u32>,
+        data: Vec<u8>,
+        closed: bool,
     }
-    #[test]
-    fn ssh_authentication_never_includes_agent_or_keyboard_fallback() {
-        let password = Credentials::Password {
-            username: "synthetic".into(),
-            password: "not-a-real-secret".into(),
-        };
-        let key = Credentials::SshKey {
-            username: "synthetic".into(),
-            private_key: "explicit-key".into(),
-            passphrase: String::new(),
-        };
-        assert_eq!(authentication(&password), 2);
-        assert_eq!(authentication(&key), 1);
-        for credential in [&password, &key] {
-            assert_eq!(authentication(credential) & ((1 << 4) | (1 << 3)), 0);
+
+    #[derive(Clone)]
+    struct Peer {
+        seen: Arc<Mutex<Seen>>,
+        password: &'static str,
+        key: Option<russh::keys::PublicKey>,
+        refuse_writes: bool,
+        channel: Arc<Mutex<Option<Channel<Msg>>>>,
+    }
+
+    impl Peer {
+        fn login(&self, name: String, accepted: bool) -> Auth {
+            self.seen.lock().unwrap().logins.push(name);
+            if accepted {
+                Auth::Accept
+            } else {
+                Auth::reject()
+            }
         }
     }
-    #[test]
-    fn callbacks_preserve_the_source_extent_and_stop_on_short_input() {
-        let mut input = &b"abcdefgh"[..];
-        let mut state = State {
-            input: &mut input,
-            remaining: 5,
-            received: 0,
-            failed: false,
+
+    impl server::Handler for Peer {
+        type Error = russh::Error;
+
+        async fn auth_none(&mut self, _: &str) -> Result<Auth, Self::Error> {
+            Ok(self.login("none".into(), false))
+        }
+        async fn auth_password(&mut self, user: &str, password: &str) -> Result<Auth, Self::Error> {
+            let accepted = user == "synthetic" && password == self.password;
+            Ok(self.login("password".into(), accepted))
+        }
+        async fn auth_publickey(
+            &mut self,
+            user: &str,
+            key: VerifiedPublicKey<'_>,
+        ) -> Result<Auth, Self::Error> {
+            let known = self.key.as_ref().map(|key| key.key_data());
+            let accepted = user == "synthetic" && known == Some(key.public_key.key_data());
+            Ok(self.login("publickey".into(), accepted))
+        }
+        async fn channel_open_session(
+            &mut self,
+            channel: Channel<Msg>,
+            reply: ChannelOpenHandle,
+            _: &mut Session,
+        ) -> Result<(), Self::Error> {
+            *self.channel.lock().unwrap() = Some(channel);
+            reply.accept().await;
+            Ok(())
+        }
+        async fn subsystem_request(
+            &mut self,
+            id: ChannelId,
+            name: &str,
+            session: &mut Session,
+        ) -> Result<(), Self::Error> {
+            assert_eq!(name, "sftp");
+            let channel = self.channel.lock().unwrap().take().unwrap();
+            session.channel_success(id)?;
+            russh_sftp::server::run(channel.into_stream(), self.clone()).await;
+            Ok(())
+        }
+    }
+
+    fn status(id: u32) -> Status {
+        Status {
+            id,
+            status_code: StatusCode::Ok,
+            error_message: String::new(),
+            language_tag: String::new(),
+        }
+    }
+
+    impl russh_sftp::server::Handler for Peer {
+        type Error = StatusCode;
+
+        fn unimplemented(&self) -> Self::Error {
+            StatusCode::OpUnsupported
+        }
+        async fn open(
+            &mut self,
+            id: u32,
+            path: SftpString,
+            _: OpenFlags,
+            attributes: FileAttributes,
+        ) -> Result<protocol::Handle, Self::Error> {
+            let mut seen = self.seen.lock().unwrap();
+            seen.path = format!("{path}");
+            seen.mode = attributes.permissions;
+            Ok(protocol::Handle {
+                id,
+                handle: "file".into(),
+            })
+        }
+        async fn write(
+            &mut self,
+            id: u32,
+            _: SftpHandle,
+            offset: u64,
+            data: Vec<u8>,
+        ) -> Result<Status, Self::Error> {
+            if self.refuse_writes {
+                return Err(StatusCode::Failure);
+            }
+            let mut seen = self.seen.lock().unwrap();
+            assert_eq!(offset, seen.data.len() as u64);
+            seen.data.extend(data);
+            Ok(status(id))
+        }
+        async fn close(&mut self, id: u32, _: SftpHandle) -> Result<Status, Self::Error> {
+            self.seen.lock().unwrap().closed = true;
+            Ok(status(id))
+        }
+    }
+
+    struct Fixture {
+        seen: Arc<Mutex<Seen>>,
+        port: u16,
+        _runtime: tokio::runtime::Runtime,
+    }
+
+    fn serve(keys: Vec<PrivateKey>, user_key: Option<&PrivateKey>, refuse_writes: bool) -> Fixture {
+        let runtime = tokio::runtime::Builder::new_multi_thread()
+            .worker_threads(1)
+            .enable_all()
+            .build()
+            .unwrap();
+        let listener = runtime
+            .block_on(tokio::net::TcpListener::bind(("127.0.0.1", 0)))
+            .unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let seen = Arc::new(Mutex::new(Seen::default()));
+        let peer = Peer {
+            seen: seen.clone(),
+            password: "not-a-real-secret",
+            key: user_key.map(|key| key.public_key().clone()),
+            refuse_writes,
+            channel: Arc::default(),
         };
-        let pointer = (&mut state as *mut State<'_>).cast::<c_void>();
-        let mut output = [0u8; 16];
-        assert_eq!(read(output.as_mut_ptr().cast(), 1, 16, pointer), 5);
-        assert_eq!(&output[..5], b"abcde");
-        assert_eq!(read(output.as_mut_ptr().cast(), 1, 16, pointer), 0);
-        assert!(!state.failed);
-        state.remaining = 10;
-        assert_eq!(read(output.as_mut_ptr().cast(), 1, 16, pointer), 3);
-        assert_eq!(
-            read(output.as_mut_ptr().cast(), 1, 16, pointer),
-            curl_sys::CURL_READFUNC_ABORT
+        let mut config = server::Config::default();
+        config.keys = keys;
+        config.auth_rejection_time = Duration::ZERO;
+        let config = Arc::new(config);
+        runtime.spawn(async move {
+            while let Ok((stream, _)) = listener.accept().await {
+                let (config, peer) = (config.clone(), peer.clone());
+                tokio::spawn(async move {
+                    if let Ok(session) = server::run_stream(config, stream, peer).await {
+                        let _ = session.await;
+                    }
+                });
+            }
+        });
+        Fixture {
+            seen,
+            port,
+            _runtime: runtime,
+        }
+    }
+
+    fn key(algorithm: Algorithm) -> PrivateKey {
+        PrivateKey::random(&mut safe_rng(), algorithm).unwrap()
+    }
+
+    fn password(value: &str) -> Credentials {
+        Credentials::Password {
+            username: "synthetic".into(),
+            password: value.into(),
+        }
+    }
+
+    fn config(
+        fixture: &Fixture,
+        host: &PrivateKey,
+        credentials: Credentials,
+        bytes: u64,
+    ) -> NativeSftpConfig {
+        NativeSftpConfig {
+            version: 1,
+            url: format!("sftp://127.0.0.1:{}{PATH}", fixture.port),
+            host_sha256: host.public_key().fingerprint(HashAlg::Sha256).to_string(),
+            credentials,
+            bytes,
+        }
+    }
+
+    #[test]
+    fn uploads_exactly_the_announced_bytes_with_one_password_login() {
+        let host = key(Algorithm::Ed25519);
+        for length in [0, 5, 3 * 1024 * 1024 + 7] {
+            let fixture = serve(vec![host.clone()], None, false);
+            let source: Vec<u8> = (0..length + 9).map(|index| (index % 251) as u8).collect();
+            let mut input = &source[..];
+            let config = config(
+                &fixture,
+                &host,
+                password("not-a-real-secret"),
+                length as u64,
+            );
+            transfer(&config, &mut input).unwrap();
+            assert_eq!(input.len(), 9, "nothing past the announced end is read");
+            let seen = fixture.seen.lock().unwrap();
+            assert!(
+                seen.data == source[..length],
+                "{length} bytes arrive unchanged"
+            );
+            assert!(seen.closed);
+            assert_eq!(seen.path, PATH);
+            assert_eq!(seen.mode.map(|mode| mode & 0o777), Some(0o644));
+            assert_eq!(seen.logins, ["password"]);
+        }
+    }
+
+    #[test]
+    fn signs_in_with_plain_encrypted_and_rsa_key_files() {
+        use aws_lc_rs::{encoding::AsDer, rsa};
+        use base64::{Engine, engine::general_purpose::STANDARD};
+        let host = key(Algorithm::Ed25519);
+        let user = key(Algorithm::Ed25519);
+        let plain = user.to_openssh(LineEnding::LF).unwrap();
+        let locked = user.encrypt(&mut safe_rng(), "synthetic phrase").unwrap();
+        let locked = locked.to_openssh(LineEnding::LF).unwrap();
+        let pair = rsa::KeyPair::generate(rsa::KeySize::Rsa2048).unwrap();
+        let der = STANDARD.encode(AsDer::as_der(&pair).unwrap().as_ref());
+        let label = "PRIVATE KEY";
+        let rsa = format!("-----BEGIN {label}-----\n{der}\n-----END {label}-----\n");
+        let rsa_user = russh::keys::decode_secret_key(&rsa, None).unwrap();
+        let file = std::env::temp_dir().join(format!("sftp-key-{}", uuid::Uuid::new_v4()));
+        for (text, phrase, owner, works) in [
+            (plain.as_str(), "", &user, true),
+            (locked.as_str(), "synthetic phrase", &user, true),
+            (locked.as_str(), "wrong phrase", &user, false),
+            (rsa.as_str(), "", &rsa_user, true),
+        ] {
+            let fixture = serve(vec![host.clone()], Some(owner), false);
+            std::fs::write(&file, text).unwrap();
+            let credentials = Credentials::SshKey {
+                username: "synthetic".into(),
+                private_key: file.to_str().unwrap().into(),
+                passphrase: phrase.into(),
+            };
+            let result = transfer(&config(&fixture, &host, credentials, 3), &mut &b"abc"[..]);
+            std::fs::remove_file(&file).unwrap();
+            assert_eq!(result.is_ok(), works, "{result:?}");
+            let seen = fixture.seen.lock().unwrap();
+            assert_eq!(seen.data, if works { &b"abc"[..] } else { b"" });
+            assert!(seen.logins.iter().all(|login| login == "publickey"));
+            assert_eq!(seen.logins.is_empty(), !works);
+        }
+    }
+
+    #[test]
+    fn finds_the_pinned_host_key_and_never_signs_in_without_it() {
+        let ed25519 = key(Algorithm::Ed25519);
+        let curve = EcdsaCurve::NistP256;
+        let ecdsa = key(Algorithm::Ecdsa { curve });
+        let stranger = key(Algorithm::Ed25519);
+        let fixture = serve(vec![ed25519, ecdsa.clone()], None, false);
+        let secret = || password("not-a-real-secret");
+        let refused = transfer(&config(&fixture, &stranger, secret(), 3), &mut &b"abc"[..]);
+        assert!(refused.unwrap_err().to_string().contains("pinned host key"));
+        assert!(fixture.seen.lock().unwrap().logins.is_empty());
+
+        let mut pinned = config(&fixture, &ecdsa, secret(), 3);
+        // Profiles may also store the bare, padded form.
+        pinned.host_sha256 = format!("{}=", &pinned.host_sha256["SHA256:".len()..]);
+        transfer(&pinned, &mut &b"abc"[..]).unwrap();
+        assert_eq!(fixture.seen.lock().unwrap().data, b"abc");
+    }
+
+    #[test]
+    fn refused_logins_writes_and_short_input_are_failures() {
+        let host = key(Algorithm::Ed25519);
+        let fixture = serve(vec![host.clone()], None, false);
+        let wrong = config(&fixture, &host, password("wrong"), 3);
+        assert!(transfer(&wrong, &mut &b"abc"[..]).is_err());
+        assert_eq!(fixture.seen.lock().unwrap().logins, ["password"]);
+
+        let short = config(&fixture, &host, password("not-a-real-secret"), 10);
+        assert!(transfer(&short, &mut &b"abc"[..]).is_err());
+
+        let fixture = serve(vec![host.clone()], None, true);
+        let refused = config(&fixture, &host, password("not-a-real-secret"), 3);
+        assert!(transfer(&refused, &mut &b"abc"[..]).is_err());
+    }
+
+    #[test]
+    #[ignore = "needs OpenSSH; SSHD names its server program if it is not /usr/sbin/sshd"]
+    fn uploads_to_a_real_openssh_server() {
+        struct Server(std::process::Child, std::path::PathBuf);
+        impl Drop for Server {
+            fn drop(&mut self) {
+                let _ = self.0.kill();
+                let _ = self.0.wait();
+                let _ = std::fs::remove_dir_all(&self.1);
+            }
+        }
+        let root = std::env::temp_dir().join(format!("sftp-server-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir(&root).unwrap();
+        let file = |name: &str| root.join(name).to_str().unwrap().replace('\\', "/");
+        let write = |name: &str, text: &str| {
+            let mut options = std::fs::OpenOptions::new();
+            options.write(true).create_new(true);
+            #[cfg(unix)]
+            std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+            let mut target = options.open(file(name)).unwrap();
+            target.write_all(text.as_bytes()).unwrap();
+        };
+        let curve = EcdsaCurve::NistP256;
+        let hosts = [key(Algorithm::Ed25519), key(Algorithm::Ecdsa { curve })];
+        let user = key(Algorithm::Ed25519);
+        write("host1", &hosts[0].to_openssh(LineEnding::LF).unwrap());
+        write("host2", &hosts[1].to_openssh(LineEnding::LF).unwrap());
+        write("user", &user.to_openssh(LineEnding::LF).unwrap());
+        write("known", &user.public_key().to_openssh().unwrap());
+        let port = std::net::TcpListener::bind(("127.0.0.1", 0))
+            .and_then(|listener| listener.local_addr())
+            .unwrap()
+            .port();
+        let program = std::env::var_os("SSHD").unwrap_or_else(|| "/usr/sbin/sshd".into());
+        // The Windows port has no working built-in subsystem outside its installation.
+        let subsystem = if cfg!(windows) {
+            let program = std::path::Path::new(&program).with_file_name("sftp-server.exe");
+            program.to_str().unwrap().replace('\\', "/")
+        } else {
+            "internal-sftp".into()
+        };
+        let settings = format!(
+            "ListenAddress 127.0.0.1:{port}\nHostKey \"{}\"\nHostKey \"{}\"\n\
+             AuthorizedKeysFile \"{}\"\nPidFile none\nStrictModes no\n\
+             PasswordAuthentication no\nKbdInteractiveAuthentication no\n\
+             Subsystem sftp {subsystem}\n",
+            file("host1"),
+            file("host2"),
+            file("known")
         );
-        assert!(state.failed);
+        write("config", &settings);
+        let child = std::process::Command::new(program)
+            .args(["-D", "-e", "-f", &file("config")])
+            .spawn()
+            .unwrap();
+        let mut server = Server(child, root.clone());
+        for _ in 0..100 {
+            assert!(server.0.try_wait().unwrap().is_none(), "sshd stopped");
+            if std::net::TcpStream::connect(("127.0.0.1", port)).is_ok() {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        let source: Vec<u8> = (0..3 * 1024 * 1024 + 7)
+            .map(|index| (index % 251) as u8)
+            .collect();
+        for (host, name) in hosts.iter().zip(["one.bin", "two.bin"]) {
+            let config = NativeSftpConfig {
+                version: 1,
+                url: format!(
+                    "sftp://127.0.0.1:{port}/{}",
+                    file(name).trim_start_matches('/')
+                ),
+                host_sha256: host.public_key().fingerprint(HashAlg::Sha256).to_string(),
+                credentials: Credentials::SshKey {
+                    username: std::env::var("USER")
+                        .or_else(|_| std::env::var("USERNAME"))
+                        .unwrap(),
+                    private_key: file("user"),
+                    passphrase: String::new(),
+                },
+                bytes: source.len() as u64,
+            };
+            transfer(&config, &mut &source[..]).unwrap();
+            assert!(std::fs::read(file(name)).unwrap() == source);
+        }
+    }
+
+    #[test]
+    fn splits_server_addresses() {
+        for (url, expected) in [
+            (
+                "sftp://example.invalid/a/b",
+                ("example.invalid", 22, "/a/b"),
+            ),
+            (
+                "sftp://example.invalid:2222/b",
+                ("example.invalid", 2222, "/b"),
+            ),
+            ("sftp://[::1]/b", ("::1", 22, "/b")),
+            ("sftp://[::1]:2222/b", ("::1", 2222, "/b")),
+        ] {
+            assert_eq!(target(url).unwrap(), expected);
+        }
     }
 }

@@ -18,7 +18,8 @@ use std::{
     time::{Duration, Instant},
 };
 
-const KNOWN: &str = "RUSTSEC-2024-0429";
+/// Vendored package that receives the synthetic advisory; any one selected on Linux works.
+const VENDORED: &str = "xcap";
 const NEW: &str = "RUSTSEC-2026-9999";
 const MAX_LOG: u64 = 8 * 1024 * 1024;
 
@@ -53,7 +54,7 @@ fn database_files(root: &Path) -> Result<Vec<(String, usize, String)>> {
     Ok(rows)
 }
 
-fn policy_copy(text: &str, db_path: &Path, db_urls: Option<&[String]>, drop_mitigation: bool) -> Result<String> {
+fn policy_copy(text: &str, db_path: &Path, db_urls: Option<&[String]>) -> Result<String> {
     let mut text = text.to_owned();
     let mut replace = |pattern: &str, replacement: String| -> Result<()> {
         let regex = regex::Regex::new(pattern)?;
@@ -64,9 +65,6 @@ fn policy_copy(text: &str, db_path: &Path, db_urls: Option<&[String]>, drop_miti
     replace(r"(?m)^db-path = .+$", format!("db-path = {}", Value::from(db_path.to_string_lossy().into_owned())))?;
     if let Some(urls) = db_urls {
         replace(r"(?m)^db-urls = .+$", format!("db-urls = {}", Value::from(urls.to_vec())))?;
-    }
-    if drop_mitigation {
-        replace(r"(?ms)^ignore = \[\n.*?^\]$", "ignore = []".into())?;
     }
     Ok(text)
 }
@@ -163,17 +161,13 @@ pub fn main(args: &[String]) -> Result<()> {
     let generated_policy: toml::Table = generated_text.parse()?;
     let as_json = |t: &toml::Table, key: &str| serde_json::to_value(t.get(key)).unwrap_or(Value::Null);
     let (main_advisories, generated_advisories) = (as_json(&main_policy, "advisories"), as_json(&generated_policy, "advisories"));
-    ensure!(main_advisories["ignore"] == json!([]), "Primary policy must stay ignore-free");
+    ensure!(main_advisories["ignore"] == json!([]) && generated_advisories["ignore"] == json!([]), "Policies must stay ignore-free");
     ensure!(
         report["actual_metadata_sha256"] == sha_bytes(&actual_bytes) && report["primary_policy_sha256"] == sha_bytes(&primary_bytes),
         "Stale checked inputs"
     );
-    let mitigations = report["conditional_source_mitigations"].as_array().cloned().unwrap_or_default();
-    let ignores = generated_advisories["ignore"].as_array().cloned().unwrap_or_default();
-    ensure!(
-        mitigations.len() == 1 && ignores.len() == 1 && mitigations[0]["id"] == KNOWN && ignores[0]["id"] == KNOWN,
-        "Expected only the verified GLib mitigation"
-    );
+    let vendored = report["mapped_vendor_packages"].as_array().into_iter().flatten().find(|m| m["name"] == VENDORED);
+    let vendored = format!("{VENDORED} v{}", vendored.and_then(|m| m["version"].as_str()).context("Vendored control package is not mapped")?);
     let generated_db = PathBuf::from(generated_advisories["db-path"].as_str().unwrap_or_default());
     ensure!(
         as_json(&generated_policy, "graph") == as_json(&main_policy, "graph") && generated_db.canonicalize().ok().as_deref() == Some(db_root.as_path()),
@@ -224,19 +218,16 @@ pub fn main(args: &[String]) -> Result<()> {
             fs::write(destination, body)?;
         }
         let (primary_copy, generated_copy) = (owned.join("primary.toml"), owned.join("generated.toml"));
-        fs::write(&primary_copy, policy_copy(&primary_text, &private_db, None, false)?)?;
-        fs::write(&generated_copy, policy_copy(&generated_text, &private_db, None, false)?)?;
+        fs::write(&primary_copy, policy_copy(&primary_text, &private_db, None)?)?;
+        fs::write(&generated_copy, policy_copy(&generated_text, &private_db, None)?)?;
         controls.run("actual-baseline", &actual_path, &primary_copy, &["advisories", "licenses"], 0, &[], true, 180)?;
         controls.run("projected-baseline", &projected_path, &generated_copy, &["advisories"], 0, &[], true, 180)?;
 
-        let no_mitigation = owned.join("without-glib-mitigation.toml");
-        fs::write(&no_mitigation, policy_copy(&generated_text, &private_db, None, true)?)?;
-        let known_id = format!("ID: {KNOWN}");
-        controls.run("removed-glib-mitigation", &projected_path, &no_mitigation, &["advisories"], 1, &["error[unsound]", &known_id, "glib v0.18.5"], true, 180)?;
-        let advisory = private_repo.join(format!("crates/glib/{NEW}.md"));
-        fs::write(&advisory, format!("```toml\n[advisory]\nid = \"{NEW}\"\npackage = \"glib\"\ndate = \"2026-01-01\"\n[versions]\npatched = []\nunaffected = []\n```\n\n# Synthetic CI control: an additional GLib vulnerability\n\nPrivate test advisory only; it must not inherit the reviewed mitigation.\n"))?;
+        let advisory = private_repo.join(format!("crates/{VENDORED}/{NEW}.md"));
+        fs::create_dir_all(advisory.parent().context("parent")?)?;
+        fs::write(&advisory, format!("```toml\n[advisory]\nid = \"{NEW}\"\npackage = \"{VENDORED}\"\ndate = \"2026-01-01\"\n[versions]\npatched = []\nunaffected = []\n```\n\n# Synthetic CI control: a vendored package vulnerability\n\nPrivate test advisory only.\n"))?;
         let new_id = format!("ID: {NEW}");
-        let result = controls.run("new-glib-advisory", &projected_path, &generated_copy, &["advisories"], 1, &["error[vulnerability]", &new_id, "glib v0.18.5"], true, 180);
+        let result = controls.run("new-vendored-advisory", &projected_path, &generated_copy, &["advisories"], 1, &["error[vulnerability]", &new_id, &vendored], true, 180);
         fs::remove_file(&advisory)?;
         result?;
 
@@ -290,7 +281,7 @@ pub fn main(args: &[String]) -> Result<()> {
             })
         };
         let failure_policy = owned.join("fetch-failure.toml");
-        fs::write(&failure_policy, policy_copy(&primary_text, &owned.join("empty-fetch-root"), Some(std::slice::from_ref(&endpoint)), false)?)?;
+        fs::write(&failure_policy, policy_copy(&primary_text, &owned.join("empty-fetch-root"), Some(std::slice::from_ref(&endpoint)))?)?;
         let message = format!("failed to fetch advisory database {endpoint}");
         let result = controls.run("fresh-fetch-failure", &actual_path, &failure_policy, &["advisories"], 1, &[&message], false, 40);
         stop.store(true, Ordering::SeqCst);
@@ -320,11 +311,11 @@ pub fn main(args: &[String]) -> Result<()> {
 mod tests {
     use super::*;
     #[test]
-    fn policy_copy_replaces_unique_fields_and_drops_mitigation() {
-        let text = "db-path = \"x\"\ndb-urls = [\"a\"]\nignore = [\n  { id = \"R\" },\n]\n";
-        let out = policy_copy(text, Path::new("/db"), Some(&["https://h".into()]), true).unwrap();
+    fn policy_copy_replaces_unique_fields() {
+        let text = "db-path = \"x\"\ndb-urls = [\"a\"]\nignore = []\n";
+        let out = policy_copy(text, Path::new("/db"), Some(&["https://h".into()])).unwrap();
         assert_eq!(out, "db-path = \"/db\"\ndb-urls = [\"https://h\"]\nignore = []\n");
-        assert!(policy_copy("x = 1\n", Path::new("/db"), None, false).is_err());
+        assert!(policy_copy("x = 1\n", Path::new("/db"), None).is_err());
         assert_eq!(replace_identity(&json!({"a": ["o", "p"]}), "o", "n"), json!({"a": ["n", "p"]}));
     }
 }

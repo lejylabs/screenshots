@@ -1,5 +1,7 @@
 //! Release tooling, run as `cargo xtask <command>`.
 mod advisory;
+#[cfg(windows)]
+mod bench;
 mod ci;
 #[cfg(windows)]
 mod measure_idle;
@@ -21,6 +23,7 @@ const USAGE: &str = "usage: cargo xtask <command>
   vendored-advisory-view verify-selection <before> <after>
   dependency-policy-controls --tool .. --evidence .. --policy .. --advisory-db-root ..
   measure-idle [--seconds <10..600>] [--mode normal|empty|headless|resident|resident-after-ui]  (Windows)
+  bench [--save]  (Windows, capture timings against config/performance-baseline.json)
   update-key  (Windows, once: creates the update signing key)
   update-release [--binary <screenshots.exe>]  (Windows, signs the files for a GitHub release;
                  expects screenshots-setup.exe beside the program)
@@ -35,6 +38,8 @@ fn main() {
         Some("package-smoke") => package::smoke_main(&args[1..]),
         Some("vendored-advisory-view") => advisory::main(&args[1..]),
         Some("dependency-policy-controls") => policy_controls::main(&args[1..]),
+        #[cfg(windows)]
+        Some("bench") => bench::main(&args[1..]),
         #[cfg(windows)]
         Some("measure-idle") => measure_idle::main(&args[1..]),
         #[cfg(windows)]

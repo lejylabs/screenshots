@@ -398,6 +398,8 @@ pub struct CaptureWorkspace {
     list_status: String,
     capture_status: String,
     last_capture: Option<CapturedImage>,
+    /// Releases an image that was only copied; see [`CaptureWorkspace::expire_last_capture`].
+    last_capture_expiry: Option<gpui::Task<()>>,
     failed_capture_saves: Vec<CapturedImage>,
     last_saved: Option<PathBuf>,
     last_render: Option<Arc<gpui::RenderImage>>,
@@ -499,6 +501,11 @@ impl CaptureWorkspace {
             return;
         }
         self.switching_graphics = true;
+        if !matches!(request, UiRequest::Control | UiRequest::Message) {
+            // The capture process starts while the graphics do, not after them.
+            cx.background_spawn(async { app_core::prepare_native_capture() })
+                .detach();
+        }
         cx.spawn(async move |this, cx| {
             let result = cx
                 .update(|cx| {
@@ -1050,6 +1057,7 @@ impl CaptureWorkspace {
             list_status: String::new(),
             capture_status: "Ready".into(),
             last_capture: None,
+            last_capture_expiry: None,
             failed_capture_saves: Vec::new(),
             last_saved: None,
             last_render: None,
@@ -4120,6 +4128,7 @@ impl CaptureWorkspace {
                         this.capture_status = "Edited copy prepared. Original file is kept.".into();
                         if !mode.saves() {
                             this.save_status = "Not saved · Edited image is kept in memory".into();
+                            this.expire_last_capture(cx);
                         }
                         if !mode.copies() {
                             this.clipboard_status = if mode.uploads() {
@@ -4232,6 +4241,44 @@ impl CaptureWorkspace {
         }
         self.native_capture_cancel = Some(app_core::NativeCaptureCancellation::default());
         self.capturing = true;
+    }
+
+    /// An image that was only copied stays ready for editing, pinning or saving for a while.
+    /// Then the tray gives its memory back. An open window or a failed save keeps it.
+    fn expire_last_capture(&mut self, cx: &mut Context<Self>) {
+        const KEEP: std::time::Duration = std::time::Duration::from_secs(10 * 60);
+        let Some(pixels) = self
+            .last_capture
+            .as_ref()
+            .map(|shot| Arc::downgrade(&shot.pixels))
+        else {
+            return;
+        };
+        self.last_capture_expiry = Some(cx.spawn(async move |this, cx| {
+            loop {
+                cx.background_executor().timer(KEEP).await;
+                let done = this.update(cx, |this, cx| {
+                    let current = this
+                        .last_capture
+                        .as_ref()
+                        .is_some_and(|shot| std::ptr::eq(Arc::as_ptr(&shot.pixels), pixels.as_ptr()));
+                    if !current || !this.failed_capture_saves.is_empty() {
+                        return true;
+                    }
+                    if this.control.is_some() || this.editor.is_some() || this.copying || this.saving
+                    {
+                        return false;
+                    }
+                    this.last_capture = None;
+                    this.save_status = "Not saved · Image was released from memory".into();
+                    cx.notify();
+                    true
+                });
+                if done.unwrap_or(true) {
+                    return;
+                }
+            }
+        }));
     }
 
     fn discard_failed_capture_saves(&mut self) {
@@ -6911,6 +6958,7 @@ impl CaptureWorkspace {
         self.last_capture = Some(shot);
         if !profile.saves() {
             self.save_status = "Not saved · Image is kept in memory".into();
+            self.expire_last_capture(cx);
         }
         if !profile.copies() {
             self.clipboard_status = "Clipboard unchanged (Save only)".into();

@@ -3,7 +3,7 @@
 CI has two advisory checks and one actual-source license check. Cargo Deny
 0.20.2 skips advisory matching for packages whose metadata source is `None`;
 its registry advisory pass alone does not cover our vendored patches. The
-supplied metadata checkpoint contains 996 packages, including 27 vendored
+original metadata checkpoint contained 996 packages, including 27 vendored
 third-party packages and 4 first-party workspace packages without a registry
 source. Counts describe that snapshot, not an assumed permanent graph size.
 
@@ -54,24 +54,12 @@ advisories conservatively against the published base version; it does not claim
 our patched source is an unmodified registry package. Listing licenses in the
 view is solely a selected-graph comparison, not a license-policy pass.
 
-## Exact-source mitigation
+## No advisory exceptions
 
-GLib 0.18.5's published base matches RUSTSEC-2024-0429. Actual vendored source
-already contains the official two-line out-argument mutability fix. The
-supplemental policy may recognize only that mitigation after checking unique
-GLib identity in the entire metadata snapshot, the exact reviewed source-tree
-fingerprint, verified original archive/file, exact two-line correction and
-patched-file hash, unchanged advisory body, and retained upstream/prior-test
-evidence. A changed advisory reopens review even with the same ID. A different
-GLib package/version, absent fix or unknown advisory cannot inherit the disposition.
-
-The main policy remains ignore-free. The generated advisory-only policy records
-one proof-scoped disposition visibly; its report retains the conservative
-upstream match and exact source/evidence identities. No fake fixed version or
-checksum is manufactured. New advisories fail until code is corrected or a new
-exact-source mitigation is independently established. This is not a blanket
-waiver for vendored packages. Prior tests are dated evidence, not new application
-compilation or execution by this policy job.
+The main and the generated policy are both ignore-free. The only former exception,
+RUSTSEC-2024-0429 for a patched GLib 0.18.5, was removed on 2026-12-27 together with
+GTK/GLib itself. Any advisory that matches a vendored package's published base
+fails until the package is updated, replaced or removed.
 
 ## Provenance, obligations and cost
 
@@ -79,8 +67,8 @@ The dedicated Ubuntu job pins Rust 1.100.0 and cargo-deny 0.20.2, verifies the t
 archive before compilation, and records its source lock and compiled binary
 hashes. Checkout/artifact actions use pinned commits. No compiled-tool/advisory
 cache is restored. RustSec is fetched afresh and its origin/commit recorded.
-Logs, actual metadata, selected listings, advisory-only view, source verification
-and dispositions are retained for 7 days, including failures. Input hashes are
+Logs, actual metadata, selected listings, advisory-only view and source
+verification are retained for 7 days, including failures. Input hashes are
 recorded; a successful combined gate must leave Cargo.lock unchanged.
 
 This machine compatibility policy does not establish legal approval or complete
@@ -101,11 +89,10 @@ This is CI-only work: no application dependency, startup action, resident worker
 runtime/timer, background network check, pixel allocation or PLAN budget change.
 
 After the normal checks and selected-list comparison, CI runs
-`scripts/test-dependency-policy-engine.py` with the installed pinned engine and
+`cargo xtask dependency-policy-controls` with the installed pinned engine and
 already checked metadata/policies. In one private bounded copy of the freshly
-fetched database it requires actual/projected baselines to pass, removal of only
-the generated mitigation to fail specifically on RUSTSEC-2024-0429, and an added
-test GLib vulnerability with a distinct ID to fail despite that mitigation. It
+fetched database it requires actual/projected baselines to pass and an added
+test vulnerability for a vendored package (xcap) to fail in the projected view. It
 also requires license rejection for private metadata copies carrying GPL-3.0-only
 on app-core and option-ext 0.2.1 with its original MPL-2.0 license. The latter is
 an artificial version-scope probe, not a claim about a published future release.
@@ -124,7 +111,8 @@ resolution, download of production archives or application build. The one
 operation-scoped loopback listener/thread is bounded to 45 seconds. These are
 CI resource limits, not application resource acceptance measurements.
 
-Current local execution passes the online primary advisory/license gate, verified
+Dated evidence from before the GLib removal, when there were seven controls
+including the mitigation control: local execution passed the online primary advisory/license gate, verified
 published-base advisory view, exact selected-list equality and all seven actual
 engine controls. Expected exits are 0,0,1,1,4,4,1; each negative also requires its
 specific advisory/license/fetch evidence. RustSec snapshot:
@@ -138,5 +126,4 @@ were checked. Earlier local-only results are retained separately.
 
 References: [Cargo Deny configuration](https://embarkstudios.github.io/cargo-deny/checks/cfg.html),
 [pinned advisory matching](https://github.com/EmbarkStudios/cargo-deny/blob/bca0dde53651ee946720e4540b5ce2610bec8f06/src/advisories/helpers/db.rs),
-[GLib fix](https://github.com/gtk-rs/gtk-rs-core/commit/b5a4071e439bef2b5eea76c3aa25e5ae84839e34),
-[RustSec advisory](https://rustsec.org/advisories/RUSTSEC-2024-0429.html).
+[removed GLib advisory](https://rustsec.org/advisories/RUSTSEC-2024-0429.html).

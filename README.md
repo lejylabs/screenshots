@@ -395,6 +395,7 @@ Release idle measurement:
 ```powershell
 cargo build --release -p screenshots
 cargo xtask measure-idle --seconds 30
+cargo xtask bench   # capture timings against config/performance-baseline.json
 ```
 
 Close other screenshots instances first and do not trigger captures or menu actions during sampling. The probe owns only the process it starts, hides its control window, waits five seconds, then samples CPU time/Private Bytes/working set once per second and closes the process normally. Results, binary hash and hardware/source context are written to `target/performance/idle-normal.json`; logs are beside it. CPU is expressed as a percentage of one logical core. Use `--seconds 300` for the planned five-minute idle duration. A short run on the development PC is exploratory, not a reference-hardware acceptance pass; GPU resources, wakeups, energy and post-capture retention need separate measurement. The probe never force-kills an unresponsive process.

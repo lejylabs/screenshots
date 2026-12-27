@@ -87,8 +87,8 @@ Portable packaging, image import/conversion/upscaling, file OCR/QR, native secre
 store adapters and storage backup already existed at 523bc3c. A synthetic Linux
 Secret Service create/read/update/delete roundtrip now passed against the already
 accessible local store; macOS runtime and real provider acceptance remain open.
-The glib VariantStrIter defect has an exact upstream source backport; its
-version-based alert and five unmaintained-package gates remain open. The obsolete
+The glib VariantStrIter defect is gone since GTK/GLib were removed on 2026-12-27;
+five unmaintained-package gates remain open. The obsolete
 PEM parser, instant, proc-macro-error and paste dependencies were removed through scoped
 GPUI/GTK patches. Implementation
 does not imply native acceptance. The latest CI result must be read separately

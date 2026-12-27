@@ -82,7 +82,8 @@ pub use image_url::{ImageUrlSource, MAX_IMAGE_URL_BYTES};
 pub use native_capture_job::{
     NativeCaptureCall, NativeCaptureCancellation, NativeCaptureCheck, NativeCaptureContext,
     NativeCaptureExecutor, NativeCaptureReply, NativeSourceInventory,
-    install_native_capture_executor, validate_native_frames,
+    install_native_capture_executor, install_native_capture_preparation, prepare_native_capture,
+    validate_native_frames,
 };
 pub use portal_capture::{
     PortalCaptureCursor, PortalCaptureSource, PortalScrollRequest, PortalScrollSummary,

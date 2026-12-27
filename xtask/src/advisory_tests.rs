@@ -3,9 +3,9 @@
 use super::*;
 use screenshots_install::TempDir;
 
-const ORIGINAL: &[u8] = b"let p: *mut libc::c_char = std::ptr::null_mut();\n                &p,\n";
-const FIXED: &[u8] = b"let mut p: *mut libc::c_char = std::ptr::null_mut();\n                &mut p,\n";
-const MANIFEST: &[u8] = b"[package]\nname=\"glib\"\nversion=\"0.18.5\"\n";
+const ORIGINAL: &[u8] = b"pub const VALUE: u8 = 1;\n";
+const PATCHED: &[u8] = b"pub const VALUE: u8 = 2;\n";
+const MANIFEST: &[u8] = b"[package]\nname=\"vendored\"\nversion=\"1.2.3\"\n";
 const POLICY: &str = r#"
 [graph]
 targets = ["x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu", "x86_64-pc-windows-msvc", "aarch64-apple-darwin", "x86_64-apple-darwin"]
@@ -35,7 +35,6 @@ struct Fixture {
     provenance: Value,
     policy: toml::Table,
     database: PathBuf,
-    advisory: PathBuf,
 }
 fn tar_gz(members: &[(&str, &[u8])]) -> Vec<u8> {
     let mut out = Vec::new();
@@ -50,34 +49,32 @@ impl Fixture {
     fn new() -> Self {
         let owned = TempDir::new("screenshots-policy-test-").unwrap();
         let root = owned.path().to_path_buf();
-        let folder = root.join("vendor/glib");
+        let folder = root.join("vendor/vendored");
         fs::create_dir_all(folder.join("src")).unwrap();
         fs::write(folder.join("Cargo.toml"), MANIFEST).unwrap();
-        fs::write(folder.join("src/variant_iter.rs"), FIXED).unwrap();
-        let archive = tar_gz(&[("glib-0.18.5/Cargo.toml", MANIFEST), ("glib-0.18.5/src/variant_iter.rs", ORIGINAL)]);
+        fs::write(folder.join("src/lib.rs"), PATCHED).unwrap();
+        let archive = tar_gz(&[("vendored-1.2.3/Cargo.toml", MANIFEST), ("vendored-1.2.3/src/lib.rs", ORIGINAL)]);
         let url = |p: &Path| format!("path+file://{}", p.display());
         let app = format!("{}#app@0.1.0", url(&root.join("app")));
-        let vendor = format!("{}#glib@0.18.5", url(&folder));
+        let vendor = format!("{}#vendored@1.2.3", url(&folder));
         let metadata = json!({"workspace_root": root, "workspace_members": [app],
             "packages": [
                 {"id": app, "name": "app", "version": "0.1.0", "source": null, "manifest_path": root.join("app").join("Cargo.toml"), "features": {}},
-                {"id": vendor, "name": "glib", "version": "0.18.5", "source": null, "manifest_path": folder.join("Cargo.toml"), "features": {"native": []}}],
+                {"id": vendor, "name": "vendored", "version": "1.2.3", "source": null, "manifest_path": folder.join("Cargo.toml"), "features": {"native": []}}],
             "resolve": {"nodes": [{"id": app, "deps": [{"pkg": vendor}], "features": []}, {"id": vendor, "deps": [], "features": ["native"]}]}});
         let mut selection = serde_json::Map::new();
         for p in metadata["packages"].as_array().unwrap() {
             let id = s(p, "id");
             selection.insert(format!("{} {} {}", s(p, "name"), s(p, "version"), id.rsplit_once('#').unwrap().0), json!({"licenses": ["MIT"]}));
         }
-        let entry = json!({"name": "glib", "version": "0.18.5", "path": "vendor/glib",
+        let entry = json!({"name": "vendored", "version": "1.2.3", "path": "vendor/vendored",
             "published_archive_sha256": sha_bytes(&archive), "published_manifest_sha256": sha_bytes(MANIFEST),
-            "published_checksum_api": "https://crates.io/api/v1/crates/glib/0.18.5", "local_source": source_tree(&folder).unwrap()});
+            "published_checksum_api": "https://crates.io/api/v1/crates/vendored/1.2.3", "local_source": source_tree(&folder).unwrap()});
         let provenance = json!({"version": 1, "scope": "synthetic", "first_party": [{"name": "app", "manifest": "app/Cargo.toml"}],
-                                "packages": [entry], "mitigations": []});
+                                "packages": [entry]});
         let database = root.join("databases");
-        let advisory = database.join("owned/crates/glib/RUSTSEC-2024-0429.md");
-        fs::create_dir_all(advisory.parent().unwrap()).unwrap();
-        fs::write(&advisory, "synthetic reviewed advisory body").unwrap();
-        Fixture { _owned: owned, root, folder, archive, metadata, selection: Value::Object(selection), provenance, policy: POLICY.parse().unwrap(), database, advisory }
+        fs::create_dir_all(&database).unwrap();
+        Fixture { _owned: owned, root, folder, archive, metadata, selection: Value::Object(selection), provenance, policy: POLICY.parse().unwrap(), database }
     }
     fn prepare_limited(&self, unpacked: u64) -> Result<(Value, String, Value)> {
         let archive = self.archive.clone();
@@ -85,14 +82,6 @@ impl Fixture {
     }
     fn prepare(&self) -> Result<(Value, String, Value)> {
         self.prepare_limited(MAX_UNPACKED)
-    }
-    fn mitigation(&mut self) {
-        self.provenance["mitigations"] = json!([{"id": "RUSTSEC-2024-0429", "package": "glib", "version": "0.18.5",
-            "kind": "glib-variant-out-argument-v1", "advisory_path": "crates/glib/RUSTSEC-2024-0429.md",
-            "advisory_sha256": sha_bytes(&fs::read(&self.advisory).unwrap()), "source_file": "src/variant_iter.rs",
-            "published_file_sha256": sha_bytes(ORIGINAL), "patched_file_sha256": sha_bytes(FIXED),
-            "upstream_fix": {"url": "https://example.invalid/synthetic", "sha256": "f".repeat(64)},
-            "evidence": {"scope": "synthetic", "logs": [{"sha256": "a".repeat(64)}]}}]);
     }
 }
 fn fails(result: Result<impl Sized>, text: &str) {
@@ -113,7 +102,7 @@ fn only_advisory_identity_changes() {
     projected["packages"][1]["source"] = Value::Null;
     assert_eq!(projected, snapshot);
     assert_eq!(report["selected_packages"], 2);
-    assert!(policy.contains("ignore = [\n]"));
+    assert!(policy.contains("ignore = []"));
 }
 #[test]
 fn missing_mapping_is_failure() {
@@ -134,49 +123,8 @@ fn unpacked_archive_extent_is_bounded() {
 #[test]
 fn changed_local_source_is_failure() {
     let f = Fixture::new();
-    fs::write(f.folder.join("src/variant_iter.rs"), ORIGINAL).unwrap();
+    fs::write(f.folder.join("src/lib.rs"), ORIGINAL).unwrap();
     fails(f.prepare(), "fingerprint changed");
-}
-#[test]
-fn unfixed_source_cannot_receive_mitigation() {
-    let mut f = Fixture::new();
-    f.mitigation();
-    fs::write(f.folder.join("src/variant_iter.rs"), ORIGINAL).unwrap();
-    f.provenance["packages"][0]["local_source"] = source_tree(&f.folder).unwrap();
-    fails(f.prepare(), "security fix is absent");
-}
-#[test]
-fn exact_source_mitigation_is_explicit() {
-    let mut f = Fixture::new();
-    f.mitigation();
-    let (_, policy, report) = f.prepare().unwrap();
-    assert!(policy.contains("id = \"RUSTSEC-2024-0429\""));
-    assert_eq!(report["conditional_source_mitigations"].as_array().unwrap().len(), 1);
-}
-#[test]
-fn changed_advisory_reopens_mitigation() {
-    let mut f = Fixture::new();
-    f.mitigation();
-    fs::write(&f.advisory, "new advisory scope").unwrap();
-    fails(f.prepare(), "advisory changed");
-}
-#[test]
-fn other_same_name_package_prevents_id_mitigation() {
-    let mut f = Fixture::new();
-    f.mitigation();
-    let mut duplicate = f.metadata["packages"][1].clone();
-    duplicate["id"] = "registry+https://example.invalid#glib@0.18.4".into();
-    duplicate["version"] = "0.18.4".into();
-    duplicate["source"] = "registry+https://example.invalid".into();
-    f.metadata["packages"].as_array_mut().unwrap().push(duplicate);
-    fails(f.prepare(), "not unique");
-}
-#[test]
-fn unknown_advisory_cannot_be_added_to_mitigation() {
-    let mut f = Fixture::new();
-    f.mitigation();
-    f.provenance["mitigations"][0]["id"] = "RUSTSEC-2099-9999".into();
-    fails(f.prepare(), "Unreviewed mitigation");
 }
 #[test]
 fn selection_cannot_drop_first_party() {

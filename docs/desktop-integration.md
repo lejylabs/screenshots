@@ -241,15 +241,6 @@ also covers interruption between the last intent removal and root removal.
 Recovery accepts the exact prior-version state it can itself publish, so an
 interruption during recovery permits either choice on the next attempt.
 
-Windows portable packaging additionally requires the pinned vcpkg installation
-and `x64-windows-static-md` triplet used by the SFTP engine. It includes the
-native curl, libssh2, OpenSSL and zlib `share/*/copyright` files alongside the
-existing Cargo dependency notices, with their vcpkg baseline recorded. Admission
-and copying each require a regular notice of at most 1 MiB; missing, oversized,
-symlink or FIFO inputs refuse packaging. These are static-library notices;
-no additional DLL payload is inferred or bundled. An isolated synthetic archive
-fixture verifies all four native notices and preservation of Rust notices.
-
 Primary contracts: [Desktop Entry Exec/MIME fields](https://specifications.freedesktop.org/desktop-entry/latest-single/),
 [Windows user file-type registration](https://learn.microsoft.com/en-us/windows/win32/shell/fa-file-types),
 [Apple document type claims](https://developer.apple.com/documentation/bundleresources/information-property-list/cfbundledocumenttypes).

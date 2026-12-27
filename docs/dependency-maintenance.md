@@ -1,5 +1,17 @@
 # Maintained native dependency families
 
+GTK/GLib removal (2026-12-27): GTK 3 and GLib 0.18 came only from tray-icon's
+default `libappindicator` feature. The Linux tray uses the application's own
+StatusNotifierItem code, so tray-icon is now a Windows/macOS dependency without
+default features. GTK, GLib and the vendored glib, glib-macros and gtk3-macros
+copies are gone from the source tree and Cargo.lock, which resolves the GLib
+alert (GHSA-wrw7-89jp-8q8g, RUSTSEC-2024-0429) without an exception. Mentions of
+the GLib backport below and in the delivery records are historical.
+
+The compatible lockfile update of the same day keeps two families back on
+purpose: zbus_macros/zbus_utils/zbus_xml/zruntime stay with the exactly pinned
+zbus 6.2.1, and the dormant gpui-fast family stays on one common version.
+
 Current audit update (2026-11-17): default `cargo deny check advisories` passes
 again after moving the active application graph from Chrono to maintained Jiff
 0.2.43/jiff-core 0.1.5. No advisory ignore, version spoof or renamed fork is used.
@@ -69,13 +81,12 @@ tree updates, teardown and reactivation. The latter use an independent libdbus
 observer and two private buses. Native CI execution remains in progress; this entry does not establish native
 screen-reader, keyring or portal acceptance.
 
-SFTP build dependency: the published curl-sys source is narrowly patched to
-honor an explicitly configured pkg-config library on Apple rather than always
-selecting system libcurl. Native macOS/Windows CI builds a pinned static
-curl/libssh2/OpenSSL/zlib family; both architectures' package notices are
-verified by eight portable-package fixtures. Linux uses the external system
-libcurl. The library is initialized only by the explicit isolated SFTP child.
-This build selection still needs native macOS CI/runtime confirmation.
+SFTP uses the published russh and russh-sftp crates with the AWS-LC backend that
+the TLS stack already contains. The patched curl-sys, its static vcpkg family and
+its native package notices are gone. ashpd 0.14.3 contains the former local
+`pipewire-serial` correction, and AVIF is switched off in `image` because the
+application never writes it, so neither ashpd nor rav1e is vendored any more.
+Cargo.lock still lists rav1e as an unused optional dependency; it is not built.
 
 Root owns Cargo.toml/lock, narrowly vendored manifests/adapters, provenance
 notices and native compilation/regression evidence. Third-party sources remain

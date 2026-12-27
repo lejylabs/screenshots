@@ -49,9 +49,8 @@ or touch the user's permission store.
 ## Portal/session and source identity
 
 Create the maintained ashpd proxy only inside the operation-owned Linux worker.
-The pinned 0.14.0 package has one documented local serde field-name correction
-for the specification's `pipewire-serial` key; no underscore alias is accepted.
-Original package source/license and the patch rationale are in `vendor/ashpd`.
+The pinned upstream 0.14.3 reads the specification's `pipewire-serial` key; no
+underscore alias is accepted.
 Inspect interface version, AvailableSourceTypes and AvailableCursorModes before
 requesting sources. Create one session, select exactly one source of the requested
 type, set `multiple=false` and `PersistMode::DoNot`, and start it with no app
@@ -156,10 +155,9 @@ The desktop worker dispatch/deadline and strict raw protocol carry that call.
 `capture_portal.rs`; Task source preparation/sealing uses the same core API.
 The coordinated main/CLI wiring adds no application UI controls.
 
-Direct Linux dependency edges expose already-locked ashpd 0.14.0 and PipeWire
+Direct Linux dependency edges expose already-locked ashpd 0.14.3 and PipeWire
 0.10.1 plus async-io 2.6.0/futures-lite 2.6.1 for finite event/deadline waits.
-They initialize only in the operation-owned helper. The ashpd source patch
-changes one serde name, preserves its original license and records provenance.
+They initialize only in the operation-owned helper.
 No unrelated package version was resolved.
 
 At admission limits the two native buffer extents can total 512 MiB, with at

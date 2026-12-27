@@ -8,7 +8,6 @@ pub(crate) fn install() -> Result<()> {
     app_core::install_storage_backend(app_core::StorageBackend {
         upload,
         store_login,
-        sftp: crate::sharing_provider_worker::has_sftp,
     })
 }
 

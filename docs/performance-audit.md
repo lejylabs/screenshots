@@ -35,15 +35,24 @@ Weitere Messungen ohne Änderung:
 5. **Meldung im Tray ohne Vorschau.** Das Vorschaubild wurde im Tray-Betrieb verworfen. Außerdem ging die Meldung verloren, wenn das Overlay gerade noch abgebaut wurde. Beides ist behoben, mit Test in `crates/app-ui/src/desktop_message.rs`.
 6. **Scroll-Aufnahme hielt das ganze Standbild fest.** `crates/app-ui/src/screen_jobs.rs` gibt es vor dem Scrollen frei (14 MiB bei 1440p, 32 MiB bei 4K; berechnet).
 
+Nachtrag vom 2026-12-27:
+
+7. **Aufnahmeprozess startet mit dem Hotkey.** Bisher startete er erst nach den Grafikfunktionen, jetzt gleichzeitig (`prepare` in `apps/desktop/src/capture_worker.rs`). Hotkey-Aufnahme bei 1440p ab fertiger Grafik, je 100 Läufe: 47,7 ms vorher, 32 ms nachher im Median. Angenommen sind 25 ms Grafikstart. Ein ungenutzter Prozess beendet sich nach etwa 5 s selbst.
+8. **„Nur kopieren“ gibt das Bild nach 10 Minuten frei**, solange kein Fenster offen ist und kein Speichern fehlschlug.
+9. **Angepinnte Bilder sind zusammen auf 256 MiB begrenzt**, zusätzlich zu den 12 Stück.
+10. **`cargo xtask bench`** vergleicht die Aufnahmezeiten mit `config/performance-baseline.json`, ohne Fenster und ohne Eingaben.
+
+Geprüft und verworfen: Pixel direkt aus dem Speicher des Aufnahmeprozesses lesen. Der Transport dauert bei 1440p noch 4,9 ms, das hätte gut 1 ms gespart.
+
+Die Werte in `region-latency.md` enthalten den eigenen Aufnahmeprozess nicht. Die Zeit vom Hotkey bis zum sichtbaren Overlay ist für die ausgelieferte App weiter nicht gemessen.
+
 ## Offen, nach Wirkung sortiert
 
 | Fund | Stelle | Beleg | Vorschlag | Risiko |
 | --- | --- | --- | --- | --- |
-| „Nur kopieren“ hält das letzte Bild unbegrenzt im RAM | `crates/app-ui/src/lib.rs`, `finish_quick_capture` | gelesen; 32 MiB bei 4K liegen über Leerlauf + 16 MiB | nach einer Frist freigeben | „Zuletzt bearbeiten/anpinnen“ geht danach nicht mehr |
 | Scroll-Aufnahme braucht kurz das Doppelte ihres Ergebnisses | `crates/app-core/src/scroll_join.rs`, `push` | gemessen: Spitze 750 MiB bei 253 MiB Ergebnis, Testbild eingeschlossen | in Blöcken speichern | mittlerer Umbau |
 | Video mit Hardware-Encoder | `crates/app-core/src/screen_recording.rs`, `VideoFile::new` | gemessen: 125 MiB und 50 % CPU, danach bleiben aber 67 MiB belegt | nur in einem eigenen Prozess | Treiberunterschiede |
 | Volle GIF-Bilder werden auch bei voller Warteschlange kopiert | `crates/app-core/src/screen_recording.rs`, `try_send` | gemessen: 1,3 ms je Bild bei 1440p | vorher prüfen | gering, wenig Nutzen |
-| Angepinnte Bilder sind nur nach Anzahl begrenzt (12) | `crates/app-ui/src/pins.rs`, `MAX` | gelesen | Grenze nach Bytes | gering |
 | Zugangsdaten werden nach dem Speichern nicht überall im RAM überschrieben | `crates/app-ui/src/workspace/storage_form.rs`, `save_storage_form` | gelesen | `Zeroizing` verwenden | gering |
 | Wenig begründetes `unsafe` in neuen Dateien | `screen_recording.rs`, `screen_area.rs` | gelesen | `SAFETY`-Kommentare ergänzen | keins |
 

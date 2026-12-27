@@ -129,8 +129,6 @@ pub struct StorageBackend {
     pub upload: fn(&StorageTarget, &Path, &str, crate::UploadCancellation) -> Result<String>,
     /// Keeps user name and secret in the system credential store.
     pub store_login: fn(&StorageTarget, &str, &str) -> Result<()>,
-    /// Whether this build can speak SFTP.
-    pub sftp: fn() -> bool,
 }
 
 static BACKEND: OnceLock<StorageBackend> = OnceLock::new();

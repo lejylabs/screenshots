@@ -52,7 +52,8 @@ arboard = "3.7.0"
 jiff = { version = "1.0.1", default-features = false, features = ["std", "js"] }
 directories = "6.0.0"
 global-hotkey = "0.10.0"
-image = "0.25.10"
+# The default features without AVIF: the app never writes it, and its encoder (rav1e) is large.
+image = { version = "0.25.10", default-features = false, features = ["rayon", "bmp", "dds", "exr", "ff", "gif", "hdr", "ico", "jpeg", "png", "pnm", "qoi", "tga", "tiff", "webp"] }
 regex = "1.13.2"
 reqwest = { version = "0.13.5", features = ["json", "multipart", "stream"] }
 roxmltree = "0.21.2"
@@ -67,7 +68,8 @@ tokio-util = { version = "0.7", features = ["io"] }
 toml = "1.2.1"
 tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23", features = ["env-filter", "fmt"] }
-tray-icon = "0.26.1"
+# The default feature is only the GTK tray for Linux, which uses its own StatusNotifierItem code.
+tray-icon = { version = "0.26.1", default-features = false }
 uuid = { version = "1.29.3", features = ["v4", "v7", "serde"] }
 zeroize = "1.9.2"
 
@@ -87,9 +89,7 @@ opt-level = 1
 gpui-pre-wgpu = { path = "vendor/gpui-pre-wgpu" }
 moxcms = { path = "vendor/moxcms" }
 harfrust = { path = "vendor/harfrust" }
-ashpd = { path = "vendor/ashpd" }
 xcap = { path = "vendor/xcap" }
-curl-sys = { path = "vendor/curl-sys" }
 zbus-lockstep-macros = { path = "vendor/zbus-lockstep-macros" }
 zbus-lockstep = { path = "vendor/zbus-lockstep" }
 atspi-proxies = { path = "vendor/atspi-proxies" }
@@ -104,13 +104,9 @@ gpui-pre-scheduler = { path = "vendor/gpui-pre-scheduler" }
 gpui-pre = { path = "vendor/gpui-pre" }
 cosmic-text = { path = "vendor/cosmic-text" }
 gpui-pre-windows = { path = "vendor/gpui-pre-windows" }
-glib = { path = "vendor/glib" }
 gpui-pre-reqwest = { path = "vendor/gpui-pre-reqwest" }
 gpui-base = { path = "vendor/gpui-base" }
 gpui-component = { path = "vendor/gpui-component" }
-glib-macros = { path = "vendor/glib-macros" }
-gtk3-macros = { path = "vendor/gtk3-macros" }
-rav1e = { path = "vendor/rav1e" }
 
 [profile.release]
 debug = "limited"

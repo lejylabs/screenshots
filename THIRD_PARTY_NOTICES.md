@@ -83,11 +83,6 @@ The application uses GPUI Kit (Apache-2.0) and the matching GPUI snapshot
 https://github.com/longbridge/gpui-kit and https://github.com/zed-industries/zed.
 The vendored Windows backend retains its upstream Apache-2.0 license.
 
-The vendored glib 0.18.5 retains its upstream MIT license in
-`vendor/glib/LICENSE` and copyright notice in `vendor/glib/COPYRIGHT`.
-Its two-line VariantStrIter safety backport and upstream commit are documented
-in `vendor/glib/LOCAL-PATCH.md`; the package version is unchanged.
-
 The vendored gpui-pre-reqwest 0.12.15 keeps its MIT and Apache-2.0 licenses.
 Its PEM-parser dependency migration is documented in
 `vendor/gpui-pre-reqwest/LOCAL-PATCH.md`.
@@ -95,14 +90,6 @@ Its PEM-parser dependency migration is documented in
 The vendored GPUI Base and GPUI Component 0.9.1 crates retain their Apache-2.0
 licenses. Their `instant` to `web-time` dependency migration is documented in
 each crate's `LOCAL-PATCH.md`.
-
-The vendored rav1e 0.8.1 keeps its upstream BSD license and PATENTS file. Its
-compile-time token-pasting dependency alias is documented in
-`vendor/rav1e/LOCAL-PATCH.md`; encoder/assembly sources are unchanged.
-
-The vendored GLib macros 0.18.5 and GTK3 macros 0.18.2 retain their MIT licenses
-and copyright notices. Their compile-time diagnostic-helper migration is
-documented in their respective `LOCAL-PATCH.md` files.
 
 The selected embedded UI icons are provided by Lucide. Their notices follow.
 

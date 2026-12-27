@@ -91,82 +91,40 @@ fn fetch_archive(entry: &Value) -> Result<Vec<u8>> {
     })
 }
 
-/// Selected members of a verified published `.crate`.
-struct Published {
-    files: BTreeMap<String, Vec<u8>>,
-    prefix: String,
-}
-fn published_archive(entry: &Value, body: &[u8], wanted: &[&str], unpacked: u64) -> Result<Published> {
+/// Verify a published `.crate` and its original manifest identity.
+fn verify_published(entry: &Value, body: &[u8], unpacked: u64) -> Result<()> {
     ensure!(body.len() <= MAX_ARCHIVE && sha_bytes(body) == s(entry, "published_archive_sha256"), "Published archive checksum mismatch");
-    let prefix = format!("{}-{}/", s(entry, "name"), s(entry, "version"));
-    let mut files = BTreeMap::new();
+    let manifest_name = format!("{}-{}/Cargo.toml", s(entry, "name"), s(entry, "version"));
+    let mut manifest = None;
     let mut count = 0usize;
     let limits = archive::TarLimits { entries: 4096, member: unpacked, total: unpacked };
     archive::read_tar_gz(body, &limits, &mut |member| {
         count += 1;
         ensure!(count <= 4096, "Published archive member bound exceeded");
-        if let Some(rest) = member.name.strip_prefix(&prefix)
-            && (rest == "Cargo.toml" || wanted.contains(&rest))
-        {
+        if member.name == manifest_name {
             ensure!(member.size <= 1024 * 1024, "Invalid published manifest member");
             let mut data = Vec::new();
             member.reader.read_to_end(&mut data)?;
-            files.insert(rest.to_owned(), data);
+            manifest = Some(data);
         }
         Ok(())
     })?;
-    let manifest = files.get("Cargo.toml").context("Invalid published manifest member")?;
-    ensure!(manifest.len() <= 256 * 1024 && sha_bytes(manifest) == s(entry, "published_manifest_sha256"), "Published manifest mismatch");
-    let parsed: toml::Table = std::str::from_utf8(manifest)?.parse()?;
+    let manifest = manifest.context("Invalid published manifest member")?;
+    ensure!(manifest.len() <= 256 * 1024 && sha_bytes(&manifest) == s(entry, "published_manifest_sha256"), "Published manifest mismatch");
+    let parsed: toml::Table = std::str::from_utf8(&manifest)?.parse()?;
     let package = parsed.get("package").context("Published base identity mismatch")?;
     ensure!(
         package.get("name").and_then(|v| v.as_str()) == Some(s(entry, "name"))
             && package.get("version").and_then(|v| v.as_str()) == Some(s(entry, "version")),
         "Published base identity mismatch"
     );
-    Ok(Published { files, prefix })
-}
-
-fn glib_mitigation(proof: &Value, entry: &Value, package: &Value, metadata: &Value, published: &Published, root: &Path, db_root: &Path) -> Result<Value> {
-    ensure!(
-        (s(proof, "kind"), s(proof, "id"), s(proof, "package"), s(proof, "version"), s(proof, "source_file"), s(proof, "advisory_path"))
-            == ("glib-variant-out-argument-v1", "RUSTSEC-2024-0429", "glib", "0.18.5", "src/variant_iter.rs", "crates/glib/RUSTSEC-2024-0429.md"),
-        "Unknown mitigation contract"
-    );
-    // An ID ignore cannot hide another same-name package/version in this view.
-    let glib: Vec<&Value> = metadata["packages"].as_array().into_iter().flatten().filter(|p| p["name"] == "glib").map(|p| &p["id"]).collect();
-    ensure!(glib == vec![&package["id"]], "GLib mitigation identity is not unique");
-    let original = published.files.get(s(proof, "source_file")).with_context(|| format!("{}{} missing", published.prefix, s(proof, "source_file")))?;
-    ensure!(sha_bytes(original) == s(proof, "published_file_sha256"), "GLib published source mismatch");
-    let text = std::str::from_utf8(original)?;
-    let (old_pointer, old_argument) = ("let p: *mut libc::c_char = std::ptr::null_mut();", "                &p,\n");
-    ensure!(text.matches(old_pointer).count() == 1 && text.matches(old_argument).count() == 1, "GLib original fix precondition changed");
-    let corrected = text.replace(old_pointer, "let mut p: *mut libc::c_char = std::ptr::null_mut();").replace(old_argument, "                &mut p,\n");
-    let actual = regular_bytes(&root.join(s(entry, "path")).join(s(proof, "source_file")), 1024 * 1024)?;
-    ensure!(actual == corrected.as_bytes() && sha_bytes(&actual) == s(proof, "patched_file_sha256"), "GLib security fix is absent or differs");
-    let mut advisories = Vec::new();
-    for entry in fs::read_dir(db_root)? {
-        let candidate = entry?.path().join(s(proof, "advisory_path"));
-        if candidate.is_file() {
-            advisories.push(candidate);
-        }
-    }
-    ensure!(advisories.len() == 1, "Expected one fresh RustSec advisory body");
-    ensure!(sha_bytes(&regular_bytes(&advisories[0], 256 * 1024)?) == s(proof, "advisory_sha256"), "GLib advisory changed; mitigation needs review");
-    let logs = &proof["evidence"]["logs"];
-    ensure!(
-        logs.as_array().is_some_and(|l| !l.is_empty()) && proof["upstream_fix"]["sha256"].as_str().is_some_and(|v| !v.is_empty()),
-        "Missing mitigation evidence"
-    );
-    Ok(json!({"id": proof["id"], "package_id": package["id"], "source_tree": entry["local_source"],
-              "advisory_sha256": proof["advisory_sha256"], "patched_file_sha256": proof["patched_file_sha256"],
-              "upstream_fix": proof["upstream_fix"], "prior_execution_evidence": proof["evidence"]}))
+    Ok(())
 }
 
 fn toml_json(value: &toml::Value) -> Result<Value> {
     Ok(serde_json::to_value(value)?)
 }
-fn advisory_policy(policy: &toml::Table, db_root: &Path, mitigations: &[Value]) -> Result<String> {
+fn advisory_policy(policy: &toml::Table, db_root: &Path) -> Result<String> {
     let graph = toml_json(policy.get("graph").context("Unsupported graph policy")?)?;
     let advisories = toml_json(policy.get("advisories").context("Unsupported advisory policy field")?)?;
     ensure!(
@@ -190,14 +148,6 @@ fn advisory_policy(policy: &toml::Table, db_root: &Path, mitigations: &[Value]) 
     for (key, value) in advisories.as_object().into_iter().flatten() {
         match key.as_str() {
             "db-path" => lines.push(format!("db-path = {}", Value::from(db_root.canonicalize()?.to_string_lossy().into_owned()))),
-            "ignore" => {
-                lines.push("ignore = [".into());
-                for proof in mitigations {
-                    let reason = "Exact reviewed local GLib source/backport and advisory body verified; see upstream-view-report.json";
-                    lines.push(format!("  {{ id = {}, reason = {} }},", proof["id"], Value::from(reason)));
-                }
-                lines.push("]".into());
-            }
             _ => lines.push(format!("{key} = {value}")),
         }
     }
@@ -209,14 +159,14 @@ fn prepare(metadata: &Value, selection: &Value, provenance: &Value, root: &Path,
     prepare_bounded(metadata, selection, provenance, root, policy, db_root, loader, MAX_UNPACKED)
 }
 fn prepare_bounded(metadata: &Value, selection: &Value, provenance: &Value, root: &Path, policy: &toml::Table, db_root: &Path, loader: Loader, unpacked: u64) -> Result<(Value, String, Value)> {
-    ensure!(keys(provenance, &["version", "scope", "first_party", "packages", "mitigations"]), "Unknown provenance field");
+    ensure!(keys(provenance, &["version", "scope", "first_party", "packages"]), "Unknown provenance field");
     let list = |key: &str| provenance[key].as_array().cloned().unwrap_or_default();
-    let (packages, first_party, mitigations) = (list("packages"), list("first_party"), list("mitigations"));
+    let (packages, first_party) = (list("packages"), list("first_party"));
     ensure!(
         provenance["version"] == 1 && packages.len() <= 64 && metadata["packages"].as_array().is_some_and(|p| p.len() <= 4096),
         "Invalid provenance/metadata bounds"
     );
-    ensure!(first_party.len() <= 16 && mitigations.len() <= 1, "Provenance entry bound exceeded");
+    ensure!(first_party.len() <= 16, "Provenance entry bound exceeded");
     for entry in &packages {
         ensure!(
             keys(entry, &["name", "version", "path", "published_archive_sha256", "published_manifest_sha256", "published_checksum_api", "local_source"]),
@@ -227,16 +177,6 @@ fn prepare_bounded(metadata: &Value, selection: &Value, provenance: &Value, root
     for entry in &first_party {
         ensure!(keys(entry, &["name", "manifest"]), "Unknown first-party field");
         relative(s(entry, "manifest"))?;
-    }
-    for proof in &mitigations {
-        ensure!(
-            keys(proof, &["id", "package", "version", "kind", "advisory_path", "advisory_sha256", "source_file", "published_file_sha256", "patched_file_sha256", "upstream_fix", "evidence"]),
-            "Unknown mitigation field"
-        );
-        ensure!(
-            (s(proof, "id"), s(proof, "package"), s(proof, "version"), s(proof, "kind")) == ("RUSTSEC-2024-0429", "glib", "0.18.5", "glib-variant-out-argument-v1"),
-            "Unreviewed mitigation identity"
-        );
     }
     ensure!(Path::new(s(metadata, "workspace_root")).canonicalize()? == root.canonicalize()?, "Metadata workspace does not match source root");
     let selected = selected_ids(metadata, selection)?;
@@ -251,9 +191,8 @@ fn prepare_bounded(metadata: &Value, selection: &Value, provenance: &Value, root
     let entries: BTreeMap<&str, &Value> = packages.iter().map(|e| (s(e, "name"), e)).collect();
     ensure!(entries.len() == packages.len(), "Duplicate published-base mapping");
     let mut projected = metadata.clone();
-    let (mut mapped, mut mitigated) = (Vec::new(), Vec::new());
+    let mut mapped = Vec::new();
     let (mut archived_bytes, mut source_bytes) = (0usize, 0u64);
-    let wanted: Vec<&str> = mitigations.iter().map(|p| s(p, "source_file")).collect();
     for package in projected["packages"].as_array_mut().context("metadata packages")? {
         let id = s(package, "id").to_owned();
         if !selected.contains(&id) || !package["source"].is_null() || workspace.contains_key(&id) {
@@ -269,18 +208,13 @@ fn prepare_bounded(metadata: &Value, selection: &Value, provenance: &Value, root
         let body = loader(entry)?;
         archived_bytes += body.len();
         ensure!(archived_bytes <= 64 * 1024 * 1024, "Aggregate published archive bound exceeded");
-        let published = published_archive(entry, &body, &wanted, unpacked)?;
-        for proof in mitigations.iter().filter(|p| p["package"] == package["name"]) {
-            mitigated.push(glib_mitigation(proof, entry, package, metadata, &published, root, db_root)?);
-        }
+        verify_published(entry, &body, unpacked)?;
         // Sparse identifies the same crates.io base to cargo-deny without replacing
         // path-patched feature definitions with published registry features.
         package["source"] = SPARSE_IDENTITY.into();
         mapped.push(json!({"package_id": id, "name": package["name"], "version": package["version"], "actual_source": null,
                            "advisory_only_source": SPARSE_IDENTITY, "published_archive_sha256": entry["published_archive_sha256"], "local_source": actual}));
     }
-    let unique: BTreeSet<&str> = mitigated.iter().map(|p| s(p, "package_id")).collect();
-    ensure!(unique.len() == mitigated.len(), "Duplicate conditional mitigation");
     // No new IDs, versions, checksums, edges, feature maps or target predicates.
     let mut restored = projected.clone();
     let mapped_ids: BTreeSet<&str> = mapped.iter().map(|m| s(m, "package_id")).collect();
@@ -292,9 +226,9 @@ fn prepare_bounded(metadata: &Value, selection: &Value, provenance: &Value, root
     ensure!(restored == *metadata, "Projection changed actual graph data");
     let report = json!({"scope": "Conservative verified published-base advisory check; not actual patched-source/build/license metadata.",
         "selected_packages": selected.len(), "selected_first_party": workspace.keys().collect::<Vec<_>>(), "mapped_vendor_packages": mapped,
-        "conditional_source_mitigations": mitigated, "actual_graph_preserved_except_advisory_source": true,
+        "actual_graph_preserved_except_advisory_source": true,
         "source_bytes_hashed": source_bytes, "published_archive_bytes": archived_bytes});
-    let configuration = advisory_policy(policy, db_root, &mitigated)?;
+    let configuration = advisory_policy(policy, db_root)?;
     Ok((projected, configuration, report))
 }
 

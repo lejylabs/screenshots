@@ -1001,6 +1001,8 @@ do not remove AVIF from the graph to hide the advisory. Keep rav1e license and
 patent notices. Verify component macro output, real AVIF encoding and separately
 enabled x86 assembly compilation. This is a build-time alias only; no new runtime,
 resource loop or codec behavior is requested. Confirm graph/advisory removal.
+Since 2026-12-27 AVIF is switched off because the application has no AVIF export,
+and the vendored rav1e is gone.
 
 
 The complete macro-helper integration passed 354 regular tests with 49 opt-in
