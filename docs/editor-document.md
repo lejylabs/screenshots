@@ -807,7 +807,7 @@ runtime-harness fixture/dependency identities. The corrected source passed all
 38 editor core cases in the integrated run; that run stopped at an unrelated
 legacy test still expecting history schema 9 instead of the new 10. The stale
 expectation is corrected. Later coordinated workspace checks passed; current
-combined totals are in [current status](non-ui-status.md). This does not
+combined totals are in [current status](archive/non-ui-status.md). This does not
 relabel the stopped checkpoint as a complete pass.
 
 The optimized executable passed 37 successful render cases plus refusal,

@@ -182,8 +182,8 @@ Create `apps/desktop/tests/tiff_input.rs` and `scripts/test-tiff-input.py`.
 Documentation write allowlist: `README.md`, `docs/image-tools.md`,
 `docs/image-collection.md`, `docs/image-info.md`, `docs/qr.md`, `docs/ocr.md`,
 `docs/workflows.md`, `docs/gif-assembly.md`, `docs/scroll-stitch.md`,
-`docs/tiff-export.md`, `docs/tiff-input.md`, `docs/gap-analysis.md`,
-`docs/non-ui-delivery.md` and `docs/goldfish-review-report.md`. Update format
+`docs/tiff-export.md`, `docs/tiff-input.md`, `docs/archive/gap-analysis.md`,
+`docs/archive/non-ui-delivery.md` and `docs/archive/goldfish-review-report.md`. Update format
 lists only where present, and add the contract link to TIFF export. CLI help
 may change in `apps/desktop/src/cli.rs` only if it enumerates input formats.
 Do not modify UI source or controls.

@@ -30,7 +30,7 @@ main 523bc3c, the feature branch adds the following **CLI/core subsets**:
 - Multiple CLI crop outputs from one snapshot per selected display, with
   bounded source pixels and explicit partial-save reporting. Native synthetic
   X11 verification passed; interactive multi-region selection and physical
-  multi-monitor acceptance remain open. See [multi-region captures](capture-regions.md).
+  multi-monitor acceptance remain open. See [multi-region captures](../capture-regions.md).
 - Finite interval still-capture sequences and one-shot RFC 3339 start times;
   persisted/repeating schedules, machine wake-up and UI controls remain open.
 - Explicit lossy WebP quality in conversion, capture tasks and finite sequences;
@@ -57,17 +57,17 @@ main 523bc3c, the feature branch adds the following **CLI/core subsets**:
 - Explicit bounded S3-compatible single-object PUT with SigV4 and a separate
   native credential namespace. Independent loopback HTTPS signing tests passed;
   real S3/R2 account compatibility, multipart uploads, OAuth and provider UI
-  remain open. See [S3 upload limits](s3-uploads.md).
+  remain open. See [S3 upload limits](../s3-uploads.md).
 - Standalone `link` postprocessing formats one upload-result JSON as plain,
   Markdown or HTML text, or writes a QR PNG. Automatic copying, shortening,
   arbitrary templates and integrated after-upload chains remain open; see
-  [explicit result processing](upload-results.md).
+  [explicit result processing](../upload-results.md).
 - Read-only date/text/history-link queries and explicit import/relink/remove
   metadata commands, missing-file audit and opt-in metadata-stripped PNG exports;
   corresponding Library UI, cross-platform moves and retention/deletion remain open.
 - Explicit Linux single-file history moves now use a durable intent journal and
   finish/cancel recovery. Windows/macOS moves, cross-filesystem transfer and
-  integrated Library controls remain open; see [move recovery](history-file-moves.md).
+  integrated Library controls remain open; see [move recovery](../history-file-moves.md).
 - Optional Unix X11/FFmpeg and Windows gdigrab video/GIF implementations; audio,
   native Windows runtime acceptance, macOS/Wayland recording and controls remain open.
   Per-invocation recording cursor inclusion/exclusion is available; still-image
@@ -81,7 +81,7 @@ main 523bc3c, the feature branch adds the following **CLI/core subsets**:
   CLI region OCR/QR now reuse the in-memory processors, with native synthetic
   Linux X11 testing; Wayland, scaled/rotated displays, native Windows/macOS
   region acceptance and editor integration remain open. See the
-  [region analysis contract](region-analysis.md).
+  [region analysis contract](../region-analysis.md).
 
 Portable packaging, image import/conversion/upscaling, file OCR/QR, native secret
 store adapters and storage backup already existed at 523bc3c. A synthetic Linux
@@ -272,7 +272,7 @@ remain missing. See PLAN.md's credential-entry slice.
 
 Implementation follow-up (2026-11-12, working tree): configurable Windows bindings
 for the three existing capture commands are now implemented. See [scope and
-verification](hotkeys.md). The original static assessment baseline below remains
+verification](../hotkeys.md). The original static assessment baseline below remains
 historical; this follow-up does not establish complete platform/runtime acceptance.
 
 Further implementation follow-up (2026-11-12): one saved global quick-capture
@@ -444,12 +444,12 @@ enumeration of every ShareX preference.
   JSON/text/header/request-URL results, cancellation and progress. Windows
   Credential Manager supports Bearer, fixed X-API-Key and Basic authentication.
 
-Evidence: [capture backend](../crates/app-core/src/capture.rs),
-[UI commands/jobs](../crates/app-ui/src/lib.rs),
-[workspace](../crates/app-ui/src/workspace.rs),
-[editor](../crates/app-ui/src/redaction_editor.rs),
-[history](../crates/app-core/src/history.rs),
-[uploader](../crates/app-core/src/upload.rs).
+Evidence: [capture backend](../../crates/app-core/src/capture.rs),
+[UI commands/jobs](../../crates/app-ui/src/lib.rs),
+[workspace](../../crates/app-ui/src/workspace.rs),
+[editor](../../crates/app-ui/src/redaction_editor.rs),
+[history](../../crates/app-core/src/history.rs),
+[uploader](../../crates/app-core/src/upload.rs).
 
 ## 1. Everyday capture and task configuration
 
@@ -469,10 +469,10 @@ selection adjustment and configurable after-capture tasks in its capture flow.
 | Repeated capture | Missing operation-scoped interval capture, scheduled runs and saved repeat settings. Any implementation needs explicit activation and cancellation. | B |
 | HDR/color correctness | Unverified/limited: XCap returns 8-bit RGBA; color metadata is not reported and code currently treats it as sRGB. No validated HDR conversion or wide-gamut workflow. | A for truthful limitations; B for support |
 
-Evidence: [hard-coded hotkeys](../crates/app-core/src/hotkey.rs),
-[settings schema](../crates/app-core/src/settings.rs),
-[capture command and overlay routing](../crates/app-ui/src/lib.rs),
-[pixel format/capabilities](../crates/app-core/src/capture.rs).
+Evidence: [hard-coded hotkeys](../../crates/app-core/src/hotkey.rs),
+[settings schema](../../crates/app-core/src/settings.rs),
+[capture command and overlay routing](../../crates/app-ui/src/lib.rs),
+[pixel format/capabilities](../../crates/app-core/src/capture.rs).
 Do not bypass editing or upload without the user's configured, explicit consent.
 
 ## 2. Existing images, editing and output
@@ -494,10 +494,10 @@ cut-out/background editing and output actions integrated into tasks.
 | Other outputs | Partial: Recent capture and Library More can explicitly copy saved paths as text; Windows also offers Copy file as a single native file reference after worker-side source validation. Unsaved captures and stale library actions are rejected; failures are reported. Native Explorer/attachment/clipboard acceptance remains open. Print, other-platform file transfer and drag-out remain missing. | B |
 | Editable projects | No persistent document/session format. Useful for longer edits, but not asserted here as a prerequisite merely because in-memory undo exists. | Product decision |
 
-Evidence: [PNG decode and clipboard output](../crates/app-core/src/clipboard.rs),
-[editor controls/tool set](../crates/app-ui/src/redaction_editor.rs),
-[label input](../crates/app-ui/src/caption.rs),
-[fixed effect/export stages](../crates/app-core/src/selection.rs).
+Evidence: [PNG decode and clipboard output](../../crates/app-core/src/clipboard.rs),
+[editor controls/tool set](../../crates/app-ui/src/redaction_editor.rs),
+[label input](../../crates/app-ui/src/caption.rs),
+[fixed effect/export stages](../../crates/app-core/src/selection.rs).
 Resource bounds are intentional safeguards, not defects; improve useful editing
 within measured byte/item limits rather than replacing them with unbounded state.
 
@@ -521,9 +521,9 @@ files/URLs and configured tasks.
 | Metadata handling | Partial: edited exports and editor/in-memory uploads encode pixels only. A saved **Strip metadata on upload** choice re-encodes saved PNG files before transfer and leaves originals unchanged. Library export still copies stored bytes; there is no metadata inspector or original-file sanitizer. | A before privacy claims; B for full tooling |
 | Secret stores | Windows Credential Manager and native Save/Remove entry exist. Linux Secret Service and macOS Data Protection Keychain core adapters plus headless setup are implemented; platform runtime/signing acceptance remains open. | A for relevant platform releases |
 
-Evidence: [profile/method/response schema and validation](../crates/app-core/src/upload.rs),
-[credential implementation](../crates/app-core/src/upload_credentials.rs),
-[upload UI](../crates/app-ui/src/workspace.rs).
+Evidence: [profile/method/response schema and validation](../../crates/app-core/src/upload.rs),
+[credential implementation](../../crates/app-core/src/upload_credentials.rs),
+[upload UI](../../crates/app-ui/src/workspace.rs).
 A built-in provider catalog is not required to support one chosen service, but
 one successful generic upload is not provider/ShareX compatibility.
 
@@ -597,18 +597,18 @@ These gaps determine whether implemented features are convenient and dependable:
   idle/wakeup, physical presentation and soak budgets. No new measurements were
   taken for this assessment. Historical comparisons belong to their exact build.
 
-Evidence: [library implementation](../crates/app-core/src/history.rs),
-[desktop launch/IPC routing](../crates/app-ui/src/lib.rs),
-[settings](../crates/app-core/src/settings.rs),
-[CI](../.github/workflows/rust.yml),
-[current verification limits](ui-redesign.md),
+Evidence: [library implementation](../../crates/app-core/src/history.rs),
+[desktop launch/IPC routing](../../crates/app-ui/src/lib.rs),
+[settings](../../crates/app-core/src/settings.rs),
+[CI](../../.github/workflows/rust.yml),
+[current verification limits](../ui-redesign.md),
 [recorded measurements](ui-redesign-verification.json).
 
 Our additional cross-platform gaps: non-Windows startup remains the windowed
 spike; resident integration/hotkeys/single-instance modules are Windows-only.
 Linux window listing/capture now supports X11/XWayland clients when DISPLAY is
 present; native Wayland windows remain unsupported. The synthetic fixture
-validation and limitations are recorded in [Linux window capture](linux-window-capture.md).
+validation and limitations are recorded in [Linux window capture](../linux-window-capture.md).
 Other capabilities remain largely static OS flags rather than session/permission discovery.
 A validated Wayland portal/selection fallback and signed macOS permission flow
 are not implemented/accepted. Native Linux UI tests do not validate Linux capture.

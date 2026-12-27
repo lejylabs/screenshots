@@ -76,7 +76,7 @@ reported as a complete capture group.
 - Modify `apps/desktop/src/main.rs` and `cli.rs` to route before GPUI and add help.
 - Modify `region_analysis.rs` only to reuse session, coordinate and scoped-DPI
   checks; preserve the existing OCR/QR behavior.
-- Update this document, `docs/non-ui-delivery.md` and `docs/gap-analysis.md` with
+- Update this document, `docs/archive/non-ui-delivery.md` and `docs/archive/gap-analysis.md` with
   actual tests, final schema and support limits after implementation.
 
 Injected tests must prove one capture per distinct display, exact overlapping

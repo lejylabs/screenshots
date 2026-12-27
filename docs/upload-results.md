@@ -264,8 +264,8 @@ focused regressions; add CLI routing and isolated executable tests; then update
 documentation and run frozen release, independent renderer and package checks.
 
 Update `README.md`, `docs/qr.md`, `docs/file-uploads.md`, `docs/upload-batch.md`,
-`docs/capture-task.md`, `docs/non-ui-status.md`, `docs/gap-analysis.md`,
-`docs/non-ui-delivery.md` and `docs/goldfish-review-report.md` only for the actual
+`docs/capture-task.md`, `docs/archive/non-ui-status.md`, `docs/archive/gap-analysis.md`,
+`docs/archive/non-ui-delivery.md` and `docs/archive/goldfish-review-report.md` only for the actual
 new command/support and completed evidence. Explain unsupported batch/nested
 input next to examples. Keep custom templates, automatic copy, URL shortening,
 new UI and complete after-upload workflow parity marked open.

@@ -127,7 +127,7 @@ alpha,
 invocation-relative paths, recipe and step boundaries, strict schema rejection,
 oversized input/transform rejection, source preservation, existing outputs and
 output-free failures. These are test definitions; passing-run and optimized
-measurement evidence belong in `docs/non-ui-delivery.md` after verification.
+measurement evidence belong in `docs/archive/non-ui-delivery.md` after verification.
 
 An unchanged-result recipe (same-size resize, whole-image crop or cancelling
 flips) still requires a fresh output and re-encodes decoded pixels. It does not

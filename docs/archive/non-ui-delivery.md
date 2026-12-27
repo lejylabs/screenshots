@@ -29,7 +29,7 @@ HELD/unintegrated and not native-proven. No current Mac/ARM matrix is accepted.
 Exact archived results are `target/verification/native-ab7b99c-results.json`.
 
 The 4K fixture and named-Wayland startup/mapping observations are recorded in
-[format policy](capture-library-formats.md) and [Wayland startup](linux-wayland-startup.md).
+[format policy](../capture-library-formats.md) and [Wayland startup](../linux-wayland-startup.md).
 They are short synthetic measurements, not hardware acceptance. All 160 source
 Markdown bodies were fully read; later document corrections use explicit
 reviewed deltas/new hashes. Raw local proof is under
@@ -780,7 +780,7 @@ compatible. No service, persisted schedule, machine wake-up or idle timer is add
 Eleven optimized unit tests and seven executable tests passed, including a real
 two-second wait/revalidation and termination during a future wait; native
 capture remained excluded. The separate codebase-detail review found no actionable
-finding. See [the exact contract](capture-sequence.md).
+finding. See [the exact contract](../capture-sequence.md).
 
 ### Additional opt-in verification
 
@@ -1277,7 +1277,7 @@ processors and `ExactRegion` geometry checks. Preserve file-command JSON,
 native analysis initially to unrotated 100% displays, reject Wayland before any
 portal access, guard X11 wire coordinates and set scoped Windows per-monitor
 DPI awareness. The full contract and exact limits are in
-[region analysis](region-analysis.md). No UI, image-file handoff, implicit
+[region analysis](../region-analysis.md). No UI, image-file handoff, implicit
 upload, history entry, clipboard action, resident timer or new dependency.
 
 The independent native fixture uses a private authenticated Xvfb server and
@@ -1364,7 +1364,7 @@ races are not a descriptor-sandbox guarantee. Partial-save errors retain their
 cause, count earlier confirmed files and state that the current output may also
 exist; nothing is removed as rollback. The existing writer's file sync and
 atomic no-replace publication are reused without a new directory-durability
-claim. See [the full contract](capture-regions.md).
+claim. See [the full contract](../capture-regions.md).
 
 The complete optimized workspace run passed 415 regular tests, with 50 opt-in
 cases excluded and all doctests passing. A same-context EGM review found a
@@ -1428,7 +1428,7 @@ evidence for this slice.
 ### Explicit S3-compatible upload (in progress, 2026-11-15)
 
 Implement the bounded profile, native signing-key storage and single-object
-SigV4 PUT described in [S3 uploads](s3-uploads.md). Use existing HMAC/SHA-256
+SigV4 PUT described in [S3 uploads](../s3-uploads.md). Use existing HMAC/SHA-256
 packages already in Cargo.lock, a separate credential namespace, one regular
 file handle, 64 MiB admission, 64 KiB I/O buffers, 60-second cooperative operation
 deadline and no retry/redirect. No 1Password access, environment credential
@@ -1472,7 +1472,7 @@ selectable format enum and all existing defaults. The installed image encoder
 streams exact finalized RGBA through the existing atomic writer with a 64 KiB
 buffer. Validate exact backing and the 256 MiB pixel limit; reject quality flags
 for BMP. Independent pixel/alpha checks and the planned limits are recorded in
-[BMP export](bmp-export.md). TIFF alpha metadata and GIF quantization require
+[BMP export](../bmp-export.md). TIFF alpha metadata and GIF quantization require
 separate work rather than silent format expansion.
 
 BMP implementation passed three core tests and two actual-executable tests,
@@ -1499,7 +1499,7 @@ No native hardware, UI format selection or full parity acceptance is inferred.
 Use the locked TIFF encoder directly for one uncompressed straight-RGBA image,
 explicitly tagging `ExtraSamples=[2]`. Support `.tif`/`.tiff` only in the CLI
 converter; preserve all input and UI format choices. The bounded design and
-independent tag/pixel fixture are in [TIFF export](tiff-export.md). Review
+independent tag/pixel fixture are in [TIFF export](../tiff-export.md). Review
 confirmed that adding extra samples would incorrectly produce five channels;
 the direct tag annotates the existing fourth channel. Encoding now preserves
 underlying I/O errors instead of hiding disk-full/permission causes behind a
@@ -1566,7 +1566,7 @@ results. Neither parser decodes pixels or prints metadata values. JPEG scans
 bounded markers/entropy escapes, WebP checks bounded RIFF/chunk/frame structure;
 these are partial structural inventories, not full decoders or metadata-free
 certificates. Exact fields, supported headers and privacy limits are in
-[image metadata](image-metadata.md). Read-only review required explicit semantics
+[image metadata](../image-metadata.md). Read-only review required explicit semantics
 for APP/COM versus ICCP/EXIF/XMP presence and undocumented nested/unknown payloads;
 the document now states those limits. Initial parser tests, Clippy and Windows
 compilation passed; updated progressive and executable fixtures remain running.
@@ -1625,7 +1625,7 @@ rename, file/directory sync and finalization. Review caught the cancel-before-
 rename race and a missing destination-file sync in recovery; both were fixed.
 Unconfirmed outcomes direct callers to inspect instead of promising the journal
 or filesystem remained unchanged. Exact protocol and external-writer limitations
-are in [history file moves](history-file-moves.md).
+are in [history file moves](../history-file-moves.md).
 
 Seven focused journal tests passed, including deterministic cancellation races,
 reservations, conflict retention and post-rename recovery. The existing format
@@ -1698,7 +1698,7 @@ exact byte extents, fixed BGRA masks and no palette/compression/profiles. Existi
 caller budgets apply; PNG-only history remains unchanged. Shared-loader callers
 gain BMP input (conversion, workflow, QR/OCR, image batch and existing Open
 worker), without new UI controls or defaults. The full format, alpha and memory
-contract is in [BMP input](bmp-input.md). Core validation tests, Clippy and
+contract is in [BMP input](../bmp-input.md). Core validation tests, Clippy and
 Windows compilation passed after a test-only redundant clone was removed;
 executable and full-regression verification continue.
 
@@ -1725,7 +1725,7 @@ validate nonzero, in-bounds ranges and output before allocation. Keep one output
 alongside the current source, then release the old image. Recipe coordinates
 refer to the current image, and prior opaque redaction cannot be undone by
 removal. No UI, new dependency, cache, worker or idle activity is added. See
-[strip removal](strip-removal.md) for syntax and pixel/format semantics. Clippy
+[strip removal](../strip-removal.md) for syntax and pixel/format semantics. Clippy
 and Windows compilation passed; core/executable/complete-regression tests run
 against the finished tree next.
 
@@ -1752,7 +1752,7 @@ Create one play-once GIF from 2–16 supplied images, without FFmpeg or recordin
 Frames share dimensions, use exact 10 ms timing increments and stay within
 1280×720/64 MiB aggregate bounds. Decode/quantize/write one frame at a time;
 cap output before writes and explicitly finish the trailer before publication.
-The [GIF contract](gif-assembly.md) documents palette loss and alpha limits.
+The [GIF contract](../gif-assembly.md) documents palette loss and alpha limits.
 Fresh-context review found a possible transparent-palette collision after
 quantization; verify every index against the source alpha mask and reject unsafe
 results. The same review required precise JSON and forced-termination cleanup
@@ -1785,7 +1785,7 @@ test compilation passed. The feature was committed and pushed as `485386e`.
 
 ### Bounded truecolor TIFF input (in progress, 2026-11-15)
 
-The [reviewed TIFF contract](tiff-input.md) adds an immutable admission pass
+The [reviewed TIFF contract](../tiff-input.md) adds an immutable admission pass
 before the existing decoder. The narrow classic single-image RGB8/straight-RGBA8
 subset rejects compression, unsupported color/alpha/layout metadata and
 overlapping file ranges. Existing callers keep their decoded-byte limits;
@@ -1824,7 +1824,7 @@ The implementation is committed and pushed as `bc37362`.
 
 Add a standalone bounded `link` postprocessor for one JSON upload result.
 It emits plain/Markdown/HTML text or a QR PNG, without new network requests,
-clipboard writes or saved settings. The [contract](upload-results.md) records
+clipboard writes or saved settings. The [contract](../upload-results.md) records
 strict object parsing, URL/output bounds and unsupported batch/nested inputs.
 Fresh-context review found CommonMark entity decoding could alter URLs and
 derived struct deserialization could accept arrays; explicit ampersand escaping
@@ -1871,7 +1871,7 @@ signals can then stop obsolete pixel work. Fresh-context review also identified
 that page clearing forgets a still-running job and direct Quit can bypass its
 completion guard; retain admission until completion and include that job in
 both Quit paths. This changes lifecycle control, not UI design or controls.
-The [contract](image-cancellation.md) retains exact pixels, fixed memory bounds,
+The [contract](../image-cancellation.md) retains exact pixels, fixed memory bounds,
 existing decode limitations and upstream license attribution. Tests are pending.
 
 The five focused core fixtures passed, including exact upstream-oracle pixels,
@@ -1920,7 +1920,7 @@ Clippy, formatting and Windows GNU test compilation passed.
 
 ### Bounded saved-PNG admission (in progress)
 
-The [saved-PNG plan](saved-png-admission.md) adds regular-file and 272 MiB
+The [saved-PNG plan](../saved-png-admission.md) adds regular-file and 272 MiB
 encoded admission while preserving large application output, plus native and
 RGBA byte checks before decoding. Existing PNG header limits already apply;
 the identified gaps are filesystem admission and post-conversion allocation.
@@ -2020,7 +2020,7 @@ MinGW PATH failed before app checking and is retained separately; the existing
 owned MinGW toolchain produced the passing metadata result. Exact commands,
 failures, source identities and results are in
 `target/verification/history-chronological-integration/`. See the
-[query contract](history-queries.md) for limits and measurements. No new UI,
+[query contract](../history-queries.md) for limits and measurements. No new UI,
 index/migration, dependency, worker, cache, thread, polling or idle action is added.
 
 
@@ -2042,7 +2042,7 @@ all-target metadata, optimized all-target Clippy, formatting and diff checks pas
 Interrupted pre-restart work and the Windows SDK constant-type correction remain
 separate records; no zero-filter or interrupted run is counted as a test pass.
 
-See [the contract](image-printing.md) and exact local evidence under
+See [the contract](../image-printing.md) and exact local evidence under
 `target/verification/native-print-integration/`. Native Windows GDI output/fault
 injection, macOS actual process/IPP and resource acceptance remain open; neither
 metadata checks nor a loopback sink proves physical print delivery.
@@ -2066,7 +2066,7 @@ baseline targets existed; corrected targets were absent, avoiding a logical
 single pair does not establish process-memory savings or visible-shell budget
 acceptance. No backend filtering or working-set trimming was introduced.
 Optimized workspace/all-target Clippy, Windows GNU metadata, formatting and diff
-checks pass. [Source/provenance/evidence](../vendor/gpui-pre-wgpu/LOCAL-PATCH.md).
+checks pass. [Source/provenance/evidence](../../vendor/gpui-pre-wgpu/LOCAL-PATCH.md).
 Exact logs and restoration checks remain in
 `target/verification/pathless-render-targets-integration/`.
 
@@ -2090,7 +2090,7 @@ owned synthetic fixtures; extracted test-provider packages have repository hash
 and public signature verification, with no global installation or existing
 credential access. Optimized all-target Clippy, Windows GNU metadata, formatting
 and diff checks pass. These are not real-account, native Windows/macOS or
-reference-hardware acceptance. See [the detailed contract](sharex-runtime.md#corrected-parser-source-and-result-integration-2026-11-17)
+reference-hardware acceptance. See [the detailed contract](../sharex-runtime.md#corrected-parser-source-and-result-integration-2026-11-17)
 and `target/verification/sharex-review6-integration/` for exact source/artifact
 identities, test compiler correction and full results.
 
@@ -2117,7 +2117,7 @@ The independent 80,004-case legacy oracle and owned timezone positive/old-source
 negative controls pass. Native/resource and retained calendar fixture gates are
 separate; this does not close the full non-UI backlog. Exact graph/provenance,
 additional unconfigured license-check failure and limits follow
-[the maintenance evidence](dependency-maintenance.md#integrated-chrono-maintenance-migration-2026-11-17).
+[the maintenance evidence](../dependency-maintenance.md#integrated-chrono-maintenance-migration-2026-11-17).
 
 ## Unix main-app desktop service integration (2026-11-17)
 
@@ -2136,7 +2136,7 @@ fixture modes pass with real X11/D-Bus adapters and the latest reservation code.
 Earlier failures and exact execution identities remain archived. This closes the
 local functional integration slice; main GUI, Mac runtime/physical/session,
 joint 50 MiB private memory and remaining PLAN performance gates are separate.
-[Contract and evidence](unix-native-services.md).
+[Contract and evidence](../unix-native-services.md).
 
 ## Windows native drop receiver source integration (2026-11-17)
 
@@ -2155,7 +2155,7 @@ controls, Clippy and formatting pass. These are named local checks, not Windows
 execution. The separately authored cfg native fixture and all native COM/OLE,
 fault/editor/lifecycle/private-GPU/resource acceptance remain open. Details and
 precise original-source/C++ prerequisite limits follow the
-[drop contract](clipboard-import-output.md#integrated-windows-receiver-source-2026-11-17).
+[drop contract](../clipboard-import-output.md#integrated-windows-receiver-source-2026-11-17).
 
 ## Native HDR source precision and SDR rendition (2026-11-17)
 
@@ -2167,7 +2167,7 @@ Linux/Windows GNU metadata, 89 optimized affected capture controls (four opt-ins
 ignored) and Clippy pass. This is portable/type evidence; actual CG/WGC, HDR/P3/
 SDR hardware and PLAN resource/latency acceptance remain open. The separately
 prepared Linux metadata/format adapter and Windows tiled extension must supply
-their own evidence. [Precise policy and limits](hdr-capture.md).
+their own evidence. [Precise policy and limits](../hdr-capture.md).
 
 ## Finite Wayland source and managed-color integration (2026-11-17)
 
@@ -2181,4 +2181,4 @@ Optimized portable/preflight, actual C SPA filtering and private real-PipeWire/
 CLI/worker/codec/freshness/color/negotiation/refusal controls pass. The software
 4K observation reports capture/CLI timing separately; physical hardware and
 compositor/input/audio/resource/soak gates remain open. Source review convergence
-and exact native outcomes follow [the contract](wayland-finite-capture.md).
+and exact native outcomes follow [the contract](../wayland-finite-capture.md).

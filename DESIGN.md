@@ -7,12 +7,12 @@ interface helps it move from capture to annotation to explicit output.
 
 | Appearance | Character | Geometry | UI fonts |
 | --- | --- | --- | --- |
-| Dark (default) | Neutral charcoal, grayscale controls, restrained borders | 6px controls / 8px panels | Segoe UI / system / Cantarell |
+| Dark | Neutral charcoal, grayscale controls, restrained borders | 6px controls / 8px panels | Segoe UI / system / Cantarell |
 | Oldschool | Compact task menu, blue selection, colorful function icons | Square controls, Kit small tools | Segoe UI / DejaVu Sans |
-| Classic | One Dark workbench: slim Kit TitleBar, dense controls; editor `#282c33`, panels `#2f343e`, accent `#74ade8` | 4px controls / 4px panels, 33px titlebar, 16px rem / 14px body | Segoe UI / system / Cantarell |
+| Classic (default) | One Dark workbench: slim Kit TitleBar, dense controls; editor `#282c33`, panels `#2f343e`, accent `#74ade8` | 4px controls / 4px panels, 33px titlebar, 16px rem / 14px body | Segoe UI / system / Cantarell |
 
-Dark is the startup and settings fallback. Retired or unknown saved values fall
-back to Dark; an explicit Oldschool or Classic choice remains that appearance. All
+Classic is the startup and settings fallback, also for retired or unknown saved
+values; an explicit Dark or Oldschool choice remains that appearance. All
 options share the same capture, history, editor and output behavior. UI appearance
 never changes annotation colors, masks or exported pixels.
 
@@ -24,10 +24,13 @@ never changes annotation colors, masks or exported pixels.
   Settings stay at the bottom.
 - Command search (Ctrl+K) lists every command with its shortcut. Menus, search and
   keyboard run the same `Cmd` list, so a command is added once in `commands.rs`.
-- The status bar shows the latest result and the save folder in every appearance.
+- The status bar shows the latest result, the save folder and the app version in every
+  appearance. The title bar has a red bug button that opens the issue list.
 - Capture overlay: the frozen image dims outside the target. A click takes the
-  outlined window or the display, a drag takes an area. Size label and pixel
-  magnifier follow the pointer; Shift draws a square; right-click or Escape cancels.
+  outlined window, the control inside it (Windows) or the display, a drag takes an
+  area. Size label and pixel magnifier follow the pointer; the wheel zooms the
+  magnifier. Shift draws a square, Space moves the area while dragging or takes the
+  display, arrow keys move by a pixel. Right-click steps back; Escape cancels.
 - Editor: one icon row for tools and history, one row with options of the current
   tool or selected mark. On a frozen capture the outputs sit beside the selection
   and all chrome hides while dragging; the standalone window has a footer instead.

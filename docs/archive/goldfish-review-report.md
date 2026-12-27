@@ -605,5 +605,5 @@ Public example profiles are illustrative only. See `native-signing.md` and
 `target/native-signing-tests.log` for exact scope.
 
 The original signing review above is historical. Later focused source rounds
-5/6 are recorded in [native signing](native-signing.md); their clean scope does
+5/6 are recorded in [native signing](../native-signing.md); their clean scope does
 not establish real certificate/account or native release acceptance.

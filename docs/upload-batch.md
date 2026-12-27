@@ -15,7 +15,7 @@ below describe the legacy/versionless profile path only; they are not blanket
 restrictions on modern SXCU execution. Unsupported very old versions and real
 provider/account acceptance remain separate limits.
 
-For legacy/versionless profiles, `PROFILE` selects the [documented ShareX ImageUploader subset](../README.md#capture-home)
+For legacy/versionless profiles, `PROFILE` selects the [documented ShareX ImageUploader subset](archive/readme-2026-12.md#capture-home)
 when its extension is `.sxcu`, ignoring ASCII case (`.SXCU` also works). Every
 other extension selects native destination JSON; contents are not auto-detected.
 The same extension selection applies to `upload`; `upload-file` and `upload-files` additionally

@@ -1,0 +1,12 @@
+[book]
+title = "screenshots Guide"
+description = "Guide for screenshots, an open-source screenshot tool for Windows."
+authors = ["lejylabs"]
+language = "en"
+src = "src"
+
+[output.html]
+git-repository-url = "https://github.com/lejylabs/screenshots"
+edit-url-template = "https://github.com/lejylabs/screenshots/edit/main/book/{path}"
+default-theme = "coal"
+preferred-dark-theme = "coal"

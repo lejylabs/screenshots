@@ -78,8 +78,8 @@ by the existing before/after snapshot checks, not atomic OS capture.
   it never installs them. All fixture files/state are temporary, QR is generated
   into a fixture file solely to draw the test scene, and the server is stopped
   even if analysis fails. The product region commands do not create that file.
-- Modify `docs/ocr.md`, `docs/qr.md`, `docs/gap-analysis.md` and
-  `docs/non-ui-delivery.md` to state support and tested versus untested behavior.
+- Modify `docs/ocr.md`, `docs/qr.md`, `docs/archive/gap-analysis.md` and
+  `docs/archive/non-ui-delivery.md` to state support and tested versus untested behavior.
 
 Using temporary PNG input was rejected because it violates the existing in-memory
 capture contract. Adding a second capture backend was rejected because existing

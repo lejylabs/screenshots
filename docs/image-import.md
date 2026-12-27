@@ -78,5 +78,5 @@ rejection, owned-worker cancellation during a stalled body, and Task save with
 existing-output refusal before a second GET. User directories stay untouched;
 fixtures use unique localhost ports and generated PNG pixels. Initial proof logs
 are `target/image-url-{admission,expanded}-tests.log`. These initial logs are historical; later integration and local optimized
-checks are recorded in [current status](non-ui-status.md). These are not real
+checks are recorded in [current status](archive/non-ui-status.md). These are not real
 network/provider or hardware acceptance.

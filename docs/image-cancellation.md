@@ -4,7 +4,7 @@
 
 Current integration is implemented and passes the local optimized workspace.
 Earlier focused counts and measurements below remain dated checkpoint evidence;
-see [current status](non-ui-status.md). Native codec/I/O, physical and
+see [current status](archive/non-ui-status.md). Native codec/I/O, physical and
 reference-hardware acceptance remain separate.
 
 Extend the existing callback contract to ordered rendering, export reduction,

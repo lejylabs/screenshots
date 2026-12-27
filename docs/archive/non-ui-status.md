@@ -59,7 +59,7 @@ Replaced in this checkpoint:
   refused, catastrophic backtracking is bounded by a step limit instead of a
   100 ms timer, XPath is a documented subset, calendar names are English.
   New dependency: `fancy-regex` (plus `bit-set`/`bit-vec`).
-  [Contract](sharex-runtime.md).
+  [Contract](../sharex-runtime.md).
 - **User installer:** `scripts/install-user.py` is replaced by the
   `screenshots-install` binary (`apps/installer`), shipped in every portable
   archive. On-disk layout and metadata stay compatible; signed updates still
@@ -103,7 +103,7 @@ Not verified or open:
 - The `uuid` 1.29.3 requirement violates the repository's 3-day minimum publish
   age; builds currently need `CARGO_RESOLVER_INCOMPATIBLE_PUBLISH_AGE=allow`.
 - The interpreter's resident cost was not re-measured; earlier helper evidence
-  in [sharing](sharex-runtime.md) describes the former .NET helper.
+  in [sharing](../sharex-runtime.md) describes the former .NET helper.
 
 Last complete optimized workspace checkpoint (2026-11-18, before the eight
 additional Linux controls): **1,262 passed, zero failures, 96 ignored, 59 outer
@@ -132,8 +132,8 @@ runs ended at 232,255,488 and 231,153,664 bytes against the unchanged 52,428,800
 still fails that target. CPU/context-switch/I/O deltas were zero in these runs;
 software-rendered observations do not establish reference-hardware/GPU acceptance. Hosted dependency
 policy passes with checked provenance and seven actual-engine controls.
-[Resident evidence](unix-resident-graphics.md), [clipboard scope](clipboard-import-output.md),
-[printing scope](image-printing.md), [dependency policy](dependency-policy.md).
+[Resident evidence](../unix-resident-graphics.md), [clipboard scope](../clipboard-import-output.md),
+[printing scope](../image-printing.md), [dependency policy](../dependency-policy.md).
 The dated checkpoints below retain their historical totals and narrower scopes.
 
 Historical dependency checkpoint (2026-11-17): the active application graph now uses
@@ -149,13 +149,13 @@ The owned same-process timezone probe passes; exact old source fails its
 negative control. Windows GNU metadata, five exact retained Date-Picker interaction fixtures and
 31 scheduler tests also pass. Native runtime and source-specific resource
 observations remain separate checks.
-[Maintenance details](dependency-maintenance.md).
+[Maintenance details](../dependency-maintenance.md).
 
 Finite Linux portal recording/audio and manual-scroll CLI/Task routes are
 integrated. Portable/preflight, installed SPA and real private PipeWire/codec/
 freshness cases pass, including five native managed-color formats and SDR
 fallback. A synthetic 4K run measures p95 46 ms capture / 91.31 ms CLI; it is not
-real-compositor or reference-hardware acceptance. [Exact scope](wayland-finite-capture.md).
+real-compositor or reference-hardware acceptance. [Exact scope](../wayland-finite-capture.md).
 
 Native macOS/Windows HDR acquisition and a declared SDR rendition are now
 integrated in development source. Optimized Linux and Windows GNU metadata,
@@ -163,14 +163,14 @@ integrated in development source. Optimized Linux and Windows GNU metadata,
 frame/runtime/hardware/resource gates remain separate. The larger Windows tiled
 extension is implemented; its exact owned WARP case passed 4K/5K/8K texture and
 failure-cleanup checks. This does not establish physical HDR/WGC acceptance.
-[HDR contract](hdr-capture.md).
+[HDR contract](../hdr-capture.md).
 
 Windows incoming native file/image/URL data now uses the isolated non-agile
 receiver source for all eligible windows. Linux and GNU workspace/vendor-test
 metadata, 122 optimized existing consumers, three deadline controls, Clippy and
 formatting pass. Actual Rust COM/OLE/fault/editor/lifecycle and joint resources
 remain pending in the explicitly owned production fixture; the earlier 18-case
-C++ topology result is separate. [Drop contract](clipboard-import-output.md#integrated-windows-receiver-source-2026-11-17).
+C++ topology result is separate. [Drop contract](../clipboard-import-output.md#integrated-windows-receiver-source-2026-11-17).
 
 Main-app Unix tray/global-shortcut services are integrated through an isolated
 Linux native helper and main-thread macOS callbacks. The final optimized
@@ -178,14 +178,14 @@ workspace passes **1,141 tests, zero failures, 73 ignored, 61 outer suites**.
 Fresh applied-source reviews 11/12, final Clippy/format/default advisory and
 Windows GNU metadata pass; all six owned native Xvfb/D-Bus fixture modes pass.
 Main-app GUI/resident resource, native Mac and physical/session gates remain
-separate. [Unix services](unix-native-services.md).
+separate. [Unix services](../unix-native-services.md).
 
 The corrected modern SXCU/source/result pipeline is integrated. Fresh source
 reviews 13/14 are clean; 33 focused Rust, three shared-source and 11 actual CLI
 cases, 357 helper assertions and the full 137-request private HTTPS/Task/schedule/
 installed-runtime fixture pass. Clippy, Windows GNU metadata and formatting pass.
 The fixture uses its own bus/keyring/CA, never the user's keyring or clipboard.
-[Current sharing evidence](sharex-runtime.md#corrected-parser-source-and-result-integration-2026-11-17).
+[Current sharing evidence](../sharex-runtime.md#corrected-parser-source-and-result-integration-2026-11-17).
 
 Two integration regressions are corrected in `b3f0a27` and `cc38b9c`: Unix
 listener EOF now follows socket retirement, and save-intent comparisons accept
@@ -205,7 +205,7 @@ The renderer now skips fresh path render targets for scenes with no paths.
 The old behavior fails the targeted allocation assertion; the corrected source
 passes all 47 optimized package tests and an identical-workload memory probe.
 The single memory pair shows no meaningful private-memory saving. Actual shell
-and reference-hardware budgets remain open. [Renderer evidence](../vendor/gpui-pre-wgpu/LOCAL-PATCH.md).
+and reference-hardware budgets remain open. [Renderer evidence](../../vendor/gpui-pre-wgpu/LOCAL-PATCH.md).
 
 Explicit isolated image printing is integrated. Three optimized core and six
 desktop tests, the real CLI/private IPP end-to-end fixture, Linux/Windows GNU
@@ -214,7 +214,7 @@ metadata, optimized Clippy and formatting pass. Native ARM macOS snapshot
 limit enforcement, three core/six desktop print controls and the actual private
 IPP CLI fixture. Intel job 134043931578 was canceled during later compilation and establishes
 no full runtime pass. The later owned Windows memory-DC GDI raster/fault checks
-pass; full Winspool/driver and resource gates remain open. [Printing](image-printing.md).
+pass; full Winspool/driver and resource gates remain open. [Printing](../image-printing.md).
 
 Chronological capture/upload history sorting is now integrated in core and CLI,
 with exact fractional UTC ordering and self-contained timestamp/ID cursors.
@@ -222,7 +222,7 @@ The targeted optimized run passes 17 core and two actual CLI cases; both new
 opt-in cost/allocator probes also pass. The isolated executable completes 150
 timed and six separately memory-sampled requests against 10,000 capture plus
 10,000 upload metadata rows with unchanged database bytes. All-target optimized
-Clippy, Windows GNU metadata and formatting pass. [Query contract](history-queries.md).
+Clippy, Windows GNU metadata and formatting pass. [Query contract](../history-queries.md).
 
 The preceding Windows file-drop/window-ownership correction is committed as
 `f2f03a4284e6d0318ecc1efa0363bd490c41b07b`. Its complete optimized workspace run
@@ -232,7 +232,7 @@ metadata, optimized Clippy and focused pure/GPUI/font/style regressions pass.
 At that historical checkpoint native COM acquisition containment was still an
 implementation gap. The current isolated receiver implements it; complete owned
 COM/OLE/editor and aggregate resource acceptance remain open.
-[Drop contract](clipboard-import-output.md#windows-existing-file-drop-metadata-bounds).
+[Drop contract](../clipboard-import-output.md#windows-existing-file-drop-metadata-bounds).
 The earlier format/Wayland source is committed as
 `fd98138633de4a15b028b62b54c0a2a9af301ec9`; its 1,044-test/private CLI/Wayland
 results remain a separate checkpoint. These totals are different source snapshots,
@@ -288,15 +288,15 @@ remains powered on; no shutdown will be performed.
   inputs unchanged during checks. Fourteen actual private CLI parser/ruler
   requests pass. A 100-sample synthetic compositor copy/resample/allocation
   report is separate from native capture, SDK, presentation and hardware gates.
-  [Mac coordinates](macos-coordinate-consumers.md),
+  [Mac coordinates](../macos-coordinate-consumers.md),
   [structured parser verification](structured-parser-fuzz.md).
 - [x] Previous persistence/color/logger checkpoint: 953 passed, zero failed, 69 opt-ins
   excluded across 59 outer Cargo suites. The two new actual CLI save-recovery
   fixtures, 16 private logger fixtures/four headless requests and 14 actual
   managed-color CLI requests pass. Independent LittleCMS 2.19 expectations,
   native callback timings and a short 4K worker report are recorded separately
-  from native/hardware acceptance. [Saves](capture-save-recovery.md),
-  [logging](file-logging.md), [color](color-managed-input.md).
+  from native/hardware acceptance. [Saves](../capture-save-recovery.md),
+  [logging](../file-logging.md), [color](../color-managed-input.md).
 - [x] Final committed GIF tree: 486 regular optimized workspace tests,
   51 opt-in cases excluded, all doctests passed; Clippy, Windows GNU app/test
   compilation, release FFmpeg decoding and package smoke passed.
@@ -313,7 +313,7 @@ remains powered on; no shutdown will be performed.
 - [x] TIFF final complete optimized workspace run passed 496 regular tests,
   including all seven TIFF core fixtures, with 51 opt-in cases excluded and
   all doctests passing. Implementation commit `bc37362` is pushed.
-  [TIFF contract](tiff-input.md), [current evidence](non-ui-delivery.md#bounded-truecolor-tiff-input-in-progress-2026-11-15).
+  [TIFF contract](../tiff-input.md), [current evidence](non-ui-delivery.md#bounded-truecolor-tiff-input-in-progress-2026-11-15).
 - [x] Link-result formatting/QR: final rerun passed 508 regular optimized tests,
   51 opt-in cases excluded, all doctests passed; final Clippy, formatting and
   Windows GNU test compilation passed. The release passed independent
@@ -326,12 +326,12 @@ remains powered on; no shutdown will be performed.
   design or adding controls. Final regression passed 515 regular tests,
   52 opt-in cases excluded, all doctests; focused lifecycle, performance,
   Clippy, Windows compilation and release/package checks passed.
-  [Contract](image-cancellation.md).
+  [Contract](../image-cancellation.md).
 - [x] Saved-PNG admission now checks regular files and a 272 MiB readable extent,
   plus native/RGBA byte limits before decoding. Compatibility/FIFO cases and
   release/package checks passed; the complete run passed 523 regular tests and
   all doctests, with 53 opt-in cases excluded. The new timing-only opt-in test
-  also passed separately. [Contract](saved-png-admission.md).
+  also passed separately. [Contract](../saved-png-admission.md).
 - [ ] Exact current-source native acceptance remains open. The Mac video-family
   completion guard is committed as `b8e4e9a98285d3485bb6bac47aee4ca7d5599ff1`.
   Its workflow-only auxiliary snapshot passed native ARM macOS, Intel macOS and
@@ -351,12 +351,12 @@ remains powered on; no shutdown will be performed.
   Four fresh source reviews fixed reservation, alias, recovery durability and
   query-plan findings. Round four had no Major; 66 history, seven storage and ten
   CLI tests plus real Linux fault E2E passed. Native Windows/macOS durability and
-  UI bindings remain separate. [Contract](history-lifecycle.md).
-- [x] New committed foundations: [Open With](open-with.md),
-  [native/user installs and updates](desktop-integration.md),
-  [Task execution](tasks.md), [native hotkey/IPC host](task-host.md),
-  [clipboard bridge](task-clipboard.md), [audio](audio-recording.md),
-  [live scrolling](scroll-capture.md) and [provider/OAuth contracts](sharing-completion.md).
+  UI bindings remain separate. [Contract](../history-lifecycle.md).
+- [x] New committed foundations: [Open With](../open-with.md),
+  [native/user installs and updates](../desktop-integration.md),
+  [Task execution](../tasks.md), [native hotkey/IPC host](../task-host.md),
+  [clipboard bridge](../task-clipboard.md), [audio](../audio-recording.md),
+  [live scrolling](../scroll-capture.md) and [provider/OAuth contracts](../sharing-completion.md).
   Account, platform, editor/controls and resource limits remain in those contracts.
 
 ## Delivered CLI/core subsets
@@ -366,16 +366,16 @@ separates new headless/core coverage from the remaining workflows below.
 
 | Family | Existing bounded implementation and evidence |
 | --- | --- |
-| Everyday capture | Windows primary/chosen/active display, selected/active window, exact/repeat region; six configurable capture bindings; saved 1–60-second UI countdown, output profiles and per-task overrides; up to 16 named rectangles requiring explicit monitor choice. [PLAN implementation details](../PLAN.md#session-handoff--start-here-2026-11-12), [hotkeys](hotkeys.md). |
-| Multi-output and timing | Calibrated Windows physical desktop composition and derived Mac desktop grids; `capture-regions` takes 1–16 crops from one snapshot per selected display; finite display sequences, explicit one-shot start time, PNG/JPEG/WebP and optional lossy WebP. `capture-task` composes display/window/region → recipe → final save → optional explicit upload. [Desktop](desktop-composite.md), [regions](capture-regions.md), [sequences](capture-sequence.md), [tasks](capture-task.md). |
-| Image tools | Conversion/rotation/flips/downscale, exact nearest-neighbour upscaling, padding/background/watermark, combine/compare/split, exact row/column removal, image dimensions/pixel sampling and SHA256 hash/check. [Tools](image-tools.md), [collections](image-collection.md), [strip removal](strip-removal.md), [info](image-info.md), [hash](file-hashes.md). |
-| Image formats | Shared PNG/JPEG/WebP and narrow truecolor BMP/classic uncompressed RGB8 or straight-RGBA8 TIFF input; PNG/JPEG/lossless WebP outputs, explicit lossy WebP, capture/Library format policy and byte-preserving saved formats, CLI-only BMP and straight-alpha TIFF output. GIF assembly is play-once, 2–16 images, binary alpha with unsafe/full palette rejection. [BMP input](bmp-input.md), [BMP output](bmp-export.md), [TIFF input](tiff-input.md), [TIFF output](tiff-export.md), [lossy WebP](lossy-webp.md), [GIF](gif-assembly.md). |
-| Shared editing foundation | Crop, drawing/text/pen/number/highlight/spotlight, blur/pixelation/redaction, bounded metadata undo, selection/movement/resize/duplicate/drawing order, and rotation/flips before annotations. Text has multiline, discrete sizes and Bold/Italic; monochrome text emoji are not inserted emoji objects. [PLAN editor details](../PLAN.md#phase-4--image-editor). |
-| Sharing | Generic bounded POST/PUT, image and arbitrary-file sequential batches, named profiles and per-task destination defaults, explicit finalized-pixel upload, supported `.sxcu` subset, bounded JSON/text/header/regex/XML results and thumbnail/deletion links. S3-compatible signed create-only single-object PUT exists, including R2-style endpoint/region configuration. Standalone `link` formats one upload-result object as plain/Markdown/HTML or saves its URL as QR; it performs no upload or clipboard action. [Image batches](upload-batch.md), [file uploads](file-uploads.md), [S3](s3-uploads.md), [link results](upload-results.md). |
-| Privacy and library | Pixel-only edited exports/uploads, opt-in managed PNG/JPEG/WebP sanitization to PNG, bounded structural inventory; capture/upload date/order/text queries, missing-reference audit, import/relink/metadata removal/export, portable journaled moves/transfers and trash/restore/purge with explicit finish/cancel recovery and retention. Existing UI has visible-page thumbnails and page-local actions. [Metadata](image-metadata.md), [PNG inventory](png-metadata.md), [sanitized export](sanitized-export.md), [queries](history-queries.md), [audit](history-audit.md), [management](history-management.md), [moves](history-file-moves.md). |
-| OCR, QR and workflows | File QR generation/scanning, optional installed-Tesseract file OCR on Unix/Windows, CLI region OCR/QR using in-memory pixels under strict session/scale limits, exact supplied-image scroll assembly, and bounded nine-operation offline recipes. [QR](qr.md), [OCR](ocr.md), [Windows OCR](windows-ocr.md), [region analysis](region-analysis.md), [scroll assembly](scroll-stitch.md), [recipes](workflows.md). |
-| Recording | Optional installed FFmpeg/ffprobe: finite Unix X11 or Windows gdigrab video/GIF, synthetic mode, cursor show/hide, output verification and bounded process/staging cleanup. This is neither audio nor a full recording workflow. [Unix recorder](recording.md), [Windows recorder](recording-windows.md). |
-| Desktop, storage, release | Explicit Linux/Windows/macOS autostart management; Windows resident/tray/Show-only lifecycle and [Linux/macOS main-app ownership/reopen](unix-app-lifecycle.md) with the existing visible-window fallback; native secret adapters and CLI setup; SQLite read-only check, WAL-aware backup to a new path and bounded unfinished-file inspection; pinned Rust/lockfile, native CI matrix, portable archives/checksums/notices and manual update instructions. [Autostart](autostart.md), [Windows](autostart-windows.md), [macOS](autostart-macos.md), [credentials](upload-authentication.md), [storage](storage-recovery.md), [packaging](packaging.md). |
+| Everyday capture | Windows primary/chosen/active display, selected/active window, exact/repeat region; six configurable capture bindings; saved 1–60-second UI countdown, output profiles and per-task overrides; up to 16 named rectangles requiring explicit monitor choice. [PLAN implementation details](plan-log.md#session-handoff--start-here-2026-11-12), [hotkeys](../hotkeys.md). |
+| Multi-output and timing | Calibrated Windows physical desktop composition and derived Mac desktop grids; `capture-regions` takes 1–16 crops from one snapshot per selected display; finite display sequences, explicit one-shot start time, PNG/JPEG/WebP and optional lossy WebP. `capture-task` composes display/window/region → recipe → final save → optional explicit upload. [Desktop](../desktop-composite.md), [regions](../capture-regions.md), [sequences](../capture-sequence.md), [tasks](../capture-task.md). |
+| Image tools | Conversion/rotation/flips/downscale, exact nearest-neighbour upscaling, padding/background/watermark, combine/compare/split, exact row/column removal, image dimensions/pixel sampling and SHA256 hash/check. [Tools](../image-tools.md), [collections](../image-collection.md), [strip removal](../strip-removal.md), [info](../image-info.md), [hash](../file-hashes.md). |
+| Image formats | Shared PNG/JPEG/WebP and narrow truecolor BMP/classic uncompressed RGB8 or straight-RGBA8 TIFF input; PNG/JPEG/lossless WebP outputs, explicit lossy WebP, capture/Library format policy and byte-preserving saved formats, CLI-only BMP and straight-alpha TIFF output. GIF assembly is play-once, 2–16 images, binary alpha with unsafe/full palette rejection. [BMP input](../bmp-input.md), [BMP output](../bmp-export.md), [TIFF input](../tiff-input.md), [TIFF output](../tiff-export.md), [lossy WebP](../lossy-webp.md), [GIF](../gif-assembly.md). |
+| Shared editing foundation | Crop, drawing/text/pen/number/highlight/spotlight, blur/pixelation/redaction, bounded metadata undo, selection/movement/resize/duplicate/drawing order, and rotation/flips before annotations. Text has multiline, discrete sizes and Bold/Italic; monochrome text emoji are not inserted emoji objects. [PLAN editor details](../../PLAN.md#phase-4--image-editor). |
+| Sharing | Generic bounded POST/PUT, image and arbitrary-file sequential batches, named profiles and per-task destination defaults, explicit finalized-pixel upload, supported `.sxcu` subset, bounded JSON/text/header/regex/XML results and thumbnail/deletion links. S3-compatible signed create-only single-object PUT exists, including R2-style endpoint/region configuration. Standalone `link` formats one upload-result object as plain/Markdown/HTML or saves its URL as QR; it performs no upload or clipboard action. [Image batches](../upload-batch.md), [file uploads](../file-uploads.md), [S3](../s3-uploads.md), [link results](../upload-results.md). |
+| Privacy and library | Pixel-only edited exports/uploads, opt-in managed PNG/JPEG/WebP sanitization to PNG, bounded structural inventory; capture/upload date/order/text queries, missing-reference audit, import/relink/metadata removal/export, portable journaled moves/transfers and trash/restore/purge with explicit finish/cancel recovery and retention. Existing UI has visible-page thumbnails and page-local actions. [Metadata](../image-metadata.md), [PNG inventory](../png-metadata.md), [sanitized export](../sanitized-export.md), [queries](../history-queries.md), [audit](../history-audit.md), [management](../history-management.md), [moves](../history-file-moves.md). |
+| OCR, QR and workflows | File QR generation/scanning, optional installed-Tesseract file OCR on Unix/Windows, CLI region OCR/QR using in-memory pixels under strict session/scale limits, exact supplied-image scroll assembly, and bounded nine-operation offline recipes. [QR](../qr.md), [OCR](../ocr.md), [Windows OCR](../windows-ocr.md), [region analysis](../region-analysis.md), [scroll assembly](../scroll-stitch.md), [recipes](../workflows.md). |
+| Recording | Optional installed FFmpeg/ffprobe: finite Unix X11 or Windows gdigrab video/GIF, synthetic mode, cursor show/hide, output verification and bounded process/staging cleanup. This is neither audio nor a full recording workflow. [Unix recorder](../recording.md), [Windows recorder](../recording-windows.md). |
+| Desktop, storage, release | Explicit Linux/Windows/macOS autostart management; Windows resident/tray/Show-only lifecycle and [Linux/macOS main-app ownership/reopen](../unix-app-lifecycle.md) with the existing visible-window fallback; native secret adapters and CLI setup; SQLite read-only check, WAL-aware backup to a new path and bounded unfinished-file inspection; pinned Rust/lockfile, native CI matrix, portable archives/checksums/notices and manual update instructions. [Autostart](../autostart.md), [Windows](../autostart-windows.md), [macOS](../autostart-macos.md), [credentials](../upload-authentication.md), [storage](../storage-recovery.md), [packaging](../packaging.md). |
 
 ## Remaining implementation
 
@@ -403,14 +403,14 @@ completion is listed separately.
   clone/eraser and rotations are committed in the document backend and CLI.
   Existing GPUI controls still use their established renderer; new controls and
   final design remain excluded. Native presentation and performance acceptance
-  remain in the separate matrix. [Contract](editor-document.md).
+  remain in the separate matrix. [Contract](../editor-document.md).
 - [ ] **Import/output:** explicit URL CLI/Task input, bounded native clipboard
   and existing cross-platform Paste are committed. Native raw image/URL/drop and
   drag-out adapters are integrated; owned X11 transfer checks pass. Complete
   Windows COM/editor, Mac named-board/gesture and real-compositor acceptance remain
   open. Printing passes private IPP and owned Windows memory-DC raster/fault checks;
   full Winspool/driver, current-source Mac and resource acceptance remain
-  open. [Printing contract](image-printing.md). Descriptor-only Wayland GUI startup
+  open. [Printing contract](../image-printing.md). Descriptor-only Wayland GUI startup
   and capture/Library format policy are integrated with local functional checks
   passed and source/document review completed in the committed delivery.
   Open With/file associations are implemented. Managed RGB matrix/TRC and SDR
@@ -424,8 +424,8 @@ completion is listed separately.
   refused; this is not an unimplemented modern shortener or text-upload path.
   Real accounts/native credential denial/rotation and provider-specific optional
   multipart/STS behavior remain explicit provider limits. No blanket arbitrary-
-  version SXCU parity is claimed. [Runtime](sharex-runtime.md),
-  [providers](sharing-completion.md), [tasks](tasks.md).
+  version SXCU parity is claimed. [Runtime](../sharex-runtime.md),
+  [providers](../sharing-completion.md), [tasks](../tasks.md).
 - [ ] **Library/storage:** durable capture-save intents and explicit targeted
   finish/cancel recovery now cover publication/history interruption, with failed
   batch pixels retained for retry. Finish exact native lifecycle/fault acceptance and
@@ -443,7 +443,7 @@ completion is listed separately.
   combine/compare/split tools remain completed subsets. Pin windows and new
   recording/OCR/QR interaction controls are excluded UI work.
 - [ ] **Desktop/release:** atomic startup across optional Windows workers is
-  committed; [non-Windows main-app ownership/reopen](unix-app-lifecycle.md)
+  committed; [non-Windows main-app ownership/reopen](../unix-app-lifecycle.md)
   has passed optimized private Linux integration checks; native macOS and resource
   acceptance remain open. Finish main-app
   native fallback/focus/session acceptance beyond the integrated Linux/macOS
@@ -463,7 +463,7 @@ completion is listed separately.
 - [ ] **Dependency maintenance:** maintained font/SVG and D-Bus active families
   and focused regression coverage are implemented. Recheck the exact final graph;
   dormant upstream optional-backend lock entries remain a separate fact. GTK/GLib
-  and its alert's cause were removed on 2026-12-27. [Current scope](dependency-maintenance.md).
+  and its alert's cause were removed on 2026-12-27. [Current scope](../dependency-maintenance.md).
 
 Sources for these families are the [current gap reconciliation](gap-analysis.md#historical-reconciliation-feature-branch-2026-11-15),
 its detailed [capture](gap-analysis.md#1-everyday-capture-and-task-configuration),
@@ -485,7 +485,7 @@ tables, reconciled against the newer implementation records above.
   Wayland portal capture/selection, GlobalShortcuts, clipboard and resident/
   single-instance integration. The existing synthetic X11/XWayland capture and
   private-Xvfb OCR/QR/cursor/multi-region checks do not validate Wayland.
-  [Current window limits](linux-window-capture.md).
+  [Current window limits](../linux-window-capture.md).
 - [ ] **macOS:** validate a stable signed/notarized bundle, Screen Recording and
   Retina coordinates, Keychain entitlements/no-prompt denial, launchd/login,
   clipboard/hotkey/tray lifecycle and native file/storage behavior. Linux plist
@@ -497,7 +497,7 @@ tables, reconciled against the newer implementation records above.
   reading existing account secrets. macOS Keychain and native Windows raw S3
   credential behavior remain deployment checks. Never source secrets from
   arguments, checked-in files, logs, or a guessed private path.
-- [ ] **Performance:** retain every [PLAN budget](../PLAN.md#performance-contract--all-versions-and-features):
+- [ ] **Performance:** retain every [PLAN budget](../../PLAN.md#performance-contract--all-versions-and-features):
   five-minute idle CPU/wakeups, private/resident/GPU memory, cold/resident launch,
   physical input/presentation, 1440p/4K capture/output, return-to-idle and 500-cycle
   retention. Development timings and callback/DwmFlush proxies do not close
@@ -505,7 +505,7 @@ tables, reconciled against the newer implementation records above.
   historical resident improvements do not establish the current cross-platform
   baseline. [Baseline](performance-baseline.md), [attribution](performance-attribution.md),
   [resident](performance-resident.md), [control](control-open-latency.md),
-  [region](region-latency.md), [Kit measurements](ui-redesign.md).
+  [region](region-latency.md), [Kit measurements](../ui-redesign.md).
 - [ ] **Final artifacts and failure matrix:** verify the exact native CI/head,
   package and target provenance, real standard-user install/update/uninstall,
   removable/network/full volumes, crash/power-loss recovery and platform-specific
@@ -522,7 +522,7 @@ integrated Library filters, cross-page actions and search; recording/scrolling/
 OCR/QR task interfaces; pin-to-screen windows and opacity/scale controls; final
 GPUI redesign. Core/native support may proceed independently. Existing settings,
 themes and editor controls are preserved, not redesigned.
-[Design baseline](../DESIGN.md), [UI implementation](ui-redesign.md).
+[Design baseline](../../DESIGN.md), [UI implementation](../ui-redesign.md).
 
 ## How to read older status statements
 
@@ -538,7 +538,7 @@ themes and editor controls are preserved, not redesigned.
   `zbus_names`, `zvariant`, `zvariant_derive`. Those dormant optional names may remain in the
   lockfile, but the subsequent active production graph migration now passes the
   default advisory audit without ignores. The older failure counts are historical,
-  not a current active-graph failure. The glib defect left with GTK/GLib on 2026-12-27. [License/provenance notices](../THIRD_PARTY_NOTICES.md).
+  not a current active-graph failure. The glib defect left with GTK/GLib on 2026-12-27. [License/provenance notices](../../THIRD_PARTY_NOTICES.md).
 - Source review, compile checks, regular tests, explicitly run ignored fixtures,
   emulated tests and real hardware/account tests are different evidence. The
   51 excluded GIF-tree cases are not 51 passing cases, although some have separate
@@ -546,7 +546,7 @@ themes and editor controls are preserved, not redesigned.
   it does not automatically run every ignored credential/hardware fixture.
 - Earlier shutdown text is revoked. No shutdown, new secret access, merge or
   release publication follows from this checklist. Keep original user files and
-  all existing unfinished work. Current constraints are [AGENTS](../AGENTS.md),
+  all existing unfinished work. Current constraints are [AGENTS](../../AGENTS.md),
   the [delivery request](non-ui-delivery.md#request-and-constraints) and PLAN's
   performance/privacy contract.
 

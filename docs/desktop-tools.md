@@ -6,13 +6,13 @@ The command line keeps its own, separately documented contracts.
 | Tool | Where | Systems |
 | --- | --- | --- |
 | Result message | after a capture while the app window is closed | Windows window; notification elsewhere |
-| Upload after capture | Settings → Upload destinations, **off** by default | all |
+| Upload right away | Settings → Capture, **off** by default | all |
 | Text from screen | Tools, tray, shortcut | Windows' own recognition; `tesseract` elsewhere |
 | Pin a region or image | Tools, image menu, message, shortcut | all |
 | Scrolling capture | Tools, tray, shortcut | Windows |
 | Record video or GIF | Tools, tray, shortcut | Windows |
 | Upload any file or the clipboard | Upload, shortcut | all |
-| S3, FTP and cloud destinations | Settings → Upload destinations | all |
+| S3, SFTP, FTP and cloud destinations | Settings → Upload destinations | all |
 | Up to 16 extra shortcuts | Settings → Shortcuts | Windows |
 
 ## Result message
@@ -53,8 +53,8 @@ temporary name in the same folder and renamed when it is complete. A crash can l
 ## Upload destinations
 
 S3 and FTP use the transfers of the command line. Logins go to the system's credential store, not into
-the settings file. FTP without encryption is offered with that warning. SFTP appears only when the
-bundled curl supports it, which the Windows build currently does not. The cloud destination needs a
+the settings file. FTP without encryption is offered with that warning. SFTP needs the SHA256
+fingerprint of the server key. The cloud destination needs a
 pasted token; there is no sign-in yet, and both the token and its links expire.
 
 ## Checks

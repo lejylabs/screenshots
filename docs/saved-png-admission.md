@@ -241,8 +241,8 @@ Call sites keep their signatures. Update the saved-image/thumbnail descriptions
 in PLAN/README and the delivery/status records after verified behavior; link
 this contract from `docs/sanitized-export.md` without rewriting the separate
 32 MiB sanitized-history contract. Exact documentation write list: `PLAN.md`,
-`README.md`, `docs/non-ui-delivery.md`, `docs/non-ui-status.md`,
-`docs/goldfish-review-report.md`, `docs/saved-png-admission.md` and
+`README.md`, `docs/archive/non-ui-delivery.md`, `docs/archive/non-ui-status.md`,
+`docs/archive/goldfish-review-report.md`, `docs/saved-png-admission.md` and
 `docs/sanitized-export.md`.
 
 First implement the private opener/decoder and unchanged public entry point;

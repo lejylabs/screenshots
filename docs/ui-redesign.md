@@ -92,7 +92,7 @@ cargo test --locked -p app-ui native_probe::native_kit_workspace_and_editor -- -
 ```
 
 Machine-readable results, optimized observations and exact binary hashes are in
-[ui-redesign-verification.json](ui-redesign-verification.json). Native screenshots
+[ui-redesign-verification.json](archive/ui-redesign-verification.json). Native screenshots
 below are generated from the isolated probe, with metadata removed.
 
 ## Optimized resource comparison
@@ -118,11 +118,11 @@ These pictures predate the December 2026 main window. Current ones come from the
 
 | Dark | Oldschool |
 | --- | --- |
-| ![Dark workspace](design/dark.png) | ![Oldschool workspace](design/oldschool.png) |
+| ![Dark workspace](archive/design/dark.png) | ![Oldschool workspace](archive/design/oldschool.png) |
 
-![Library menu](design/library-menu.png)
+![Library menu](archive/design/library-menu.png)
 
-![Native image editor with synthetic pixels](design/editor.png)
+![Native image editor with synthetic pixels](archive/design/editor.png)
 
 ## Limits
 

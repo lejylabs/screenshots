@@ -13,7 +13,7 @@ files are accepted. The maximum size is 64 MiB. Relative input paths resolve
 against the caller's current directory; the core API requires an absolute path.
 Folders, unavailable files and larger files fail before a request is sent.
 
-`PROFILE` uses the [documented ShareX profile subset](../README.md#capture-home)
+`PROFILE` uses the [documented ShareX profile subset](archive/readme-2026-12.md#capture-home)
 for a case-insensitive `.sxcu` extension; every other extension uses native
 destination JSON. Contents are not auto-detected. Both require a regular file
 of at most 16 KiB, including symlinks to regular files. The profile's optional

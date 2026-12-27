@@ -1,0 +1,48 @@
+# Changelog
+
+Downloads for every version are on the [releases page](https://github.com/lejylabs/screenshots/releases).
+
+## 0.1.0-alpha.4
+
+**Region capture**
+
+- A click takes the part of a window you point at, for example only the page of a browser. Point at the title bar for the whole window.
+- Arrow keys move the pointer by exactly one pixel, with Shift by ten. An area that is already drawn moves instead.
+- Hold Space while dragging to move the area.
+- The mouse wheel zooms the magnifier.
+- The surroundings are dimmed less, so you can still read them.
+
+**Tray and start**
+
+- One click on the tray icon takes a screenshot, a double-click opens the app. A single click waits briefly for a second one.
+- Starting the app opens its window. When it starts with Windows, it stays in the tray.
+
+**Appearance**
+
+- Classic is the default for new installations. If you already use the app, your appearance stays as it is.
+- The version is shown at the bottom left. The list of shortcuts there is gone; the settings still show it.
+- Fixed: the icons for reporting a bug, pinning and recording were missing.
+
+## 0.1.0-alpha.3
+
+- The app looks for updates at every start instead of only once a day. You can turn this off under Settings → General → Updates.
+- "What is new" shows formatted release notes instead of raw text.
+- The title bar shows the version of the app.
+- A red bug button beside the search opens the issue list on GitHub.
+
+## 0.1.0-alpha.2
+
+- SFTP uploads: set up a server with a password or a private key. The server's SHA256 host key fingerprint is required.
+- Region capture starts sooner: the capture process now starts together with the graphics instead of after them.
+- Less memory in the tray: an image that was only copied is released after 10 minutes if no window is open. Until then you can still edit, save or pin it.
+- Pinned images share a limit of 256 MiB, in addition to the limit of 12 images.
+
+## 0.1.0-alpha.1
+
+First public version.
+
+- Capture a region, window or display, then crop, annotate and hide private details before copying or saving
+- Scrolling captures, and screen recording as MP4 (no sound) or GIF
+- Copy text and QR codes from the screen, pick colors, measure, pin images on top
+- Searchable image library
+- Uploads only to destinations you set up yourself; uploading after a capture is off by default
