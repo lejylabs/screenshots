@@ -205,9 +205,9 @@
       "published_manifest_sha256": "73cb684f880d1f35c09f0d22836288b86257ae752f55fafe812ef8c2a080b114",
       "published_checksum_api": "https://crates.io/api/v1/crates/xcap/0.11.0",
       "local_source": {
-        "sha256": "fe4a28ecf2901b6278d0c42d73e55d98e13ba45a1d4086bce7fcd8091e93fdd4",
+        "sha256": "86f3d36ee3c4d47495dddc6cea1a614f5eda89f62768be94c774b72721b07130",
         "files": 67,
-        "bytes": 654594
+        "bytes": 655004
       }
     }
   ]

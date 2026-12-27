@@ -84,22 +84,19 @@ fn xres_window_pid(conn: &Connection, window: Window) -> XCapResult<Option<u32>>
 
 pub fn get_window_pid(window: &Window) -> XCapResult<u32> {
     let (conn, _) = get_xcb_connection_and_index()?;
-    match xres_window_pid(&conn, *window) {
-        Ok(Some(pid)) => return Ok(pid),
-        Ok(None) => {}
-        Err(error) => log::debug!("XRes PID lookup failed: {error}"),
+    // Local: the declared PID comes first. The application compares it with its own reads of
+    // _NET_WM_PID, and the server's PID differs for sandboxed clients.
+    if let Some(wm_pid_atom) = find_atom(&conn, "_NET_WM_PID")? {
+        let reply = get_window_property(*window, wm_pid_atom, ATOM_CARDINAL, 0, 1)?;
+        if reply.r#type() == ATOM_CARDINAL
+            && reply.format() == 32
+            && let Some(&pid) = reply.value::<u32>().first()
+            && pid > 0
+        {
+            return Ok(pid);
+        }
     }
-
-    let wm_pid_atom = get_atom("_NET_WM_PID")?;
-    let reply = get_window_property(*window, wm_pid_atom, ATOM_CARDINAL, 0, 1)?;
-    if reply.r#type() == ATOM_CARDINAL
-        && reply.format() == 32
-        && let Some(&pid) = reply.value::<u32>().first()
-        && pid > 0
-    {
-        return Ok(pid);
-    }
-    Err(XCapError::new("Get window pid failed"))
+    xres_window_pid(&conn, *window)?.ok_or_else(|| XCapError::new("Get window pid failed"))
 }
 
 fn get_position_and_size(window: &Window) -> XCapResult<(Window, i32, i32, u32, u32)> {

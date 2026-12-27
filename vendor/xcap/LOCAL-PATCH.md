@@ -61,6 +61,13 @@ The application uses physical metadata for display/region admission. X11
 endpoint checks do not establish detection of restored A/B/A topology changes.
 
 
+## Linux X11 window process
+
+`Window::pid` reads the declared `_NET_WM_PID` first, as in 0.9.10, and asks the
+X server only when a window declares none. 0.11 does it the other way round. The
+application compares the value with its own reads of `_NET_WM_PID`, and both
+differ for sandboxed clients with their own process numbers.
+
 ## Linux X11 monitors without exactly one output
 
 0.11 also lists RandR monitors without an output and refuses their rotation, as
