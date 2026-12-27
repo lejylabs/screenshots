@@ -25,9 +25,6 @@ jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    permissions:
-      contents: read
-      actions: read
     outputs:
       build: ${{ steps.decide.outputs.build }}
     steps:
@@ -37,19 +34,44 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           build=true
-          if [ "$GITHUB_REF_TYPE" = tag ]; then
-            passed=$(gh run list --workflow rust.yml --branch main --commit "$GITHUB_SHA" --status success --json databaseId --jq length)
-            if [ "$passed" = 0 ]; then
-              echo "::error::The Rust workflow has not passed on main for this commit. Re-run this job once it has."
-              exit 1
-            fi
-          elif [ "$GITHUB_EVENT_NAME" = schedule ]; then
+          if [ "$GITHUB_EVENT_NAME" = schedule ]; then
             # Scheduled runs can start late, so look back a little further than a day.
             since=$(date -u -d '26 hours ago' +%Y-%m-%dT%H:%M:%SZ)
             changed=$(gh api "repos/$GH_REPO/commits?sha=$GITHUB_SHA&since=$since&per_page=1" --jq length)
             [ "$changed" != 0 ] || build=false
           fi
           echo "build=$build" >> "$GITHUB_OUTPUT"
+
+  # Tests are not repeated for a tag. This waits for their run on main while the program is being
+  # built, so the whole run is green only if both succeeded.
+  tested:
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          missing=0
+          while true; do
+            state=$(gh run list --workflow rust.yml --branch main --commit "$GITHUB_SHA" --limit 1 --json status,conclusion --jq '.[0] | "\(.status) \(.conclusion)"')
+            case "$state" in
+              "completed success") echo "The Rust workflow has passed."; exit 0 ;;
+              "completed "*) echo "::error::The Rust workflow ended with: ${state#completed }. Re-run this job once it has passed."; exit 1 ;;
+              "" | "null null")
+                # The tag can arrive a moment before the run on main is registered.
+                missing=$((missing + 1))
+                if [ "$missing" -ge 10 ]; then
+                  echo "::error::There is no Rust run on main for this commit."
+                  exit 1
+                fi ;;
+            esac
+            sleep 20
+          done
 
   build:
     needs: check
@@ -80,8 +102,13 @@ jobs:
       - name: Install the pinned toolchain
         run: rustup show active-toolchain
       # No dependency cache: a release must not contain anything restored from another run.
-      - name: Build the program
-        run: cargo build --locked --release -p screenshots
+      # The setup tool builds beside the program, whose final link uses only one core.
+      - name: Build the program and the setup tool
+        run: |
+          cargo build --locked -p xtask &
+          tool=$!
+          cargo build --locked --release -p screenshots
+          wait "$tool"
       - name: Check that it starts and reports its version
         env:
           VERSION: ${{ steps.version.outputs.version }}

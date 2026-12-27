@@ -18,6 +18,11 @@ use std::{
 };
 
 const REPOSITORY: &str = "lejylabs/screenshots";
+/// Where people report bugs.
+pub fn issues_page() -> String {
+    format!("https://github.com/{REPOSITORY}/issues")
+}
+
 const PUBLIC_KEY: &str = include_str!("../../../config/update-public-key.txt");
 const FINISH: &str = "--finish-update";
 const MAX_PROGRAM: u64 = 512 * 1024 * 1024;
@@ -627,10 +632,10 @@ impl UpdateState {
         self.previews = Some(previews);
     }
 
-    /// At most one automatic check a day.
-    pub fn is_due(&self) -> bool {
+    /// An automatic check after every program start, otherwise at most one a day.
+    pub fn is_due(&self, just_started: bool) -> bool {
         let now = jiff::Timestamp::now().as_second();
-        self.automatic && !(self.last_check..self.last_check + DAY).contains(&now)
+        self.automatic && (just_started || !(self.last_check..self.last_check + DAY).contains(&now))
     }
     pub fn checked(&mut self) {
         self.last_check = jiff::Timestamp::now().as_second();

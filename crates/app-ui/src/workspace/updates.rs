@@ -1,12 +1,16 @@
-//! Updates: a quiet check at most once a day, a banner when there is something, and never a
-//! download or restart nobody asked for.
+//! Updates: a quiet check after a start and at most once a day after that, a banner when there
+//! is something, and never a download or restart nobody asked for.
 use super::{settings::row, *};
 use app_core::{AvailableUpdate, ReadyUpdate, UpdateOutcome, UpdateState};
-use gpui::component::WindowExt as _;
+use gpui::component::{WindowExt as _, text::TextView};
 use std::sync::{
     Arc,
     atomic::{AtomicBool, Ordering},
 };
+
+fn is_web_link(url: &str) -> bool {
+    url.starts_with("https://") || url.starts_with("http://")
+}
 
 #[derive(Default)]
 enum Phase {
@@ -66,7 +70,7 @@ impl CaptureWorkspace {
                     Ok(outcome) => this.updates.outcome = outcome,
                     Err(error) => tracing::warn!(%error, "update state could not be saved"),
                 }
-                let due = state.is_due();
+                let due = state.is_due(first);
                 this.updates.state = state;
                 // A development build is always older than what it would find.
                 if due && !cfg!(debug_assertions) {
@@ -277,7 +281,16 @@ impl CaptureWorkspace {
                         .max_h(px(360.))
                         .overflow_y_scroll()
                         .text_sm()
-                        .child(notes),
+                        .child(
+                            // The text comes from the network: no images, and only web links.
+                            TextView::markdown("update-notes-text", notes)
+                                .image_source(|_| gpui::ImageSource::Custom(Arc::new(|_, _| None)))
+                                .on_link_click(|url, _, _, cx| {
+                                    if is_web_link(url) {
+                                        cx.open_url(url);
+                                    }
+                                }),
+                        ),
                 )
                 .child(
                     div().pt_3().child(
@@ -462,7 +475,7 @@ impl CaptureWorkspace {
         row(
             cx,
             "Check automatically",
-            "Asks GitHub at most once a day. Nothing is downloaded or installed without you.",
+            "Asks GitHub when the app starts, then at most once a day. Nothing is downloaded or installed without you.",
         )
         .child(
             Switch::new("update-automatic")
@@ -537,6 +550,25 @@ mod tests {
         assert_eq!(banner(cx), None);
         checked(Ok(Some(offer())), true, cx);
         assert!(banner(cx).is_some());
+
+        // The notes are formatted, and the text from the network opens nothing but web pages.
+        let notes = "## New\n\n- **Faster** `capture`\n\n![x](https://example.com/x.png)";
+        checked(
+            Ok(Some(AvailableUpdate::synthetic("9.0.0", notes))),
+            true,
+            cx,
+        );
+        cx.update_window(handle.into(), |_, window, cx| {
+            use gpui::test::TestWindowExt as _;
+            window.render_frame(cx);
+            window.click(("update-notes-button", 0usize), cx);
+            window.render_frame(cx);
+            assert!(window.try_find("update-notes").is_some());
+            window.close_dialog(cx);
+        })
+        .unwrap();
+        assert!(is_web_link("https://example.com"));
+        assert!(!is_web_link("file:///C:/Windows/notepad.exe") && !is_web_link("ms-settings:"));
 
         // Running work is never cut off by a restart.
         handle

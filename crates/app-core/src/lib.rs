@@ -220,7 +220,7 @@ mod upload_credentials;
 mod update;
 pub use update::{
     AvailableUpdate, ReadyUpdate, ReleaseArtifact, ReleaseManifest, UpdateOutcome, UpdateState,
-    check_for_update, download_update, install_update, try_finish_update,
+    check_for_update, download_update, install_update, issues_page, try_finish_update,
 };
 pub use history::transfer_history_file;
 pub use history::{

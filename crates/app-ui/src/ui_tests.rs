@@ -5469,6 +5469,26 @@ fn after_capture_switches_never_turn_everything_off(cx: &mut TestAppContext) {
     .unwrap();
 }
 
+#[gpui::test]
+fn title_bar_shows_the_version_and_opens_the_bug_reports(cx: &mut TestAppContext) {
+    use gpui::test::TestEventExt;
+    let handle = open_workspace(cx);
+    cx.update_window(handle.into(), |_, window, cx| {
+        window.render_frame(cx);
+        let version = format!("v{}", app_core::version());
+        assert_eq!(window.find("app-version").label(), Some(version.as_str()));
+        let target = window.find("report-bug").bounds().center();
+        let moved = target + gpui::point(px(2.), px(0.));
+        window.pointer_move(target, None, cx);
+        window.pointer_down(target, gpui::MouseButton::Left, cx);
+        // The test window panics when asked to move.
+        window.pointer_move(moved, Some(gpui::MouseButton::Left), cx);
+        window.pointer_up(moved, gpui::MouseButton::Left, cx);
+    })
+    .unwrap();
+    assert_eq!(cx.opened_url(), Some(app_core::issues_page()));
+}
+
 /// On Windows the title bar around the button is a drag area that swallows clicks.
 #[gpui::test]
 fn title_bar_search_takes_the_click_instead_of_moving_the_window(cx: &mut TestAppContext) {

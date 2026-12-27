@@ -135,19 +135,20 @@ fn a_broken_version_is_not_offered_again_and_state_survives_damage() {
     let folder = folder("state");
     let state = folder.join("updates.json");
     assert_eq!(UpdateState::load_at(&state), UpdateState::default());
-    assert!(UpdateState::load_at(&state).is_due());
+    assert!(UpdateState::load_at(&state).is_due(false));
     let saved = UpdateState::change_at(&state, |state| {
         state.checked();
         state.set_previews(true);
     })
     .unwrap();
-    assert!(!saved.is_due() && saved.previews());
+    // Until tomorrow only a new program start asks again.
+    assert!(!saved.is_due(false) && saved.is_due(true) && saved.previews());
     assert_eq!(UpdateState::load_at(&state), saved);
     // A clock set back must not silence checks for long.
     UpdateState::change_at(&state, |state| state.last_check += 10 * DAY).unwrap();
-    assert!(UpdateState::load_at(&state).is_due());
+    assert!(UpdateState::load_at(&state).is_due(false));
     UpdateState::change_at(&state, |state| state.automatic = false).unwrap();
-    assert!(!UpdateState::load_at(&state).is_due());
+    assert!(!UpdateState::load_at(&state).is_due(true));
     fs::write(&state, "{broken").unwrap();
     assert_eq!(UpdateState::load_at(&state), UpdateState::default());
     fs::remove_dir_all(folder).unwrap();

@@ -567,6 +567,7 @@ impl CaptureWorkspace {
     fn render_window_titlebar(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let colors = cx.theme().colors;
         let workbench = crate::theme::current(cx).workbench;
+        let version = gpui::SharedString::from(format!("v{}", app_core::version()));
         TitleBar::new()
             .when(workbench, |bar| bar.h(px(33.)).bg(colors.title_bar))
             .child(
@@ -582,6 +583,16 @@ impl CaptureWorkspace {
                             .text_sm()
                             .font_weight(gpui::FontWeight::SEMIBOLD)
                             .child("screenshots"),
+                    )
+                    .child(
+                        div()
+                            .id("app-version")
+                            .test_support()
+                            .flex_none()
+                            .text_xs()
+                            .text_color(colors.muted_foreground)
+                            .aria_label(version.clone())
+                            .child(version),
                     )
                     .child(
                         div()
@@ -617,7 +628,19 @@ impl CaptureWorkspace {
                             .on_click(cx.listener(|this, _, window, cx| {
                                 this.open_palette(PaletteMode::Commands, window, cx)
                             })),
-                    )),
+                    ))
+                    .child(
+                        div().flex_none().occlude().child(
+                            Button::new("report-bug")
+                                .ghost()
+                                .small()
+                                .when(workbench, |button| button.xsmall())
+                                .icon(ui_icon(cx, "report-bug", 14.).text_color(colors.danger))
+                                .accessibility_label("Report a bug")
+                                .tooltip("Report a bug on GitHub")
+                                .on_click(|_, _, cx| cx.open_url(&app_core::issues_page())),
+                        ),
+                    ),
             )
     }
 
@@ -709,6 +732,7 @@ pub(super) fn ui_icon(cx: &App, id: &'static str, edge: f32) -> Icon {
         "add-destination" => Glyph::Plus,
         "upload-history" => Glyph::Clock,
         "search-commands" => Glyph::Search,
+        "report-bug" => Glyph::Bug,
         "back" => Glyph::ArrowLeft,
         "open-submenu" => Glyph::ChevronRight,
         "working" => Glyph::LoaderCircle,

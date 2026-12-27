@@ -23,12 +23,12 @@ refuses to replace it.
 ## Publishing a version
 
 1. Raise `version` in `crates/app-core/Cargo.toml`: `0.1.0-alpha.2`, `0.1.0-beta.1`, `0.1.0-rc.1`
-   or `0.1.0`. Other forms are not recognized. Run `cargo check` so `Cargo.lock` follows, commit and
-   push to `main`.
-2. When the Rust workflow has passed for that commit, tag it and push the tag:
-   `git tag v<version>`, then `git push origin v<version>`. The "Windows build" workflow refuses a
-   tag that does not match the version or whose commit has not passed.
-3. Download the program and its setup from the finished run and try both:
+   or `0.1.0`. Other forms are not recognized. Run `cargo check` so `Cargo.lock` follows and commit,
+   best together with the last change of the release.
+2. Tag the commit and push both at once: `git tag v<version>`, then
+   `git push origin main v<version>`. The "Windows build" workflow builds while the Rust workflow
+   tests the same commit. It fails if the tag does not match the version or the tests do not pass.
+3. Only when the whole run is green, download the program and its setup and try both:
    `gh run download <run id> --name screenshots-v<version> --dir target/ci-release`
 4. With the tagged commit checked out, `cargo xtask update-release --binary target/ci-release/screenshots.exe`
    signs the program and writes it, the setup beside it and the signature files to `target/update-release/v<version>/`. It publishes
@@ -54,7 +54,7 @@ version set in `crates/app-core/Cargo.toml`, is never offered as an update, and 
 
 ## What the app does
 
-- It asks GitHub when a window opens, at most once a day; Settings → General → Updates turns that off.
+- It asks GitHub when the first window opens after a start, then at most once a day; Settings → General → Updates turns that off.
   The request contains no user or device data beyond what any web request reveals.
 - Preview versions are offered to preview installations, or when switched on.
 - Downloading and restarting each need a click. Restarting waits until captures, uploads and the
