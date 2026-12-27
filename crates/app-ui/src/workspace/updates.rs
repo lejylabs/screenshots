@@ -1,7 +1,7 @@
 //! Updates: a quiet check after a start and at most once a day after that, a dialog once per new
 //! version, then only a hint in the status bar. Never a download or restart nobody asked for.
 use super::{settings::row, *};
-use app_core::{AvailableUpdate, ReadyUpdate, UpdateOutcome, UpdateState};
+use app_core::{AvailableUpdate, ReadyUpdate, UpdateChannel, UpdateOutcome, UpdateState};
 use gpui::component::{WindowExt as _, progress::Progress, text::TextView};
 use std::sync::{
     Arc,
@@ -108,12 +108,12 @@ impl CaptureWorkspace {
         if self.update_busy() || self.quitting || !self.updates.live {
             return;
         }
-        let previews = self.updates.state.previews();
+        let channel = self.updates.state.channel();
         self.updates.phase = Phase::Checking;
         cx.spawn(async move |this, cx| {
             let (found, state) = cx
                 .background_spawn(async move {
-                    let found = app_core::check_for_update(previews);
+                    let found = app_core::check_for_update(channel);
                     // A failed check counts too, so being offline does not mean asking all day.
                     let state = UpdateState::change(UpdateState::checked);
                     (found, state)
@@ -529,11 +529,30 @@ impl CaptureWorkspace {
         )
         .child(
             Switch::new("update-previews")
-                .checked(self.updates.state.previews())
+                // Nightly builds include them.
+                .checked(self.updates.state.channel() >= UpdateChannel::Preview)
+                .disabled(self.updates.state.channel() == UpdateChannel::Nightly)
                 .accessibility_label(tr("Offer preview versions"))
                 .on_change(cx.listener(|this, on: &bool, _, cx| {
                     let on = *on;
                     this.change_update_state(cx, move |state| state.set_previews(on))
+                })),
+        )
+    }
+
+    pub(super) fn render_update_nightlies(&self, cx: &mut Context<Self>) -> gpui::Div {
+        row(
+            cx,
+            "Nightly builds",
+            "Also offer the newest state of development, up to once a day. Nobody has tried these builds before you. After switching this off, you stay on the installed build until a newer regular version appears.",
+        )
+        .child(
+            Switch::new("update-nightlies")
+                .checked(self.updates.state.channel() == UpdateChannel::Nightly)
+                .accessibility_label(tr("Offer nightly builds"))
+                .on_change(cx.listener(|this, on: &bool, _, cx| {
+                    let on = *on;
+                    this.change_update_state(cx, move |state| state.set_nightlies(on))
                 })),
         )
     }

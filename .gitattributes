@@ -3,3 +3,5 @@
 # Keep restored upstream notices byte-identical on Windows checkouts too.
 /vendor/accesskit_unix/LICENSE-* -text
 /vendor/accesskit_atspi_common/LICENSE-* -text
+# Run by GitHub on Linux.
+/.github/scripts/*.sh text eol=lf

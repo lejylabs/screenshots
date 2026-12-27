@@ -18,21 +18,38 @@ use std::{
 };
 
 const REPOSITORY: &str = "lejylabs/screenshots";
-/// Where people report bugs.
+/// Where people report bugs. The form starts with the exact version; nothing is sent by opening it.
 pub fn issues_page() -> String {
-    format!("https://github.com/{REPOSITORY}/issues")
+    format!(
+        "https://github.com/{REPOSITORY}/issues/new?body=Version%3A%20{}%20({})%0A%0A",
+        crate::version(),
+        std::env::consts::OS
+    )
 }
 
 const PUBLIC_KEY: &str = include_str!("../../../config/update-public-key.txt");
+/// The other half is on GitHub, so this key counts for nightly versions and nothing else.
+const NIGHTLY_PUBLIC_KEY: &str = include_str!("../../../config/nightly-public-key.txt");
 const FINISH: &str = "--finish-update";
 const MAX_PROGRAM: u64 = 512 * 1024 * 1024;
 const DAY: i64 = 24 * 60 * 60;
 
+/// Which versions are offered. Each channel includes the ones before it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum UpdateChannel {
+    Release,
+    Preview,
+    Nightly,
+}
+
 /// `1.2.3`, or a preview such as `1.2.3-alpha.4`. Previews come before their release.
+/// A nightly names what it was built on top of and follows it: `1.2.3-alpha.4.nightly.<date>.<run>`
+/// comes before `1.2.3-alpha.5`. After the release `1.2.3` it is `1.2.4-nightly.<date>.<run>`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct Version {
     numbers: [u32; 3],
     preview: Option<(u8, u32)>,
+    nightly: Option<(u32, u32)>,
 }
 
 impl Version {
@@ -51,15 +68,40 @@ impl Version {
         if parts.next().is_some() {
             return None;
         }
-        let preview = match preview {
-            None => None,
-            Some(preview) => {
-                let (stage, count) = preview.split_once('.')?;
-                let stage = ["alpha", "beta", "rc"].iter().position(|name| *name == stage)?;
-                Some((stage as u8, number(count)?))
-            }
+        let Some(preview) = preview else {
+            return Some(Self { numbers, preview: None, nightly: None });
         };
-        Some(Self { numbers, preview })
+        let mut parts = preview.split('.').peekable();
+        // Without a stage of its own, a nightly comes before the first alpha.
+        let stage = if parts.peek() == Some(&"nightly") {
+            (0, 0)
+        } else {
+            let name = parts.next()?;
+            let stage = ["alpha", "beta", "rc"].iter().position(|stage| *stage == name)?;
+            (stage as u8 + 1, number(parts.next()?)?)
+        };
+        let nightly = match parts.next() {
+            None => None,
+            Some("nightly") => Some((number(parts.next()?)?, number(parts.next()?)?)),
+            Some(_) => return None,
+        };
+        parts.next().is_none().then_some(Self { numbers, preview: Some(stage), nightly })
+    }
+
+    fn channel(&self) -> UpdateChannel {
+        match (self.nightly, self.preview) {
+            (Some(_), _) => UpdateChannel::Nightly,
+            (None, Some(_)) => UpdateChannel::Preview,
+            (None, None) => UpdateChannel::Release,
+        }
+    }
+
+    /// The only key that may sign this version.
+    fn key(&self) -> &'static str {
+        match self.channel() {
+            UpdateChannel::Nightly => NIGHTLY_PUBLIC_KEY,
+            _ => PUBLIC_KEY,
+        }
     }
 }
 
@@ -67,7 +109,7 @@ impl Ord for Version {
     fn cmp(&self, other: &Self) -> Ordering {
         // A release has no preview part and follows all of them.
         let stage = |version: &Self| version.preview.unwrap_or((u8::MAX, 0));
-        (self.numbers, stage(self)).cmp(&(other.numbers, stage(other)))
+        (self.numbers, stage(self), self.nightly).cmp(&(other.numbers, stage(other), other.nightly))
     }
 }
 impl PartialOrd for Version {
@@ -192,7 +234,7 @@ struct ListedAsset {
 }
 
 /// Newest complete release above `current`, with its notes.
-fn newest(listed: Vec<Listed>, current: &Version, previews: bool) -> Option<(Version, String, String)> {
+fn newest(listed: Vec<Listed>, current: &Version, channel: UpdateChannel) -> Option<(Version, String, String)> {
     listed
         .into_iter()
         .filter(|release| {
@@ -205,7 +247,7 @@ fn newest(listed: Vec<Listed>, current: &Version, previews: bool) -> Option<(Ver
             let name = release.tag_name.strip_prefix('v')?.to_owned();
             Some((Version::parse(&name)?, name, release.body.unwrap_or_default()))
         })
-        .filter(|(version, ..)| version > current && (previews || version.preview.is_none()))
+        .filter(|(version, ..)| version > current && version.channel() <= channel)
         .max_by(|left, right| left.0.cmp(&right.0))
         .map(|(version, name, notes)| {
             let notes = notes
@@ -279,19 +321,19 @@ fn file_url(version: &str, file: &str) -> String {
 }
 
 /// Blocking. None means this version is the newest one.
-pub fn check_for_update(previews: bool) -> Result<Option<AvailableUpdate>> {
+pub fn check_for_update(channel: UpdateChannel) -> Result<Option<AvailableUpdate>> {
     let current = Version::parse(crate::version()).context("This build has no release version")?;
     run(async move {
         let client = client()?;
         let list = format!("https://api.github.com/repos/{REPOSITORY}/releases?per_page=20");
         let listed = serde_json::from_slice(&fetch(&client, &list, 4 * 1024 * 1024).await?)
             .context("GitHub sent an unexpected answer")?;
-        let Some((_, version, notes)) = newest(listed, &current, previews) else {
+        let Some((found, version, notes)) = newest(listed, &current, channel) else {
             return Ok(None);
         };
         let manifest = fetch(&client, &file_url(&version, "release.json"), 64 * 1024).await?;
         let signature = fetch(&client, &file_url(&version, "release.json.sig"), 64).await?;
-        let manifest = ReleaseManifest::verified(&manifest, &signature, PUBLIC_KEY)?;
+        let manifest = ReleaseManifest::verified(&manifest, &signature, found.key())?;
         // Otherwise an old signed release could be offered under a new name.
         ensure!(manifest.version == version, "The update does not match its release");
         let program = manifest
@@ -609,6 +651,8 @@ pub struct UpdateState {
     pub automatic: bool,
     /// None follows the installed version: previews stay on previews.
     previews: Option<bool>,
+    /// None follows the installed version too.
+    nightlies: Option<bool>,
     last_check: i64,
     /// Declined in the app; an automatic check stays quiet about it.
     pub skipped: Option<String>,
@@ -618,7 +662,15 @@ pub struct UpdateState {
 
 impl Default for UpdateState {
     fn default() -> Self {
-        Self { automatic: true, previews: None, last_check: 0, skipped: None, pending: None, failed: None }
+        Self {
+            automatic: true,
+            previews: None,
+            nightlies: None,
+            last_check: 0,
+            skipped: None,
+            pending: None,
+            failed: None,
+        }
     }
 }
 
@@ -630,13 +682,24 @@ pub enum UpdateOutcome {
 }
 
 impl UpdateState {
-    pub fn previews(&self) -> bool {
-        self.previews.unwrap_or_else(|| {
-            Version::parse(crate::version()).is_some_and(|version| version.preview.is_some())
-        })
+    pub fn channel(&self) -> UpdateChannel {
+        self.channel_for(crate::version())
+    }
+    fn channel_for(&self, installed: &str) -> UpdateChannel {
+        let installed = Version::parse(installed).map_or(UpdateChannel::Release, |version| version.channel());
+        if self.nightlies.unwrap_or(installed == UpdateChannel::Nightly) {
+            UpdateChannel::Nightly
+        } else if self.previews.unwrap_or(installed >= UpdateChannel::Preview) {
+            UpdateChannel::Preview
+        } else {
+            UpdateChannel::Release
+        }
     }
     pub fn set_previews(&mut self, previews: bool) {
         self.previews = Some(previews);
+    }
+    pub fn set_nightlies(&mut self, nightlies: bool) {
+        self.nightlies = Some(nightlies);
     }
 
     /// An automatic check after every program start, otherwise at most one a day.

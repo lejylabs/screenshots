@@ -1,16 +1,35 @@
 name: Dependency policy
 
+# Runs when something it checks changes, and daily because new advisories appear without a commit.
 on:
   push:
+    branches: [main]
+    # Keep in line with .github/scripts/changes.sh.
+    paths: &inputs
+      - "**/Cargo.toml"
+      - "Cargo.lock"
+      - "rust-toolchain.toml"
+      - ".cargo/**"
+      - "deny.toml"
+      - "config/vendored-upstream-advisories.json"
+      # Every file counts here, documentation included: the check fingerprints the whole folder.
+      - "vendor/**"
+      - "xtask/**"
+      - "apps/installer/**"
+      - ".github/workflows/dependencies.yml"
   pull_request:
+    paths: *inputs
+  schedule:
+    # Before the nightly build, which waits for the result.
+    - cron: "43 1 * * *"
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: dependency-policy-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: dependency-policy-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   native-dependency-policy:
@@ -23,7 +42,7 @@ jobs:
       SCREENSHOTS_DENY_VERSION: "0.20.2"
       SCREENSHOTS_DENY_SOURCE_SHA256: e528dfcbe739af7ce37a77d3d6df1b29dd6887b1c701d888820c0f16b864f737
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # Vendored fonts are Git LFS objects and part of the source fingerprint.
           lfs: true
@@ -102,7 +121,7 @@ jobs:
           set -euo pipefail
           mkdir -p "$SCREENSHOTS_POLICY_EVIDENCE"
           cargo xtask ci advisory-snapshots
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: dependency-policy-evidence

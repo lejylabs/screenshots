@@ -27,7 +27,8 @@ refuses to replace it.
    best together with the last change of the release.
 2. Tag the commit and push both at once: `git tag v<version>`, then
    `git push origin main v<version>`. The "Windows build" workflow builds while the Rust workflow
-   tests the same commit. It fails if the tag does not match the version or the tests do not pass.
+   tests the same commit. It fails if the tag does not match the version, or if the tests or the
+   dependency policy did not pass on `main` for the same code.
 3. Only when the whole run is green, download the program and its setup and try both:
    `gh run download <run id> --name screenshots-v<version> --dir target/ci-release`
 4. With the tagged commit checked out, `cargo xtask update-release --binary target/ci-release/screenshots.exe`
@@ -36,8 +37,8 @@ refuses to replace it.
 5. Create the GitHub release `v<version>` with exactly these files; the command prints the call.
    Do not change a file afterwards, its signature or checksum would no longer match.
 
-The private key is deliberately not a GitHub secret: access to the repository alone must not be
-enough to ship an update.
+This private key is deliberately not a GitHub secret: access to the repository alone must not be
+enough to ship an update to everyone.
 
 A release without `release.json` and `release.json.sig` is ignored, so a release that is still
 being uploaded is never offered.
@@ -48,15 +49,44 @@ To build locally instead: `cargo build --locked --release -p screenshots`, then
 
 ## Nightly builds
 
-The same workflow builds `main` every night if it has changed, or on request. The program is an
-unsigned artifact of that run, together with its setup, kept for 14 days; downloading it needs a GitHub login. It reports the
-version set in `crates/app-core/Cargo.toml`, is never offered as an update, and is meant for testing only.
+The same workflow builds `main` every night if code changed since its last successful run there, or
+on request. It publishes the build as a pre-release once the Windows and Linux tests and the
+dependency policy have passed for the same code. The app offers it only where **Nightly builds** is
+switched on; turning that off leads back to the next regular version.
+
+A nightly is named after the version it was built on top of, the day and the workflow run:
+`0.1.0-alpha.5.nightly.20261228.42` comes after `0.1.0-alpha.5` and before `0.1.0-alpha.6`. After
+the release `0.1.0` it is `0.1.1-nightly.20261228.42`. The app shows this version at the bottom left
+and puts it into a new bug report, and `git show v<version>` finds the commit. The seven newest
+nightly releases stay online; the tags are kept.
+
+Builds of other branches, and all builds while the key is missing on GitHub, are only artifacts of
+their run, kept for 14 days.
+
+### The nightly key
+
+Nightlies are signed on GitHub, with a key of their own. The app accepts that key
+(`config/nightly-public-key.txt`) for nightly versions only, so whoever gets hold of it can reach
+people who switched nightlies on, but nobody else. `release-keys/nightly-private.pem` is the copy on
+the release computer. To set it up on GitHub, once:
+
+1. Create the environment `nightly` in the repository settings and allow only the branch `main`.
+2. `gh secret set NIGHTLY_KEY --env nightly < release-keys/nightly-private.pem`
+
+To replace a leaked key, delete the secret and the nightly releases, then create a new pair:
+
+```sh
+openssl genpkey -algorithm ed25519 -out release-keys/nightly-private.pem
+openssl pkey -in release-keys/nightly-private.pem -pubout -outform DER | tail -c 32 | od -An -v -tx1 | tr -d ' \n' > config/nightly-public-key.txt
+```
+
+Installed nightlies accept the new key only after a regular version that contains it.
 
 ## What the app does
 
 - It asks GitHub when the first window opens after a start, then at most once a day; Settings → General → Updates turns that off.
   The request contains no user or device data beyond what any web request reveals.
-- Preview versions are offered to preview installations, or when switched on.
+- Preview versions are offered to preview installations, or when switched on. Nightly builds work the same way.
 - A new version opens a dialog once. After **Later** only a hint beside the version in the status bar
   remains. **Update now** downloads and then restarts if the dialog is still open; otherwise the status
   bar offers the restart. Nothing restarts while captures, uploads or the editor are in use.

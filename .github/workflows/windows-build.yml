@@ -1,11 +1,11 @@
 name: Windows build
 
-# Builds the shipped Windows program for a version tag, and every night if main has changed.
-# It publishes nothing and has no signing key: releases are signed on the release computer
-# (docs/releasing.md), and nightly builds are plain artifacts that no installed copy is offered.
+# Builds the shipped Windows program for a version tag, and every night if code on main has changed.
+# A version is signed and published on the release computer (docs/releasing.md). A nightly is
+# published here, signed with a key that the app accepts for nightly versions only.
 on:
   push:
-    tags: ["v*"]
+    tags: ["v*", "!v*nightly*"]
   schedule:
     - cron: "17 2 * * *"
   workflow_dispatch:
@@ -15,19 +15,32 @@ permissions:
 
 concurrency:
   group: windows-build-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+  # Never stop in the middle of publishing.
+  cancel-in-progress: false
 
 defaults:
   run:
     shell: bash
 
 jobs:
+  # A nightly is due when code changed since the last successful run on main. A failed night is
+  # therefore tried again. If that cannot be determined, it builds.
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
     outputs:
       build: ${{ steps.decide.outputs.build }}
     steps:
+      - name: Fetch the history without file contents
+        if: github.event_name == 'schedule'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          sparse-checkout: .github
       - id: decide
         env:
           GH_TOKEN: ${{ github.token }}
@@ -35,53 +48,51 @@ jobs:
         run: |
           build=true
           if [ "$GITHUB_EVENT_NAME" = schedule ]; then
-            # Scheduled runs can start late, so look back a little further than a day.
-            since=$(date -u -d '26 hours ago' +%Y-%m-%dT%H:%M:%SZ)
-            changed=$(gh api "repos/$GH_REPO/commits?sha=$GITHUB_SHA&since=$since&per_page=1" --jq length)
-            [ "$changed" != 0 ] || build=false
+            last=$(gh run list --workflow windows-build.yml --branch main --status success --limit 1 --json headSha --jq '.[0].headSha // empty') || last=
+            if [ -n "$last" ] && changed=$(.github/scripts/changes.sh code "$last" HEAD); then
+              echo "Changed since $last:"
+              echo "${changed:-nothing that affects the program}"
+              [ -n "$changed" ] || build=false
+            fi
           fi
           echo "build=$build" >> "$GITHUB_OUTPUT"
 
-  # Tests are not repeated for a tag. This waits for the Windows and Linux tests on main while the
-  # program is being built, so the whole run is green only if both succeeded. The macOS test does not
-  # hold up a release: there is no macOS download, and its runners can take long to become available.
+  # Checks are not repeated here. This waits for those on main while the program is being built, so
+  # nothing is released or published unless they passed. The macOS test does not hold it up: there
+  # is no macOS download, and its runners can take long to become available.
   tested:
-    if: github.ref_type == 'tag'
+    needs: check
+    if: needs.check.outputs.build == 'true' && (github.ref_type == 'tag' || github.ref == 'refs/heads/main')
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { workflow: rust.yml, scope: code, jobs: "windows|ubuntu" }
+          - { workflow: dependencies.yml, scope: dependencies, jobs: "." }
     runs-on: ubuntu-latest
     timeout-minutes: 90
     permissions:
       contents: read
       actions: read
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          sparse-checkout: .github
       - env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: |
-          missing=0
-          while true; do
-            run=$(gh run list --workflow rust.yml --branch main --commit "$GITHUB_SHA" --limit 1 --json databaseId --jq '.[0].databaseId // empty')
-            if [ -z "$run" ]; then
-              # The tag can arrive a moment before the run on main is registered.
-              missing=$((missing + 1))
-              if [ "$missing" -ge 10 ]; then
-                echo "::error::There is no Rust run on main for this commit."
-                exit 1
-              fi
-            else
-              state=$(gh run view "$run" --json jobs --jq '[.jobs[] | select(.name | test("windows|ubuntu"))] | if any(.status == "completed" and .conclusion != "success") then "failed" elif length == 2 and all(.conclusion == "success") then "passed" else "waiting" end')
-              case "$state" in
-                passed) echo "The Windows and Linux tests have passed."; exit 0 ;;
-                failed) echo "::error::The Windows or Linux tests did not pass. Re-run this job once they have."; exit 1 ;;
-              esac
-            fi
-            sleep 20
-          done
+        run: .github/scripts/require-run.sh "${{ matrix.workflow }}" "${{ matrix.scope }}" "${{ matrix.jobs }}"
 
   build:
     needs: check
     if: needs.check.outputs.build == 'true'
     runs-on: windows-latest
     timeout-minutes: 120
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      name: ${{ steps.version.outputs.name }}
     steps:
       # The vendored cosmic-text fonts are Git LFS objects.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -97,10 +108,16 @@ jobs:
               echo "::error::Tag $GITHUB_REF_NAME does not match version $version in crates/app-core/Cargo.toml"
               exit 1
             fi
-            name="screenshots-v$version"
           else
-            name="screenshots-nightly-${GITHUB_SHA::8}"
+            # Follows the version it was built on top of; see Version in crates/app-core/src/update.rs.
+            build="nightly.$(date -u +%Y%m%d).$GITHUB_RUN_NUMBER"
+            case "$version" in
+              *-*) version="$version.$build" ;;
+              *) version="${version%.*}.$((${version##*.} + 1))-$build" ;;
+            esac
+            echo "SCREENSHOTS_BUILD_VERSION=$version" >> "$GITHUB_ENV"
           fi
+          name="screenshots-v$version"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "name=$name" >> "$GITHUB_OUTPUT"
       - name: Install the pinned toolchain
@@ -137,3 +154,62 @@ jobs:
             target/release/screenshots-setup.exe
           if-no-files-found: error
           retention-days: ${{ github.ref_type == 'tag' && 90 || 14 }}
+
+  # Only main, and only after the checks. The environment "nightly" holds the key and admits only
+  # main. This job runs no code of the project or its dependencies beside the key.
+  publish:
+    needs: [tested, build]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: nightly
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          sparse-checkout: |
+            .github
+            config
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ needs.build.outputs.name }}
+          path: program
+      - name: Sign
+        id: sign
+        env:
+          NIGHTLY_KEY: ${{ secrets.NIGHTLY_KEY }}
+        run: |
+          if [ -z "$NIGHTLY_KEY" ]; then
+            echo "::warning::NIGHTLY_KEY is not set, so this nightly is only an artifact. See docs/releasing.md."
+            exit 0
+          fi
+          .github/scripts/sign-nightly.sh "$VERSION" program release
+          echo "signed=true" >> "$GITHUB_OUTPUT"
+      - name: Publish
+        if: steps.sign.outputs.signed == 'true'
+        run: |
+          previous=$(git describe --tags --abbrev=0 --match 'v*' HEAD)
+          {
+            echo "Automatic build of $GITHUB_SHA. Nobody has tried it yet."
+            echo
+            echo "Changes since $previous:"
+            echo
+            git log --no-merges --max-count=50 --format='- %s' "$previous..HEAD"
+          } > notes.md
+          gh release create "v$VERSION" --target "$GITHUB_SHA" --title "v$VERSION" --prerelease --latest=false \
+            --notes-file notes.md release/*
+      # Installed copies read only the 20 newest releases, so nightlies must not push out the others.
+      # The tags stay: they lead from a bug report to the commit.
+      - name: Remove old nightly releases
+        if: steps.sign.outputs.signed == 'true'
+        run: |
+          gh release list --limit 100 --json tagName,publishedAt,isDraft --jq '[.[] | select(.isDraft | not)
+            | select(.tagName | test("[.-]nightly[.][0-9]{8}[.][0-9]+$"))] | sort_by(.publishedAt) | reverse | .[7:][].tagName' |
+            while read -r tag; do gh release delete "$tag" --yes; done

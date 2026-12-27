@@ -5,6 +5,8 @@ Downloads for every version are on the [releases page](https://github.com/lejyla
 ## Unreleased
 
 - **New screenshot** and window captures now do what **After capture** says instead of always asking. Hold `Ctrl` while releasing the mouse, or take a tool first, to annotate.
+- **Nightly builds** under **Settings → General → Updates** offers the newest state of development.
+- **Report a bug** opens a new report that already contains your version.
 - Updated libraries, among them the user interface framework (GPUI Kit 1.1). Look and controls stay the same.
 
 ## 0.1.0-alpha.5

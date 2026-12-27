@@ -63,6 +63,9 @@ fails until the package is updated, replaced or removed.
 
 ## Provenance, obligations and cost
 
+The job runs when a manifest, `Cargo.lock`, the policy, `vendor`, `xtask` or its installer
+dependency changes, and once a day, because new advisories appear without a commit.
+
 The dedicated Ubuntu job pins Rust 1.100.0 and cargo-deny 0.20.2, verifies the tool
 archive before compilation, and records its source lock and compiled binary
 hashes. Checkout/artifact actions use pinned commits. No compiled-tool/advisory

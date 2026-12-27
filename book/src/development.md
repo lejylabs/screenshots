@@ -45,7 +45,7 @@ cargo test --locked -p app-ui <name>
 - Tests marked `#[ignore]` can open windows, read the real screen or replace the clipboard. Read the test before running one.
 - Do not run `cargo fmt` on the whole workspace: it rewrites files that have nothing to do with your change. Format new files with `rustfmt --edition 2024 <file>`.
 - A new icon must be listed in `crates/app-ui/src/assets.rs`; a test checks this.
-- GitHub tests every push to `main` on Windows, Linux and macOS.
+- GitHub tests pull requests and every push to `main` on Windows, Linux and macOS. Changes that only touch documentation are skipped; the list is at the top of `rust.yml`.
 
 ## Change this guide
 

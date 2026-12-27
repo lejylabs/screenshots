@@ -694,6 +694,9 @@ Check for updates automatically	Automatisch nach Updates suchen
 Preview versions	Vorabversionen
 Also offer alpha and beta versions. They come earlier and break more often.	Bietet auch Alpha- und Beta-Versionen an. Sie kommen früher und haben öfter Fehler.
 Offer preview versions	Vorabversionen anbieten
+Nightly builds	Nightly-Versionen
+Also offer the newest state of development, up to once a day. Nobody has tried these builds before you. After switching this off, you stay on the installed build until a newer regular version appears.	Auch den neuesten Entwicklungsstand anbieten, höchstens einmal am Tag. Diese Versionen hat vor dir niemand ausprobiert. Nach dem Ausschalten bleibt die installierte Version, bis eine neuere reguläre erscheint.
+Offer nightly builds	Nightly-Versionen anbieten
 Release page	Seite der Version
 {} link copied	{}-Link kopiert
 {} link copied to clipboard	{}-Link in die Zwischenablage kopiert

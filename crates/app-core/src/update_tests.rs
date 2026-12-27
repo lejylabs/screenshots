@@ -19,11 +19,11 @@ fn folder(name: &str) -> PathBuf {
 
 #[test]
 fn versions_order_previews_before_their_release() {
-    let ordered = ["0.1.0-alpha.1", "0.1.0-alpha.2", "0.1.0-alpha.10", "0.1.0-beta.1", "0.1.0-rc.1", "0.1.0", "0.1.1-alpha.1", "0.2.0", "1.0.0"];
+    let ordered = ["0.1.0-alpha.1", "0.1.0-alpha.2", "0.1.0-alpha.10", "0.1.0-alpha.10.nightly.20261228.9", "0.1.0-alpha.10.nightly.20261228.10", "0.1.0-alpha.10.nightly.20261229.11", "0.1.0-alpha.11", "0.1.0-beta.1", "0.1.0-rc.1", "0.1.0", "0.1.1-nightly.20270101.12", "0.1.1-alpha.1", "0.2.0", "1.0.0"];
     for pair in ordered.windows(2) {
         assert!(Version::parse(pair[0]).unwrap() < Version::parse(pair[1]).unwrap(), "{pair:?}");
     }
-    for invalid in ["", "1", "1.2", "1.2.3.4", "01.2.3", "1.2.x", "1.2.3-", "1.2.3-alpha", "1.2.3-alpha.01", "1.2.3-nightly.1", "+1.2.3", "1.2.3/../x"] {
+    for invalid in ["", "1", "1.2", "1.2.3.4", "01.2.3", "1.2.x", "1.2.3-", "1.2.3-alpha", "1.2.3-alpha.01", "1.2.3-nightly.1", "1.2.3-nightly.1.2.3", "1.2.3-alpha.nightly.1.2", "1.2.3-alpha.1.2", "1.2.3-alpha.1.nightly.01.2", "1.2.3-nightly.1.2.nightly.1.2", "+1.2.3", "1.2.3/../x"] {
         assert!(Version::parse(invalid).is_none(), "{invalid}");
     }
     assert!(Version::parse(crate::version()).is_some());
@@ -44,14 +44,21 @@ fn only_complete_newer_releases_of_the_channel_are_offered() {
             release("v0.2.5", false, &["release.json"]),
             release("v0.2.0-alpha.2", false, ALL),
             release("v0.1.1", false, ALL),
+            release("v0.2.0-alpha.2.nightly.20261228.42", false, ALL),
             release("nonsense", false, ALL),
         ]
     };
     let current = Version::parse("0.1.0").unwrap();
-    let (_, name, notes) = newest(list(), &current, true).unwrap();
+    let (_, name, notes) = newest(list(), &current, UpdateChannel::Preview).unwrap();
     assert_eq!((name.as_str(), notes.as_str()), ("0.2.0-alpha.2", "Line\n[31mnext"));
-    assert_eq!(newest(list(), &current, false).unwrap().1, "0.1.1");
-    assert!(newest(list(), &Version::parse("0.2.0").unwrap(), true).is_none());
+    assert_eq!(newest(list(), &current, UpdateChannel::Release).unwrap().1, "0.1.1");
+    let (nightly, name, _) = newest(list(), &current, UpdateChannel::Nightly).unwrap();
+    assert_eq!(name, "0.2.0-alpha.2.nightly.20261228.42");
+    // After switching nightlies off, the next preview is an update, the one before it is not.
+    assert!(newest(list(), &nightly, UpdateChannel::Preview).is_none());
+    let next = newest(vec![release("v0.2.0-alpha.3", false, ALL)], &nightly, UpdateChannel::Preview);
+    assert_eq!(next.unwrap().1, "0.2.0-alpha.3");
+    assert!(newest(list(), &Version::parse("0.2.0").unwrap(), UpdateChannel::Nightly).is_none());
 }
 
 #[test]
@@ -79,7 +86,34 @@ fn manifests_need_the_project_signature_and_safe_names() {
         let bad = manifest(file);
         assert!(ReleaseManifest::verified(&bad, key.sign(&bad).as_ref(), &public).is_err(), "{file}");
     }
-    assert_eq!(decode_hex(PUBLIC_KEY.trim()).unwrap().len(), 32);
+    for key in [PUBLIC_KEY, NIGHTLY_PUBLIC_KEY] {
+        assert_eq!(decode_hex(key.trim()).unwrap().len(), 32);
+    }
+    // The nightly key on GitHub must not be able to sign anything else.
+    assert_ne!(PUBLIC_KEY.trim(), NIGHTLY_PUBLIC_KEY.trim());
+    for (version, key) in [
+        ("0.1.0", PUBLIC_KEY),
+        ("0.1.0-alpha.5", PUBLIC_KEY),
+        ("0.1.0-alpha.5.nightly.20261228.42", NIGHTLY_PUBLIC_KEY),
+        ("0.1.1-nightly.20261228.42", NIGHTLY_PUBLIC_KEY),
+    ] {
+        assert_eq!(Version::parse(version).unwrap().key(), key, "{version}");
+    }
+}
+
+#[test]
+fn the_channel_follows_the_installed_version_until_it_is_chosen() {
+    let mut state = UpdateState::default();
+    let nightly = "0.1.0-alpha.5.nightly.20261228.42";
+    assert_eq!(state.channel_for("0.1.0"), UpdateChannel::Release);
+    assert_eq!(state.channel_for("0.1.0-alpha.5"), UpdateChannel::Preview);
+    assert_eq!(state.channel_for(nightly), UpdateChannel::Nightly);
+    state.set_nightlies(false);
+    assert_eq!(state.channel_for(nightly), UpdateChannel::Preview);
+    state.set_previews(false);
+    assert_eq!(state.channel_for(nightly), UpdateChannel::Release);
+    state.set_nightlies(true);
+    assert_eq!(state.channel_for("0.1.0"), UpdateChannel::Nightly);
 }
 
 /// How the fake program behaves after it was started.
@@ -142,7 +176,7 @@ fn a_broken_version_is_not_offered_again_and_state_survives_damage() {
     })
     .unwrap();
     // Until tomorrow only a new program start asks again.
-    assert!(!saved.is_due(false) && saved.is_due(true) && saved.previews());
+    assert!(!saved.is_due(false) && saved.is_due(true) && saved.channel() >= UpdateChannel::Preview);
     assert_eq!(UpdateState::load_at(&state), saved);
     // A clock set back must not silence checks for long.
     UpdateState::change_at(&state, |state| state.last_check += 10 * DAY).unwrap();

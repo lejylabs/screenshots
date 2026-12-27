@@ -229,7 +229,8 @@ mod upload;
 mod upload_credentials;
 mod update;
 pub use update::{
-    AvailableUpdate, ReadyUpdate, ReleaseArtifact, ReleaseManifest, UpdateOutcome, UpdateState,
+    AvailableUpdate, ReadyUpdate, ReleaseArtifact, ReleaseManifest, UpdateChannel, UpdateOutcome,
+    UpdateState,
     check_for_update, download_update, install_update, issues_page, try_finish_update,
 };
 pub use history::transfer_history_file;
@@ -372,8 +373,9 @@ pub use capture::{
     validate_image_size,
 };
 
+/// The version of the source tree, or the one that the nightly build passes in.
 pub fn version() -> &'static str {
-    env!("CARGO_PKG_VERSION")
+    option_env!("SCREENSHOTS_BUILD_VERSION").unwrap_or(env!("CARGO_PKG_VERSION"))
 }
 
 #[cfg(target_os = "linux")]
