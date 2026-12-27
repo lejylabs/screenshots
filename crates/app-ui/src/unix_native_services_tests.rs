@@ -70,14 +70,13 @@ fn repeated_minimize_and_reopen_releases_the_control_thumbnail_atlas_entry(
             .update(cx, |this, window, cx| {
                 this.minimize_unix_control(window, cx);
                 assert!(this.last_render.is_none());
-                assert!(!window.has_image_atlas_entry(&render));
-                cx.notify();
             })
             .unwrap();
         cx.run_until_parked();
         handle
             .update(cx, |_, window, _| {
                 assert_eq!(window.visibility(), gpui::WindowVisibility::Hidden);
+                assert!(!window.has_image_atlas_entry(&render));
                 show_control_window(window).unwrap();
             })
             .unwrap();

@@ -180,6 +180,8 @@ impl CaptureWorkspace {
                 cx.notify();
                 return;
             }
+            // GPUI keeps a painted image until a frame without it is drawn.
+            cx.notify();
         }
         self.hide_history(cx);
         self.hide_upload_history();

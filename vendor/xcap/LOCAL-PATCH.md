@@ -61,6 +61,14 @@ The application uses physical metadata for display/region admission. X11
 endpoint checks do not establish detection of restored A/B/A topology changes.
 
 
+## Linux X11 monitors without exactly one output
+
+0.11 also lists RandR monitors without an output and refuses their rotation, as
+well as that of a monitor made of several outputs. Either one made the whole
+display list fail. As in 0.9.10, monitors without an output are not listed, and
+a monitor of several outputs reports the rotation and frequency of its first.
+
+
 ## Verified native X11 ZPixmap layout
 
 The Linux still-image path now admits the actual TrueColor visual, RGB masks,

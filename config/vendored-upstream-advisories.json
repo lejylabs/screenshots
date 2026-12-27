@@ -101,9 +101,9 @@
       "published_manifest_sha256": "da18f50fdb123874469241e32d6ff4014638984ca995b724e90769ceaed1d560",
       "published_checksum_api": "https://crates.io/api/v1/crates/cosmic-text/0.19.0",
       "local_source": {
-        "sha256": "d3bac2a729dddf7a31b28db042fb3d27bb46e581216d0e8929af9553e4e58868",
-        "files": 113,
-        "bytes": 5797557
+        "sha256": "3a27256a8a3503fdc1a1a99415e47d52820f491666859a2aeccd08f20e02d358",
+        "files": 114,
+        "bytes": 5828659
       }
     },
     {
@@ -205,9 +205,9 @@
       "published_manifest_sha256": "73cb684f880d1f35c09f0d22836288b86257ae752f55fafe812ef8c2a080b114",
       "published_checksum_api": "https://crates.io/api/v1/crates/xcap/0.11.0",
       "local_source": {
-        "sha256": "05cb0659dde28202ab1930d80a3d95bdf3d657e6c1327aa47c2dbb3e762b8ac2",
+        "sha256": "fe4a28ecf2901b6278d0c42d73e55d98e13ba45a1d4086bce7fcd8091e93fdd4",
         "files": 67,
-        "bytes": 654048
+        "bytes": 654594
       }
     }
   ]

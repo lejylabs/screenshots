@@ -239,12 +239,15 @@ impl X11Monitor {
                 get_active: true,
             }))?;
             for info in reply.monitors() {
-                let name = info.name();
-                let id = info
-                    .outputs()
-                    .first()
-                    .map_or_else(|| name.resource_id(), |output| output.resource_id());
-                impl_monitors.push(Self { name, root, id });
+                // A monitor without an output has no mode or rotation to capture with.
+                let Some(output) = info.outputs().first() else {
+                    continue;
+                };
+                impl_monitors.push(Self {
+                    name: info.name(),
+                    root,
+                    id: output.resource_id(),
+                });
             }
         }
 
@@ -281,7 +284,8 @@ impl X11Monitor {
 
     pub(crate) fn rotation_frequency(&self) -> XCapResult<(f32, f32)> {
         let info = self.info()?;
-        let [output] = info.outputs() else {
+        // The outputs of a tiled monitor share one mode and rotation.
+        let Some(output) = info.outputs().first() else {
             return Err(XCapError::NotSupported);
         };
         Ok(get_rotation_frequency(get_mode_infos(self.root)?, output).unwrap_or((0.0, 0.0)))
