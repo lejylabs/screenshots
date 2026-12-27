@@ -17,8 +17,8 @@ pub(crate) fn languages() -> Result<Vec<(String, String)>> {
     let mut found = Vec::new();
     for language in OcrEngine::AvailableRecognizerLanguages()? {
         found.push((
-            language.LanguageTag()?.to_string(),
-            language.NativeName()?.to_string(),
+            language.LanguageTag()?.to_string_lossy(),
+            language.NativeName()?.to_string_lossy(),
         ));
     }
     Ok(found)
@@ -74,7 +74,7 @@ pub(crate) fn recognize(pixels: image::RgbaImage, tag: &str) -> Result<String> {
     let result = engine.RecognizeAsync(&bitmap)?.join()?;
     let mut text = String::new();
     for line in result.Lines()? {
-        let line = line.Text()?.to_string();
+        let line = line.Text()?.to_string_lossy();
         ensure!(
             text.len() + line.len() < crate::ocr::MAX_TEXT_BYTES,
             "The recognized text is too long"

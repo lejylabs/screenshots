@@ -340,7 +340,7 @@ pub fn inspect_saved_image(path: &Path) -> Result<SavedImageInfo> {
 pub(crate) fn fingerprint_saved_image_file(
     mut file: &File,
 ) -> Result<(std::fs::Metadata, String, SavedImageInfo)> {
-    use sha2_10::{Digest, Sha256};
+    use sha2::{Digest, Sha256};
     let start = Instant::now();
     let admitted = crate::FileIdentity::from_file(file)?;
     let metadata = file.metadata()?;
@@ -358,7 +358,7 @@ pub(crate) fn fingerprint_saved_image_file(
     }
     admitted.verify_file(file)?;
     file.rewind()?;
-    Ok((metadata, format!("{:x}", hash.finalize()), info))
+    Ok((metadata, crate::hex(hash.finalize()), info))
 }
 
 /// Decode only for an explicit consumer. PNG retains legacy saved-PNG semantics;

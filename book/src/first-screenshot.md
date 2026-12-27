@@ -12,6 +12,15 @@ In a hurry? `Ctrl+Shift+R` finishes as soon as you release the mouse. The finish
 
 Closing the window keeps the app running in the tray. **Quit** in the tray menu or `Ctrl+Q` ends it.
 
+The icon shows what the app is doing. Hover over it to read the same as text.
+
+| Icon | Meaning |
+|---|---|
+| Arrow with a green bar | An upload is running; the bar is its progress |
+| Green check mark, red cross | The upload has finished or failed |
+| Red dot, orange pause sign | A recording is running or paused |
+| Orange with three dots | A tool is working, for example text recognition |
+
 | Tray icon | Result |
 | --- | --- |
 | One click | New screenshot. It waits for the double-click time set in Windows |

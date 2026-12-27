@@ -89,6 +89,7 @@ mod format_catalog;
 mod selection;
 mod pins;
 mod shortcut_tasks;
+mod tray_activity;
 #[cfg(target_os = "windows")]
 mod screen_jobs;
 mod tools;
@@ -279,6 +280,7 @@ pub struct CaptureWorkspace {
     /// Chosen before the frozen selection opens; consumed when its frame arrives.
     screen_tool: Option<tools::ScreenTool>,
     tool_busy: bool,
+    tray_state: tray_activity::TrayState,
     /// The app window stays hidden while an area of the screen is being watched.
     screen_job: bool,
     #[cfg(target_os = "windows")]
@@ -981,6 +983,7 @@ impl CaptureWorkspace {
             preset_region: None,
             screen_tool: None,
             tool_busy: false,
+            tray_state: Default::default(),
             screen_job: false,
             #[cfg(target_os = "windows")]
             recording: None,
@@ -1168,6 +1171,7 @@ impl CaptureWorkspace {
             unix_tray_observed: false,
         };
         if native_services {
+            cx.observe_self(|this, _| this.update_tray()).detach();
             shell.refresh_xcap_lists(cx);
         }
         if shell.control.is_some() && !cfg!(screenshots_native_drop_acceptance) {
@@ -5613,10 +5617,7 @@ impl CaptureWorkspace {
 
     fn use_preferences(&mut self, preferences: app_core::CapturePreferences, cx: &mut Context<Self>) {
         if language::choose(preferences.language) {
-            #[cfg(target_os = "windows")]
-            if let Some(tray) = &self.tray {
-                tray.translate(language::tr_text);
-            }
+            self.translate_tray();
             // Every open window shows texts; a changed language concerns them all.
             cx.refresh_windows();
         }
@@ -6644,6 +6645,7 @@ impl CaptureWorkspace {
                 // Canceling is a decision, not a failure.
                 let failure = result.as_ref().err().filter(|_| !this.upload_cancel_requested);
                 this.card_uploads.end(failure.map(String::as_str));
+                this.tray_upload_ended(result.is_ok(), cx);
                 if !this.quitting {
                     match result {
                         Ok((outcome, history_error, copied)) => {
@@ -6873,6 +6875,7 @@ impl CaptureWorkspace {
                 // Canceling is a decision, not a failure.
                 let failure = result.as_ref().err().filter(|_| !this.upload_cancel_requested);
                 this.card_uploads.end(failure.map(String::as_str));
+                this.tray_upload_ended(result.is_ok(), cx);
                 if !this.quitting {
                     match result {
                         Ok((outcome, history_error, copied)) => {

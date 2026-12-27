@@ -55,6 +55,8 @@ pub(super) enum CardUpload<'a> {
 pub(super) struct CardUploads {
     running: Option<(UploadTarget, app_core::UploadProgress)>,
     failed: Vec<(UploadTarget, String)>,
+    /// Of the upload that runs or ran last, also of one without a card.
+    pub(super) latest: app_core::UploadProgress,
 }
 
 impl CardUploads {
@@ -63,10 +65,12 @@ impl CardUploads {
         if let Some(target) = &target {
             self.failed.retain(|(failed, _)| !failed.is(target));
         }
+        self.latest = Default::default();
         self.running = target.map(|target| (target, Default::default()));
     }
 
     pub(super) fn progress(&mut self, now: app_core::UploadProgress) {
+        self.latest = now;
         if let Some((_, progress)) = &mut self.running {
             *progress = now;
         }

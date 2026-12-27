@@ -97,6 +97,14 @@ impl UnixDesktopServices {
     pub fn set_repeat_region_available(&self, available: bool) {
         self.0.set_repeat_region_available(available);
     }
+    /// Icon and hint for what the program does at the moment.
+    pub fn show_activity(&self, activity: crate::TrayActivity, hint: &str) {
+        self.0.show_activity(activity, hint);
+    }
+    /// Shows the menu in the chosen language, starting from the English names.
+    pub fn translate_tray(&self, translate: fn(&str) -> String) {
+        self.0.translate_tray(translate);
+    }
     pub fn shortcut_status(&self) -> String {
         bounded_status(&self.0.shortcut_status())
     }

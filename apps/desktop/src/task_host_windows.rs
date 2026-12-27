@@ -363,7 +363,7 @@ impl EndpointLease {
         Ok(lease)
     }
     pub(super) fn cleanup(&mut self) -> Result<()> {
-        let mut disposition = FILE_DISPOSITION_INFO { DeleteFile: true };
+        let mut disposition = FILE_DISPOSITION_INFO { DeleteFile: 1 };
         ensure!(
             unsafe {
                 SetFileInformationByHandle(

@@ -305,7 +305,7 @@ fn windows_locked_writer_allows_metadata_reopen_and_hashes_its_own_handle() -> R
     held.write_all(&png)?;
     held.sync_all()?;
     intent.ready = Some(Ready {
-        sha256: format!("{:x}", Sha256::digest(&png)),
+        sha256: crate::hex(Sha256::digest(&png)),
         bytes: png.len() as u64,
         width: 3,
         height: 2,

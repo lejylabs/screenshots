@@ -1040,7 +1040,7 @@ pub struct ShareXPrepared(Arc<Prepared>);
 impl ShareXPrepared {
     /// Digest the exact admitted configuration, excluding credential-store token values.
     pub fn config_digest(&self) -> Result<[u8; 32]> {
-        use sha2_10::{Digest, Sha256};
+        use sha2::{Digest, Sha256};
         let options = Zeroizing::new(serde_json::to_vec(&self.0.options)?);
         let credential = Zeroizing::new(serde_json::to_vec(&self.0.credential)?);
         let mut hash = Sha256::new();

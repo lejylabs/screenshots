@@ -16,6 +16,7 @@
     <property name="IconPixmap" type="a(iiay)" access="read"/><property name="ToolTip" type="(sa(iiay)ss)" access="read"/>
     <property name="AttentionIconName" type="s" access="read"/><property name="AttentionIconPixmap" type="a(iiay)" access="read"/>
     <property name="OverlayIconName" type="s" access="read"/><property name="OverlayIconPixmap" type="a(iiay)" access="read"/>
+    <signal name="NewIcon"/><signal name="NewToolTip"/>
     <property name="ItemIsMenu" type="b" access="read"/><property name="Menu" type="o" access="read"/>
   </interface>
   <interface name="com.canonical.dbusmenu">

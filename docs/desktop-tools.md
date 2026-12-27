@@ -79,7 +79,7 @@ exist without a watched folder. Up to 8 folders without their subfolders. At mos
 
 Texts are English inside the app and in its logs. `language.rs` translates them when they are shown, using
 `crates/app-ui/src/language/de.tsv` (English, tab, German; `{}` for changing parts). It is read only when
-German is chosen. The tray menu is translated on Windows; on Linux and macOS it stays English.
+German is chosen. The tray menu follows the choice on every system.
 
 ## Upload destinations
 

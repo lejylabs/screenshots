@@ -2,7 +2,7 @@
 use anyhow::{Context, Result, ensure};
 use rusqlite::{OptionalExtension, TransactionBehavior, params};
 use serde::{Deserialize, Serialize};
-use sha2_10::{Digest, Sha256};
+use sha2::{Digest, Sha256};
 use std::{
     fs::File,
     io::{Read, Seek, Write},
@@ -295,7 +295,7 @@ fn fingerprint(mut file: &File) -> Result<(u64, String)> {
         remaining -= count as u64;
     }
     version.verify_file(file)?;
-    Ok((bytes, format!("{:x}", hash.finalize())))
+    Ok((bytes, crate::hex(hash.finalize())))
 }
 #[cfg(any(target_os = "windows", test))]
 fn cancel_with_content_flush(
@@ -598,7 +598,7 @@ fn save_format(
             "Capture output has invalid length"
         );
         let ready = Ready {
-            sha256: format!("{:x}", writer.hash.finalize()),
+            sha256: crate::hex(writer.hash.finalize()),
             bytes: writer.bytes,
             width,
             height,
@@ -880,7 +880,7 @@ fn verify_ready(mut file: &File, intent: &Intent) -> Result<()> {
     }
     version.verify_file(file)?;
     ensure!(
-        format!("{:x}", hash.finalize()) == ready.sha256,
+        crate::hex(hash.finalize()) == ready.sha256,
         "Journaled image content changed; preserved"
     );
     let actual = crate::saved_image::inspect_saved_image_file(file, &|| {

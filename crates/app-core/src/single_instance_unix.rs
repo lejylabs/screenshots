@@ -67,9 +67,9 @@ impl UnixSingleInstance {
     }
 
     fn acquire_at(path: &Path, scope: &[u8]) -> Result<UnixInstanceAdmission> {
-        use sha2_10::{Digest, Sha256};
+        use sha2::{Digest, Sha256};
         let directory = Directory::open(path)?;
-        let key = format!("owner-{:x}", Sha256::digest(scope));
+        let key = format!("owner-{}", crate::hex(Sha256::digest(scope)));
         let lock = directory.lock_file(&key)?;
         let deadline = Instant::now() + STARTUP_DEADLINE;
         loop {
@@ -449,7 +449,7 @@ fn read_record(file: &File) -> Result<Option<Record>> {
         return Ok(None);
     }
     let body = &bytes[MAGIC.len()..MAGIC.len() + 49];
-    use sha2_10::{Digest, Sha256};
+    use sha2::{Digest, Sha256};
     if &Sha256::digest(body)[..] != &bytes[MAGIC.len() + 49..length] {
         return Ok(None);
     }
@@ -467,7 +467,7 @@ fn write_record(file: &File, record: &Record) -> Result<()> {
     bytes.extend_from_slice(record.name.as_bytes());
     bytes.extend_from_slice(&record.device.to_le_bytes());
     bytes.extend_from_slice(&record.inode.to_le_bytes());
-    use sha2_10::{Digest, Sha256};
+    use sha2::{Digest, Sha256};
     let digest = Sha256::digest(&bytes[MAGIC.len()..]);
     bytes.extend_from_slice(&digest);
     file.write_all_at(&bytes, 0)?;

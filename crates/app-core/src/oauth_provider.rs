@@ -2,9 +2,9 @@
 
 use anyhow::{Context, Result, bail, ensure};
 use base64::Engine;
-use hmac::Mac;
+use hmac::{KeyInit, Mac};
 use serde::{Deserialize, Serialize};
-use sha2_10::{Digest, Sha256};
+use sha2::{Digest, Sha256};
 use std::{
     collections::{BTreeMap, HashSet},
     fs::File,

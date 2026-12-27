@@ -71,12 +71,12 @@ impl Services {
                     }
                 },
             ));
-            tray_icon::menu::MenuEvent::set_event_handler(Some(|event| {
+            tray_icon::menu::MenuEvent::set_event_handler(Some(std::sync::Arc::new(|event| {
                 native_event(UnixDesktopEvent::Menu {
                     event,
                     generation: input().epoch(),
                 })
-            }));
+            })));
         });
         let hotkeys = CaptureHotkey::unregistered()?;
         let (tray, status) = match SpikeTray::new() {
@@ -140,6 +140,18 @@ impl Services {
     pub(super) fn set_repeat_region_available(&self, available: bool) {
         if let Some(tray) = &self.tray {
             tray.set_repeat_region_available(available);
+        }
+    }
+    pub(super) fn show_activity(&self, activity: crate::TrayActivity, hint: &str) {
+        if let Some(tray) = &self.tray
+            && let Err(error) = tray.show_activity(activity, hint)
+        {
+            tracing::warn!(%error, "the tray icon was not changed");
+        }
+    }
+    pub(super) fn translate_tray(&self, translate: fn(&str) -> String) {
+        if let Some(tray) = &self.tray {
+            tray.translate(translate);
         }
     }
     pub(super) fn shortcut_status(&self) -> String {

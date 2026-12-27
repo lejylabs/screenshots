@@ -2,7 +2,7 @@
 
 Downloads for every version are on the [releases page](https://github.com/lejylabs/screenshots/releases).
 
-## Unreleased
+## 0.1.0-alpha.5
 
 **Recording**
 
@@ -21,6 +21,8 @@ Downloads for every version are on the [releases page](https://github.com/lejyla
 - Watched folders, with uploads if you want them
 - Proxy for uploads and updates
 - German as a second language
+- The tray icon shows what the app is doing: upload progress, recording, pause, success or failure. The tray menu on Linux also copies text or a color, uploads the latest image and opens the folder.
+- Updated libraries
 - Fixed: after a start into the tray, automatic uploads did not know the destination until the window was opened.
 
 ## 0.1.0-alpha.4

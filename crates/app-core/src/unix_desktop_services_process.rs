@@ -70,6 +70,9 @@ enum Packet {
     Repeat {
         available: bool,
     },
+    Look {
+        look: sni::TrayLook,
+    },
     SetQuitting {
         input_epoch: u64,
         quitting: bool,
@@ -337,6 +340,11 @@ pub(super) fn supervise(
                         available: state.repeat.load(Ordering::Acquire),
                     });
                 }
+                if outgoing.is_none() && state.look_changed.swap(false, Ordering::AcqRel) {
+                    outgoing = Some(Packet::Look {
+                        look: state.look.lock().unwrap().clone(),
+                    });
+                }
             }
             if full {
                 continue;
@@ -548,6 +556,11 @@ pub(super) fn pump() -> Result<bool> {
                 Packet::Repeat { available } => {
                     context.state.repeat.store(available, Ordering::Release);
                     context.state.repeat_changed.store(true, Ordering::Release);
+                }
+                Packet::Look { look } => {
+                    ensure!(look.valid(), "Invalid tray look");
+                    *context.state.look.lock().unwrap() = look;
+                    context.state.look_changed.store(true, Ordering::Release);
                 }
                 Packet::Shutdown {} => context.state.stop.store(true, Ordering::Release),
                 _ => anyhow::bail!("Unexpected desktop parent packet"),
@@ -866,6 +879,9 @@ mod protocol_tests {
                 snapshot: snapshot(),
             },
             Packet::Repeat { available: false },
+            Packet::Look {
+                look: Default::default(),
+            },
             Packet::SetQuitting {
                 input_epoch: 2,
                 quitting: true,

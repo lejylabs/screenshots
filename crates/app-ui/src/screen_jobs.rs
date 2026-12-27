@@ -168,6 +168,10 @@ impl CaptureWorkspace {
         self.recording.is_some()
     }
 
+    pub(super) fn recording_paused(&self) -> Option<bool> {
+        self.recording.as_ref().map(|recording| recording.control.paused())
+    }
+
     pub(super) fn end_recording(&mut self) {
         if let Some(recording) = &self.recording {
             recording.control.stop();
@@ -471,6 +475,10 @@ impl Render for RecordingBar {
                 false,
                 cx.listener(|this, _: &gpui::ClickEvent, _, cx| {
                     this.control.pause(!this.control.paused());
+                    // The tray icon shows the pause too.
+                    if let Some(owner) = cx.try_global::<ResidentController>() {
+                        owner.0.clone().update(cx, |_, cx| cx.notify());
+                    }
                     cx.notify();
                 }),
             ))

@@ -35,39 +35,39 @@ serde.workspace = true
 uuid.workspace = true
 image.workspace = true
 zeroize.workspace = true
-qrcode = { version = "=0.14.1", default-features = false }
+qrcode = { version = "=0.15.0", default-features = false, features = ["std"] }
 quircs = "=0.10.3"
-sha2 = "0.11.0"
-crc32fast = "1.5.0"
+sha2 = "0.11.3"
+crc32fast = "1.5.6"
 jiff.workspace = true
 rusqlite.workspace = true
 
 [target.'cfg(target_os = "linux")'.dependencies]
-x11rb = { version = "=0.13.2", default-features = false }
+x11rb = { version = "=0.14.0", default-features = false }
 wayland-client = "=0.31.15"
 wayland-protocols = { version = "=0.32.13", features = ["client", "staging"] }
 wayland-protocols-wlr = { version = "=0.3.12", features = ["client"] }
 dbus = "=0.9.12"
 ashpd = { version = "=0.14.3", default-features = false, features = ["async-io", "screencast"] }
 pipewire = "=0.10.1"
-async-io = "=2.6.0"
-futures-lite = "=2.6.1"
+async-io = "=2.7.0"
+futures-lite = "=2.7.0"
 
 [target.'cfg(unix)'.dependencies]
-signal-hook = "=0.3.18"
-libc = "0.2.191"
+signal-hook = "=0.4.6"
+libc = "0.2.192"
 
 [target.'cfg(target_os = "windows")'.dependencies]
 arboard.workspace = true
-windows = { version = "=0.62.2", features = ["Data_Xml_Dom", "Foundation_Collections", "Globalization", "Graphics_Imaging", "Media_Ocr", "Storage_Streams", "UI_Notifications"] }
-windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_System_JobObjects", "Win32_System_Console", "Win32_System_Pipes", "Win32_System_Threading", "Win32_System_Diagnostics_ToolHelp", "Win32_System_Registry", "Win32_System_SystemServices", "Win32_Security", "Win32_Security_Authorization", "Win32_Storage_FileSystem", "Win32_UI_HiDpi"] }
+windows = { version = "=0.101.0", features = ["Data_Xml_Dom", "Foundation_Collections", "Globalization", "Graphics_Imaging", "Media_Ocr", "Storage_Streams", "UI_Notifications"] }
+windows-sys = { version = "0.101.0", features = ["Win32_Foundation", "Win32_System_JobObjects", "Win32_System_Console", "Win32_System_Pipes", "Win32_System_Threading", "Win32_System_Diagnostics_ToolHelp", "Win32_System_Registry", "Win32_System_SystemServices", "Win32_Security", "Win32_Security_Authorization", "Win32_Storage_FileSystem", "Win32_UI_HiDpi"] }
 
 [dev-dependencies]
 aws-lc-rs.workspace = true
 base64.workspace = true
 
 [target.'cfg(target_os = "linux")'.dev-dependencies]
-rustls = { version = "0.23.46", default-features = false, features = ["aws_lc_rs", "std", "tls12"] }
+rustls = { version = "0.23.49", default-features = false, features = ["aws_lc_rs", "std", "tls12"] }
 wayland-server = "=0.31.14"
 wayland-protocols = { version = "=0.32.13", features = ["server"] }
 wayland-protocols-wlr = { version = "=0.3.12", features = ["server"] }

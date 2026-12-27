@@ -7,8 +7,8 @@ fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 fn sha(bytes: &[u8]) -> String {
-    use sha2_10::Digest;
-    hex(&sha2_10::Sha256::digest(bytes))
+    use sha2::Digest;
+    hex(&sha2::Sha256::digest(bytes))
 }
 fn folder(name: &str) -> PathBuf {
     let folder = std::env::temp_dir().join(format!("screenshots-update-{name}-{}", std::process::id()));

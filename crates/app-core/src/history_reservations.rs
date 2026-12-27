@@ -5,7 +5,7 @@ use rusqlite::{
     functions::{Context as SqlContext, FunctionFlags},
     types::ValueRef,
 };
-use sha2_10::{Digest, Sha256};
+use sha2::{Digest, Sha256};
 use std::fs::{File, OpenOptions};
 use unicode_normalization::UnicodeNormalization;
 
@@ -118,7 +118,7 @@ pub(super) fn name_key(path: &str) -> Option<String> {
     let mut hash = Sha256::new();
     hash.update(b"screenshots-reservation-name-v1\0");
     hash.update(projected.as_bytes());
-    Some(format!("v1:{:x}", hash.finalize()))
+    Some(format!("v1:{}", crate::hex(hash.finalize())))
 }
 
 fn trash_id(path: &str) -> Option<String> {

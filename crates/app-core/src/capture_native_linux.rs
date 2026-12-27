@@ -4,7 +4,7 @@ use crate::{
 };
 use anyhow::{Context, Result, ensure};
 use image::RgbaImage;
-use sha2_10::{Digest, Sha256};
+use sha2::{Digest, Sha256};
 use x11rb::{
     connection::Connection,
     protocol::{
@@ -121,7 +121,7 @@ pub(super) fn display_identities(displays: &[DisplayInfo]) -> Result<Vec<Capture
                 identities.push(CaptureMonitorIdentity {
                     display_id: display.id.clone(),
                     binding: CaptureMonitorBinding::Physical {
-                        key: format!("x11:{connector}:{hash:x}"),
+                        key: format!("x11:{connector}:{}", crate::hex(hash)),
                     },
                 });
             }

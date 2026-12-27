@@ -431,7 +431,7 @@ mod tests {
     }
     #[test]
     fn every_binary16_encoding_matches_independent_python_decoder() {
-        use sha2_10::{Digest, Sha256};
+        use sha2::{Digest, Sha256};
         let oracle: serde_json::Value = serde_json::from_str(include_str!(
             "../tests/fixtures/color/capture-half-decoder-oracle.json"
         ))
@@ -448,7 +448,7 @@ mod tests {
         }
         assert_eq!(count, oracle["non_nan_encodings"].as_u64().unwrap());
         assert_eq!(
-            format!("{:x}", hash.finalize()),
+            crate::hex(hash.finalize()),
             oracle["f32_le_sha256"].as_str().unwrap()
         );
     }

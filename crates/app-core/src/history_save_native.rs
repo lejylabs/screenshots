@@ -306,7 +306,7 @@ impl Directory {
                 "Windows removal requires a flushed empty staging object"
             );
             held.sync_all()?;
-            let info = FILE_DISPOSITION_INFO { DeleteFile: true };
+            let info = FILE_DISPOSITION_INFO { DeleteFile: 1 };
             ensure!(
                 unsafe {
                     SetFileInformationByHandle(

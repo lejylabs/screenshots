@@ -29,6 +29,7 @@ impl CaptureWorkspace {
                 }
             };
         self.unix_services = Some(services);
+        self.translate_tray();
         self.hotkey_status = "Waiting for saved shortcut settings".into();
         self.tray_status = "Starting native tray…".into();
         self.initialize_unix_shortcuts(cx);

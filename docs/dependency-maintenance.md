@@ -1,5 +1,14 @@
 # Maintained native dependency families
 
+Update for 0.1.0-alpha.5 (2026-12-27): every direct dependency is on its latest release that is at
+least 24 hours old, except those listed here. app-core now uses one SHA-2 version instead of two.
+
+- rusqlite stays at 0.43, which the latest rusqlite_migration (2.9) requires.
+- gpui-kit 0.9.1, gpui-pre 0.3.12, AccessKit, AT-SPI, zbus-lockstep, xcap, harfrust, skrifa, moxcms
+  and cosmic-text stay, because they carry local patches or have to match crates that do. gpui-kit
+  1.x builds on Zed's published `gpui` 0.3.0 instead of `gpui-pre`, so the patches to the Windows,
+  Linux and macOS backends have to be moved there. That is a migration of its own.
+
 GTK/GLib removal (2026-12-27): GTK 3 and GLib 0.18 came only from tray-icon's
 default `libappindicator` feature. The Linux tray uses the application's own
 StatusNotifierItem code, so tray-icon is now a Windows/macOS dependency without

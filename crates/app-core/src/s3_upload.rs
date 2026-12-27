@@ -1,9 +1,10 @@
 //! Explicit bounded single-object S3-compatible PUT uploads.
 
 use anyhow::{Context, Result, ensure};
-use hmac::{Hmac, Mac};
+use crate::hex;
+use hmac::{Hmac, KeyInit, Mac};
 use serde::Deserialize;
-use sha2_10::{Digest, Sha256};
+use sha2::{Digest, Sha256};
 use std::{
     collections::BTreeMap,
     fs::{File, Metadata, OpenOptions},
@@ -253,9 +254,6 @@ fn response_etag(headers: &reqwest::header::HeaderMap) -> Result<Option<String>>
         .transpose()
 }
 
-fn hex(bytes: impl AsRef<[u8]>) -> String {
-    bytes.as_ref().iter().map(|b| format!("{b:02x}")).collect()
-}
 fn hmac(key: &[u8], value: &str) -> Zeroizing<Vec<u8>> {
     let mut mac = Hmac::<Sha256>::new_from_slice(key).expect("HMAC accepts any key length");
     mac.update(value.as_bytes());

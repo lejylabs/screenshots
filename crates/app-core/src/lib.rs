@@ -294,14 +294,21 @@ pub use clipboard::{
 #[cfg(unix)]
 pub use clipboard::{install_file_clipboard_spawner, prepare_file_clipboard_uri};
 
+/// Lower-case hexadecimal, for digests in names and records.
+pub(crate) fn hex(bytes: impl AsRef<[u8]>) -> String {
+    bytes.as_ref().iter().map(|byte| format!("{byte:02x}")).collect()
+}
+
 mod capture_command;
 #[cfg(any(target_os = "windows", target_os = "linux", target_os = "macos"))]
 mod hotkey;
 mod tray_command;
+mod tray_look;
 pub use capture_command::CaptureCommand;
 #[cfg(any(target_os = "windows", target_os = "macos"))]
 pub use hotkey::CaptureHotkey;
 pub use tray_command::TrayCommand;
+pub use tray_look::TrayActivity;
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 mod unix_desktop_services;
 #[cfg(any(target_os = "linux", target_os = "macos"))]

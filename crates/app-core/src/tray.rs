@@ -6,6 +6,7 @@ use tray_icon::{
 };
 
 pub use crate::tray_command::TrayCommand;
+use crate::tray_look::{TRAY_ICON_SIZE, TrayActivity};
 
 const CAPTURE: &str = "Primary display";
 const REGION: &str = "Region";
@@ -24,8 +25,13 @@ const UPLOAD_LATEST: &str = "Upload latest image";
 const SHOW: &str = "Open screenshots";
 const QUIT: &str = "Quit";
 
+fn picture(activity: TrayActivity) -> Result<Icon> {
+    let size = TRAY_ICON_SIZE as u32;
+    Ok(Icon::from_rgba(activity.pixels(), size, size)?)
+}
+
 pub struct SpikeTray {
-    _icon: TrayIcon,
+    icon: TrayIcon,
     capture: MenuItem,
     region: MenuItem,
     edit_region: MenuItem,
@@ -89,28 +95,15 @@ impl SpikeTray {
             &show,
             &quit,
         ])?;
-        // A simple camera frame for the prototype; no external asset needed.
-        let mut pixels = vec![0; 32 * 32 * 4];
-        for y in 6..26 {
-            for x in 3..29 {
-                let lens = (x as i32 - 16).pow(2) + (y as i32 - 16).pow(2) < 36;
-                let color = if lens {
-                    [24, 24, 24, 255]
-                } else {
-                    [96, 165, 250, 255]
-                };
-                pixels[(y * 32 + x) * 4..(y * 32 + x + 1) * 4].copy_from_slice(&color);
-            }
-        }
         let icon = TrayIconBuilder::new()
             .with_tooltip("screenshots")
-            .with_icon(Icon::from_rgba(pixels, 32, 32)?)
+            .with_icon(picture(TrayActivity::Idle)?)
             .with_menu(Box::new(menu))
             // Left clicks take a screenshot or open the window; the menu belongs to the right button.
             .with_menu_on_left_click(false)
             .build()?;
         Ok(Self {
-            _icon: icon,
+            icon,
             capture,
             region,
             edit_region,
@@ -165,6 +158,13 @@ impl SpikeTray {
         ] {
             item.set_text(translate(name));
         }
+    }
+
+    /// Icon and hint for what the program does at the moment.
+    pub fn show_activity(&self, activity: TrayActivity, hint: &str) -> Result<()> {
+        self.icon.set_icon(Some(picture(activity)?))?;
+        self.icon.set_tooltip(Some(hint))?;
+        Ok(())
     }
 
     /// While recording, one entry ends it.

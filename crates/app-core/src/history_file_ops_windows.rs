@@ -324,7 +324,7 @@ pub(in super::super) fn remove_expected(path: &Path, expected: &FileStamp) -> Re
         "Quarantined trash file changed; preserved"
     );
     verify_parent(&parent_path, &directory)?;
-    let disposition = FILE_DISPOSITION_INFO { DeleteFile: true };
+    let disposition = FILE_DISPOSITION_INFO { DeleteFile: 1 };
     ensure!(
         unsafe {
             SetFileInformationByHandle(
@@ -418,7 +418,7 @@ pub(in super::super) fn copy_to_stage(
         Ok(copied)
     })();
     if result.is_err() {
-        let disposition = FILE_DISPOSITION_INFO { DeleteFile: true };
+        let disposition = FILE_DISPOSITION_INFO { DeleteFile: 1 };
         unsafe {
             SetFileInformationByHandle(
                 output.as_raw_handle(),

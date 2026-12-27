@@ -127,9 +127,9 @@
       "published_manifest_sha256": "3d9057419ce3e433547c8c4315a6a3882ccb38f2ff5fda511be91c5bb6a12f9f",
       "published_checksum_api": "https://crates.io/api/v1/crates/gpui-component/0.9.1",
       "local_source": {
-        "sha256": "1d5b4bb6b2ce65c0a7009e2a1d553176fc6e4a3e0962c4fc95091332b624977e",
+        "sha256": "b9c9522aabdb4df617bb4887b900cd5352b31bf329530604bf8a5f6a98e82b32",
         "files": 285,
-        "bytes": 4210231
+        "bytes": 4211252
       }
     },
     {

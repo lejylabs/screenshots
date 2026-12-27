@@ -372,7 +372,7 @@ mod tests {
         directory(&root, true)?;
         let path = root.join("ca.pem");
         let file = open(&path, true)?;
-        let mut disposition = FILE_DISPOSITION_INFO { DeleteFile: true };
+        let mut disposition = FILE_DISPOSITION_INFO { DeleteFile: 1 };
         ensure!(
             unsafe {
                 SetFileInformationByHandle(

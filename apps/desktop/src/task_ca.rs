@@ -104,7 +104,7 @@ impl Drop for Staged {
                 FILE_DISPOSITION_INFO, FileDispositionInfo, SetFileInformationByHandle,
             };
             // The opened CA handle identifies the owned file even after a pathname replacement.
-            let mut disposition = FILE_DISPOSITION_INFO { DeleteFile: true };
+            let mut disposition = FILE_DISPOSITION_INFO { DeleteFile: 1 };
             unsafe {
                 SetFileInformationByHandle(
                     self.file.as_ref().unwrap().as_raw_handle(),

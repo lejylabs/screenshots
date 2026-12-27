@@ -72,6 +72,8 @@ struct Shared {
     tray_status: Mutex<String>,
     repeat: Arc<AtomicBool>,
     repeat_changed: AtomicBool,
+    look: Arc<Mutex<sni::TrayLook>>,
+    look_changed: AtomicBool,
     tray_available: Arc<AtomicBool>,
     shortcut_status: Arc<Mutex<String>>,
 }
@@ -87,6 +89,8 @@ fn shared() -> Arc<Shared> {
         tray_status: Mutex::new("Tray starting".into()),
         repeat: Arc::new(AtomicBool::new(false)),
         repeat_changed: AtomicBool::new(false),
+        look: Arc::default(),
+        look_changed: AtomicBool::new(false),
         tray_available: Arc::new(AtomicBool::new(false)),
         shortcut_status: Arc::new(Mutex::new(
             "Waiting for settings; no global shortcuts active".into(),
@@ -213,6 +217,20 @@ impl Services {
             self.wake();
         }
     }
+    pub(super) fn show_activity(&self, activity: crate::TrayActivity, hint: &str) {
+        self.change_look(|look| {
+            look.activity = activity;
+            look.hint = bounded_status(hint);
+        });
+    }
+    pub(super) fn translate_tray(&self, translate: fn(&str) -> String) {
+        self.change_look(|look| look.names = sni::ROWS.map(translate).to_vec());
+    }
+    fn change_look(&self, change: impl FnOnce(&mut sni::TrayLook)) {
+        change(&mut *self.shared.look.lock().unwrap());
+        self.shared.look_changed.store(true, Ordering::Release);
+        self.wake();
+    }
     pub(super) fn shortcut_status(&self) -> String {
         self.shared.shortcut_status.lock().unwrap().clone()
     }
@@ -329,6 +347,7 @@ fn run_native(state: Arc<Shared>, wayland: bool, display: Option<String>) -> Res
         &connection,
         events.clone(),
         state.repeat.clone(),
+        state.look.clone(),
         state.tray_available.clone(),
     )?;
     let (mut backend, signals) = if wayland {
@@ -416,6 +435,9 @@ fn run_native(state: Arc<Shared>, wayland: bool, display: Option<String>) -> Res
                 .store(tray.available(), Ordering::Release);
             if state.repeat_changed.swap(false, Ordering::AcqRel) {
                 tray.repeat_changed(&connection);
+            }
+            if state.look_changed.swap(false, Ordering::AcqRel) {
+                tray.look_changed(&connection);
             }
             if let Some(signals) = &signals {
                 let pending: Vec<_> = signals.lock().unwrap().drain(..).collect();
@@ -545,7 +567,11 @@ fn run_native(state: Arc<Shared>, wayland: bool, display: Option<String>) -> Res
                     process::reply(generation, report)?;
                 }
             }
-            if handled || full_batch || state.repeat_changed.load(Ordering::Acquire) {
+            if handled
+                || full_batch
+                || state.repeat_changed.load(Ordering::Acquire)
+                || state.look_changed.load(Ordering::Acquire)
+            {
                 continue;
             }
             let x11_fd = match &backend {

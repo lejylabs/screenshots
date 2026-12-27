@@ -338,13 +338,20 @@ pub struct ReadyUpdate {
 }
 
 fn matches(file: &Path, size: u64, sha256: &str) -> Result<bool> {
-    use sha2_10::Digest;
+    use sha2::Digest;
+    use std::io::Read;
     let mut source = fs::File::open(file)?;
     if source.metadata()?.len() != size {
         return Ok(false);
     }
-    let mut digest = sha2_10::Sha256::new();
-    std::io::copy(&mut source, &mut digest)?;
+    let mut digest = sha2::Sha256::new();
+    let mut part = vec![0; 64 * 1024];
+    loop {
+        match source.read(&mut part)? {
+            0 => break,
+            count => digest.update(&part[..count]),
+        }
+    }
     Ok(decode_hex(sha256).is_some_and(|expected| digest.finalize()[..] == expected[..]))
 }
 

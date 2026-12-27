@@ -563,7 +563,7 @@ fn vector_cancellation_is_checked_after_rasterization_before_any_layer_flush() {
 #[test]
 #[ignore = "targeted optimized aggregate-work comparison; synthetic pixels, no desktop or output"]
 fn aggregate_work_development_costs() {
-    use sha2_10::{Digest, Sha256};
+    use sha2::{Digest, Sha256};
     use std::{
         hint::black_box,
         sync::atomic::{AtomicBool, Ordering},
@@ -630,7 +630,7 @@ fn aggregate_work_development_costs() {
             .unwrap();
             black_box(&result);
             let elapsed = started.elapsed().as_secs_f64() * 1000.0;
-            let digest = format!("{:x}", Sha256::digest(result.pixels.as_raw()));
+            let digest = crate::hex(Sha256::digest(result.pixels.as_raw()));
             if let Some(expected) = &expected {
                 assert_eq!(expected, &digest);
             } else {

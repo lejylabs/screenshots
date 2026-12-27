@@ -215,10 +215,10 @@ fn replaced_endpoint_and_foreign_lock_data_are_preserved() {
     drop(owner);
     assert_eq!(std::fs::read(&endpoint).unwrap(), b"unrelated user file");
     assert!(UnixSingleInstance::acquire_at(&fixture.0, b"replacement").is_err());
-    use sha2_10::{Digest, Sha256};
+    use sha2::{Digest, Sha256};
     let foreign = fixture
         .0
-        .join(format!("owner-{:x}", Sha256::digest(b"foreign-lock")));
+        .join(format!("owner-{}", crate::hex(Sha256::digest(b"foreign-lock"))));
     std::fs::write(&foreign, b"foreign bytes").unwrap();
     std::fs::set_permissions(
         &foreign,
@@ -247,10 +247,10 @@ fn unsafe_directory_symlink_and_nonregular_lock_are_rejected() {
     )
     .unwrap();
     assert!(Directory::open(&directory).is_err());
-    use sha2_10::{Digest, Sha256};
+    use sha2::{Digest, Sha256};
     let lock = fixture
         .0
-        .join(format!("owner-{:x}", Sha256::digest(b"fifo")));
+        .join(format!("owner-{}", crate::hex(Sha256::digest(b"fifo"))));
     let name = CString::new(lock.as_os_str().as_bytes()).unwrap();
     assert_eq!(unsafe { libc::mkfifo(name.as_ptr(), 0o600) }, 0);
     assert!(UnixSingleInstance::acquire_at(&fixture.0, b"fifo").is_err());
@@ -286,10 +286,10 @@ fn actual_process_crash_reclaims_exact_stale_socket_and_preserves_lock_inode() {
     let fixture = Fixture::new();
     let mut child = fixture.child("owner", "crash");
     until(|| fixture.0.join("ready-crash").exists());
-    use sha2_10::{Digest, Sha256};
+    use sha2::{Digest, Sha256};
     let lock_path = fixture
         .0
-        .join(format!("owner-{:x}", Sha256::digest(b"process")));
+        .join(format!("owner-{}", crate::hex(Sha256::digest(b"process"))));
     let before = std::fs::metadata(&lock_path).unwrap();
     let record = read_record(&OpenOptions::new().read(true).open(&lock_path).unwrap())
         .unwrap()
@@ -481,10 +481,10 @@ fn explicit_stop_refuses_later_show_but_keeps_owner_until_teardown() {
         )
         .is_err()
     );
-    use sha2_10::{Digest, Sha256};
+    use sha2::{Digest, Sha256};
     let lock = owner
         .directory
-        .lock_file(&format!("owner-{:x}", Sha256::digest(b"stop")))
+        .lock_file(&format!("owner-{}", crate::hex(Sha256::digest(b"stop"))))
         .unwrap();
     // The lock is retained even after the listener has retired.
     assert_ne!(

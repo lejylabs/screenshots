@@ -1,5 +1,6 @@
 //! Bounded native-event bridge; receiving does not require a Tokio runtime.
 use std::sync::{
+    Arc,
     Mutex, Once, OnceLock,
     atomic::{AtomicBool, Ordering},
 };
@@ -43,9 +44,9 @@ pub fn desktop_events() -> mpsc::Receiver<DesktopEvent> {
                 }
             },
         ));
-        tray_icon::menu::MenuEvent::set_event_handler(Some(|event| {
+        tray_icon::menu::MenuEvent::set_event_handler(Some(Arc::new(|event| {
             deliver(DesktopEvent::Menu(event))
-        }));
+        })));
         tray_icon::TrayIconEvent::set_event_handler(Some(|event| {
             static DOUBLE: AtomicBool = AtomicBool::new(false);
             if let Some(event) = tray_click(&event, &DOUBLE) {
@@ -101,6 +102,7 @@ mod tests {
             rect: Default::default(),
             button,
             button_state,
+            activation_token: None,
         };
         let down = || click(MouseButton::Left, MouseButtonState::Down);
         let up = || click(MouseButton::Left, MouseButtonState::Up);
