@@ -4,6 +4,20 @@ use std::{env, fs, path::Path};
 
 const ICON_SIZES: [u32; 7] = [16, 24, 32, 48, 64, 128, 256];
 
+/// Windows loads these with their first call instead of at every start. The tray needs none of
+/// them, and each one costs memory. Windows N has no mfplat.dll and mfreadwrite.dll at all.
+const LOADED_ON_USE: [&str; 9] = [
+    "crypt32.dll",
+    "d3d11.dll",
+    "dcomp.dll",
+    "dxgi.dll",
+    "gdiplus.dll",
+    "mfplat.dll",
+    "mfreadwrite.dll",
+    "uiautomationcore.dll",
+    "winmm.dll",
+];
+
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
     let is = |name: &str, value: &str| env::var(name).is_ok_and(|found| found == value);
@@ -25,6 +39,10 @@ fn main() {
     let path = Path::new(&env::var_os("OUT_DIR").unwrap()).join("screenshots.res");
     fs::write(&path, resources).unwrap();
     println!("cargo:rustc-link-arg-bins={}", path.display());
+    println!("cargo:rustc-link-arg-bins=delayimp.lib");
+    for library in LOADED_ON_USE {
+        println!("cargo:rustc-link-arg-bins=/DELAYLOAD:{library}");
+    }
 }
 
 fn entry(output: &mut Vec<u8>, kind: u16, id: u16, data: &[u8]) {

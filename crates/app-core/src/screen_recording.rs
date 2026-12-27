@@ -27,7 +27,7 @@ use windows::{
 use windows_sys::Win32::{
     Foundation::{HWND, RECT},
     Graphics::Gdi::*,
-    System::LibraryLoader::GetModuleHandleW,
+    System::LibraryLoader::{GetModuleHandleW, LOAD_LIBRARY_SEARCH_SYSTEM32, LoadLibraryExW},
     UI::WindowsAndMessaging::*,
 };
 
@@ -240,18 +240,29 @@ fn record(
     }
 }
 
+const NO_VIDEO: &str =
+    "Windows has no video support here. On N editions install the Media Feature Pack";
+
+/// Whether Windows has this library. The app loads the video libraries with their first call,
+/// which would end the process if one were missing. A found library stays loaded.
+fn system_library(name: &str) -> bool {
+    let name: Vec<u16> = name.encode_utf16().chain(Some(0)).collect();
+    // SAFETY: a terminated name; only the Windows system folder is searched.
+    !unsafe { LoadLibraryExW(name.as_ptr(), std::ptr::null_mut(), LOAD_LIBRARY_SEARCH_SYSTEM32) }
+        .is_null()
+}
+
 /// Media Foundation for the current thread.
 struct Media;
 
 impl Media {
     fn start() -> Result<Self> {
+        ensure!(["mfplat.dll", "mfreadwrite.dll"].into_iter().all(system_library), NO_VIDEO);
         unsafe {
             CoInitializeEx(None, COINIT_MULTITHREADED).ok()?;
             if let Err(error) = MFStartup(MF_VERSION, MFSTARTUP_LITE) {
                 CoUninitialize();
-                return Err(error).context(
-                    "Windows has no video support here. On N editions install the Media Feature Pack",
-                );
+                return Err(error).context(NO_VIDEO);
             }
         }
         Ok(Self)
@@ -509,6 +520,12 @@ mod tests {
         drop(staging);
         assert!(!path.exists());
         Ok(())
+    }
+
+    #[test]
+    fn a_missing_system_library_is_reported_instead_of_ending_the_app() {
+        assert!(system_library("mfplat.dll"));
+        assert!(!system_library("screenshots-missing.dll"));
     }
 
     #[test]
