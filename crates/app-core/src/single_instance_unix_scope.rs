@@ -103,19 +103,18 @@ pub(super) fn wayland_peer(fd: RawFd) -> Result<Option<Vec<u8>>> {
             && address.sun_family as i32 == libc::AF_UNIX,
         "Wayland authority must be a connected local Unix socket"
     );
-    if let Ok(peer) = peer_credentials(fd) {
-        if peer.pid > 0 {
-            if let Some((namespace_device, namespace_inode, start)) = process_identity(peer.pid) {
-                // Bind PID to its namespace and lifetime, not the inherited FD number.
-                return Ok(Some(
-                    format!(
-                        "wayland-peer:{}:{}:{namespace_device}:{namespace_inode}:{start}",
-                        peer.uid, peer.pid
-                    )
-                    .into_bytes(),
-                ));
-            }
-        }
+    if let Ok(peer) = peer_credentials(fd)
+        && peer.pid > 0
+        && let Some((namespace_device, namespace_inode, start)) = process_identity(peer.pid)
+    {
+        // Bind PID to its namespace and lifetime, not the inherited FD number.
+        return Ok(Some(
+            format!(
+                "wayland-peer:{}:{}:{namespace_device}:{namespace_inode}:{start}",
+                peer.uid, peer.pid
+            )
+            .into_bytes(),
+        ));
     }
     // A second identity scheme could split one server into competing owners.
     // Missing peer/PID-namespace/lifetime evidence therefore stays visible-only.

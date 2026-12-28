@@ -498,21 +498,21 @@ impl Shortcuts {
         if commit {
             let previous = std::mem::replace(&mut self.active, staged);
             self.refresh_status();
-            if let Some(previous) = previous {
-                if let Err(error) = previous.close(connection) {
-                    self.failed_cleanup = true;
-                    self.status
-                        .push_str(" | Previous portal session cleanup failed; restart required");
-                    return Err(error);
-                }
-            }
-        } else if let Some(staged) = staged {
-            if let Err(error) = staged.close(connection) {
+            if let Some(previous) = previous
+                && let Err(error) = previous.close(connection)
+            {
                 self.failed_cleanup = true;
                 self.status
-                    .push_str(" | Reserved portal session cleanup failed; restart required");
+                    .push_str(" | Previous portal session cleanup failed; restart required");
                 return Err(error);
             }
+        } else if let Some(staged) = staged
+            && let Err(error) = staged.close(connection)
+        {
+            self.failed_cleanup = true;
+            self.status
+                .push_str(" | Reserved portal session cleanup failed; restart required");
+            return Err(error);
         }
         Ok(())
     }
@@ -590,15 +590,15 @@ impl Shortcuts {
     }
     pub(super) fn close(&mut self, connection: &Connection) -> Result<()> {
         let mut failure = None;
-        if let Some(Some(session)) = self.staged.take() {
-            if let Err(error) = session.close(connection) {
-                failure = Some(error);
-            }
+        if let Some(Some(session)) = self.staged.take()
+            && let Err(error) = session.close(connection)
+        {
+            failure = Some(error);
         }
-        if let Some(session) = self.active.take() {
-            if let Err(error) = session.close(connection) {
-                failure = Some(error);
-            }
+        if let Some(session) = self.active.take()
+            && let Err(error) = session.close(connection)
+        {
+            failure = Some(error);
         }
         if let Some(error) = failure {
             Err(error)

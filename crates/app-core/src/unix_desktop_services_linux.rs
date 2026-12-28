@@ -227,7 +227,7 @@ impl Services {
         self.change_look(|look| look.names = sni::ROWS.map(translate).to_vec());
     }
     fn change_look(&self, change: impl FnOnce(&mut sni::TrayLook)) {
-        change(&mut *self.shared.look.lock().unwrap());
+        change(&mut self.shared.look.lock().unwrap());
         self.shared.look_changed.store(true, Ordering::Release);
         self.wake();
     }
@@ -285,8 +285,8 @@ impl Drop for Services {
 }
 
 enum Backend {
-    X11(crate::hotkey::CaptureHotkey<x11::Registrar>),
-    Portal(portal::Shortcuts),
+    X11(Box<crate::hotkey::CaptureHotkey<x11::Registrar>>),
+    Portal(Box<portal::Shortcuts>),
     Unavailable(String),
 }
 impl Backend {
@@ -362,7 +362,7 @@ fn run_native(state: Arc<Shared>, wayland: bool, display: Option<String>) -> Res
             .map(|(signals, alive)| (owner, signals, alive))
         }) {
             Ok((owner, signals, alive)) => (
-                Backend::Portal(portal::Shortcuts::new(owner, alive)),
+                Backend::Portal(Box::new(portal::Shortcuts::new(owner, alive))),
                 Some(signals),
             ),
             Err(error) => (
@@ -384,7 +384,9 @@ fn run_native(state: Arc<Shared>, wayland: bool, display: Option<String>) -> Res
                     Arc::new(move || cancellation.stop.load(Ordering::Acquire)),
                 )
             }) {
-            Ok(manager) => Backend::X11(crate::hotkey::CaptureHotkey::with_manager(manager)),
+            Ok(manager) => Backend::X11(Box::new(crate::hotkey::CaptureHotkey::with_manager(
+                manager,
+            ))),
             Err(error) => Backend::Unavailable(bounded_status(&format!(
                 "X11 global shortcuts unavailable: {error:#}"
             ))),
@@ -556,16 +558,17 @@ fn run_native(state: Arc<Shared>, wayland: bool, display: Option<String>) -> Res
                 state.allow_capture.store(true, Ordering::Release);
                 resume_pending = false;
             }
-            if quiet && !configuration_pending {
-                if let Some((generation, mut report)) = deferred_reply.take() {
-                    if let Backend::Unavailable(status) = &backend {
-                        report = UnixShortcutReport::unavailable(status);
-                    } else {
-                        report.status = state.shortcut_status.lock().unwrap().clone();
-                    }
-                    // Held keys remain tracked; no physical release is required to settle readiness.
-                    process::reply(generation, report)?;
+            if quiet
+                && !configuration_pending
+                && let Some((generation, mut report)) = deferred_reply.take()
+            {
+                if let Backend::Unavailable(status) = &backend {
+                    report = UnixShortcutReport::unavailable(status);
+                } else {
+                    report.status = state.shortcut_status.lock().unwrap().clone();
                 }
+                // Held keys remain tracked; no physical release is required to settle readiness.
+                process::reply(generation, report)?;
             }
             if handled
                 || full_batch

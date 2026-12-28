@@ -449,16 +449,14 @@ fn destination_created_during_recording_is_preserved() {
 
 #[cfg(unix)]
 fn process_stopped(pid: i32) -> bool {
-    if unsafe { libc::kill(pid, 0) } != 0 {
-        return true;
-    }
+    let gone = unsafe { libc::kill(pid, 0) } != 0;
     #[cfg(target_os = "linux")]
-    if let Ok(value) = std::fs::read_to_string(format!("/proc/{pid}/stat")) {
+    if !gone && let Ok(value) = std::fs::read_to_string(format!("/proc/{pid}/stat")) {
         return value
             .rsplit_once(") ")
             .is_some_and(|(_, fields)| fields.starts_with("Z "));
     }
-    false
+    gone
 }
 
 #[cfg(unix)]
@@ -487,16 +485,14 @@ fn cancellation_terminates_engine_group_and_cleans_unpublished_output() {
             .unwrap();
         let deadline = Instant::now() + Duration::from_secs(5);
         let pids = loop {
-            if let Ok(text) = std::fs::read_to_string(&marker) {
-                if let Ok(pids) = text
+            if let Ok(text) = std::fs::read_to_string(&marker)
+                && let Ok(pids) = text
                     .split_whitespace()
                     .map(str::parse::<i32>)
                     .collect::<Result<Vec<_>, _>>()
-                {
-                    if pids.len() == 2 {
-                        break pids;
-                    }
-                }
+                && pids.len() == 2
+            {
+                break pids;
             }
             if child.try_wait().unwrap().is_some() || Instant::now() >= deadline {
                 let _ = child.kill();
@@ -555,10 +551,10 @@ fn killing_controller_stops_the_direct_recording_engine() {
         .unwrap();
     let deadline = Instant::now() + Duration::from_secs(5);
     let engine = loop {
-        if let Ok(value) = std::fs::read_to_string(&marker) {
-            if let Ok(pid) = value.parse::<i32>() {
-                break pid;
-            }
+        if let Ok(value) = std::fs::read_to_string(&marker)
+            && let Ok(pid) = value.parse::<i32>()
+        {
+            break pid;
         }
         if Instant::now() > deadline {
             let _ = controller.kill();

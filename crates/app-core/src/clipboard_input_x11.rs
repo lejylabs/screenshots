@@ -151,20 +151,21 @@ impl Session {
     fn observe(&mut self, event: Event) -> Result<()> {
         ensure!(self.events < 4096, "Clipboard event bound exceeded");
         self.events += 1;
-        if let Event::XfixesSelectionNotify(ref update) = event {
-            if update.window == self.window && update.selection == self.selection {
-                ensure!(
-                    update.response_type & 0x80 == 0,
-                    "Synthetic selection generation event refused"
-                );
-                self.generation = self
-                    .generation
-                    .checked_add(1)
-                    .ok_or_else(|| anyhow::anyhow!("Clipboard generation overflow"))?;
-                self.selection_timestamp = Some(update.selection_timestamp);
-                self.event_timestamp = Some(update.timestamp);
-                return Ok(());
-            }
+        if let Event::XfixesSelectionNotify(ref update) = event
+            && update.window == self.window
+            && update.selection == self.selection
+        {
+            ensure!(
+                update.response_type & 0x80 == 0,
+                "Synthetic selection generation event refused"
+            );
+            self.generation = self
+                .generation
+                .checked_add(1)
+                .ok_or_else(|| anyhow::anyhow!("Clipboard generation overflow"))?;
+            self.selection_timestamp = Some(update.selection_timestamp);
+            self.event_timestamp = Some(update.timestamp);
+            return Ok(());
         }
         self.pending.push_back(event);
         Ok(())
@@ -270,17 +271,16 @@ impl Session {
         )?;
         self.connection.flush()?;
         loop {
-            if let Event::SelectionNotify(event) = self.event(check)? {
-                if event.requestor == self.window
-                    && event.selection == self.selection
-                    && event.target == target
-                {
-                    ensure!(
-                        event.property == self.property,
-                        "Clipboard does not provide the requested format"
-                    );
-                    return Ok(());
-                }
+            if let Event::SelectionNotify(event) = self.event(check)?
+                && event.requestor == self.window
+                && event.selection == self.selection
+                && event.target == target
+            {
+                ensure!(
+                    event.property == self.property,
+                    "Clipboard does not provide the requested format"
+                );
+                return Ok(());
             }
         }
     }

@@ -109,8 +109,8 @@ impl PreparedCapture {
             Self::Display(monitor, _) => {
                 #[cfg(target_os = "macos")]
                 {
-                    return crate::capture_native::mac_display_dimensions(monitor)
-                        .map_err(backend_error);
+                    crate::capture_native::mac_display_dimensions(monitor)
+                        .map_err(backend_error)
                 }
                 #[cfg(target_os = "linux")]
                 {

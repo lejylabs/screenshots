@@ -165,6 +165,13 @@ pub(super) fn deliver(sender: &mpsc::Sender<UnixDesktopEvent>, event: UnixDeskto
 #[doc(hidden)]
 pub use platform::{X11ShortcutRegistrar, shortcut_portal_owner, shortcut_portal_request};
 
+#[cfg(target_os = "linux")]
+#[doc(hidden)]
+pub use platform::{
+    LinuxDesktopProcess, LinuxDesktopProcessOwner, LinuxTaskPortal, install_linux_desktop_spawner,
+    serve_linux_desktop_child,
+};
+
 #[cfg(test)]
 mod status_tests {
     #[test]
@@ -176,10 +183,3 @@ mod status_tests {
         assert!(!status.chars().any(char::is_control));
     }
 }
-
-#[cfg(target_os = "linux")]
-#[doc(hidden)]
-pub use platform::{
-    LinuxDesktopProcess, LinuxDesktopProcessOwner, LinuxTaskPortal, install_linux_desktop_spawner,
-    serve_linux_desktop_child,
-};

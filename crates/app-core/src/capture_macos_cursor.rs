@@ -45,8 +45,7 @@ pub(super) fn compose(
         let value = value * scale;
         ensure!(
             value.is_finite()
-                && value >= 1.0
-                && value <= 1024.0
+                && (1.0..=1024.0).contains(&value)
                 && (value - value.round()).abs() <= 1.0 / 1024.0,
             "Native cursor image extent is invalid"
         );

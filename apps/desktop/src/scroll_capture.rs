@@ -429,7 +429,7 @@ pub(crate) fn run(args: &[OsString]) -> Result<()> {
         writeln!(stdout, "{result}")
             .and_then(|_| stdout.flush())
             .context("Scrolling image was saved but its result could not be written")?;
-        return Ok(());
+        Ok(())
     }
     #[cfg(any(target_os = "linux", target_os = "windows"))]
     {

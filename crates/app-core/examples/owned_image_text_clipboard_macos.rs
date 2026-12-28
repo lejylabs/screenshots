@@ -35,16 +35,16 @@ impl Native {
         // The waitable leader reserves this identity until its whole family is gone.
         loop {
             unix::signal_owned_group(self.group);
-            if let Ok(true) = unix::exited_without_reaping(self.group, true) {
-                if let Ok(members) = unix::live_members(self.group) {
-                    if members.is_empty() {
-                        if let Ok(status) = self.child.wait() {
-                            self.status = Some(status);
-                            return status;
-                        }
-                    } else if unix::wait_members(self.group, &members) {
-                        continue;
+            if let Ok(true) = unix::exited_without_reaping(self.group, true)
+                && let Ok(members) = unix::live_members(self.group)
+            {
+                if members.is_empty() {
+                    if let Ok(status) = self.child.wait() {
+                        self.status = Some(status);
+                        return status;
                     }
+                } else if unix::wait_members(self.group, &members) {
+                    continue;
                 }
             }
             // Only failed active teardown; never a native pasteboard cleanup call.

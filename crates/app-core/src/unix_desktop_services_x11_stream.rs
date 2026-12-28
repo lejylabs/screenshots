@@ -519,7 +519,7 @@ fn parse_display(value: &str) -> io::Result<(u16, usize)> {
         return Err(fail());
     }
     let value = value.strip_prefix(':').ok_or_else(fail)?;
-    let (number, screen) = value.split_once('.').map_or((value, "0"), |v| v);
+    let (number, screen) = value.split_once('.').unwrap_or((value, "0"));
     if number.is_empty()
         || screen.is_empty()
         || !number

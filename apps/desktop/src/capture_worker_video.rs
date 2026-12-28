@@ -240,7 +240,7 @@ fn execute_reply(
         call,
         check,
         timeout,
-        super::Operation::Video(plan),
+        super::Operation::Video(Box::new(plan)),
     )?;
     Ok(reply)
 }
@@ -359,7 +359,7 @@ pub(super) fn fixture(
             _ => [255, 0, 0, 255],
         };
         let mut frame = vec![0u8; request.frame_bytes()?];
-        for sample in frame.chunks_exact_mut(4) {
+        for sample in frame.as_chunks_mut::<4>().0 {
             sample.copy_from_slice(&pixel);
         }
         sink.write_all(&frame)?;

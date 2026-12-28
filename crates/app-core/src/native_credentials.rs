@@ -4,8 +4,7 @@ use std::sync::OnceLock;
 use zeroize::Zeroizing;
 
 const MAX_PAYLOAD_BYTES: usize = 8192;
-#[path = "clipboard_input_budget.rs"]
-mod budget;
+use crate::clipboard_input::budget;
 #[path = "upload_credentials_native.rs"]
 mod native;
 

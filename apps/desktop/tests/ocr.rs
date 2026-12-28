@@ -312,11 +312,10 @@ fn engine_with_descendant(parent_exits: bool) -> (Fixture, PathBuf, std::process
                 .split_whitespace()
                 .map(str::parse::<i32>)
                 .collect::<Result<Vec<_>, _>>();
-            if let Ok(pids) = pids {
-                if pids.len() == 2 && pids.iter().all(|pid| *pid > 0) {
+            if let Ok(pids) = pids
+                && pids.len() == 2 && pids.iter().all(|pid| *pid > 0) {
                     break (pids[0], pids[1]);
                 }
-            }
         }
         if child.try_wait().unwrap().is_some() || Instant::now() >= deadline {
             let _ = child.kill();

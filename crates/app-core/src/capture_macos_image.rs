@@ -316,7 +316,11 @@ pub(super) unsafe fn opaque_bgra_srgb(
     );
     for source in bytes.chunks(stride).take(height as usize) {
         ensure!(
-            source[..row].chunks_exact(4).all(|pixel| pixel[3] == 255),
+            source[..row]
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .all(|pixel| pixel[3] == 255),
             "Display video source is not opaque BGRA8"
         );
     }
@@ -570,14 +574,12 @@ unsafe fn decode_inner(
         )
     };
     drop(context);
-    for pixel in target.chunks_exact_mut(4) {
+    for pixel in target.as_chunks_mut::<4>().0 {
         let alpha = u32::from(pixel[3]);
         for channel in &mut pixel[..3] {
-            *channel = if alpha == 0 {
-                0
-            } else {
-                ((u32::from(*channel) * 255 + alpha / 2) / alpha).min(255) as u8
-            };
+            *channel = (u32::from(*channel) * 255 + alpha / 2)
+                .checked_div(alpha)
+                .map_or(0, |value| value.min(255) as u8);
         }
     }
     Ok(pixels)

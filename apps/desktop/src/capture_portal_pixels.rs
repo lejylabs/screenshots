@@ -188,7 +188,12 @@ impl Format {
             .chunks(stride)
             .zip(samples.chunks_mut(self.width as usize * 4))
         {
-            for (pixel, destination) in source.chunks_exact(4).zip(target.chunks_exact_mut(4)) {
+            for (pixel, destination) in source
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .zip(target.as_chunks_mut::<4>().0)
+            {
                 let alpha = if self.alpha { pixel[3] } else { 255 };
                 let expand = |value: u8| -> u8 {
                     if !self.alpha || !self.premultiplied {
@@ -279,7 +284,7 @@ mod tests {
             VideoFormat::BGRx,
         ] {
             let format = Format::parse(info(video)).unwrap();
-            let mut bytes = vec![199; 31];
+            let mut bytes = [199; 31];
             for (at, rgb) in [
                 (3, [11, 17, 23, 0]),
                 (7, [29, 31, 37, 127]),
@@ -298,7 +303,7 @@ mod tests {
                 11, 17, 23, 0, 29, 31, 37, 127, 41, 43, 47, 255, 53, 59, 61, 91,
             ];
             if !format.alpha {
-                for pixel in expected.chunks_exact_mut(4) {
+                for pixel in expected.as_chunks_mut::<4>().0 {
                     pixel[3] = 255;
                 }
             }

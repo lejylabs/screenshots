@@ -242,10 +242,10 @@ fn task_cancellation_allows_owned_commands_to_clean_separate_child_groups() {
         .unwrap();
     let deadline = std::time::Instant::now() + Duration::from_secs(5);
     let nested = loop {
-        if let Ok(value) = std::fs::read_to_string(&marker) {
-            if let Ok(pid) = value.parse::<i32>() {
-                break pid;
-            }
+        if let Ok(value) = std::fs::read_to_string(&marker)
+            && let Ok(pid) = value.parse::<i32>()
+        {
+            break pid;
         }
         if std::time::Instant::now() >= deadline {
             let _ = child.kill();
@@ -476,14 +476,13 @@ fn task_signal_after_a_completed_command_still_cleans_second_command_group() {
         .unwrap();
     let deadline = std::time::Instant::now() + Duration::from_secs(5);
     let group = loop {
-        if let Ok(text) = std::fs::read_to_string(&marker) {
-            if let Some(group) = text
+        if let Ok(text) = std::fs::read_to_string(&marker)
+            && let Some(group) = text
                 .split_whitespace()
                 .next()
                 .and_then(|v| v.parse::<i32>().ok())
-            {
-                break group;
-            }
+        {
+            break group;
         }
         if std::time::Instant::now() > deadline {
             let _ = child.kill();

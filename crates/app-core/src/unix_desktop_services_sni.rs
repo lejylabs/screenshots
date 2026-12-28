@@ -119,7 +119,7 @@ fn layout(
 fn icon(activity: crate::TrayActivity) -> Vec<(i32, i32, Vec<u8>)> {
     let size = crate::tray_look::TRAY_ICON_SIZE as i32;
     let mut pixels = activity.pixels();
-    for pixel in pixels.chunks_exact_mut(4) {
+    for pixel in pixels.as_chunks_mut::<4>().0 {
         pixel.rotate_right(1);
     }
     vec![(size, size, pixels)]
@@ -286,18 +286,18 @@ fn reply(
         "Event" => {
             let (id, event, _data, _timestamp): (i32, String, Variant<Box<dyn RefArg>>, u32) =
                 message.read4()?;
-            if event == "clicked" {
-                if let Some(command) = action(id, state.repeat) {
+            if event == "clicked"
+                && let Some(command) = action(id, state.repeat) {
                     deliver(
                         sender,
                         UnixDesktopEvent::Action(UnixDesktopAction::Tray(command)),
                     );
                 }
-            }
             Ok(message.method_return())
         }
         "EventGroup" => {
-            let events: Vec<(i32, String, Variant<Box<dyn RefArg>>, u32)> = message.read1()?;
+            type MenuEvent = (i32, String, Variant<Box<dyn RefArg>>, u32);
+            let events: Vec<MenuEvent> = message.read1()?;
             anyhow::ensure!(events.len() <= ROWS.len() + 1, "Menu request exceeds its limit");
             let mut errors = Vec::new();
             for (id, event, _, _) in events {

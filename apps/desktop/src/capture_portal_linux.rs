@@ -22,7 +22,7 @@ use std::{
     time::{Duration, Instant},
 };
 #[path = "capture_portal_formats.rs"]
-mod formats;
+pub(crate) mod formats;
 #[path = "capture_portal_pixels.rs"]
 mod pixels;
 #[repr(transparent)]
@@ -68,11 +68,9 @@ fn monotonic_ns() -> Result<i64, CaptureError> {
     if unsafe { libc::clock_gettime(libc::CLOCK_MONOTONIC, &mut time) } != 0 {
         return Err(timestamp_policy());
     }
-    let seconds = i64::try_from(time.tv_sec).map_err(|_| timestamp_policy())?;
-    let nanos = i64::try_from(time.tv_nsec).map_err(|_| timestamp_policy())?;
-    seconds
+    time.tv_sec
         .checked_mul(1_000_000_000)
-        .and_then(|value| value.checked_add(nanos))
+        .and_then(|value| value.checked_add(time.tv_nsec))
         .filter(|value| *value > 0)
         .ok_or_else(timestamp_policy)
 }
@@ -656,10 +654,10 @@ async fn receive_frame(
                         return Err(timestamp_policy());
                     }
                 }
-                if let Some(clock) = state.borrow_mut().video_clock.as_mut() {
-                    if !clock.admit(header.map(|header| header.pts()), current_ns)? {
-                        return Ok(None);
-                    }
+                if let Some(clock) = state.borrow_mut().video_clock.as_mut()
+                    && !clock.admit(header.map(|header| header.pts()), current_ns)?
+                {
+                    return Ok(None);
                 }
                 if let Some(header) = header {
                     if state.borrow().source.is_some() && state.borrow().video_clock.is_none() {
@@ -833,7 +831,7 @@ async fn receive_frame(
                 previous = generation;
                 // Reuse the one retained frame; the encoder consumes packed BGRA.
                 let mut bytes = frame.as_raw().clone();
-                for pixel in bytes.chunks_exact_mut(4) {
+                for pixel in bytes.as_chunks_mut::<4>().0 {
                     for channel in 0..3 {
                         pixel[channel] =
                             ((u16::from(pixel[channel]) * u16::from(pixel[3]) + 127) / 255) as u8;
@@ -966,13 +964,12 @@ unsafe fn inspect_buffer(buffer: *mut pw::sys::pw_buffer) -> Result<usize, Captu
     if raw.n_metas != 0 {
         // Metadata descriptors are owned/stable for this registered native buffer.
         for meta in unsafe { std::slice::from_raw_parts(raw.metas, raw.n_metas as usize) } {
-            if meta.type_ == spa::sys::SPA_META_VideoTransform {
-                if meta.data.is_null()
+            if meta.type_ == spa::sys::SPA_META_VideoTransform
+                && (meta.data.is_null()
                     || meta.size < std::mem::size_of::<u32>() as u32
-                    || unsafe { std::ptr::read_unaligned(meta.data.cast::<u32>()) } != 0
-                {
-                    return Err(pixels::unsupported());
-                }
+                    || unsafe { std::ptr::read_unaligned(meta.data.cast::<u32>()) } != 0)
+            {
+                return Err(pixels::unsupported());
             }
         }
     }
@@ -1049,7 +1046,7 @@ fn buffer_parameters(format: pixels::Format) -> Result<Vec<u8>, CaptureError> {
             spa::pod::Property::new(
                 spa::sys::SPA_PARAM_BUFFERS_dataType,
                 spa::pod::Value::Int(
-                    (1 << spa::sys::SPA_DATA_MemPtr | 1 << spa::sys::SPA_DATA_MemFd) as i32,
+                    1 << spa::sys::SPA_DATA_MemPtr | 1 << spa::sys::SPA_DATA_MemFd,
                 ),
             ),
         ],

@@ -303,7 +303,7 @@ pub(crate) fn drop_files(bytes: &[u8]) -> Result<ClipboardSnapshot> {
 }
 
 #[path = "clipboard_input_budget.rs"]
-mod budget;
+pub(crate) mod budget;
 /// Holds the existing probed +96 MiB native acquisition ceiling in an owned
 /// authenticated receiver process. It never opens a clipboard or raises decode limits.
 #[cfg(target_os = "windows")]

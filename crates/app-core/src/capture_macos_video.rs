@@ -484,7 +484,7 @@ fn run_source(
     // Exclusive handoff to the serial session queue; retain on this thread until
     // its synchronous stop/drain barrier completes. No concurrent session access.
     let session_ptr = Retained::as_ptr(&session) as usize;
-    let result = std::thread::scope(|scope| -> Result<_> {
+    std::thread::scope(|scope| -> Result<_> {
         let writing = state.clone();
         let writer = std::thread::Builder::new()
             .name("mac-video-raw".into())
@@ -578,8 +578,7 @@ fn run_source(
             .map_err(|_| anyhow::anyhow!("Native clock state failed"))?
             .finish()?;
         Ok(summary)
-    });
-    result
+    })
 }
 pub fn preflight_macos_video_source_in_worker(
     request: MacVideoRequest,

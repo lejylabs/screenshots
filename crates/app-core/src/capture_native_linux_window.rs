@@ -296,12 +296,11 @@ fn decode(
     let mut pixels = Vec::with_capacity(bytes.len());
     for source in bytes.chunks_exact(row) {
         check()?;
-        for packed in source.chunks_exact(4) {
-            let packed: [u8; 4] = packed.try_into().unwrap();
+        for packed in source.as_chunks::<4>().0 {
             let value = if format.little {
-                u32::from_le_bytes(packed)
+                u32::from_le_bytes(*packed)
             } else {
-                u32::from_be_bytes(packed)
+                u32::from_be_bytes(*packed)
             };
             let mut rgba = format.shifts.map(|shift| ((value >> shift) & 255) as u8);
             if !format.alpha {
@@ -313,11 +312,9 @@ fn decode(
                     u32::from(*channel) <= alpha,
                     "X11 ARGB pixels violate native premultiplied-alpha semantics"
                 );
-                *channel = if alpha == 0 {
-                    0
-                } else {
-                    ((u32::from(*channel) * 255 + alpha / 2) / alpha) as u8
-                };
+                *channel = (u32::from(*channel) * 255 + alpha / 2)
+                    .checked_div(alpha)
+                    .map_or(0, |value| value as u8);
             }
             pixels.extend_from_slice(&rgba);
         }

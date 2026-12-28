@@ -649,7 +649,7 @@ fn serve(config: ReadyConfig, endpoint_path: &Path) -> Result<()> {
 enum Native {
     Idle,
     #[cfg(target_os = "linux")]
-    X11(x11::Native),
+    X11(Box<x11::Native>),
     #[cfg(target_os = "linux")]
     Portal(portal::Native),
     #[cfg(target_os = "windows")]
@@ -670,7 +670,7 @@ impl Native {
             {
                 return Ok(Self::Portal(portal::Native::new(host)?));
             }
-            return Ok(Self::X11(x11::Native::new(host)?));
+            return Ok(Self::X11(Box::new(x11::Native::new(host)?)));
         }
         #[cfg(target_os = "windows")]
         {

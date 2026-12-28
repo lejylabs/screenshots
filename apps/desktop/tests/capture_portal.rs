@@ -4,8 +4,7 @@ use anyhow::{Context, Result, ensure};
 #[allow(dead_code)] // Only the video path runs in this process; the rest runs in the app.
 #[path = "../src/capture_portal_linux.rs"]
 mod finite_adapter;
-#[path = "../src/capture_portal_formats.rs"]
-mod negotiated_formats;
+use finite_adapter::formats as negotiated_formats;
 #[path = "fixtures/region_analysis_portal.rs"]
 mod region_analysis_fixture;
 
@@ -672,7 +671,9 @@ fn color_case(root: &Path, address: &str, portal: &Portal, case: &serde_json::Va
     ]);
     let result = run(&mut decode, Duration::from_secs(5))?;
     let expected: Vec<u8> = expected
-        .chunks_exact(4)
+        .as_chunks::<4>()
+        .0
+        .iter()
         .flat_map(|p| (0..3).map(move |c| ((u16::from(p[c]) * u16::from(p[3]) + 127) / 255) as u8))
         .collect();
     ensure!(
@@ -1467,11 +1468,11 @@ fn publisher(root: &Path) -> Result<()> {
             } else {
                 0
             };
-            if info.format()==wire && payload.is_some() {
-                let payload=payload.as_ref().unwrap();bytes[..payload.len()].copy_from_slice(payload);
+            if info.format()==wire && let Some(payload)=payload.as_ref() {
+                bytes[..payload.len()].copy_from_slice(payload);
             } else if info.format()==spa::param::video::VideoFormat::RGBA_F16 {
                 // Genuine untagged FP16 producer data; never reinterpret RGBA8 as floats.
-                for pixel in bytes[..extent as usize].chunks_exact_mut(8) {
+                for pixel in bytes[..extent as usize].as_chunks_mut::<8>().0 {
                     pixel.copy_from_slice(&[0,0x3c,0,0x38,0,0x34,0,0x3c]);
                 }
             } else {
@@ -1496,7 +1497,7 @@ fn publisher(root: &Path) -> Result<()> {
                 .cast::<spa::sys::spa_meta_header>()
             };
             assert!(
-                header.is_null() == false || mode.is_empty(),
+                !header.is_null() || mode.is_empty(),
                 "Private video freshness source did not negotiate Header metadata"
             );
             unsafe {
@@ -1656,12 +1657,12 @@ fn publisher(root: &Path) -> Result<()> {
                     .iter()
                     .find(|(_, node, direction)| *node == source && direction == "out")
                     .cloned();
-                if let (Some((input, node, _)), Some((output, _, _))) = (input, output) {
-                    if !self.links.contains_key(&node) {
-                        let link=native.create_object::<pw::link::Link>("link-factory",&properties!{"link.output.node"=>source.to_string(),"link.output.port"=>output.to_string(),"link.input.node"=>node.to_string(),"link.input.port"=>input.to_string()}).unwrap();
-                        self.links.insert(node, link);
-                        std::fs::write(self.root.join("consumer"), node.to_string()).unwrap();
-                    }
+                if let (Some((input, node, _)), Some((output, _, _))) = (input, output)
+                    && let std::collections::hash_map::Entry::Vacant(e) = self.links.entry(node)
+                {
+                    let link=native.create_object::<pw::link::Link>("link-factory",&properties!{"link.output.node"=>source.to_string(),"link.output.port"=>output.to_string(),"link.input.node"=>node.to_string(),"link.input.port"=>input.to_string()}).unwrap();
+                    e.insert(link);
+                    std::fs::write(self.root.join("consumer"), node.to_string()).unwrap();
                 }
             }
         }
@@ -1726,25 +1727,24 @@ fn publisher(root: &Path) -> Result<()> {
                     let listener = node
                         .add_listener_local()
                         .info(move |info| {
-                            if let (Some(graph), Some(props)) = (observed.upgrade(), info.props()) {
-                                if let Some(target) = props.get("target.object") {
-                                    let mut graph = graph.borrow_mut();
-                                    graph.consumers.insert(id, target.into());
-                                    graph.link(&core);
-                                }
+                            if let (Some(graph), Some(props)) = (observed.upgrade(), info.props())
+                                && let Some(target) = props.get("target.object")
+                            {
+                                let mut graph = graph.borrow_mut();
+                                graph.consumers.insert(id, target.into());
+                                graph.link(&core);
                             }
                         })
                         .register();
                     graph.nodes.insert(id, (listener, node));
                 }
-            } else if object.type_ == pw::types::ObjectType::Port {
-                if let (Some(node), Some(direction)) =
+            } else if object.type_ == pw::types::ObjectType::Port
+                && let (Some(node), Some(direction)) =
                     (props.get("node.id"), props.get("port.direction"))
-                {
-                    graph
-                        .ports
-                        .push((object.id, node.parse().unwrap(), direction.into()));
-                }
+            {
+                graph
+                    .ports
+                    .push((object.id, node.parse().unwrap(), direction.into()));
             }
             graph.link(&native);
         })
@@ -2104,7 +2104,7 @@ fn assert_finite_preflight(root: &Path, address: &str, portal: Option<&Portal>) 
         let mut command = Command::new(env!("CARGO_BIN_EXE_screenshots"));
         private(&mut command, root, address);
         let before = portal.map(|portal| portal.observed.lock().unwrap().calls.len());
-        command.current_dir(&root).args(args);
+        command.current_dir(root).args(args);
         let result = run(&mut command, Duration::from_secs(3))?;
         ensure!(
             !result.status.success(),
@@ -2230,7 +2230,7 @@ fn freshness_cases(root: &Path, address: &str, portal: &Portal) -> Result<()> {
             ensure!(
                 post["sequence"]
                     .as_u64()
-                    .is_some_and(|sequence| sequence >= 3 && sequence <= 256),
+                    .is_some_and(|sequence| (3..=256).contains(&sequence)),
                 "Post-start source buffer was not actually queued"
             );
             match mode {
@@ -2345,7 +2345,7 @@ fn portal_video_freshness_fixture_child() -> Result<()> {
             bytes.len() == 16 * 12 * 4 * 5,
             "Fresh source did not deliver the finite output count"
         );
-        for frame in bytes.chunks_exact(16 * 12 * 4) {
+        for frame in bytes.as_chunks::<{ 16 * 12 * 4 }>().0 {
             for y in 0..12u32 {
                 for x in 0..16u32 {
                     let pixel = expected(x, y + 7);

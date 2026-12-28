@@ -71,6 +71,7 @@ mod xcap_linux_region_bounds;
 
 // Exercise the exact legacy TrueColor decoder without enabling the vendor test suite.
 #[cfg(test)]
+#[allow(clippy::chunks_exact_to_as_chunks)] // Vendored source stays unchanged.
 #[path = "../../../vendor/xcap/src/linux/zpixmap_decode.rs"]
 mod xcap_linux_zpixmap_decode;
 
@@ -135,7 +136,9 @@ fn valid_edid(bytes: &[u8]) -> bool {
         && bytes[..8] == [0, 255, 255, 255, 255, 255, 255, 0]
         && (usize::from(bytes[126]) + 1) * 128 == bytes.len()
         && bytes
-            .chunks_exact(128)
+            .as_chunks::<128>()
+            .0
+            .iter()
             .all(|block| block.iter().fold(0u8, |sum, byte| sum.wrapping_add(*byte)) == 0)
 }
 pub(super) fn validate_options(options: &CaptureOptions, window: bool) -> Result<()> {

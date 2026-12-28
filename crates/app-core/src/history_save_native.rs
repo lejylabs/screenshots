@@ -10,7 +10,7 @@ pub(super) fn identity(file: &File) -> Result<String> {
     {
         use std::os::unix::fs::MetadataExt;
         let m = file.metadata()?;
-        return Ok(format!("u:{:016x}:{:016x}", m.dev(), m.ino()));
+        Ok(format!("u:{:016x}:{:016x}", m.dev(), m.ino()))
     }
     #[cfg(target_os = "windows")]
     {
@@ -204,7 +204,7 @@ impl Directory {
                 }
                 return Err(error).context("Could not open the journaled save file");
             }
-            return Ok(Some(regular(unsafe { File::from_raw_fd(fd) })?));
+            Ok(Some(regular(unsafe { File::from_raw_fd(fd) })?))
         }
         #[cfg(not(unix))]
         {

@@ -260,7 +260,7 @@ enum Operation {
     #[cfg(target_os = "windows")]
     Prepared(Box<Standby>),
     #[cfg(unix)]
-    Video(video::Plan),
+    Video(Box<video::Plan>),
 }
 struct Pending {
     thread: JoinHandle<()>,
@@ -384,16 +384,13 @@ impl Job {
         self.status.is_some()
     }
     fn family_done(&mut self) -> bool {
-        if !self.reaped() {
-            return false;
-        }
         #[cfg(unix)]
         {
-            true
+            self.reaped()
         }
         #[cfg(target_os = "windows")]
         {
-            self.container.empty().unwrap_or(false)
+            self.reaped() && self.container.empty().unwrap_or(false)
         }
     }
     fn wait(&mut self) {
@@ -1239,7 +1236,7 @@ mod tests {
             call,
             &|| Ok(()),
             Duration::from_secs(5),
-            Operation::Video(plan),
+            Operation::Video(Box::new(plan)),
         )
         .unwrap();
         let NativeCaptureReply::MacVideo { summary } = reply else {
@@ -1265,7 +1262,7 @@ mod tests {
                 plan.call.clone(),
                 &|| Ok(()),
                 Duration::from_secs(5),
-                Operation::Video(plan),
+                Operation::Video(Box::new(plan)),
             )
             .unwrap();
             assert!(
@@ -1291,7 +1288,7 @@ mod tests {
                 call,
                 &|| Ok(()),
                 Duration::from_millis(350),
-                Operation::Video(plan),
+                Operation::Video(Box::new(plan)),
             );
             assert!(result.is_err());
             settle();
@@ -1406,7 +1403,7 @@ mod tests {
                 call,
                 &|| Ok(()),
                 Duration::from_secs(8),
-                Operation::Video(plan),
+                Operation::Video(Box::new(plan)),
             )?;
             let mut decode = Command::new("ffmpeg");
             decode
@@ -1454,9 +1451,9 @@ mod tests {
                 let palette = gif
                     .get(13..13 + count * 3)
                     .context("Generated GIF palette is truncated")?;
-                for pixel in expected.chunks_exact_mut(4) {
+                for pixel in expected.as_chunks_mut::<4>().0 {
                     let nearest = palette
-                        .chunks_exact(3)
+                        .as_chunks::<3>().0.iter()
                         .min_by_key(|color| {
                             let dr = i32::from(color[0]) - i32::from(pixel[2]);
                             let dg = i32::from(color[1]) - i32::from(pixel[1]);
@@ -2439,7 +2436,7 @@ mod tests {
                 call,
                 &|| Ok(()),
                 Duration::from_secs(20),
-                Operation::Video(plan),
+                Operation::Video(Box::new(plan)),
             );
             return Ok(());
         }

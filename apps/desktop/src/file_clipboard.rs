@@ -145,8 +145,8 @@ impl Drop for Native {
             if let Some(probe) = cleanup_probe.as_mut() {
                 probe.before_reap(self.group);
             }
-            if let Ok(true) = unix::exited_without_reaping(self.group, true) {
-                if let Ok(members) = unix::live_members(self.group) {
+            if let Ok(true) = unix::exited_without_reaping(self.group, true)
+                && let Ok(members) = unix::live_members(self.group) {
                     if members.is_empty() {
                         if self.child.wait().is_ok() {
                             #[cfg(test)]
@@ -159,7 +159,6 @@ impl Drop for Native {
                         continue;
                     }
                 }
-            }
             // Only active failed teardown retries; this never installs an idle service timer.
             std::thread::park_timeout(Duration::from_millis(100));
         }

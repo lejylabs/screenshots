@@ -160,13 +160,13 @@ fn serve_x11(bytes: &Bytes, mime: &str, io: &mut transport::ActiveIo<'_>) -> Res
     }
     let mut transfers = Vec::<Transfer>::with_capacity(4);
     let unwatch = |window: u32, transfers: &[Transfer]| {
-        if !transfers.iter().any(|t| t.window == window) {
-            if let Ok(cookie) = connection.change_window_attributes(
+        if !transfers.iter().any(|t| t.window == window)
+            && let Ok(cookie) = connection.change_window_attributes(
                 window,
                 &ChangeWindowAttributesAux::new().event_mask(EventMask::NO_EVENT),
-            ) {
-                let _ = cookie.check();
-            }
+            )
+        {
+            let _ = cookie.check();
         }
     };
     connection

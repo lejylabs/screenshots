@@ -347,10 +347,9 @@ fn assert_published_tree(
             "org.a11y.atspi.Accessible",
             "GetChildren",
             (),
-        ) {
-            if !windows.is_empty() {
-                break windows;
-            }
+        ) && !windows.is_empty()
+        {
+            break windows;
         }
         assert!(
             Instant::now() < deadline,

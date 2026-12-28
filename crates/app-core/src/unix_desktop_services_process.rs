@@ -255,10 +255,10 @@ pub(super) fn supervise(
                     Err(error) => return Err(error.into()),
                 }
             }
-            if let Some(packet) = outgoing.as_ref() {
-                if send(&child.socket, packet, &child.nonce)? {
-                    outgoing = None;
-                }
+            if let Some(packet) = outgoing.as_ref()
+                && send(&child.socket, packet, &child.nonce)?
+            {
+                outgoing = None;
             }
             let mut full = true;
             for _ in 0..64 {
@@ -317,23 +317,23 @@ pub(super) fn supervise(
                 });
             }
             if ready && outgoing.is_none() {
-                if active.is_none() {
-                    if let Ok(request) = requests.try_recv() {
-                        deadline = Some(
-                            Instant::now()
-                                + if wayland {
-                                    Duration::from_secs(185)
-                                } else {
-                                    Duration::from_secs(8)
-                                },
-                        );
-                        outgoing = Some(Packet::Change {
-                            generation: request.generation,
-                            input_epoch: request.input_epoch,
-                            change: request.change.clone(),
-                        });
-                        active = Some(request);
-                    }
+                if active.is_none()
+                    && let Ok(request) = requests.try_recv()
+                {
+                    deadline = Some(
+                        Instant::now()
+                            + if wayland {
+                                Duration::from_secs(185)
+                            } else {
+                                Duration::from_secs(8)
+                            },
+                    );
+                    outgoing = Some(Packet::Change {
+                        generation: request.generation,
+                        input_epoch: request.input_epoch,
+                        change: request.change.clone(),
+                    });
+                    active = Some(request);
                 }
                 if outgoing.is_none() && state.repeat_changed.swap(false, Ordering::AcqRel) {
                     outgoing = Some(Packet::Repeat {

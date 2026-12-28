@@ -113,10 +113,10 @@ impl State {
         if !self.event() {
             return;
         }
-        if let wl_seat::Event::Name { name } = event {
-            if name.len() > 128 {
-                self.stopped = true;
-            }
+        if let wl_seat::Event::Name { name } = event
+            && name.len() > 128
+        {
+            self.stopped = true;
         }
     }
 }

@@ -23,9 +23,9 @@ fn virtual_bytes() -> Result<u64> {
             .parse::<u64>()?;
         let page = unsafe { libc::sysconf(libc::_SC_PAGESIZE) };
         ensure!(page > 0, "Native page size unavailable");
-        Ok(pages
+        pages
             .checked_mul(page as u64)
-            .ok_or_else(|| anyhow::anyhow!("Native memory size overflow"))?)
+            .ok_or_else(|| anyhow::anyhow!("Native memory size overflow"))
     }
     #[cfg(target_os = "macos")]
     {

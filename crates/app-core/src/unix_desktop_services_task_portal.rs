@@ -150,10 +150,12 @@ pub(super) fn run(state: Arc<Shared>, bindings: Vec<(String, String)>) -> Result
         connection.start_receive(
             rule,
             Box::new(move |message, _| {
-                if let Ok((name, old, new)) = message.read3::<String, String, String>() {
-                    if name == SERVICE && old == expected && old != new {
-                        gone.stop.store(true, Ordering::Release);
-                    }
+                if let Ok((name, old, new)) = message.read3::<String, String, String>()
+                    && name == SERVICE
+                    && old == expected
+                    && old != new
+                {
+                    gone.stop.store(true, Ordering::Release);
                 }
                 true
             }),

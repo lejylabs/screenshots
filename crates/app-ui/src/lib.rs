@@ -1951,9 +1951,8 @@ impl CaptureWorkspace {
                     };
                 }
                 #[cfg(any(target_os = "linux", target_os = "macos"))]
-                if let Some(report) = unix_cleanup {
-                    if let Err(error) = report.outcome { this.settings_status.push_str(&format!(" · Shortcut cleanup failed: {error}; active status is listed below, restart to retry cleanup")); }
-                }
+                if let Some(report) = unix_cleanup
+                    && let Err(error) = report.outcome { this.settings_status.push_str(&format!(" · Shortcut cleanup failed: {error}; active status is listed below, restart to retry cleanup")); }
                 this.finish_quit_if_idle(cx);
                 cx.notify();
             })
@@ -4445,6 +4444,7 @@ impl CaptureWorkspace {
                     .await;
                 #[cfg(not(target_os = "windows"))]
                 let settled = hidden;
+                #[cfg_attr(not(target_os = "windows"), allow(clippy::let_unit_value))]
                 let native = match settled {
                     Ok(native) => native,
                     Err(error) => {
@@ -4473,7 +4473,7 @@ impl CaptureWorkspace {
                     .await;
                 #[cfg(not(target_os = "windows"))]
                 let destroyed = {
-                    let _ = native;
+                    let () = native;
                     Ok::<_, String>(())
                 };
                 owner
@@ -9243,7 +9243,6 @@ fn run_prepared(
     #[cfg(target_os = "macos")]
     {
         run_image_window(None, instance.is_some(), platform, instance);
-        return;
     }
     #[cfg(not(target_os = "macos"))]
     if let Some(mode) =

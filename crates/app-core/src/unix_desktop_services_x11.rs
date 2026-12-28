@@ -262,10 +262,9 @@ impl Registrar {
                     if let Some((id, _)) = bindings
                         .iter()
                         .find(|(_, b)| b.code == event.detail && b.modifiers == state)
+                        && self.down.borrow_mut().insert(event.detail)
                     {
-                        if self.down.borrow_mut().insert(event.detail) {
-                            pressed.push(*id);
-                        }
+                        pressed.push(*id);
                     }
                 }
                 Event::MappingNotify(_) => {

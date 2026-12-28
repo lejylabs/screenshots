@@ -372,11 +372,10 @@ fn signal_cancels_audio_engine_and_cleans_private_staging() {
     let mut child = command.spawn().unwrap();
     let deadline = Instant::now() + Duration::from_secs(5);
     let group = loop {
-        if let Ok(text) = std::fs::read_to_string(&marker) {
-            if let Ok(pid) = text.parse::<i32>() {
+        if let Ok(text) = std::fs::read_to_string(&marker)
+            && let Ok(pid) = text.parse::<i32>() {
                 break pid;
             }
-        }
         if child.try_wait().unwrap().is_some() || Instant::now() >= deadline {
             let _ = child.kill();
             let output = child.wait_with_output().unwrap();

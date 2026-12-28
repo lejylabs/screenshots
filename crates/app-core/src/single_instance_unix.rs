@@ -130,10 +130,10 @@ impl UnixSingleInstance {
                 error.kind() == std::io::ErrorKind::WouldBlock,
                 "Could not acquire launch ownership"
             );
-            if let Some(record) = read_record(&lock)? {
-                if directory.forward(&record, deadline)? {
-                    return Ok(UnixInstanceAdmission::Forwarded);
-                }
+            if let Some(record) = read_record(&lock)?
+                && directory.forward(&record, deadline)?
+            {
+                return Ok(UnixInstanceAdmission::Forwarded);
             }
             ensure!(
                 Instant::now() < deadline,
@@ -430,7 +430,7 @@ impl Directory {
             }
         }
         ensure!(
-            &ack == ACK,
+            ack == ACK,
             "The running app refused Show; another app was not started"
         );
         Ok(true)
@@ -450,7 +450,7 @@ fn read_record(file: &File) -> Result<Option<Record>> {
     }
     let body = &bytes[MAGIC.len()..MAGIC.len() + 49];
     use sha2::{Digest, Sha256};
-    if &Sha256::digest(body)[..] != &bytes[MAGIC.len() + 49..length] {
+    if Sha256::digest(body)[..] != bytes[MAGIC.len() + 49..length] {
         return Ok(None);
     }
     if body[0] != b's' || !body[1..33].iter().all(u8::is_ascii_hexdigit) {
@@ -643,10 +643,7 @@ fn listen(socket: &UnixListener, stop: &UnixStream, sender: &mpsc::Sender<()>) -
                                         error.kind(),
                                         std::io::ErrorKind::WouldBlock
                                             | std::io::ErrorKind::Interrupted
-                                    ) =>
-                                {
-                                    ()
-                                }
+                                    ) => {}
                                 Err(_) => break,
                             }
                         }
@@ -658,10 +655,7 @@ fn listen(socket: &UnixListener, stop: &UnixStream, sender: &mpsc::Sender<()>) -
                     if matches!(
                         error.kind(),
                         std::io::ErrorKind::WouldBlock | std::io::ErrorKind::Interrupted
-                    ) =>
-                {
-                    ()
-                }
+                    ) => {}
                 Err(_) => break,
             }
         }

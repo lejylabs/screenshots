@@ -386,7 +386,7 @@ fn sharex_profiles_upload_exact_bytes_and_batch_ndjson_over_loopback_tls() {
     let port = address.port();
     let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
     let server = std::thread::spawn({
-        let (cert, key, stop) = (cert.clone(), key.clone(), stop.clone());
+        let (cert, key, stop) = (cert.clone(), key, stop.clone());
         let log = File::create(&log).unwrap();
         move || serve_tls(listener, &cert, &key, log, &stop)
     });
@@ -439,13 +439,13 @@ fn sharex_profiles_upload_exact_bytes_and_batch_ndjson_over_loopback_tls() {
                 .map(|line| serde_json::from_slice(line).unwrap())
                 .collect();
             let count = if command == "upload-images" { 2 } else { 1 };
-            for index in 0..count {
+            for (index, result) in results.iter().enumerate().take(count) {
                 request_count += 1;
                 let result_url = format!("https://example.invalid/result/{request_count}");
-                assert_eq!(results[index]["url"], result_url);
+                assert_eq!(result["url"], result_url);
                 if command == "upload-images" {
                     assert_eq!(
-                        results[index],
+                        *result,
                         json!({
                             "type":"uploaded", "index":index + 1, "total":2,
                             "url":result_url, "thumbnail":null, "deletion":null
@@ -453,13 +453,13 @@ fn sharex_profiles_upload_exact_bytes_and_batch_ndjson_over_loopback_tls() {
                     );
                 } else if command == "upload-file" {
                     assert_eq!(
-                        results[index],
+                        *result,
                         json!({
                             "url":result_url, "thumbnail":null, "deletion":null
                         })
                     );
                 } else {
-                    assert_eq!(results[index], json!({"url":result_url}));
+                    assert_eq!(*result, json!({"url":result_url}));
                 }
                 expected.push(match command {
                     "upload-file" => (binary.to_vec(), "application/octet-stream"),
