@@ -1030,6 +1030,9 @@ impl CaptureWorkspace {
         native_services: bool,
         cx: &mut Context<Self>,
     ) -> Self {
+        // A test that saves settings must never reach the files of the person running it.
+        #[cfg(test)]
+        app_core::CaptureSettings::use_test_folder(ui_tests::settings_folder());
         let mac = cfg!(target_os = "macos");
         cx.bind_keys([
             KeyBinding::new(

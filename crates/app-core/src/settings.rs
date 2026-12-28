@@ -687,6 +687,8 @@ impl CaptureOutputProfile {
     }
 }
 
+static TEST_FOLDER: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+
 impl CaptureSettings {
     /// Worker-side, bounded folder creation. Unix commits each new parent entry;
     /// Windows namespace/power-loss acceptance remains separate.
@@ -789,7 +791,16 @@ impl CaptureSettings {
         self
     }
 
+    /// Tests keep every settings file of this process in `folder`, never in the user's own.
+    #[doc(hidden)]
+    pub fn use_test_folder(folder: PathBuf) {
+        let _ = TEST_FOLDER.set(folder);
+    }
+
     pub(crate) fn config_path() -> Result<PathBuf> {
+        if let Some(folder) = TEST_FOLDER.get() {
+            return Ok(folder.join("settings.json"));
+        }
         Ok(ProjectDirs::from("", "lejylabs", "screenshots")
             .context("Application settings folder is unavailable")?
             .config_dir()

@@ -664,6 +664,10 @@ fn themes_are_exported_and_broken_files_change_nothing(cx: &mut TestAppContext) 
     std::fs::remove_dir_all(dir).unwrap();
 }
 
+pub(crate) fn settings_folder() -> PathBuf {
+    std::env::temp_dir().join(format!("screenshots-test-settings-{}", std::process::id()))
+}
+
 pub(crate) fn open_workspace(cx: &mut TestAppContext) -> WindowHandle<CaptureWorkspace> {
     cx.update(|cx| {
         cx.open_kit_window(
@@ -1217,6 +1221,8 @@ fn typed_name_patterns_show_an_example_take_placeholders_and_are_saved(cx: &mut 
     handle
         .update(cx, |this, _, cx| {
             assert_eq!(this.settings_status, "File names saved.");
+            let stored = std::fs::read_to_string(settings_folder().join("settings.json")).unwrap();
+            assert!(stored.contains("Shot {counter}"), "tests keep their own settings file");
             assert_eq!(this.filename_template, "Shot {counter}");
             assert_eq!(this.preferences.folder_template, "{app}/{year}");
             // The program of the picture is used for its folder even if it is not remembered.
