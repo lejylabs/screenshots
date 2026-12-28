@@ -125,7 +125,7 @@ jobs:
         if: needs.check.outputs.nightly == 'true'
         run: echo "SCREENSHOTS_BUILD_VERSION=${{ needs.check.outputs.version }}" >> "$GITHUB_ENV"
       - name: Install the pinned toolchain
-        run: rustup show active-toolchain
+        run: rustup toolchain install --no-self-update
       # No dependency cache: a release must not contain anything restored from another run.
       # The setup tool builds beside the program, whose final link uses only one core.
       - name: Build the program and the setup tool
@@ -208,7 +208,7 @@ jobs:
           sudo meson install -C "$RUNNER_TEMP/pipewire/build"
           echo "PKG_CONFIG_PATH=/opt/pipewire/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}" >> "$GITHUB_ENV"
       - name: Install the pinned toolchain
-        run: rustup show active-toolchain
+        run: rustup toolchain install --no-self-update
       # No dependency cache: a release must not contain anything restored from another run.
       - name: Build the program, installer and xtask
         run: |
@@ -262,7 +262,7 @@ jobs:
         if: needs.check.outputs.nightly == 'true'
         run: echo "SCREENSHOTS_BUILD_VERSION=${{ needs.check.outputs.version }}" >> "$GITHUB_ENV"
       - name: Install the pinned toolchain
-        run: rustup show active-toolchain
+        run: rustup toolchain install --no-self-update
       # No dependency cache: a release must not contain anything restored from another run.
       - name: Build the program, installer and xtask
         run: |

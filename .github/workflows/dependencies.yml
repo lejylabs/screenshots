@@ -31,6 +31,12 @@ concurrency:
   group: dependency-policy-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+env:
+  # Keeps the checkout from printing Git's hint about the default branch name.
+  GIT_CONFIG_COUNT: "1"
+  GIT_CONFIG_KEY_0: init.defaultBranch
+  GIT_CONFIG_VALUE_0: main
+
 jobs:
   native-dependency-policy:
     runs-on: ubuntu-24.04
@@ -61,8 +67,9 @@ jobs:
           rustup toolchain install "$SCREENSHOTS_RUST_TOOLCHAIN" --profile minimal --no-self-update
           rustc +"$SCREENSHOTS_RUST_TOOLCHAIN" --version --verbose | tee "$SCREENSHOTS_POLICY_EVIDENCE/rustc.txt"
           cargo xtask ci fetch-crate-source cargo-deny "$SCREENSHOTS_DENY_VERSION" "$SCREENSHOTS_DENY_SOURCE_SHA256" "$SCREENSHOTS_DENY_SOURCE"
-          cargo +"$SCREENSHOTS_RUST_TOOLCHAIN" install --locked \
-            --path "$SCREENSHOTS_DENY_SOURCE/cargo-deny-$SCREENSHOTS_DENY_VERSION" --root "$SCREENSHOTS_DENY_ROOT" \
+          # The step above proved that the index lists this checksum; Cargo enforces it on download.
+          PATH="$SCREENSHOTS_DENY_ROOT/bin:$PATH" cargo +"$SCREENSHOTS_RUST_TOOLCHAIN" install --locked \
+            "cargo-deny@=$SCREENSHOTS_DENY_VERSION" --root "$SCREENSHOTS_DENY_ROOT" \
             2>&1 | tee "$SCREENSHOTS_POLICY_EVIDENCE/tool-install.log"
           cargo xtask ci deny-provenance
       - name: Check registry advisories and actual-source licenses
@@ -74,7 +81,7 @@ jobs:
           cargo metadata --format-version 1 --locked > "$SCREENSHOTS_POLICY_EVIDENCE/actual-metadata.json"
           "$SCREENSHOTS_DENY_ROOT/bin/cargo-deny" --locked --workspace --exclude-dev --config deny.toml \
             --metadata-path "$SCREENSHOTS_POLICY_EVIDENCE/actual-metadata.json" \
-            check advisories licenses 2>&1 | tee "$SCREENSHOTS_POLICY_EVIDENCE/registry-and-licenses.log"
+            check -D warnings advisories licenses 2>&1 | tee "$SCREENSHOTS_POLICY_EVIDENCE/registry-and-licenses.log"
           "$SCREENSHOTS_DENY_ROOT/bin/cargo-deny" --locked --workspace --exclude-dev --config deny.toml \
             --metadata-path "$SCREENSHOTS_POLICY_EVIDENCE/actual-metadata.json" \
             list --format json --layout crate --threshold 0.93 > "$SCREENSHOTS_POLICY_EVIDENCE/actual-selected.json"
@@ -92,6 +99,8 @@ jobs:
             --provenance config/vendored-upstream-advisories.json --root "$PWD" --policy deny.toml \
             --advisory-db-root target/dependency-audit/advisory-dbs \
             --output "$SCREENSHOTS_POLICY_EVIDENCE/upstream-view"
+          # Load the index entries of the published bases, so that yanked ones are found.
+          cargo generate-lockfile --manifest-path "$SCREENSHOTS_POLICY_EVIDENCE/upstream-view/index-probe/Cargo.toml"
           "$SCREENSHOTS_DENY_ROOT/bin/cargo-deny" --offline --locked --workspace --exclude-dev \
             --config "$SCREENSHOTS_POLICY_EVIDENCE/upstream-view/upstream-advisory-policy.toml" \
             --metadata-path "$SCREENSHOTS_POLICY_EVIDENCE/upstream-view/upstream-advisory-only-view.json" \
@@ -101,7 +110,7 @@ jobs:
           "$SCREENSHOTS_DENY_ROOT/bin/cargo-deny" --offline --locked --workspace --exclude-dev \
             --config "$SCREENSHOTS_POLICY_EVIDENCE/upstream-view/upstream-advisory-policy.toml" \
             --metadata-path "$SCREENSHOTS_POLICY_EVIDENCE/upstream-view/upstream-advisory-only-view.json" \
-            check advisories 2>&1 | tee "$SCREENSHOTS_POLICY_EVIDENCE/vendored-upstream-advisories.log"
+            check -D warnings advisories 2>&1 | tee "$SCREENSHOTS_POLICY_EVIDENCE/vendored-upstream-advisories.log"
       - name: Prove actual engine advisory and license rejection controls
         shell: bash
         env:

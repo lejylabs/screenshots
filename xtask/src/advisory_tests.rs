@@ -103,6 +103,8 @@ fn only_advisory_identity_changes() {
     assert_eq!(projected, snapshot);
     assert_eq!(report["selected_packages"], 2);
     assert!(policy.contains("ignore = []"));
+    let probe: toml::Table = index_probe(report["mapped_vendor_packages"].as_array().unwrap()).parse().unwrap();
+    assert_eq!(toml_json(&probe["dependencies"]).unwrap(), json!({"vendored": "=1.2.3"}));
 }
 #[test]
 fn missing_mapping_is_failure() {

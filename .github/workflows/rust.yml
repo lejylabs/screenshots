@@ -32,6 +32,10 @@ concurrency:
 env:
   CARGO_INCREMENTAL: "0"
   CARGO_PROFILE_DEV_DEBUG: "0"
+  # Keeps the checkout from printing Git's hint about the default branch name.
+  GIT_CONFIG_COUNT: "1"
+  GIT_CONFIG_KEY_0: init.defaultBranch
+  GIT_CONFIG_VALUE_0: main
 
 defaults:
   run:
@@ -66,7 +70,7 @@ jobs:
             libpipewire-0.3-dev libcups2-dev xvfb \
             ffmpeg openssl openssh-server dbus gnome-keyring
       - name: Install the pinned toolchain
-        run: rustup show active-toolchain
+        run: rustup toolchain install --no-self-update
       - name: Read the vendored contents
         id: vendor
         run: echo "tree=$(git rev-parse HEAD:vendor)" >> "$GITHUB_OUTPUT"

@@ -154,6 +154,16 @@ fn advisory_policy(policy: &toml::Table, db_root: &Path) -> Result<String> {
     Ok(lines.join("\n") + "\n")
 }
 
+/// Manifest naming the published bases. Cargo never looks patched packages up, so
+/// cargo-deny could not see whether they were yanked; resolving this fills its index.
+fn index_probe(mapped: &[Value]) -> String {
+    let mut manifest = "[package]\nname = \"index-probe\"\nversion = \"0.0.0\"\nedition = \"2024\"\n\n[workspace]\n\n[dependencies]\n".to_owned();
+    for package in mapped {
+        manifest += &format!("{} = \"={}\"\n", s(package, "name"), s(package, "version"));
+    }
+    manifest
+}
+
 type Loader<'a> = &'a dyn Fn(&Value) -> Result<Vec<u8>>;
 fn prepare(metadata: &Value, selection: &Value, provenance: &Value, root: &Path, policy: &toml::Table, db_root: &Path, loader: Loader) -> Result<(Value, String, Value)> {
     prepare_bounded(metadata, selection, provenance, root, policy, db_root, loader, MAX_UNPACKED)
@@ -271,8 +281,10 @@ pub fn main(args: &[String]) -> Result<()> {
             report["primary_policy_sha256"] = sha_bytes(&policy_bytes).into();
             let output = option("output")?;
             ensure!(!output.exists(), "Output directory already exists");
-            fs::create_dir_all(output)?;
+            fs::create_dir_all(output.join("index-probe/src"))?;
             for (name, content) in [
+                ("index-probe/Cargo.toml", index_probe(report["mapped_vendor_packages"].as_array().context("mapped packages")?)),
+                ("index-probe/src/lib.rs", String::new()),
                 ("upstream-advisory-only-view.json", serde_json::to_string(&projected)?),
                 ("upstream-advisory-policy.toml", configuration),
                 ("upstream-view-report.json", serde_json::to_string_pretty(&report)?),

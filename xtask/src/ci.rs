@@ -20,12 +20,25 @@ fn output(command: &mut Command) -> Result<String> {
     Ok(String::from_utf8(result.stdout)?.trim().to_owned())
 }
 
-/// Download `<name>-<version>.crate`, verify its checksum and manifest identity and
-/// extract it below `dest` (regular files only, no traversal).
+/// Checksum the crates.io index lists for a release, which Cargo enforces when installing it.
+fn index_checksum(index: &str, version: &str) -> Result<String> {
+    for line in index.lines() {
+        let release: Value = serde_json::from_str(line)?;
+        if release["vers"] == version {
+            return Ok(release["cksum"].as_str().context("Index entry has no checksum")?.to_owned());
+        }
+    }
+    bail!("{version} is not in the crates.io index")
+}
+
+/// Download `<name>-<version>.crate`, verify its checksum, index entry and manifest identity
+/// and extract it below `dest` (regular files only, no traversal).
 fn fetch_crate_source(name: &str, version: &str, expected: &str, dest: &Path) -> Result<()> {
+    ensure!(name.is_ascii() && name.len() >= 4, "Unsupported crate name");
     let url = format!("https://static.crates.io/crates/{name}/{name}-{version}.crate");
+    let index_url = format!("https://index.crates.io/{}/{}/{name}", &name[..2], &name[2..4]);
     let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build()?;
-    let body = runtime.block_on(async {
+    let (body, index) = runtime.block_on(async {
         let client = reqwest::Client::builder().timeout(std::time::Duration::from_secs(60)).build()?;
         let mut response = client.get(url).send().await?.error_for_status()?;
         let mut body = Vec::new();
@@ -33,9 +46,11 @@ fn fetch_crate_source(name: &str, version: &str, expected: &str, dest: &Path) ->
             body.extend_from_slice(&chunk);
             ensure!(body.len() <= 4 * 1024 * 1024, "{name} source archive is oversized");
         }
-        anyhow::Ok(body)
+        let index = client.get(index_url).send().await?.error_for_status()?.text().await?;
+        anyhow::Ok((body, index))
     })?;
     ensure!(sha_bytes(&body) == expected, "{name} source checksum mismatch");
+    ensure!(index_checksum(&index, version)? == expected, "{name} index checksum mismatch");
     fs::create_dir(dest)?;
     let limits = archive::TarLimits { entries: 8192, member: 64 << 20, total: 256 << 20 };
     archive::read_tar_gz(&body[..], &limits, &mut |member| {
@@ -163,5 +178,16 @@ pub fn main(args: &[String]) -> Result<()> {
         ["vm-budget-fixture", dir] => vm_budget_fixture(Path::new(dir)),
         ["sdk-contract"] => sdk_contract(),
         _ => bail!("usage: cargo xtask ci fetch-crate-source <name> <version> <sha256> <dest> | deny-provenance | advisory-snapshots | vm-budget-fixture <dir> | sdk-contract"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn index_checksum_belongs_to_the_exact_release() {
+        let index = "{\"vers\":\"1.0.0\",\"cksum\":\"aa\"}\n{\"vers\":\"1.0.1\",\"cksum\":\"bb\"}\n";
+        assert_eq!(index_checksum(index, "1.0.1").unwrap(), "bb");
+        assert!(index_checksum(index, "1.0").is_err());
     }
 }
