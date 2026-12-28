@@ -43,7 +43,7 @@ const S3: [Field; 7] = [
     field("storage-endpoint", "Endpoint", "https://s3.eu-central-1.amazonaws.com"),
     Field {
         start: "auto",
-        ..field("storage-region", "Region", "eu-central-1")
+        ..field("storage-region", "Server region", "eu-central-1")
     },
     field("storage-bucket", "Bucket", "screenshots"),
     field("storage-folder", "Folder (optional)", "shots"),

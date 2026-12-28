@@ -25,4 +25,4 @@ The icon shows what the app is doing. Hover over it to read the same as text.
 | Double click | Opens the window |
 | Right click | Menu |
 
-**Settings → General → Startup** starts the app when you sign in. It then shows only the tray icon.
+**Settings → General → Start and quit** starts the app when you sign in. It then shows only the tray icon.

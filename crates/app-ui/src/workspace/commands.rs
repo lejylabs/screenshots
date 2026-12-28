@@ -98,9 +98,13 @@ impl Cmd {
         Self::CheckUpdates,
         Self::Settings(SettingsSection::General),
         Self::Settings(SettingsSection::Capture),
+        #[cfg(target_os = "windows")]
+        Self::Settings(SettingsSection::Recording),
         Self::Settings(SettingsSection::Files),
         Self::Settings(SettingsSection::Shortcuts),
         Self::Settings(SettingsSection::Destinations),
+        Self::Settings(SettingsSection::Uploads),
+        Self::Settings(SettingsSection::System),
         Self::Quit,
     ];
 
@@ -353,7 +357,7 @@ impl Cmd {
             }
             Self::Settings(section) => app.show_settings(section, cx),
             Self::CheckUpdates => {
-                app.show_settings(SettingsSection::General, cx);
+                app.show_settings(SettingsSection::System, cx);
                 app.check_for_updates(true, cx);
             }
             Self::Quit => cx.defer(close_application),

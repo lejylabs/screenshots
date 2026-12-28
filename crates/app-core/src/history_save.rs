@@ -408,6 +408,44 @@ fn cleanup_failed_save(
 fn prepare(database: &Path, destination: &Path) -> Result<(Intent, native::Directory, File)> {
     prepare_format(database, destination, crate::ImageExportFormat::Png)
 }
+/// Whether an entry of the library or its trash holds this path, even without its file.
+fn path_is_known(connection: &rusqlite::Connection, path: &Path) -> Result<bool> {
+    let path = text_path(path)?;
+    // Indexed name candidates bound alias checks for absent destination names.
+    let mut statement = connection.prepare("SELECT CASE WHEN length(CAST(file_path AS BLOB))<=4096 THEN file_path END FROM captures WHERE reservation_name=screenshots_path_name(?1) OR reservation_name IS NULL LIMIT 101")?;
+    for (index, row) in statement.query_map([path], |r| r.get::<_, String>(0))?.enumerate() {
+        ensure!(
+            index < 100,
+            "Too many possible save aliases; no image written"
+        );
+        let aliases: bool = connection.query_row(
+            "SELECT screenshots_paths_alias(?1,?2)",
+            params![path, row?],
+            |r| r.get(0),
+        )?;
+        if aliases {
+            return Ok(true);
+        }
+    }
+    Ok(connection.query_row(
+        "SELECT EXISTS(SELECT 1 FROM history_trash WHERE trash_id=screenshots_trash_id(?1))",
+        [path],
+        |r| r.get(0),
+    )?)
+}
+
+/// The same for names that are still being looked for; without a library none is known.
+pub(crate) fn known_capture_paths(
+    database: Option<&Path>,
+) -> Result<impl Fn(&Path) -> Result<bool> + use<>> {
+    let connection =
+        database.filter(|database| database.exists()).map(super::open).transpose()?;
+    Ok(move |path: &Path| match &connection {
+        Some(connection) => path_is_known(connection, &std::path::absolute(path)?),
+        None => Ok(false),
+    })
+}
+
 fn prepare_format(
     database: &Path,
     destination: &Path,
@@ -466,29 +504,10 @@ fn prepare_format(
             load(&transaction)?.is_none(),
             "Capture save recovery is pending; recover it first"
         );
-        // Indexed name candidates bound alias checks for absent destination names.
-        let mut statement=transaction.prepare("SELECT CASE WHEN length(CAST(file_path AS BLOB))<=4096 THEN file_path END FROM captures WHERE reservation_name=screenshots_path_name(?1) OR reservation_name IS NULL LIMIT 101")?;
-        for (index, row) in statement
-            .query_map([text_path(&intent.target)?], |r| r.get::<_, String>(0))?
-            .enumerate()
-        {
-            ensure!(
-                index < 100,
-                "Too many possible save aliases; no image written"
-            );
-            let candidate = row?;
-            let aliases: bool = transaction.query_row(
-                "SELECT screenshots_paths_alias(?1,?2)",
-                params![text_path(&intent.target)?, candidate],
-                |r| r.get(0),
-            )?;
-            ensure!(
-                !aliases,
-                "Capture destination is already referenced by history; preserved"
-            );
-        }
-        drop(statement);
-        ensure!(!transaction.query_row("SELECT EXISTS(SELECT 1 FROM history_trash WHERE trash_id=screenshots_trash_id(?1))",[text_path(&intent.target)?],|r|r.get::<_,bool>(0))?,"Capture destination is reserved by trash; preserved");
+        ensure!(
+            !path_is_known(&transaction, &intent.target)?,
+            "Capture destination is already referenced by history or trash; preserved"
+        );
         let mut largest = intent.clone();
         largest.ready = Some(Ready {
             sha256: "f".repeat(64),

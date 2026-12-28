@@ -212,7 +212,8 @@ mod tests {
                     && path.file_name().is_none_or(|name| name != "language.rs")
                 {
                     let source = std::fs::read_to_string(&path).unwrap();
-                    for after in source.split("tr(\"").skip(1) {
+                    let texts = ["tr(\"", "group(\""].map(|mark| source.split(mark).skip(1));
+                    for after in texts.into_iter().flatten() {
                         let text = after.split('"').next().unwrap();
                         let known = catalog().exact.contains_key(text);
                         // Names, addresses and signs stay as they are.

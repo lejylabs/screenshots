@@ -1,4 +1,5 @@
 //! Workspace presentation; jobs, persistence and pixels belong to the controller.
+mod color_picker;
 mod commands;
 #[cfg(target_os = "windows")]
 mod cut;
@@ -350,12 +351,30 @@ impl Render for CaptureWorkspace {
             && !self.settings_loading
             && self.filename_template_input.is_none()
         {
-            self.filename_template_input = Some(cx.new(|cx| {
-                crate::ui::InputState::new(window, cx)
-                    .default_value(self.filename_template.clone())
-                    .placeholder(tr("Default names"))
-                    .validate(|value, _| value.len() <= 96 && !value.chars().any(char::is_control))
-            }));
+            let mut field = |value: &str, empty: &'static str| {
+                let value = value.to_owned();
+                let input = cx.new(|cx| {
+                    crate::ui::InputState::new(window, cx)
+                        .default_value(value)
+                        .placeholder(tr(empty))
+                        .validate(|value, _| {
+                            value.len() <= app_core::MAX_NAME_TEMPLATE
+                                && !value.chars().any(char::is_control)
+                        })
+                });
+                // The example below the fields follows what is typed.
+                cx.subscribe(&input, |_, _, event: &crate::ui::InputEvent, cx| {
+                    if matches!(event, crate::ui::InputEvent::Change) {
+                        cx.notify();
+                    }
+                })
+                .detach();
+                Some(input)
+            };
+            self.filename_template_input = field(&self.filename_template, "Default names");
+            self.window_name_input =
+                field(&self.preferences.window_name_template, "Same as above");
+            self.folder_template_input = field(&self.preferences.folder_template, "No subfolder");
         }
         if self.page == ControlPage::Settings
             && !self.settings_loading
@@ -373,7 +392,7 @@ impl Render for CaptureWorkspace {
             }));
         }
         if self.page != ControlPage::Settings {
-            self.filename_template_input = None;
+            self.drop_name_inputs();
             self.proxy_input = None;
         }
         self.init_tags_input(window, cx);
@@ -818,15 +837,19 @@ pub(super) fn ui_icon(cx: &App, id: &'static str, edge: f32) -> Icon {
         "appearance-shortcut" => Glyph::Palette,
         "tool-select" => Glyph::MousePointer,
         "tool-crop" => Glyph::Crop,
+        "tool-cut" => Glyph::FoldVertical,
         "tool-frame" => Glyph::Square,
         "tool-ellipse" => Glyph::Circle,
         "tool-line" => Glyph::Minus,
         "tool-arrow" => Glyph::ArrowUpRight,
         "tool-pen" => Glyph::Pencil,
         "tool-text" => Glyph::Type,
+        "tool-balloon" => Glyph::MessageSquare,
         "tool-number" => Glyph::ListOrdered,
         "tool-highlight" => Glyph::Highlighter,
         "tool-spotlight" => Glyph::Focus,
+        "tool-lens" => Glyph::Search,
+        "tool-picture" => Glyph::ImagePlus,
         "tool-redact" => Glyph::Shield,
         "tool-pixelate" => Glyph::Grid2x2,
         "tool-blur" => Glyph::Droplet,

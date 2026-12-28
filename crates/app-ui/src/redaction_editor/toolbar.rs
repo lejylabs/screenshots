@@ -36,6 +36,11 @@ const OPACITIES: [(&str, &str, &str, u8); 5] = [
     ("highlight-75", "75%", "Opacity 75%", 191),
     ("highlight-100", "100%", "Opacity 100%", 255),
 ];
+const LENS_ZOOMS: [(&str, &str, &str, u32); 3] = [
+    ("lens-zoom-2", "2×", "Enlarge 2 times", 2),
+    ("lens-zoom-3", "3×", "Enlarge 3 times", 3),
+    ("lens-zoom-4", "4×", "Enlarge 4 times", 4),
+];
 const TEXT_SIZES: [(&str, &str, &str, u32); 3] = [
     ("text-size-16", "16", "Text size 16 px", 16),
     ("text-size-24", "24", "Text size 24 px", 24),
@@ -169,10 +174,7 @@ pub(super) fn pill(cx: &App) -> gpui::Div {
 
 impl RedactionEditor {
     fn mark_count(&self) -> usize {
-        self.edits.order.len()
-            + self.edits.regions.len()
-            + self.edits.pixelations.len()
-            + self.edits.blurs.len()
+        self.edits.marks()
     }
 
     pub(super) fn unchanged(&self) -> bool {
@@ -186,6 +188,7 @@ impl RedactionEditor {
             || self.drag.is_some()
             || self.text_draft.is_some()
             || self.text_loading
+            || self.cuts_take_everything()
     }
 
     fn history_blocked(&self) -> bool {
@@ -200,11 +203,17 @@ impl RedactionEditor {
         if let Some(error) = &self.text_error {
             return Some(error.clone());
         }
+        if self.cuts_take_everything() {
+            return Some("The strips cover the whole image. Remove one.".into());
+        }
         if self.pen_limit_hit {
             return Some("Drawing limit reached. Remove marks to continue.".into());
         }
         if self.text_loading {
             return Some("Preparing text…".into());
+        }
+        if self.picture_loading {
+            return Some("Preparing image…".into());
         }
         let effect = match self.tool {
             Tool::Pixelate => Some((
@@ -254,6 +263,10 @@ impl RedactionEditor {
             Tool::Line | Tool::Arrow => "Drag from start to end · Shift snaps to 45°",
             Tool::Pen => "Draw freehand",
             Tool::Text => "Click where the text should go",
+            Tool::Balloon => "Drag from what you explain to where the text goes",
+            Tool::Cut => "Drag along what to leave out; the rest moves together when you finish",
+            Tool::Lens => "Drag over the detail to enlarge",
+            Tool::Picture => "Choose an image to insert",
             Tool::Number => "Click to place the next step",
             Tool::Highlight => "Drag over what matters",
             Tool::Spotlight => "Drag an area to keep bright",
@@ -359,13 +372,16 @@ impl RedactionEditor {
         let color = match self.tool {
             Tool::Select => selected.and_then(|mark| self.edits.color(mark)),
             Tool::Spotlight => Some(self.spotlight_color),
-            Tool::Crop | Tool::Redact | Tool::Pixelate | Tool::Blur => None,
+            Tool::Crop | Tool::Cut | Tool::Redact | Tool::Pixelate | Tool::Blur => None,
             _ => Some(self.frame_color),
         };
         let stroke = match self.tool {
-            Tool::Pen | Tool::Line | Tool::Frame | Tool::Ellipse | Tool::Arrow => {
-                Some(self.stroke_width)
-            }
+            Tool::Pen
+            | Tool::Line
+            | Tool::Frame
+            | Tool::Ellipse
+            | Tool::Arrow
+            | Tool::Lens => Some(self.stroke_width),
             _ => selected.and_then(|mark| self.edits.stroke_width(mark)),
         };
         let filled = match self.tool {
@@ -382,7 +398,11 @@ impl RedactionEditor {
                 _ => None,
             },
         };
-        let text = matches!(self.tool, Tool::Text | Tool::Number);
+        let zoom = match self.tool {
+            Tool::Lens => Some(self.lens_zoom),
+            _ => selected.and_then(|mark| self.edits.lens_zoom(mark)),
+        };
+        let text = matches!(self.tool, Tool::Text | Tool::Balloon | Tool::Number);
         let mut row = pill(cx).px_2();
         if let Some(current) = color {
             row = row.children(COLORS.map(|(id, label, color)| {
@@ -423,6 +443,28 @@ impl RedactionEditor {
                             this.stroke_width = width;
                             if let (Tool::Select, Some(mark)) = (this.tool, this.selected) {
                                 this.edits.set_stroke_width(mark, width);
+                            }
+                            cx.notify();
+                        }),
+                    )
+                }));
+        }
+        if let Some(current) = zoom {
+            row = row
+                .child(separator(cx))
+                .children(LENS_ZOOMS.map(|(id, label, description, zoom)| {
+                    choice(
+                        cx,
+                        id,
+                        label,
+                        description,
+                        current == zoom,
+                        locked,
+                        cx.listener(move |this, _, _, cx| {
+                            this.lens_zoom = zoom;
+                            if let (Tool::Select, Some(mark)) = (this.tool, this.selected) {
+                                let image = [this.source.width, this.source.height];
+                                this.edits.set_lens_zoom(mark, zoom, image);
                             }
                             cx.notify();
                         }),
@@ -567,7 +609,7 @@ impl RedactionEditor {
                                 && let Some(text) = this.edits.texts.get(index)
                             {
                                 let at = [text.area.x, text.area.y];
-                                this.begin_text(at, Some(index), window, cx);
+                                this.begin_text(at, Some(index), None, window, cx);
                             }
                         }),
                     ))
@@ -875,6 +917,9 @@ impl RedactionEditor {
         self.pen_trace.clear();
         self.pen_limit_hit = false;
         for asset in self.text_assets.drain(..) {
+            window.drop_image(asset.preview.clone()).ok();
+        }
+        for asset in self.picture_assets.drain(..) {
             window.drop_image(asset.preview.clone()).ok();
         }
         self.selected = None;

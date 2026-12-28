@@ -34,6 +34,13 @@ Durations between consecutive stage timestamps, excluding the initial sample:
 
 Stage percentiles are computed independently and must not be added to reconstruct end-to-end p95. The dominant measured stages are renderer attachment and native capture. No cache, background stream or permanent renderer was added for this result. The diagnostic provides no evidence requiring those resource costs.
 
+## Update 2026-12-28
+
+Capture now starts on a worker while the graphics attach, for global shortcuts on Windows. Same
+probe, `release-fast` build, one 2560×1440 display, 100 cycles: p50 79.59 → 50.32 ms, p95 81.19 →
+64.78 ms, maximum 82.34 → 65.97 ms. The probe captures in its own process; the app uses a child
+process, so its gain can differ and has not been measured.
+
 ## Correctness and scope
 
 All 101 cycles verified the frozen snapshot and render image were present, the active overlays covered the snapshot dimensions at the current scale and aligned with the display origin, and cancellation routed through the rendered overlay's action listener. Every cancellation returned to detached graphics with no GPUI windows. Clipboard sequence remained unchanged and the unique capture directory was never created. ERROR logs fail the test. A preliminary injection attempt safely aborted when modifier/R input was already held; it is not a latency sample.

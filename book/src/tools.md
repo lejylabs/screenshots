@@ -8,6 +8,7 @@ Choose the part that scrolls. The app scrolls it and joins the pictures until no
 
 - Choose the area without fixed columns beside the moving content, otherwise the pictures cannot be joined.
 - A capture ends after 400 steps or 120 seconds.
+- If the window ignores the mouse wheel, the app tries its scrollbar, then the arrow and page keys. In a list or text this can move the selection.
 - Programs that run as administrator do not react to the scrolling.
 
 ## Record video or GIF
@@ -20,7 +21,7 @@ Choose an area; recording starts at once or after the delay you set. A red line 
 | Pictures per second | up to 30 | up to 12 |
 | Longest recording | 60 minutes | 60 seconds |
 
-**Settings → Capture → Recording** has switches for the sound of the computer, your microphone, your camera in the lower right corner and the mouse pointer, one for **Smooth video** with 60 pictures per second, and choices for a delay and a fixed length. Sound and camera are off by default.
+**Settings → Videos and GIFs** has switches for the sound of the computer, your microphone, your camera in the lower right corner and the mouse pointer, one for **Smooth video** with 60 pictures per second, and choices for a delay and a fixed length. Sound and camera are off by default.
 
 To shorten a finished recording or change its format, use **Trim or convert…** in the [library](library.md).
 
@@ -36,4 +37,4 @@ Recordings go to the screenshot folder and appear in the library. Windows N edit
 | Measure in pixels | Shows the size of an area |
 | Pin a region to the screen | Keeps a picture on top of other windows, up to 12 at a time |
 
-The language for text is under **Settings → Capture**.
+The language for text is under **Settings → Screenshots**.

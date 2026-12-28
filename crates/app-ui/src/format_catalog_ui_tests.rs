@@ -12,7 +12,7 @@ fn capture_library_export_and_settings_backup_share_an_explicit_private_catalog(
     }
     let root = std::env::temp_dir().join(format!(
         "screenshots-ui-catalog-{}",
-        app_core::capture_file_name("Fixture").unwrap().unwrap()
+        app_core::cuid2(24)
     ));
     std::fs::create_dir(&root).unwrap();
     let fixture = Fixture(root.canonicalize().unwrap());
@@ -45,6 +45,7 @@ fn capture_library_export_and_settings_backup_share_an_explicit_private_catalog(
     handle
         .update(cx, |this, _, cx| {
             this.format_catalog = crate::format_catalog::FormatCatalog::at(catalog_path.clone());
+            this.filename_template = "source".into();
             this.output_directory = Some(fixture.0.clone());
             this.history_database = Some(fixture.0.join("history.sqlite3"));
             this.last_capture = Some(shot.clone());
@@ -107,7 +108,7 @@ fn library_load_cancels_inside_its_real_reader_and_late_delivery_cannot_replace_
     }
     let root = std::env::temp_dir().join(format!(
         "screenshots-library-cancel-{}",
-        app_core::capture_file_name("Fixture").unwrap().unwrap()
+        app_core::cuid2(24)
     ));
     std::fs::create_dir(&root).unwrap();
     let fixture = Fixture(root.canonicalize().unwrap());

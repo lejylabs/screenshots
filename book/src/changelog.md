@@ -2,6 +2,23 @@
 
 Downloads for every version are on the [releases page](https://github.com/lejylabs/screenshots/releases).
 
+## Unreleased
+
+- New tools in the editor and on the frozen screen: **Speech balloon**, **Magnify**, **Insert image** (also with `Ctrl+V`) and **Cut out a strip**.
+- On Windows an area can be dragged over several displays.
+- The screen freezes sooner after the shortcut: the picture is taken while the window is still being prepared.
+- A click right after the shortcut finds the window under the pointer, including menus and the taskbar.
+- Scrolling capture tries the scrollbar and the keyboard when a window ignores the mouse wheel.
+- File names are short: `Screenshot 2026-12-28 21-42-05.png`. A taken name gets a number instead of random characters after every name, and `{time}` no longer contains milliseconds; use `{ms}` for them.
+- [More placeholders](settings.md#file-names) for file names, among them program, window title, size, counter and random IDs (cuid2), with a menu to insert them and an example that follows what you type.
+- An own pattern for names when the program is known, and subfolders by pattern such as `{year}/{month}`. **One folder per month** became the subfolder `{year}-{month}`.
+- **Name on the server** chooses whether uploads are called `screenshot.png`, like the file or at random.
+- Fixed: a finished recording was lost if another file took its name in the meantime.
+- Themes of your own have a color picker; the codes no longer have to be typed.
+- The settings are sorted anew: **Videos and GIFs**, **Uploads** and **System** are pages of their own, the desktop message is under **General**, and setting up a destination is separate from the current one. No setting was changed.
+- The search in the settings also finds the titles of rows, groups and pages.
+- Fixed: the screenshot format and the text language could not be chosen when their page was opened from the list at the side.
+
 ## 0.1.1
 
 - 17 color themes, dark and light: Ayu, Catppuccin, Cobalt, Dracula, GitHub, Gruvbox, Monokai, Nord, One Light, Solarized and Tokyo Night. The appearance is now chosen from a menu.

@@ -1,7 +1,7 @@
 use crate::language::tr;
 use crate::caption::{CaptionFonts, CaptionInput, TextAsset};
 use crate::{CaptureWorkspace, CloseOverlay, capture_button};
-use app_core::{ArrowAnnotation, CaptureOutputProfile, CapturedImage, FrameAnnotation, HighlightAnnotation, PixelRegion};
+use app_core::{ArrowAnnotation, CaptureOutputProfile, CapturedImage, FrameAnnotation, HighlightAnnotation, LensAnnotation, PixelRegion};
 use crate::ui::{
     ActiveTheme as _, Button, Disableable as _, Selectable as _, Sizable as _, TITLE_BAR_HEIGHT,
     TitleBar,
@@ -184,6 +184,9 @@ struct EditState {
     pixelations: Vec<PixelRegion>,
     blurs: Vec<PixelRegion>,
     texts: Vec<Caption>,
+    lenses: Vec<LensAnnotation>,
+    pictures: Vec<Picture>,
+    cuts: Vec<Cut>,
     order: Vec<Selected>,
     crop: Option<PixelRegion>,
     last_number: u16,
@@ -297,6 +300,9 @@ enum Selected {
     Frame(usize),
     Arrow(usize),
     Ellipse(usize),
+    Lens(usize),
+    Picture(usize),
+    Cut(usize),
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum ResizeHandle {
@@ -305,8 +311,38 @@ enum ResizeHandle {
     ArrowEnd,
     StrokeStart,
     StrokeEnd,
+    BalloonTip,
 }
 impl EditState {
+    fn marks(&self) -> usize {
+        self.order.len()
+            + self.regions.len()
+            + self.pixelations.len()
+            + self.blurs.len()
+            + self.cuts.len()
+    }
+    /// Sides that must keep their proportion while the mark is resized.
+    fn proportion(&self, selected: Selected) -> Option<[u32; 2]> {
+        match selected {
+            Selected::Lens(i) => self
+                .lenses
+                .get(i)
+                .map(|lens| [lens.source.width, lens.source.height]),
+            Selected::Picture(i) => self
+                .pictures
+                .get(i)
+                .map(|picture| picture.asset.pixels.dimensions().into()),
+            _ => None,
+        }
+    }
+    fn lens_zoom(&self, selected: Selected) -> Option<u32> {
+        let Selected::Lens(i) = selected else {
+            return None;
+        };
+        self.lenses
+            .get(i)
+            .map(|lens| (lens.area.width as f32 / lens.source.width as f32).round() as u32)
+    }
     fn filled(&self, selected: Selected) -> Option<bool> {
         match selected {
             Selected::Frame(i) => self.frames.get(i).map(|shape| shape.filled),
@@ -323,8 +359,7 @@ impl EditState {
     fn duplicate_target(&self, selected: Selected) -> Result<Selected, &'static str> {
         self.bounds(selected)
             .ok_or("Select an existing mark to duplicate.")?;
-        if self.order.len() + self.regions.len() + self.pixelations.len() + self.blurs.len() >= 100
-        {
+        if self.marks() >= 100 {
             return Err("The document already has 100 marks. Remove a mark before duplicating.");
         }
         match selected {
@@ -349,6 +384,9 @@ impl EditState {
             Selected::Redaction(_) => Ok(Selected::Redaction(self.regions.len())),
             Selected::Blur(_) => Ok(Selected::Blur(self.blurs.len())),
             Selected::Pixelation(_) => Ok(Selected::Pixelation(self.pixelations.len())),
+            Selected::Lens(_) => Ok(Selected::Lens(self.lenses.len())),
+            Selected::Picture(_) => Ok(Selected::Picture(self.pictures.len())),
+            Selected::Cut(_) => Ok(Selected::Cut(self.cuts.len())),
         }
     }
     fn stroke_width(&self, selected: Selected) -> Option<u8> {
@@ -357,6 +395,7 @@ impl EditState {
             Selected::Frame(i) => self.frames.get(i).map(|mark| mark.width),
             Selected::Ellipse(i) => self.ellipses.get(i).map(|mark| mark.width),
             Selected::Arrow(i) => self.arrows.get(i).map(|mark| mark.width),
+            Selected::Lens(i) => self.lenses.get(i).map(|mark| mark.width),
             _ => None,
         }
     }
@@ -384,7 +423,17 @@ impl EditState {
                 Selected::Text(i) => {
                     let mut stamp = self.texts[i].asset.stamp.clone();
                     stamp.area = self.texts[i].area;
-                    app_core::DrawAnnotation::Text(stamp)
+                    match self.texts[i].balloon() {
+                        Some(balloon) => app_core::DrawAnnotation::Balloon(balloon, stamp),
+                        None => app_core::DrawAnnotation::Text(stamp),
+                    }
+                }
+                Selected::Lens(i) => app_core::DrawAnnotation::Lens(self.lenses[i]),
+                Selected::Picture(i) => {
+                    app_core::DrawAnnotation::Picture(app_core::PictureAnnotation {
+                        area: self.pictures[i].area,
+                        pixels: self.pictures[i].asset.pixels.clone(),
+                    })
                 }
                 _ => unreachable!("source effects and redactions have fixed layers"),
             })
@@ -397,7 +446,10 @@ impl EditState {
             Selected::Frame(i) => self.frames.get(i).map(|mark| mark.color),
             Selected::Arrow(i) => self.arrows.get(i).map(|mark| mark.color),
             Selected::Ellipse(i) => self.ellipses.get(i).map(|mark| mark.color),
-            Selected::Redaction(_)
+            Selected::Lens(i) => self.lenses.get(i).map(|mark| mark.color),
+            Selected::Picture(_)
+            | Selected::Cut(_)
+            | Selected::Redaction(_)
             | Selected::Pixelation(_)
             | Selected::Blur(_)
             | Selected::Text(_) => None,
@@ -441,6 +493,11 @@ impl EditState {
                 ]
             });
         }
+        let tip = match selected {
+            Selected::Text(i) => self.texts.get(i).and_then(|text| text.balloon),
+            _ => None,
+        }
+        .map(|balloon| (ResizeHandle::BalloonTip, balloon.tip.map(|v| v as f32 + 0.5)));
         self.bounds(selected).map_or_else(Vec::new, |area| {
             [[false, false], [true, false], [true, true], [false, true]]
                 .map(|corner| {
@@ -452,7 +509,9 @@ impl EditState {
                         ],
                     )
                 })
-                .to_vec()
+                .into_iter()
+                .chain(tip)
+                .collect()
         })
     }
     fn resize(
@@ -521,6 +580,20 @@ impl EditState {
             *point = next;
             return true;
         }
+        if let Selected::Text(i) = selected
+            && handle == ResizeHandle::BalloonTip
+        {
+            let Some(balloon) = self.texts.get_mut(i).and_then(|text| text.balloon.as_mut())
+            else {
+                return false;
+            };
+            let next = std::array::from_fn(|axis| {
+                i64::from(balloon.tip[axis])
+                    .saturating_add(delta[axis].round() as i64)
+                    .clamp(0, i64::from(image[axis]) - 1) as u32
+            });
+            return std::mem::replace(&mut balloon.tip, next) != next;
+        }
         let ResizeHandle::Corner(corner) = handle else {
             return false;
         };
@@ -559,10 +632,19 @@ impl EditState {
                 next.height = length;
             }
         }
+        if let Some(proportion) = self.proportion(selected) {
+            next = keep_proportion(area, next, corner, proportion, image);
+        }
+        if let Selected::Cut(i) = selected {
+            next = Cut::new(self.cuts[i].vertical, next, image).area;
+        }
         if next == area {
             return false;
         }
         match selected {
+            Selected::Lens(i) => self.lenses[i].area = next,
+            Selected::Picture(i) => self.pictures[i].area = next,
+            Selected::Cut(i) => self.cuts[i].area = next,
             Selected::Redaction(i) => self.regions[i] = next,
             Selected::Pixelation(i) => self.pixelations[i] = next,
             Selected::Blur(i) => self.blurs[i] = next,
@@ -597,6 +679,9 @@ impl EditState {
             Selected::Highlight(i) => self.highlights.get(i).map(|item| item.area),
             Selected::Pen(i) => self.pens.get(i).map(|pen| pen.area),
             Selected::Ellipse(i) => self.ellipses.get(i).map(|item| item.area),
+            Selected::Lens(i) => self.lenses.get(i).map(|item| item.area),
+            Selected::Picture(i) => self.pictures.get(i).map(|item| item.area),
+            Selected::Cut(i) => self.cuts.get(i).map(|item| item.area),
             Selected::Arrow(i) => self.arrows.get(i).map(|item| PixelRegion {
                 x: item.start[0].min(item.end[0]),
                 y: item.start[1].min(item.end[1]),
@@ -607,9 +692,10 @@ impl EditState {
     }
     fn pick(&self, point: [f32; 2], tolerance: f32) -> Option<Selected> {
         // Match the existing paint order, checking the visible foreground first.
-        let candidates = (0..self.regions.len())
+        let candidates = (0..self.cuts.len())
             .rev()
-            .map(Selected::Redaction)
+            .map(Selected::Cut)
+            .chain((0..self.regions.len()).rev().map(Selected::Redaction))
             .chain(self.order.iter().rev().copied())
             .chain((0..self.pixelations.len()).rev().map(Selected::Pixelation))
             .chain((0..self.blurs.len()).rev().map(Selected::Blur));
@@ -623,6 +709,7 @@ impl EditState {
                 + match *selected {
                     Selected::Pen(index) => f32::from(self.pens[index].width) / 2.0,
                     Selected::Arrow(index) => f32::from(self.arrows[index].width) * 7.0 / 3.0,
+                    Selected::Text(index) => self.texts[index].padding(),
                     _ => 0.0,
                 };
             if x < -margin || y < -margin || x > w + margin || y > h + margin {
@@ -635,8 +722,14 @@ impl EditState {
                 Selected::Redaction(_)
                 | Selected::Pixelation(_)
                 | Selected::Blur(_)
-                | Selected::Text(_)
+                | Selected::Lens(_)
+                | Selected::Picture(_)
+                | Selected::Cut(_)
                 | Selected::Highlight(_) => x >= 0.0 && y >= 0.0 && x < w && y < h,
+                Selected::Text(i) => {
+                    let pad = self.texts[i].padding();
+                    x >= -pad && y >= -pad && x < w + pad && y < h + pad
+                }
                 Selected::Frame(i) => {
                     if self.frames[i].filled {
                         x >= 0.0 && y >= 0.0 && x < w && y < h
@@ -702,6 +795,9 @@ impl EditState {
                     Selected::Highlight(i) => &mut self.highlights[i].area,
                     Selected::Pen(i) => &mut self.pens[i].area,
                     Selected::Ellipse(i) => &mut self.ellipses[i].area,
+                    Selected::Lens(i) => &mut self.lenses[i].area,
+                    Selected::Picture(i) => &mut self.pictures[i].area,
+                    Selected::Cut(i) => &mut self.cuts[i].area,
                     _ => unreachable!(),
                 };
                 area.x = shift(area.x, 0);
@@ -779,6 +875,18 @@ impl RectEdits {
                 let copy = self.pixelations[i];
                 self.pixelations.push(copy);
             }
+            Selected::Lens(i) => {
+                let copy = self.lenses[i];
+                self.lenses.push(copy);
+            }
+            Selected::Picture(i) => {
+                let copy = self.pictures[i].clone();
+                self.pictures.push(copy);
+            }
+            Selected::Cut(i) => {
+                let copy = self.cuts[i];
+                self.cuts.push(copy);
+            }
         }
         if self.order.contains(&selected) {
             self.order.push(target);
@@ -787,15 +895,7 @@ impl RectEdits {
         Ok(target)
     }
     fn add_pen(&mut self, pen: app_core::PenAnnotation) -> bool {
-        if self.regions.len()
-            + self.frames.len()
-            + self.highlights.len()
-            + self.pens.len()
-            + self.arrows.len()
-            + self.ellipses.len()
-            + self.pixelations.len()
-            + self.blurs.len()
-            + self.texts.len()
+        if self.marks()
             < 100
             && self.pen_points() + pen.points.len() <= app_core::MAX_DOCUMENT_PEN_POINTS
         {
@@ -809,17 +909,7 @@ impl RectEdits {
         }
     }
     fn add_highlight(&mut self, highlight: HighlightAnnotation) {
-        if self.regions.len()
-            + self.frames.len()
-            + self.highlights.len()
-            + self.pens.len()
-            + self.arrows.len()
-            + self.ellipses.len()
-            + self.pixelations.len()
-            + self.blurs.len()
-            + self.texts.len()
-            < 100
-        {
+        if self.marks() < 100 {
             self.checkpoint();
             let index = self.highlights.len();
             self.order.push(Selected::Highlight(index));
@@ -875,6 +965,7 @@ impl RectEdits {
             Selected::Frame(i) => self.frames[i].width = width,
             Selected::Ellipse(i) => self.ellipses[i].width = width,
             Selected::Arrow(i) => self.arrows[i].width = width,
+            Selected::Lens(i) => self.lenses[i].width = width,
             _ => unreachable!(),
         }
     }
@@ -891,17 +982,7 @@ impl RectEdits {
             }
             self.checkpoint();
             self.texts[index] = text;
-        } else if self.regions.len()
-            + self.frames.len()
-            + self.highlights.len()
-            + self.pens.len()
-            + self.arrows.len()
-            + self.ellipses.len()
-            + self.pixelations.len()
-            + self.blurs.len()
-            + self.texts.len()
-            < 100
-        {
+        } else if self.marks() < 100 {
             self.checkpoint();
             let index = self.texts.len();
             self.order.push(Selected::Text(index));
@@ -915,8 +996,7 @@ impl RectEdits {
         let Some(number) = self.last_number.checked_add(1) else {
             return false;
         };
-        if self.order.len() + self.regions.len() + self.pixelations.len() + self.blurs.len() >= 100
-        {
+        if self.marks() >= 100 {
             return false;
         }
         if !self.set_text(caption, None) {
@@ -945,7 +1025,10 @@ impl RectEdits {
             Selected::Pen(i) => self.pens[i].color = color,
             Selected::Arrow(i) => self.arrows[i].color = color,
             Selected::Ellipse(i) => self.ellipses[i].color = color,
-            Selected::Redaction(_)
+            Selected::Lens(i) => self.lenses[i].color = color,
+            Selected::Picture(_)
+            | Selected::Cut(_)
+            | Selected::Redaction(_)
             | Selected::Pixelation(_)
             | Selected::Blur(_)
             | Selected::Text(_) => unreachable!(),
@@ -1001,6 +1084,12 @@ impl RectEdits {
                 (Selected::Text(i), Selected::Text(removed)) if i > removed => {
                     Selected::Text(i - 1)
                 }
+                (Selected::Lens(i), Selected::Lens(removed)) if i > removed => {
+                    Selected::Lens(i - 1)
+                }
+                (Selected::Picture(i), Selected::Picture(removed)) if i > removed => {
+                    Selected::Picture(i - 1)
+                }
                 _ => *item,
             };
         }
@@ -1032,36 +1121,25 @@ impl RectEdits {
             Selected::Ellipse(i) => {
                 self.ellipses.remove(i);
             }
+            Selected::Lens(i) => {
+                self.lenses.remove(i);
+            }
+            Selected::Picture(i) => {
+                self.pictures.remove(i);
+            }
+            Selected::Cut(i) => {
+                self.cuts.remove(i);
+            }
         }
     }
     fn add(&mut self, region: PixelRegion) {
-        if self.regions.len()
-            + self.frames.len()
-            + self.highlights.len()
-            + self.pens.len()
-            + self.arrows.len()
-            + self.ellipses.len()
-            + self.pixelations.len()
-            + self.blurs.len()
-            + self.texts.len()
-            < 100
-        {
+        if self.marks() < 100 {
             self.checkpoint();
             self.regions.push(region);
         }
     }
     fn add_frame(&mut self, frame: FrameAnnotation) {
-        if self.regions.len()
-            + self.frames.len()
-            + self.highlights.len()
-            + self.pens.len()
-            + self.arrows.len()
-            + self.ellipses.len()
-            + self.pixelations.len()
-            + self.blurs.len()
-            + self.texts.len()
-            < 100
-        {
+        if self.marks() < 100 {
             self.checkpoint();
             let index = self.frames.len();
             self.order.push(Selected::Frame(index));
@@ -1069,17 +1147,7 @@ impl RectEdits {
         }
     }
     fn add_arrow(&mut self, arrow: ArrowAnnotation) {
-        if self.regions.len()
-            + self.frames.len()
-            + self.highlights.len()
-            + self.pens.len()
-            + self.arrows.len()
-            + self.ellipses.len()
-            + self.pixelations.len()
-            + self.blurs.len()
-            + self.texts.len()
-            < 100
-        {
+        if self.marks() < 100 {
             self.checkpoint();
             let index = self.arrows.len();
             self.order.push(Selected::Arrow(index));
@@ -1087,51 +1155,58 @@ impl RectEdits {
         }
     }
     fn add_ellipse(&mut self, ellipse: FrameAnnotation) {
-        if self.regions.len()
-            + self.frames.len()
-            + self.highlights.len()
-            + self.pens.len()
-            + self.arrows.len()
-            + self.ellipses.len()
-            + self.pixelations.len()
-            + self.blurs.len()
-            + self.texts.len()
-            < 100
-        {
+        if self.marks() < 100 {
             self.checkpoint();
             let index = self.ellipses.len();
             self.order.push(Selected::Ellipse(index));
             self.ellipses.push(ellipse);
         }
     }
+    fn add_lens(&mut self, lens: LensAnnotation) {
+        if self.marks() < 100 {
+            self.checkpoint();
+            let index = self.lenses.len();
+            self.order.push(Selected::Lens(index));
+            self.lenses.push(lens);
+        }
+    }
+    fn add_cut(&mut self, cut: Cut) {
+        if self.marks() < 100 {
+            self.checkpoint();
+            self.cuts.push(cut);
+        }
+    }
+    fn set_lens_zoom(&mut self, selected: Selected, zoom: u32, image: [u32; 2]) {
+        let Selected::Lens(index) = selected else {
+            return;
+        };
+        let Some(lens) = self.lenses.get(index) else {
+            return;
+        };
+        let area = LensAnnotation::placed(lens.source, lens.area, zoom as f32, image);
+        if area != lens.area {
+            self.checkpoint();
+            self.lenses[index].area = area;
+        }
+    }
+    fn add_picture(&mut self, picture: Picture) -> Option<Selected> {
+        if self.marks() >= 100 {
+            return None;
+        }
+        self.checkpoint();
+        let selected = Selected::Picture(self.pictures.len());
+        self.order.push(selected);
+        self.pictures.push(picture);
+        Some(selected)
+    }
     fn add_pixelation(&mut self, area: PixelRegion) {
-        if self.regions.len()
-            + self.frames.len()
-            + self.highlights.len()
-            + self.pens.len()
-            + self.arrows.len()
-            + self.ellipses.len()
-            + self.pixelations.len()
-            + self.blurs.len()
-            + self.texts.len()
-            < 100
-        {
+        if self.marks() < 100 {
             self.checkpoint();
             self.pixelations.push(area);
         }
     }
     fn add_blur(&mut self, area: PixelRegion) {
-        if self.regions.len()
-            + self.frames.len()
-            + self.highlights.len()
-            + self.pens.len()
-            + self.arrows.len()
-            + self.ellipses.len()
-            + self.pixelations.len()
-            + self.blurs.len()
-            + self.texts.len()
-            < 100
-        {
+        if self.marks() < 100 {
             self.checkpoint();
             self.blurs.push(area);
         }
@@ -1165,6 +1240,9 @@ impl RectEdits {
         self.pixelations.clear();
         self.blurs.clear();
         self.texts.clear();
+        self.lenses.clear();
+        self.pictures.clear();
+        self.cuts.clear();
         self.order.clear();
         self.crop = None;
         self.last_number = 0;
@@ -1188,21 +1266,29 @@ enum Tool {
     Frame,
     Arrow,
     Ellipse,
+    Balloon,
+    Lens,
+    Picture,
+    Cut,
 }
 
 // Each group shares a purpose; keep the order identical in both editors.
-const TOOLBAR_TOOLS: [(Tool, &str, &str, bool); 14] = [
+const TOOLBAR_TOOLS: [(Tool, &str, &str, bool); 18] = [
     (Tool::Select, "tool-select", "Select (V)", false),
     (Tool::Crop, "tool-crop", "Crop (C)", false),
+    (Tool::Cut, "tool-cut", "Cut out a strip (O)", false),
     (Tool::Frame, "tool-frame", "Rectangle (R)", true),
     (Tool::Ellipse, "tool-ellipse", "Ellipse (E)", false),
     (Tool::Line, "tool-line", "Line (L)", false),
     (Tool::Arrow, "tool-arrow", "Arrow (A)", false),
     (Tool::Pen, "tool-pen", "Pen (D)", false),
     (Tool::Text, "tool-text", "Text (T)", true),
+    (Tool::Balloon, "tool-balloon", "Speech balloon (U)", false),
     (Tool::Number, "tool-number", "Number (N)", false),
     (Tool::Highlight, "tool-highlight", "Highlight (H)", false),
     (Tool::Spotlight, "tool-spotlight", "Spotlight (S)", false),
+    (Tool::Lens, "tool-lens", "Magnify (M)", false),
+    (Tool::Picture, "tool-picture", "Insert image (I)", false),
     (Tool::Redact, "tool-redact", "Redact (X)", true),
     (Tool::Pixelate, "tool-pixelate", "Pixelate (P)", false),
     (Tool::Blur, "tool-blur", "Blur (B)", false),
@@ -1234,6 +1320,10 @@ impl Tool {
             "h" => Some(Self::Highlight),
             "s" => Some(Self::Spotlight),
             "d" => Some(Self::Pen),
+            "u" => Some(Self::Balloon),
+            "m" => Some(Self::Lens),
+            "i" => Some(Self::Picture),
+            "o" => Some(Self::Cut),
             _ => None,
         }
     }
@@ -1284,6 +1374,7 @@ pub(super) struct ToolState {
     text_size: u32,
     text_bold: bool,
     text_italic: bool,
+    lens_zoom: u32,
 }
 
 pub(super) struct RedactionEditor {
@@ -1298,6 +1389,12 @@ pub(super) struct RedactionEditor {
     origin: EditorOrigin,
     /// The pointer is here while another display is being edited.
     pub(super) elsewhere: bool,
+    /// Part of an area that is being dragged on another display.
+    #[cfg(target_os = "windows")]
+    reach: Option<PixelRegion>,
+    /// Size of the dragged area while it covers other displays too.
+    #[cfg(target_os = "windows")]
+    spanning: Option<[u32; 2]>,
     /// Outlined area under the pointer; what Enter or a click would take.
     offered: Option<PixelRegion>,
     upload_available: bool,
@@ -1341,6 +1438,9 @@ pub(super) struct RedactionEditor {
     text_error: Option<String>,
     text_job: u64,
     text_cancel: Option<Arc<std::sync::atomic::AtomicBool>>,
+    lens_zoom: u32,
+    picture_loading: bool,
+    picture_assets: Vec<Arc<PictureAsset>>,
     pen_trace: Vec<[u32; 2]>,
     pen_limit_hit: bool,
     pen_capacity: usize,
@@ -1349,10 +1449,218 @@ pub(super) struct RedactionEditor {
 struct Caption {
     area: PixelRegion,
     asset: Arc<TextAsset>,
+    balloon: Option<app_core::BalloonAnnotation>,
+}
+impl Caption {
+    /// The body follows the label; the tip stays where it points.
+    fn balloon(&self) -> Option<app_core::BalloonAnnotation> {
+        self.balloon.map(|balloon| app_core::BalloonAnnotation {
+            area: self.area,
+            ..balloon
+        })
+    }
+    fn padding(&self) -> f32 {
+        self.balloon.map_or(0.0, |balloon| balloon.padding as f32)
+    }
+}
+/// Pixels are shared by the preview, the export, copies and undo.
+struct PictureAsset {
+    pixels: Arc<image::RgbaImage>,
+    preview: Arc<gpui::RenderImage>,
+}
+#[derive(Clone)]
+struct Picture {
+    area: PixelRegion,
+    asset: Arc<PictureAsset>,
+}
+/// A band the finished picture leaves out; until then it stays visible and can be moved.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Cut {
+    vertical: bool,
+    area: PixelRegion,
+}
+impl Cut {
+    fn new(vertical: bool, area: PixelRegion, image: [u32; 2]) -> Self {
+        let area = if vertical {
+            PixelRegion { y: 0, height: image[1], ..area }
+        } else {
+            PixelRegion { x: 0, width: image[0], ..area }
+        };
+        Self { vertical, area }
+    }
+    /// The longer direction of the drag is the one that gets shorter.
+    fn dragged(area: PixelRegion, image: [u32; 2]) -> Self {
+        Self::new(area.width > area.height, area, image)
+    }
+    fn band(self) -> app_core::ImageCut {
+        let (start, length) = if self.vertical {
+            (self.area.x, self.area.width)
+        } else {
+            (self.area.y, self.area.height)
+        };
+        app_core::ImageCut { vertical: self.vertical, start, length }
+    }
+}
+fn paint_cut(cut: Cut, bounds: gpui::Bounds<gpui::Pixels>, window: &mut Window) {
+    window.paint_quad(gpui::fill(bounds, rgba(0x000000b0)));
+    let edge = px(2.);
+    let (width, height) = (bounds.size.width, bounds.size.height);
+    let (size, far) = if cut.vertical {
+        (gpui::size(edge, height), gpui::point(width - edge, px(0.)))
+    } else {
+        (gpui::size(width, edge), gpui::point(px(0.), height - edge))
+    };
+    for origin in [bounds.origin, bounds.origin + far] {
+        window.paint_quad(gpui::fill(gpui::Bounds { origin, size }, rgb(0xef4444)));
+    }
+}
+enum PictureSource {
+    File(std::path::PathBuf),
+    Clipboard(
+        app_core::NativeClipboardBackend,
+        Option<gpui::Task<Result<gpui::Image, gpui::ClipboardReadError>>>,
+    ),
+}
+const MAX_PICTURE_BYTES: u64 = 16 * 1024 * 1024;
+const MAX_PICTURES_BYTES: usize = 32 * 1024 * 1024;
+
+/// Decoded once, and never larger than the edited image can show.
+fn prepare_picture(
+    pixels: Arc<image::RgbaImage>,
+    image: [u32; 2],
+    cancelled: impl Fn() -> bool,
+) -> Result<PictureAsset, String> {
+    let (width, height) = pixels.dimensions();
+    let fit = (f64::from(image[0]) / f64::from(width))
+        .min(f64::from(image[1]) / f64::from(height))
+        .min((MAX_PICTURE_BYTES as f64 / (f64::from(width) * f64::from(height) * 4.0)).sqrt());
+    let pixels = if fit < 1.0 {
+        let size = [width, height].map(|side| (f64::from(side) * fit).floor().max(1.0) as u32);
+        Arc::new(
+            app_core::scale_picture(&pixels, size, cancelled).map_err(|error| error.to_string())?,
+        )
+    } else {
+        pixels
+    };
+    let preview = Arc::new(gpui::RenderImage::from_shared_rgba(pixels.clone()));
+    Ok(PictureAsset { pixels, preview })
+}
+
+fn keep_proportion(
+    area: PixelRegion,
+    wanted: PixelRegion,
+    corner: [bool; 2],
+    proportion: [u32; 2],
+    image: [u32; 2],
+) -> PixelRegion {
+    let origin = [area.x, area.y];
+    let end = [area.x + area.width, area.y + area.height];
+    let room: [u32; 2] = std::array::from_fn(|axis| {
+        if corner[axis] { image[axis] - origin[axis] } else { end[axis] }
+    });
+    let ratio = |sides: [u32; 2]| {
+        [0, 1].map(|axis| f64::from(sides[axis]) / f64::from(proportion[axis].max(1)))
+    };
+    let [across, down] = ratio([wanted.width, wanted.height]);
+    let [most_across, most_down] = ratio(room);
+    let scale = across.max(down).min(most_across).min(most_down);
+    let size: [u32; 2] = std::array::from_fn(|axis| {
+        ((f64::from(proportion[axis]) * scale).round() as u32).clamp(1, room[axis])
+    });
+    let start: [u32; 2] = std::array::from_fn(|axis| {
+        if corner[axis] { origin[axis] } else { end[axis] - size[axis] }
+    });
+    PixelRegion {
+        x: start[0],
+        y: start[1],
+        width: size[0],
+        height: size[1],
+    }
+}
+
+fn paint_balloon(
+    balloon: &app_core::BalloonAnnotation,
+    origin: gpui::Point<gpui::Pixels>,
+    scale: f32,
+    window: &mut Window,
+) {
+    let mut path = gpui::PathBuilder::fill();
+    let outline = balloon.outline();
+    let map = |point: [f32; 2]| {
+        gpui::point(origin.x + px(point[0] * scale), origin.y + px(point[1] * scale))
+    };
+    path.move_to(map(outline[0]));
+    for point in outline.iter().skip(1).chain([&outline[0]]) {
+        path.line_to(map(*point));
+    }
+    if let Ok(path) = path.build() {
+        window.paint_path(path, rgb(balloon.color));
+    }
+}
+
+/// An image under the editor's marks: its pixels, then blurred, pixelated and redacted areas.
+struct Underlay {
+    image: Arc<gpui::RenderImage>,
+    effects: [(Option<Arc<gpui::RenderImage>>, Vec<PixelRegion>); 2],
+    redactions: Vec<PixelRegion>,
+    size: [u32; 2],
+    background: u32,
+}
+impl Underlay {
+    /// The same hidden places as in the export, enlarged from `source` into `target`.
+    fn paint_detail(
+        &self,
+        source: PixelRegion,
+        target: gpui::Bounds<gpui::Pixels>,
+        window: &mut Window,
+    ) {
+        let zoom = [
+            f32::from(target.size.width) / source.width as f32,
+            f32::from(target.size.height) / source.height as f32,
+        ];
+        let map = |area: PixelRegion| gpui::Bounds {
+            origin: target.origin
+                + gpui::point(
+                    px((area.x as f32 - source.x as f32) * zoom[0]),
+                    px((area.y as f32 - source.y as f32) * zoom[1]),
+                ),
+            size: gpui::size(px(area.width as f32 * zoom[0]), px(area.height as f32 * zoom[1])),
+        };
+        let whole = map(PixelRegion {
+            x: 0,
+            y: 0,
+            width: self.size[0],
+            height: self.size[1],
+        });
+        window.with_content_mask(Some(gpui::ContentMask { bounds: target }), |window| {
+            window
+                .paint_image(whole, whole, Default::default(), self.image.clone(), 0, false)
+                .ok();
+            for (render, areas) in &self.effects {
+                let Some(render) = render else {
+                    continue;
+                };
+                for area in areas.iter().filter_map(|area| area.intersection(source)) {
+                    let clip = map(area);
+                    window.paint_quad(gpui::fill(clip, rgb(self.background)));
+                    window.with_content_mask(Some(gpui::ContentMask { bounds: clip }), |window| {
+                        window
+                            .paint_image(whole, whole, Default::default(), render.clone(), 0, false)
+                            .ok();
+                    });
+                }
+            }
+            for area in self.redactions.iter().filter_map(|area| area.intersection(source)) {
+                window.paint_quad(gpui::fill(map(area), rgb(0)));
+            }
+        });
+    }
 }
 struct TextDraft {
     position: [u32; 2],
     editing: Option<usize>,
+    /// What a speech balloon points at.
+    tip: Option<[u32; 2]>,
     input: gpui::Entity<CaptionInput>,
 }
 impl Drop for RedactionEditor {
@@ -1375,6 +1683,7 @@ impl RedactionEditor {
             && self.edits.regions.is_empty()
             && self.edits.pixelations.is_empty()
             && self.edits.blurs.is_empty()
+            && self.edits.cuts.is_empty()
             && self.edits.frames.is_empty()
             && self.edits.arrows.is_empty()
             && self.edits.ellipses.is_empty()
@@ -1532,7 +1841,7 @@ impl RedactionEditor {
             }
             3 => {
                 self.select_tool(Tool::Text, cx);
-                self.begin_text([420, 420], None, window, cx);
+                self.begin_text([420, 420], None, None, window, cx);
             }
             4 => {
                 self.cancel_text(window, cx);
@@ -1544,12 +1853,56 @@ impl RedactionEditor {
                 self.pointer = None;
             }
             5 => self.set_lead(false, window, cx),
-            _ => self.set_elsewhere(true, cx),
+            6 => self.set_elsewhere(true, cx),
+            7 => {
+                self.set_elsewhere(false, cx);
+                self.set_reach(Some(PixelRegion { x: 0, y: 120, width: 420, height: 300 }), cx);
+            }
+            8 => {
+                self.set_lead(true, window, cx);
+                self.edits.add(PixelRegion { x: 330, y: 250, width: 60, height: 14 });
+                let lens = self.lens(PixelRegion { x: 290, y: 230, width: 160, height: 80 });
+                self.edits.add_lens(lens);
+                self.edits.translate(Selected::Lens(0), [0., 220.], [1280, 720]);
+                let picture = image::RgbaImage::from_fn(240, 160, |x, y| {
+                    let inside = (x as f32 - 120.).hypot(y as f32 - 80.) < 78.;
+                    image::Rgba([240, 160, 30, if inside { 255 } else { 0 }])
+                });
+                self.insert_for_test(picture, cx);
+                let cut = PixelRegion { x: 0, y: 610, width: 9, height: 40 };
+                self.edits.add_cut(Cut::dragged(cut, [1280, 720]));
+                self.begin_text([900, 330], None, Some([760, 480]), window, cx);
+                self.prepare_text("Look here,\ntwo lines".into(), [900, 330], None, window, cx);
+            }
+            9 => {
+                self.selected = Some(Selected::Text(0));
+                let shot = app_core::render_ordered_snapshot(
+                    &self.source,
+                    &self.edits.regions,
+                    None,
+                    &self.edits.ordered_annotations(),
+                    &[],
+                    None,
+                    &[],
+                )
+                .unwrap();
+                shot.pixels
+                    .save(concat!(
+                        env!("CARGO_MANIFEST_DIR"),
+                        "/../../target/ui-preview/gallery/callouts-export.png"
+                    ))
+                    .unwrap();
+            }
+            _ => self.selected = Some(Selected::Lens(0)),
         }
         cx.notify();
     }
 
     fn select_tool(&mut self, tool: Tool, cx: &mut Context<Self>) {
+        if tool == Tool::Picture {
+            self.choose_picture(cx);
+            return;
+        }
         self.tool = tool;
         self.offered = None;
         self.pen_trace.clear();
@@ -1654,22 +2007,19 @@ impl RedactionEditor {
         &mut self,
         position: [u32; 2],
         editing: Option<usize>,
+        tip: Option<[u32; 2]>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
         if self.text_draft.is_some() || self.text_loading {
             return;
         }
+        let tip = editing
+            .and_then(|index| self.edits.texts.get(index)?.balloon)
+            .map(|balloon| balloon.tip)
+            .or(tip);
         if editing.is_none()
-            && self.edits.regions.len()
-                + self.edits.frames.len()
-                + self.edits.highlights.len()
-                + self.edits.pens.len()
-                + self.edits.arrows.len()
-                + self.edits.ellipses.len()
-                + self.edits.pixelations.len()
-                + self.edits.blurs.len()
-                + self.edits.texts.len()
+            && self.edits.marks()
                 >= 100
         {
             self.text_error = Some("The document already has 100 marks".into());
@@ -1682,7 +2032,8 @@ impl RedactionEditor {
                 self.text_size = text.asset.font_size;
                 self.text_bold = text.asset.bold;
                 self.text_italic = text.asset.italic;
-                self.frame_color = text.asset.stamp.color;
+                self.frame_color =
+                    text.balloon.map_or(text.asset.stamp.color, |balloon| balloon.color);
                 text.asset.text.clone()
             })
             .unwrap_or_default();
@@ -1693,11 +2044,12 @@ impl RedactionEditor {
         self.text_draft = Some(TextDraft {
             position,
             editing,
+            tip,
             input,
         });
         self.drag = None;
         self.text_error = None;
-        self.tool = Tool::Text;
+        self.tool = if tip.is_some() { Tool::Balloon } else { Tool::Text };
         cx.notify();
     }
     pub(super) fn cancel_text(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -1739,12 +2091,7 @@ impl RedactionEditor {
             cx.notify();
             return;
         };
-        if self.edits.order.len()
-            + self.edits.regions.len()
-            + self.edits.pixelations.len()
-            + self.edits.blurs.len()
-            >= 100
-        {
+        if self.edits.marks() >= 100 {
             self.text_error = Some("The document already has 100 marks".into());
             cx.notify();
             return;
@@ -1767,7 +2114,18 @@ impl RedactionEditor {
             return;
         };
         let number = self.tool == Tool::Number && self.text_draft.is_none();
-        let (font_size, color) = (self.text_size, self.frame_color);
+        let font_size = self.text_size;
+        let mut color = self.frame_color;
+        let balloon = self.text_draft.as_ref().and_then(|draft| draft.tip).map(|tip| {
+            let fill = color;
+            color = app_core::BalloonAnnotation::ink(fill);
+            app_core::BalloonAnnotation {
+                area: PixelRegion { x: 0, y: 0, width: 1, height: 1 },
+                padding: font_size / 2,
+                tip,
+                color: fill,
+            }
+        });
         let (bold, italic) = (self.text_bold, self.text_italic);
         let cancelled = self.effects_cancel.clone();
         let text_cancel = Arc::new(std::sync::atomic::AtomicBool::new(false));
@@ -1805,19 +2163,22 @@ impl RedactionEditor {
                         } else {
                             let natural=asset.stamp.area;
                             let width=natural.width.min(this.source.width);let height=natural.height.min(this.source.height);
-                            let area=PixelRegion{x:position[0].min(this.source.width-width),y:position[1].min(this.source.height-height),width,height};
+                            // A new balloon is centered where the drag ended and keeps its edge visible.
+                            let center=balloon.is_some() && editing.is_none();
+                            let place=|at:u32,size:u32,limit:u32|{let pad=balloon.map_or(0,|balloon|balloon.padding).min((limit-size)/2);(if center {at.saturating_sub(size/2)} else {at}).clamp(pad,limit-size-pad)};
+                            let area=PixelRegion{x:place(position[0],width,this.source.width),y:place(position[1],height,this.source.height),width,height};
                             let asset=Arc::new(asset);
                             let selected=editing.unwrap_or(this.edits.texts.len());
                             if number {
-                                if !this.edits.add_number(Caption{area,asset:asset.clone()}) {
+                                if !this.edits.add_number(Caption{area,asset:asset.clone(),balloon}) {
                                     this.text_error=Some("The document cannot accept another number".into());
                                     this.prepare_pending_effect(cx);cx.notify();return;
                                 }
-                            } else if !this.edits.set_text(Caption{area,asset:asset.clone()},editing) {
+                            } else if !this.edits.set_text(Caption{area,asset:asset.clone(),balloon},editing) {
                                 this.text_error=Some("The document mark or text export limit is reached. Remove a mark or use shorter text.".into());
                                 this.prepare_pending_effect(cx);cx.notify();return;
                             }
-                            this.text_assets.push(asset);this.text_draft=None;this.selected=Some(Selected::Text(selected));if this.tool==Tool::Text {this.tool=Tool::Select;}window.focus(&this.focus,cx);
+                            this.text_assets.push(asset);this.text_draft=None;this.selected=Some(Selected::Text(selected));if matches!(this.tool,Tool::Text|Tool::Balloon) {this.tool=Tool::Select;}window.focus(&this.focus,cx);
                         }
                     }
                     Err(error)=>this.text_error=Some(error),
@@ -1869,7 +2230,7 @@ impl RedactionEditor {
             && !self.text_loading
             && self.text_draft.is_none()
         {
-            self.begin_text([10, 10], None, window, cx);
+            self.begin_text([10, 10], None, None, window, cx);
             let input = self.text_draft.as_ref().unwrap().input.clone();
             input.update(cx, |input, cx| {
                 gpui::EntityInputHandler::replace_text_in_range(
@@ -1889,7 +2250,7 @@ impl RedactionEditor {
                 .first()
                 .is_some_and(|text| text.asset.text != "😀")
         {
-            self.begin_text([10, 10], Some(0), window, cx);
+            self.begin_text([10, 10], Some(0), None, window, cx);
             if self.text_bold || self.text_italic {
                 return Err("Editing a regular label did not restore its font style".into());
             }
@@ -2215,6 +2576,218 @@ impl RedactionEditor {
         for asset in &self.text_assets {
             window.drop_image(asset.preview.clone()).ok();
         }
+        for asset in &self.picture_assets {
+            window.drop_image(asset.preview.clone()).ok();
+        }
+    }
+    fn balloon_sketch(&self, tip: [u32; 2], center: [u32; 2]) -> app_core::BalloonAnnotation {
+        let size = [self.text_size * 4, self.text_size * 4 / 3];
+        app_core::BalloonAnnotation {
+            area: PixelRegion {
+                x: center[0].saturating_sub(size[0] / 2),
+                y: center[1].saturating_sub(size[1] / 2),
+                width: size[0],
+                height: size[1],
+            },
+            padding: self.text_size / 2,
+            tip,
+            color: self.frame_color,
+        }
+    }
+    /// The drag starts at what the balloon is about and ends where its text goes.
+    fn begin_balloon(
+        &mut self,
+        start: [f32; 2],
+        end: [f32; 2],
+        scale: f32,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let image = [self.source.width, self.source.height];
+        let tip = pen_point(start, scale, image);
+        let travel = (end[0] - start[0]).abs().max((end[1] - start[1]).abs());
+        let at = if travel >= crate::selection::CLICK_DISTANCE {
+            pen_point(end, scale, image)
+        } else {
+            // A click: above the place, or below it at the top of the image.
+            let distance = self.text_size * 3;
+            [
+                tip[0],
+                tip[1].checked_sub(distance).unwrap_or((tip[1] + distance).min(image[1] - 1)),
+            ]
+        };
+        self.begin_text(at, None, Some(tip), window, cx);
+    }
+    fn lens(&self, source: PixelRegion) -> LensAnnotation {
+        LensAnnotation {
+            source,
+            area: LensAnnotation::placed(
+                source,
+                source,
+                self.lens_zoom as f32,
+                [self.source.width, self.source.height],
+            ),
+            color: self.frame_color,
+            width: self.stroke_width,
+        }
+    }
+    fn picture_blocked(&self) -> bool {
+        self.picture_loading || self.text_draft.is_some() || self.text_loading
+    }
+    fn choose_picture(&mut self, cx: &mut Context<Self>) {
+        if self.picture_blocked() {
+            return;
+        }
+        // A file dialog would open behind a selection that covers the display.
+        if self.in_overlay() && !cfg!(target_os = "windows") {
+            self.text_error = Some("Copy an image first, then paste it here.".into());
+            cx.notify();
+            return;
+        }
+        self.picture_loading = true;
+        self.text_error = None;
+        let dialog = cx.prompt_for_paths(gpui::PathPromptOptions {
+            files: true,
+            directories: false,
+            multiple: false,
+            prompt: Some(tr("Insert a PNG, JPEG or WebP image")),
+        });
+        cx.spawn(async move |this, cx| {
+            let chosen = dialog.await;
+            this.update(cx, |this, cx| {
+                this.picture_loading = false;
+                match chosen {
+                    Ok(Ok(Some(paths))) => {
+                        if let Some(path) = paths.into_iter().next() {
+                            this.insert_picture(PictureSource::File(path), cx);
+                        }
+                    }
+                    Ok(Ok(None)) => {}
+                    Ok(Err(_)) | Err(_) => {
+                        this.text_error = Some("Could not select an image.".into())
+                    }
+                }
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
+        cx.notify();
+    }
+    fn paste_picture(&mut self, cx: &mut Context<Self>) {
+        if self.picture_blocked() {
+            return;
+        }
+        let read = cx.read_image_from_clipboard_async();
+        #[cfg(target_os = "linux")]
+        let backend = crate::focused_clipboard_backend(read.is_some(), cx.compositor_name());
+        #[cfg(not(target_os = "linux"))]
+        let backend = app_core::NativeClipboardBackend::Automatic;
+        self.insert_picture(PictureSource::Clipboard(backend, read), cx);
+    }
+    fn insert_picture(&mut self, source: PictureSource, cx: &mut Context<Self>) {
+        self.picture_loading = true;
+        self.text_error = None;
+        let cancel = self.effects_cancel.clone();
+        let image = [self.source.width, self.source.height];
+        cx.spawn(async move |this, cx| {
+            let source = match source {
+                PictureSource::Clipboard(_, Some(read)) => {
+                    read.await.map(|image| Ok(image.bytes)).map_err(|error| error.to_string())
+                }
+                source => Ok(Err(source)),
+            };
+            let result = match source {
+                Err(error) => Err(error),
+                Ok(source) => {
+                    cx.background_spawn(async move {
+                        let cancelled = || cancel.load(std::sync::atomic::Ordering::Relaxed);
+                        let pixels = match source {
+                            Ok(bytes) => {
+                                app_core::decode_editor_image_bytes_with_backing_and_cancel(
+                                    &bytes,
+                                    bytes.capacity(),
+                                    &cancelled,
+                                )
+                                .map(Arc::new)
+                                .map_err(|error| format!("{error:#}"))?
+                            }
+                            Err(PictureSource::File(path)) => {
+                                app_core::load_editor_image_with_cancel(&path, &cancelled)
+                                    .map(Arc::new)
+                                    .map_err(|error| format!("{error:#}"))?
+                            }
+                            Err(PictureSource::Clipboard(backend, _)) => {
+                                app_core::capture_clipboard_image_with_cancel(backend, &|| {
+                                    if cancelled() {
+                                        Err(app_core::CaptureError::Canceled)
+                                    } else {
+                                        Ok(())
+                                    }
+                                })
+                                .map(|image| image.pixels)
+                                .map_err(|error| format!("{error:#}"))?
+                            }
+                        };
+                        prepare_picture(pixels, image, cancelled)
+                    })
+                    .await
+                }
+            };
+            this.update(cx, |this, cx| this.place_picture(result, cx)).ok();
+        })
+        .detach();
+        cx.notify();
+    }
+    fn place_picture(&mut self, result: Result<PictureAsset, String>, cx: &mut Context<Self>) {
+        self.picture_loading = false;
+        cx.notify();
+        if self.effects_cancel.load(std::sync::atomic::Ordering::Relaxed) {
+            return;
+        }
+        let asset = match result {
+            Ok(asset) => asset,
+            Err(error) => {
+                self.text_error = Some(format!("Could not load image: {error}"));
+                return;
+            }
+        };
+        // Copies left only in this list are neither shown nor reachable by undo.
+        self.picture_assets.retain(|cached| {
+            let used = Arc::strong_count(cached) > 1;
+            if !used {
+                cx.drop_image(cached.preview.clone(), None);
+            }
+            used
+        });
+        let used = self.picture_assets.iter().map(|asset| asset.pixels.len()).sum::<usize>();
+        if used + asset.pixels.len() > MAX_PICTURES_BYTES {
+            self.text_error =
+                Some("Image memory limit reached. Remove all changes to insert more.".into());
+            return;
+        }
+        let image = [self.source.width, self.source.height];
+        let around = self.edits.crop.unwrap_or(PixelRegion {
+            x: 0,
+            y: 0,
+            width: image[0],
+            height: image[1],
+        });
+        let (width, height) = asset.pixels.dimensions();
+        let natural = PixelRegion { x: 0, y: 0, width, height };
+        let zoom = (around.width as f32 * 0.6 / width as f32)
+            .min(around.height as f32 * 0.6 / height as f32)
+            .min(1.0);
+        let asset = Arc::new(asset);
+        let area = LensAnnotation::placed(natural, around, zoom, image);
+        match self.edits.add_picture(Picture { area, asset: asset.clone() }) {
+            Some(selected) => {
+                self.picture_assets.push(asset);
+                self.select_tool(Tool::Select, cx);
+                self.selected = Some(selected);
+            }
+            None => self.text_error = Some("The document already has 100 marks".into()),
+        }
     }
     fn prepare_pending_effect(&mut self, cx: &mut Context<Self>) {
         if self
@@ -2377,7 +2950,7 @@ impl RedactionEditor {
         let remembered =
             area.and_then(|area| app_core::RememberedRegion::from_snapshot(&source, area).ok());
         let crop = area.or_else(|| {
-            (self.origin != EditorOrigin::Image).then_some(PixelRegion {
+            (self.origin != EditorOrigin::Image || !self.edits.cuts.is_empty()).then_some(PixelRegion {
                 x: 0,
                 y: 0,
                 width: self.source.width,
@@ -2387,6 +2960,7 @@ impl RedactionEditor {
         let annotations = self.edits.ordered_annotations();
         let pixelations = self.edits.pixelations.clone();
         let blurs = self.edits.blurs.clone();
+        let cuts = self.cuts();
         let pixelation = self.pixelation.as_ref().map(|(grid, _)| grid.clone());
         cx.defer(move |cx| {
             owner
@@ -2405,12 +2979,27 @@ impl RedactionEditor {
                         pixelations,
                         pixelation,
                         blurs,
+                        cuts,
                         mode,
                         cx,
                     )
                 })
                 .ok();
         });
+    }
+
+    fn cuts(&self) -> Vec<app_core::ImageCut> {
+        self.edits.cuts.iter().map(|cut| cut.band()).collect()
+    }
+
+    fn cuts_take_everything(&self) -> bool {
+        let area = self.edits.crop.unwrap_or(PixelRegion {
+            x: 0,
+            y: 0,
+            width: self.source.width,
+            height: self.source.height,
+        });
+        !self.edits.cuts.is_empty() && !app_core::cuts_leave_something(area, &self.cuts())
     }
 
     fn session(&self) -> Option<OverlaySession> {
@@ -2489,6 +3078,23 @@ impl RedactionEditor {
     }
 
     #[cfg(test)]
+    pub(super) fn insert_for_test(&mut self, pixels: image::RgbaImage, cx: &mut Context<Self>) {
+        let image = [self.source.width, self.source.height];
+        let picture = prepare_picture(Arc::new(pixels), image, || false);
+        self.place_picture(picture, cx);
+    }
+
+    #[cfg(all(test, target_os = "windows"))]
+    pub(super) fn reached(&self) -> Option<PixelRegion> {
+        self.reach
+    }
+
+    #[cfg(test)]
+    pub(super) fn writes_balloon(&self) -> Option<[u32; 2]> {
+        self.text_draft.as_ref()?.tip
+    }
+
+    #[cfg(test)]
     pub(super) fn contents(&self) -> (usize, Option<PixelRegion>) {
         (
             self.edits.order.len() + self.edits.regions.len(),
@@ -2502,6 +3108,7 @@ impl RedactionEditor {
             || self.drag.is_some()
             || self.text_draft.is_some()
             || self.text_loading
+            || self.picture_loading
             || self.orientation_loading
             || self.orientation_error.is_some()
     }
@@ -2522,6 +3129,7 @@ impl RedactionEditor {
             text_size: self.text_size,
             text_bold: self.text_bold,
             text_italic: self.text_italic,
+            lens_zoom: self.lens_zoom,
         }
     }
 
@@ -2545,6 +3153,7 @@ impl RedactionEditor {
         self.text_size = tools.text_size;
         self.text_bold = tools.text_bold;
         self.text_italic = tools.text_italic;
+        self.lens_zoom = tools.lens_zoom;
         self.select_tool(tools.tool, cx);
     }
 
@@ -2614,6 +3223,10 @@ impl RedactionEditor {
             owner,
             origin,
             elsewhere: false,
+            #[cfg(target_os = "windows")]
+            reach: None,
+            #[cfg(target_os = "windows")]
+            spanning: None,
             offered: None,
             upload_available,
             toolbar_bottom: false,
@@ -2659,6 +3272,9 @@ impl RedactionEditor {
             text_error: None,
             text_job: 0,
             text_cancel: None,
+            lens_zoom: 2,
+            picture_loading: false,
+            picture_assets: Vec::new(),
             pen_trace: Vec::new(),
             pen_limit_hit: false,
             pen_capacity: app_core::MAX_PEN_POINTS,
@@ -2674,7 +3290,7 @@ impl RedactionEditor {
     pub(super) fn set_pick_targets(
         &mut self,
         windows: &[app_core::WindowInfo],
-        own_process: u32,
+        own_process: Option<u32>,
         cx: &mut Context<Self>,
     ) {
         self.pick_targets =
@@ -2759,6 +3375,8 @@ impl RedactionEditor {
         } else if self.drag.take().is_some() {
             self.crop_grip = None;
             self.pen_trace.clear();
+            #[cfg(target_os = "windows")]
+            self.stop_spanning(cx);
             cx.notify();
         } else if self.text_loading {
             // The label is about to appear; removing something else now would surprise.
@@ -2803,6 +3421,32 @@ impl RedactionEditor {
         });
     }
 
+    fn render_waiting_dim(&self) -> gpui::AnyElement {
+        #[cfg(target_os = "windows")]
+        if let Some(area) = self.reach {
+            let width = self.source.width as f32;
+            return gpui::canvas(
+                |_, _, _| (),
+                move |bounds, _, window, cx| {
+                    let scale = f32::from(bounds.size.width) / width;
+                    crate::selection::paint_area(window, cx, bounds, area, scale, false);
+                },
+            )
+            .absolute()
+            .top_0()
+            .left_0()
+            .size_full()
+            .into_any_element();
+        }
+        div()
+            .absolute()
+            .top_0()
+            .left_0()
+            .size_full()
+            .bg(rgba(crate::selection::DIM))
+            .into_any_element()
+    }
+
     /// A display without the tools: its frozen image, dimmed.
     fn render_waiting(&self, cx: &mut Context<Self>) -> gpui::AnyElement {
         div()
@@ -2831,7 +3475,7 @@ impl RedactionEditor {
                 }
             }))
             .child(img(self.render_image.clone()).absolute().top_0().left_0().size_full())
-            .child(div().absolute().top_0().left_0().size_full().bg(rgba(crate::selection::DIM)))
+            .child(self.render_waiting_dim())
             .when(self.elsewhere, |view| {
                 view.child(
                     crate::selection::chip(cx)
@@ -2842,6 +3486,165 @@ impl RedactionEditor {
                 )
             })
             .into_any_element()
+    }
+}
+
+/// The first area of a capture may be dragged on over other displays.
+#[cfg(target_os = "windows")]
+impl RedactionEditor {
+    /// The whole dragged area, as long as nothing ties it to this display.
+    fn desktop_drag(&self, end: [f32; 2], scale: f32, square: bool) -> Option<app_core::ScreenArea> {
+        let start = self.drag?;
+        let place = self.source.display_geometry.filter(|place| {
+            (place.width, place.height) == (self.source.width, self.source.height)
+        })?;
+        (self.in_overlay()
+            && self.tool == Tool::Crop
+            && self.unchanged()
+            && self.crop_grip.is_none()
+            && !self.carrying)
+            .then(|| {
+                let scaled = |at: [f32; 2]| at.map(|value| value / scale);
+                crate::area_pick::dragged_area(place, scaled(start), scaled(end), square)
+            })
+    }
+
+    pub(super) fn set_reach(&mut self, reach: Option<PixelRegion>, cx: &mut Context<Self>) {
+        if self.reach != reach {
+            self.reach = reach;
+            cx.notify();
+        }
+    }
+
+    pub(super) fn set_spanning(&mut self, size: Option<[u32; 2]>, cx: &mut Context<Self>) {
+        if self.spanning != size {
+            self.spanning = size;
+            cx.notify();
+        }
+    }
+
+    fn spread(&self, area: Option<app_core::ScreenArea>, cx: &mut Context<Self>) {
+        let owner = self.owner.clone();
+        cx.defer(move |cx| {
+            owner.update(cx, |this, cx| this.spread_selection(area, cx)).ok();
+        });
+    }
+
+    fn stop_spanning(&mut self, cx: &mut Context<Self>) {
+        if self.spanning.take().is_some() {
+            self.spread(None, cx);
+        }
+    }
+
+    fn drag_outside(&mut self, end: [f32; 2], scale: f32, square: bool, cx: &mut Context<Self>) {
+        self.end = end;
+        match self.desktop_drag(end, scale, square) {
+            Some(area) => self.spread(Some(area), cx),
+            None => self.stop_spanning(cx),
+        }
+        cx.notify();
+    }
+
+    fn release_outside(
+        &mut self,
+        end: [f32; 2],
+        scale: f32,
+        modifiers: gpui::Modifiers,
+        cx: &mut Context<Self>,
+    ) {
+        let area = self
+            .desktop_drag(end, scale, modifiers.shift)
+            .filter(|_| self.spanning.is_some() && !modifiers.secondary(cx));
+        self.stop_spanning(cx);
+        cx.notify();
+        let Some(start) = self.drag.take() else {
+            return;
+        };
+        let (Some(area), Some(session)) = (area, self.session()) else {
+            self.finish_crop(start, end, scale, modifiers, cx);
+            return;
+        };
+        let owner = self.owner.clone();
+        let display = self.source.display_id.clone();
+        cx.defer(move |cx| {
+            owner
+                .update(cx, |this, cx| {
+                    if this.selection_current(session.generation, &display, cx) {
+                        this.capture_areas(vec![area], session.profile, cx);
+                    }
+                })
+                .ok();
+        });
+    }
+
+    /// Windows keeps sending the pointer here while the button is held, but elements only see
+    /// it inside the window.
+    fn watch_other_displays(
+        &self,
+        origin: [f32; 2],
+        scale: f32,
+        cx: &mut Context<Self>,
+    ) -> Option<gpui::AnyElement> {
+        if self.tool != Tool::Crop || self.drag.is_none() || !self.in_overlay() {
+            return None;
+        }
+        let view = cx.entity().downgrade();
+        let released = view.clone();
+        let local = move |at: gpui::Point<gpui::Pixels>| {
+            [f32::from(at.x) - origin[0], f32::from(at.y) - origin[1]]
+        };
+        Some(
+            gpui::canvas(
+                |_, _, _| (),
+                move |bounds, _, window, _| {
+                    window.on_mouse_event(move |event: &gpui::MouseMoveEvent, phase, _, cx| {
+                        if phase != gpui::DispatchPhase::Capture || !event.dragging() {
+                            return;
+                        }
+                        view.update(cx, |this, cx| {
+                            if bounds.contains(&event.position) {
+                                this.stop_spanning(cx);
+                            } else if this.drag.is_some() {
+                                let end = local(event.position);
+                                this.drag_outside(end, scale, event.modifiers.shift, cx);
+                            }
+                        })
+                        .ok();
+                    });
+                    window.on_mouse_event(move |event: &gpui::MouseUpEvent, phase, _, cx| {
+                        if phase != gpui::DispatchPhase::Capture
+                            || event.button != gpui::MouseButton::Left
+                            || bounds.contains(&event.position)
+                        {
+                            return;
+                        }
+                        released
+                            .update(cx, |this, cx| {
+                                let end = local(event.position);
+                                this.release_outside(end, scale, event.modifiers, cx);
+                            })
+                            .ok();
+                    });
+                },
+            )
+            .absolute()
+            .top_0()
+            .left_0()
+            .size_full()
+            .into_any_element(),
+        )
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+impl RedactionEditor {
+    fn watch_other_displays(
+        &self,
+        _: [f32; 2],
+        _: f32,
+        _: &mut Context<Self>,
+    ) -> Option<gpui::AnyElement> {
+        None
     }
 }
 
@@ -2993,6 +3796,14 @@ impl Render for RedactionEditor {
         let pixelation_render = self.pixelation.as_ref().map(|(_, render)| render.clone());
         let mut blur_preview = displayed.blurs;
         let text_preview = displayed.texts;
+        let mut lens_preview = displayed.lenses;
+        let picture_preview = displayed.pictures;
+        let mut cut_preview = displayed.cuts;
+        let mut balloon_preview = self
+            .text_draft
+            .as_ref()
+            .filter(|draft| draft.editing.is_none())
+            .and_then(|draft| Some(self.balloon_sketch(draft.tip?, draft.position)));
         let blur_render = self.blur.clone();
         let mut crop_preview = self.edits.crop;
         if let Some(start) = self.drag {
@@ -3032,6 +3843,14 @@ impl Render for RedactionEditor {
                     paint_order.push(Selected::Arrow(arrow_preview.len()));
                     arrow_preview.push(arrow);
                 }
+            } else if self.tool == Tool::Balloon {
+                if moving {
+                    let image = [dimensions.0, dimensions.1];
+                    balloon_preview = Some(self.balloon_sketch(
+                        pen_point(start, scale, image),
+                        pen_point(self.end, scale, image),
+                    ));
+                }
             } else if self.tool == Tool::Crop {
                 crop_preview = self
                     .dragged_crop(start, self.end, scale, window.modifiers().shift)
@@ -3051,6 +3870,11 @@ impl Render for RedactionEditor {
                     if self.blur.is_some() {
                         blur_preview.push(region);
                     }
+                } else if self.tool == Tool::Cut {
+                    cut_preview.push(Cut::dragged(region, [dimensions.0, dimensions.1]));
+                } else if self.tool == Tool::Lens {
+                    paint_order.push(Selected::Lens(lens_preview.len()));
+                    lens_preview.push(self.lens(region));
                 } else if self.tool == Tool::Frame {
                     paint_order.push(Selected::Frame(frame_preview.len()));
                     frame_preview.push(FrameAnnotation {
@@ -3117,6 +3941,20 @@ impl Render for RedactionEditor {
             (Tool::Crop, Some(_)) => gpui::CursorStyle::ResizeUpRightDownLeft,
             _ => gpui::CursorStyle::Crosshair,
         };
+        let underlay = Underlay {
+            image: self.render_image.clone(),
+            effects: if lens_preview.is_empty() {
+                Default::default()
+            } else {
+                [
+                    (blur_render.clone(), blur_preview.clone()),
+                    (pixelation_render.clone(), pixelation_preview.clone()),
+                ]
+            },
+            redactions: if lens_preview.is_empty() { Vec::new() } else { preview.clone() },
+            size: [dimensions.0, dimensions.1],
+            background: theme.background,
+        };
         div()
             .font_family(crate::theme::font(cx))
             .relative()
@@ -3150,6 +3988,10 @@ impl Render for RedactionEditor {
                 };
                 if let Some(output) = output {
                     if !event.is_held { this.export(output, cx); }
+                    cx.stop_propagation(); return;
+                }
+                if event.keystroke.key == "v" && modifiers == gpui::Modifiers::secondary_key(cx) {
+                    if !event.is_held { this.paste_picture(cx); }
                     cx.stop_propagation(); return;
                 }
                 if modifiers.control || modifiers.alt || modifiers.platform || modifiers.function || event.prefer_character_input { return; }
@@ -3195,6 +4037,8 @@ impl Render for RedactionEditor {
             .when(in_overlay, |view| view.on_mouse_down(gpui::MouseButton::Right, cx.listener(move |this, event: &gpui::MouseDownEvent, window, cx| this.clear_or_cancel([(f32::from(event.position.x)-origin[0])/scale,(f32::from(event.position.y)-origin[1])/scale], scale, window, cx))))
             .on_mouse_move(cx.listener(|this, event: &gpui::MouseMoveEvent, _, cx| {
                 if this.drag.is_some() && !event.dragging() {
+                    #[cfg(target_os = "windows")]
+                    this.stop_spanning(cx);
                     this.drag = None;
                     this.crop_grip = None;
                     this.pen_trace.clear();
@@ -3360,7 +4204,7 @@ impl Render for RedactionEditor {
                                     if this.tool==Tool::Pen {this.begin_pen([f32::from(event.position.x)-origin[0],f32::from(event.position.y)-origin[1]],scale,[dimensions.0,dimensions.1],cx);return;}
                                     if this.tool==Tool::Line {this.pen_limit_hit=false;}
                                     if this.tool==Tool::Number {let position=[((f32::from(event.position.x)-origin[0])/scale).floor().max(0.0) as u32,((f32::from(event.position.y)-origin[1])/scale).floor().max(0.0) as u32];this.begin_number(position,window,cx);return;}
-                                    if this.tool==Tool::Text {let position=[((f32::from(event.position.x)-origin[0])/scale).floor().max(0.0) as u32,((f32::from(event.position.y)-origin[1])/scale).floor().max(0.0) as u32];this.begin_text(position,None,window,cx);
+                                    if this.tool==Tool::Text {let position=[((f32::from(event.position.x)-origin[0])/scale).floor().max(0.0) as u32,((f32::from(event.position.y)-origin[1])/scale).floor().max(0.0) as u32];this.begin_text(position,None,None,window,cx);
                                         // The click must not move focus from the new entry back to the image.
                                         window.prevent_default();return;}
                                     if this.tool == Tool::Pixelate && this.pixelation.is_none() { return; }
@@ -3380,10 +4224,7 @@ impl Render for RedactionEditor {
                                         return;
                                     }
                                     if this.tool == Tool::Crop
-                                        || this.edits.regions.len()
-                                            + this.edits.frames.len() + this.edits.highlights.len() + this.edits.pens.len()
-                                            + this.edits.arrows.len()
-                                            + this.edits.ellipses.len() + this.edits.pixelations.len() + this.edits.blurs.len() + this.edits.texts.len()
+                                        || this.edits.marks()
                                             < 100
                                     {
                                         let position = [
@@ -3427,7 +4268,7 @@ impl Render for RedactionEditor {
                             ))
                             .on_mouse_up(
                                 gpui::MouseButton::Left,
-                                cx.listener(move |this, event: &gpui::MouseUpEvent, _, cx| {
+                                cx.listener(move |this, event: &gpui::MouseUpEvent, window, cx| {
                                     if this.tool == Tool::Select || this.tool==Tool::Pen { return; }
                                     if let Some(start) = this.drag.take() {
                                         let end = [
@@ -3448,6 +4289,8 @@ impl Render for RedactionEditor {
                                                 arrow.width = this.stroke_width;
                                                 this.edits.add_arrow(arrow);
                                             }
+                                        } else if this.tool == Tool::Balloon {
+                                            this.begin_balloon(start, end, scale, window, cx);
                                         } else if this.tool == Tool::Crop {
                                             this.finish_crop(start, end, scale, event.modifiers, cx);
                                         } else if let Some(region) = PixelRegion::from_drag_constrained(
@@ -3461,6 +4304,10 @@ impl Render for RedactionEditor {
                                                 if this.pixelation.is_some() { this.edits.add_pixelation(region); }
                                             } else if this.tool == Tool::Blur {
                                                 if this.blur.is_some() { this.edits.add_blur(region); }
+                                            } else if this.tool == Tool::Cut {
+                                                this.edits.add_cut(Cut::dragged(region, [dimensions.0, dimensions.1]));
+                                            } else if this.tool == Tool::Lens {
+                                                this.edits.add_lens(this.lens(region));
                                             } else if this.tool == Tool::Frame {
                                                 this.edits.add_frame(FrameAnnotation {
     filled: this.shape_filled,
@@ -3524,9 +4371,28 @@ impl Render for RedactionEditor {
                                         Selected::Frame(i)=>{let frame=frame_preview[i];for area in frame.segments(){if area.width>0 && area.height>0 {window.paint_quad(gpui::fill(rect(area),rgb(frame.color)));}}}
                                         Selected::Arrow(i)=>{let arrow=arrow_preview[i];let vertices=arrow.vertices();let mut path=gpui::PathBuilder::fill();path.move_to(map(vertices[0]));for point in &vertices[1..]{path.line_to(map(*point));}path.line_to(map(vertices[0]));if let Ok(path)=path.build(){window.paint_path(path,rgb(arrow.color));}}
                                         Selected::Ellipse(i)=>{let ellipse=ellipse_preview[i];let mut path=gpui::PathBuilder::fill();for contour in ellipse.ellipse_contours(){path.move_to(map(contour[0]));for point in &contour[1..]{path.line_to(map(*point));}path.line_to(map(contour[0]));}if let Ok(path)=path.build(){window.paint_path(path,rgb(ellipse.color));}}
-                                        Selected::Text(i)=>{let text=&text_preview[i];let area=rect(text.area);window.paint_image(area,area,Default::default(),text.asset.preview.clone(),0,false).ok();}
+                                        Selected::Text(i)=>{let text=&text_preview[i];if let Some(balloon)=text.balloon(){paint_balloon(&balloon,bounds.origin,scale,window);}let area=rect(text.area);window.paint_image(area,area,Default::default(),text.asset.preview.clone(),0,false).ok();}
+                                        Selected::Lens(i) => {
+                                            let lens = lens_preview[i];
+                                            let [place, border] = lens.frames();
+                                            for area in place.segments().into_iter().filter(|area| area.width > 0 && area.height > 0) {
+                                                window.paint_quad(gpui::fill(rect(area), rgb(lens.color)));
+                                            }
+                                            underlay.paint_detail(lens.source, rect(lens.area), window);
+                                            for area in border.segments().into_iter().filter(|area| area.width > 0 && area.height > 0) {
+                                                window.paint_quad(gpui::fill(rect(area), rgb(lens.color)));
+                                            }
+                                        }
+                                        Selected::Picture(i) => {
+                                            let picture = &picture_preview[i];
+                                            let area = rect(picture.area);
+                                            window.paint_image(area, area, Default::default(), picture.asset.preview.clone(), 0, false).ok();
+                                        }
                                         _=>{}
                                     }
+                                }
+                                if let Some(balloon) = &balloon_preview {
+                                    paint_balloon(balloon, bounds.origin, scale, window);
                                 }
                             }).absolute().top_0().left_0().size_full())
                             .children(preview.into_iter().map(move |region| {
@@ -3537,6 +4403,17 @@ impl Render for RedactionEditor {
                                     .w(px(region.width as f32 * scale))
                                     .h(px(region.height as f32 * scale))
                                     .bg(rgb(0x000000))
+                            }))
+                            .children((!cut_preview.is_empty()).then(|| {
+                                gpui::canvas(|_, _, _| (), move |bounds, _, window, _| {
+                                    for cut in &cut_preview {
+                                        let at = |value: u32| px(value as f32 * scale);
+                                        let origin = bounds.origin + gpui::point(at(cut.area.x), at(cut.area.y));
+                                        let size = gpui::size(at(cut.area.width), at(cut.area.height));
+                                        paint_cut(*cut, gpui::Bounds { origin, size }, window);
+                                    }
+                                })
+                                .absolute().top_0().left_0().size_full()
                             }))
                             // The pointer is on the toolbar or not here yet: the overlay stays visible.
                             .when(picking && outlined.is_none(), |view| {
@@ -3569,8 +4446,11 @@ impl Render for RedactionEditor {
                     ),
             )
             .children(outlined.filter(|_| self.tool == Tool::Crop).map(|area| {
+                #[cfg(target_os = "windows")]
+                let area = self.spanning.map_or(area, |[width, height]| PixelRegion { width, height, ..area });
                 crate::selection::size_label(area, gpui::point(px(origin[0]), px(origin[1])), scale, viewport, cx)
             }))
+            .children(self.watch_other_displays(origin, scale, cx))
             .children(self.pointer.filter(|_| picking).map(|pointer| {
                 let at = [
                     (f32::from(pointer.x) - origin[0]) / scale,
@@ -3905,7 +4785,7 @@ mod tests {
             is_minimized: false,
         }];
         handle
-            .update(cx, |this, _, cx| this.set_pick_targets(&windows, 0, cx))
+            .update(cx, |this, _, cx| this.set_pick_targets(&windows, None, cx))
             .unwrap();
         // Drag between two source positions; equal positions are a click.
         let drag = |cx: &mut gpui::TestAppContext, from: [f32; 2], to: [f32; 2]| {
@@ -4370,6 +5250,7 @@ mod tests {
         };
         let regular = caption_fixture("Style", area);
         let styled = Caption {
+            balloon: None,
             area,
             asset: Arc::new(TextAsset {
                 bold: true,
@@ -4532,6 +5413,7 @@ mod tests {
     }
     fn caption_fixture(text: &str, area: PixelRegion) -> Caption {
         Caption {
+            balloon: None,
             area,
             asset: Arc::new(TextAsset {
                 bold: false,
@@ -4551,6 +5433,64 @@ mod tests {
             }),
         }
     }
+    fn picture_fixture(width: u32, height: u32) -> Arc<PictureAsset> {
+        let pixels = Arc::new(image::RgbaImage::new(width, height));
+        Arc::new(prepare_picture(pixels, [width, height], || false).unwrap())
+    }
+    #[test]
+    fn lenses_and_pictures_keep_their_proportion_at_every_corner() {
+        let image = [100, 80];
+        let area = PixelRegion { x: 30, y: 30, width: 20, height: 10 };
+        let mut edits = RectEdits::default();
+        let selected =
+            edits.add_picture(Picture { area, asset: picture_fixture(40, 20) }).unwrap();
+        for (corner, delta, expected) in [
+            ([true, true], [20., 0.], [30, 30, 40, 20]),
+            ([false, false], [-10., 0.], [20, 25, 30, 15]),
+            ([true, false], [500., 0.], [30, 5, 70, 35]),
+            ([false, true], [0., 500.], [0, 30, 50, 25]),
+            ([true, true], [-500., -500.], [30, 30, 2, 1]),
+        ] {
+            let mut state = edits.snapshot();
+            assert!(state.resize(selected, ResizeHandle::Corner(corner), delta, image));
+            let next = state.bounds(selected).unwrap();
+            assert_eq!([next.x, next.y, next.width, next.height], expected, "{corner:?}");
+        }
+    }
+    #[test]
+    fn pictures_are_reduced_to_what_the_image_can_show() {
+        let pixels = Arc::new(image::RgbaImage::new(400, 100));
+        let reduced = prepare_picture(pixels.clone(), [200, 200], || false).unwrap();
+        assert_eq!(reduced.pixels.dimensions(), (200, 50));
+        let kept = prepare_picture(pixels.clone(), [400, 400], || false).unwrap();
+        assert!(Arc::ptr_eq(&kept.pixels, &pixels), "no second copy");
+        assert!(prepare_picture(pixels, [200, 200], || true).is_err());
+    }
+    #[test]
+    fn a_balloon_keeps_its_tip_while_the_text_moves() {
+        let area = PixelRegion { x: 40, y: 40, width: 20, height: 10 };
+        let mut caption = caption_fixture("Look", area);
+        caption.balloon = Some(app_core::BalloonAnnotation {
+            area,
+            padding: 6,
+            tip: [10, 10],
+            color: 0xef4444,
+        });
+        let mut edits = RectEdits::default();
+        assert!(edits.set_text(caption, None));
+        let mark = Selected::Text(0);
+        assert_eq!(edits.pick([36., 45.], 0.), Some(mark), "the body belongs to the mark");
+        assert!(edits.translate(mark, [10., 5.], [100, 80]));
+        let balloon = edits.texts[0].balloon().unwrap();
+        assert_eq!((balloon.tip, balloon.area.x, balloon.area.y), ([10, 10], 50, 45));
+        assert_eq!(edits.handle_at(mark, [10., 10.], 3.), Some(ResizeHandle::BalloonTip));
+        assert!(edits.resize(mark, ResizeHandle::BalloonTip, [500., 5.], [100, 80]));
+        assert_eq!(edits.texts[0].balloon().unwrap().tip, [99, 15]);
+        assert!(matches!(
+            edits.ordered_annotations()[..],
+            [app_core::DrawAnnotation::Balloon(..)]
+        ));
+    }
     #[test]
     fn duplicate_all_marks_shares_assets_preserves_style_and_undoes_once() {
         let area = PixelRegion {
@@ -4569,6 +5509,9 @@ mod tests {
             Selected::Blur(0),
             Selected::Pixelation(0),
             Selected::Redaction(0),
+            Selected::Lens(0),
+            Selected::Picture(0),
+            Selected::Cut(0),
         ] {
             let mut edits = RectEdits::default();
             let caption = caption_fixture("2.", area);
@@ -4606,6 +5549,17 @@ mod tests {
                 Selected::Blur(_) => edits.add_blur(area),
                 Selected::Pixelation(_) => edits.add_pixelation(area),
                 Selected::Redaction(_) => edits.add(area),
+                Selected::Lens(_) => edits.add_lens(LensAnnotation {
+                    source: area,
+                    area,
+                    color: 0x22c55e,
+                    width: 6,
+                }),
+                Selected::Picture(_) => {
+                    let asset = picture_fixture(8, 8);
+                    assert!(edits.add_picture(Picture { area, asset }).is_some());
+                }
+                Selected::Cut(_) => edits.add_cut(Cut { vertical: true, area }),
             }
             edits.last_number = 2;
             let history = edits.past.len();
@@ -4879,6 +5833,7 @@ mod tests {
             height: 1,
         };
         let caption = |text: &str| Caption {
+            balloon: None,
             area,
             asset: Arc::new(TextAsset {
                 bold: false,
@@ -5247,6 +6202,7 @@ mod tests {
         let mut edits = RectEdits::default();
         edits.set_text(
             Caption {
+                balloon: None,
                 area,
                 asset: asset.clone(),
             },
@@ -5277,6 +6233,7 @@ mod tests {
         for _ in 0..100 {
             edits.set_text(
                 Caption {
+                    balloon: None,
                     area,
                     asset: asset.clone(),
                 },

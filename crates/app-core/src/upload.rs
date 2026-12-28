@@ -2091,9 +2091,12 @@ pub fn upload_file(
 }
 
 /// A file the user picked. Images keep their real type, everything else is sent as it is.
+///
+/// `name` is told to the server without an extension; without it a neutral one is sent.
 pub fn upload_any_file(
     destination: &UploadDestination,
     path: &Path,
+    name: Option<String>,
     cancel: UploadCancellation,
     progress: UploadProgressReporter,
 ) -> Result<UploadOutcome> {
@@ -2105,7 +2108,7 @@ pub fn upload_any_file(
     } else {
         UploadPng::FilePath(path.to_path_buf())
     };
-    run_upload(destination, source, cancel, Some(progress))
+    run_named_upload(destination, source, name, cancel, Some(progress))
 }
 
 pub fn upload_png_with_progress(
@@ -2141,10 +2144,11 @@ pub fn upload_saved_image_with_progress(
 pub fn upload_png_bytes_with_progress(
     destination: &UploadDestination,
     png: Vec<u8>,
+    name: Option<String>,
     cancel: UploadCancellation,
     progress: Option<UploadProgressReporter>,
 ) -> Result<UploadOutcome> {
-    run_upload(destination, UploadPng::Bytes(png), cancel, progress)
+    run_named_upload(destination, UploadPng::Bytes(png), name, cancel, progress)
 }
 
 /// Upload a throwaway 1×1 PNG through the existing transfer path, then delete it.
@@ -2249,6 +2253,16 @@ fn run_upload(
     cancel: UploadCancellation,
     progress: Option<UploadProgressReporter>,
 ) -> Result<UploadOutcome> {
+    run_named_upload(destination, source, None, cancel, progress)
+}
+
+fn run_named_upload(
+    destination: &UploadDestination,
+    source: UploadPng,
+    name: Option<String>,
+    cancel: UploadCancellation,
+    progress: Option<UploadProgressReporter>,
+) -> Result<UploadOutcome> {
     cancel.check()?;
     let url = destination.validate()?;
     if let Some(storage) = &destination.storage {
@@ -2266,7 +2280,7 @@ fn run_upload(
         tokio::select! {
             biased;
             _ = cancel.wait() => anyhow::bail!("Upload canceled. The server may already have received the file."),
-            result = tokio::time::timeout(Duration::from_secs(60), transfer(destination, source, url, progress,cancel.clone())) => {
+            result = tokio::time::timeout(Duration::from_secs(60), transfer(destination, source, name, url, progress, cancel.clone())) => {
                 result.context("Upload exceeded its 60 second deadline; the server may have received the file")?
             }
         }
@@ -2415,11 +2429,16 @@ fn run_storage_upload(
 async fn transfer(
     destination: &UploadDestination,
     source: UploadPng,
+    name: Option<String>,
     url: reqwest::Url,
     progress: Option<UploadProgressReporter>,
     cancel: UploadCancellation,
 ) -> Result<UploadOutcome> {
     const PNG_SIGNATURE: [u8; 8] = [137, 80, 78, 71, 13, 10, 26, 10];
+    let own_extension = match &source {
+        UploadPng::FilePath(path) => Some(crate::upload_extension(path)),
+        _ => None,
+    };
     let (length, png, mut file, content_type, filename, source_guard) = match source {
         UploadPng::ImagePath(path) => {
             ensure!(
@@ -2519,6 +2538,13 @@ async fn transfer(
                 Some(guard),
             )
         }
+    };
+    let filename = match name {
+        Some(name) => {
+            let extension = own_extension.as_deref().or(filename.rsplit('.').next());
+            format!("{name}.{}", extension.unwrap_or("bin"))
+        }
+        None => filename.to_owned(),
     };
     let client = crate::network::through_proxy(reqwest::Client::builder())?
         .redirect(reqwest::redirect::Policy::none())
@@ -6402,10 +6428,10 @@ mod tests {
         )?;
         let cancel = UploadCancellation::default();
         assert!(
-            upload_png_bytes_with_progress(&destination, Vec::new(), cancel.clone(), None).is_err()
+            upload_png_bytes_with_progress(&destination, Vec::new(), None, cancel.clone(), None).is_err()
         );
         assert!(
-            upload_png_bytes_with_progress(&destination, b"not a png".to_vec(), cancel, None)
+            upload_png_bytes_with_progress(&destination, b"not a png".to_vec(), None, cancel, None)
                 .is_err()
         );
         Ok(())
@@ -6426,6 +6452,7 @@ mod tests {
             upload_png_bytes_with_progress(
                 &destination(url),
                 png,
+                None,
                 UploadCancellation::default(),
                 None
             )
@@ -6523,6 +6550,17 @@ mod tests {
             );
             assert!(progress.next().await.is_none());
         });
+        let (url, task) = self::server(
+            response(r#"{"result":{"url":"https://example.invalid/share/named"}}"#),
+            None,
+            Duration::ZERO,
+        );
+        let (reporter, _progress) = upload_progress_channel();
+        let name = Some(crate::web_file_name("Shot 2026 (2)"));
+        upload_any_file(&destination(url), &path, name, UploadCancellation::default(), reporter)
+            .unwrap();
+        let named = task.join().unwrap();
+        assert!(String::from_utf8_lossy(&named).contains("filename=\"Shot_2026__2.png\""));
         let text = String::from_utf8_lossy(&request);
         assert!(text.starts_with("POST /upload HTTP/1.1"));
         assert!(text.contains("name=\"file\""));

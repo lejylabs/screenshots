@@ -551,7 +551,7 @@ fn vector_cancellation_is_checked_after_rasterization_before_any_layer_flush() {
         filled: true,
     });
     let error =
-        crate::layers::paint_ordered(&mut pixels, area, &[shape], [8, 8], &mut work).unwrap_err();
+        crate::layers::paint_ordered(&mut pixels, area, &[shape], [8, 8], |_| anyhow::bail!("No enlarged views here"), &mut work).unwrap_err();
     assert!(matches!(
         error.downcast_ref::<CaptureError>(),
         Some(CaptureError::Canceled)

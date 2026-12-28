@@ -5,7 +5,7 @@
 - Microphone, computer sound and camera are used only during a recording and only after you switched them on.
 - Watched folders are uploaded only if you also switch on **Upload new files**.
 - There is no telemetry and no account.
-- The app asks GitHub for a new version when its window first opens after a start, then at most once a day. This can be switched off under **Settings → General → Updates**; downloading and installing always need a click.
+- The app asks GitHub for a new version when its window first opens after a start, then at most once a day. This can be switched off under **Settings → System → Updates**; downloading and installing always need a click.
 - Upload logins are kept in the credential store of the system, not in the settings file.
 - Use **Redact** for secrets. Blurred or pixelated text can sometimes be reconstructed.
 - Log files do not contain pictures or logins.

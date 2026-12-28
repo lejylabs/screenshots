@@ -198,6 +198,10 @@ pub(crate) trait ScrollArea {
     /// The picture once scrolling came to rest.
     fn settled(&mut self) -> Result<RgbaImage>;
     fn scroll(&mut self, notches: u32) -> Result<()>;
+    /// Another way to scroll, for a window that ignored the last one; `false` when none is left.
+    fn try_another_way(&mut self) -> bool {
+        false
+    }
     /// `true` finishes with the picture so far; an error discards it.
     fn stopped(&mut self) -> Result<bool>;
 }
@@ -232,6 +236,10 @@ pub(crate) fn scroll_through(area: &mut impl ScrollArea) -> Result<(RgbaImage, S
                 still += 1;
                 // Pages may load more at the end, so look twice.
                 if still == 2 {
+                    if added == 0 && area.try_another_way() {
+                        still = 0;
+                        continue;
+                    }
                     end = ScrollEnd::Bottom;
                     break;
                 }
@@ -275,6 +283,8 @@ mod tests {
         footer: u32,
         stop_after: Option<u32>,
         shots: u32,
+        /// Ways to scroll that this window ignores.
+        deaf_to: u32,
     }
 
     impl ScrollArea for Fake {
@@ -297,9 +307,17 @@ mod tests {
             }))
         }
         fn scroll(&mut self, notches: u32) -> Result<()> {
+            if self.deaf_to > 0 {
+                return Ok(());
+            }
             let body = self.view - self.header - self.footer;
             self.at = (self.at + notches * self.notch).min(self.page.height() - body);
             Ok(())
+        }
+        fn try_another_way(&mut self) -> bool {
+            let left = self.deaf_to > 0;
+            self.deaf_to = self.deaf_to.saturating_sub(1);
+            left
         }
         fn stopped(&mut self) -> Result<bool> {
             Ok(self.stop_after.is_some_and(|limit| self.shots > limit))
@@ -316,6 +334,7 @@ mod tests {
             footer,
             stop_after: None,
             shots: 0,
+            deaf_to: 0,
         }
     }
 
@@ -348,6 +367,15 @@ mod tests {
                 assert_eq!(image.get_pixel(5, header + 1400)[1], 90);
             }
         }
+    }
+
+    #[test]
+    fn a_window_that_ignores_the_wheel_is_scrolled_another_way() {
+        let mut area = fake(0, 0);
+        area.deaf_to = 2;
+        let (image, end) = scroll_through(&mut area).unwrap();
+        assert_eq!((image.height(), end), (1400, ScrollEnd::Bottom));
+        assert_eq!(body(&image, 0, 1400), body(&area.page, 0, 1400));
     }
 
     #[test]

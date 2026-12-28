@@ -22,8 +22,9 @@ struct Output {
     bytes: u64,
     origin: CaptureOrigin,
     /// Decided when the capture was made; later settings belong to later captures.
-    filename_template: String,
-    month_folders: bool,
+    remember_window: bool,
+    naming: app_core::CaptureNaming,
+    folder: Option<PathBuf>,
     retry: bool,
     follow_up: Option<desktop_message::FollowUp>,
 }
@@ -94,19 +95,18 @@ impl CaptureWorkspace {
         copy: bool,
         cx: &mut Context<Self>,
     ) {
-        self.output_captures_with_names(saves, copy, None, cx);
+        self.output_captures_with_names(saves, copy, false, cx);
     }
 
-    /// `names` marks another attempt for screenshots whose save failed.
+    /// `retry`: screenshots whose save failed keep the paths they have now.
     pub(super) fn output_captures_with_names(
         &mut self,
         saves: Vec<CapturedImage>,
         copy: bool,
-        names: Option<String>,
+        retry: bool,
         cx: &mut Context<Self>,
     ) {
         let saves = Vec::from(saves.into_boxed_slice());
-        let retry = names.is_some();
         // Another attempt only uses pixels that are in memory already.
         if !retry && (saves.len() > 32 || bytes(&saves) > app_core::MAX_CAPTURE_BYTES) {
             self.save_status =
@@ -152,12 +152,13 @@ impl CaptureWorkspace {
         let output = Output {
             // One window cannot describe several displays.
             origin: if saves.len() == 1 {
-                self.remembered_origin()
+                self.capture_origin.clone()
             } else {
                 CaptureOrigin::Unknown
             },
-            filename_template: names.unwrap_or_else(|| self.filename_template.clone()),
-            month_folders: self.preferences.month_folders,
+            remember_window: self.preferences.remember_window,
+            naming: self.naming(),
+            folder: self.output_directory.clone(),
             follow_up: self.take_follow_up(),
             bytes: held,
             saves,
@@ -188,8 +189,9 @@ impl CaptureWorkspace {
             saves,
             copy,
             origin,
-            filename_template,
-            month_folders,
+            remember_window,
+            naming,
+            folder,
             retry,
             follow_up,
             ..
@@ -250,8 +252,9 @@ impl CaptureWorkspace {
                     format_catalog,
                     backend,
                     origin,
-                    filename_template,
-                    month_folders,
+                    remember_window,
+                    naming,
+                    folder,
                     retry,
                 };
                 Some(cx.background_spawn(async move { work.run() }).await)
@@ -296,6 +299,9 @@ impl CaptureWorkspace {
             failed = self.finish_saves(saved, current && newest, cx);
         }
         self.show_unseen_failure(cx);
+        if self.page == ControlPage::Settings {
+            self.load_capture_number(cx);
+        }
         if !failed {
             self.follow_up_capture(follow_up, source, newest && !copy_failed, cx);
         }
@@ -519,8 +525,9 @@ struct SaveWork {
     format_catalog: format_catalog::FormatCatalog,
     backend: XcapBackend,
     origin: CaptureOrigin,
-    filename_template: String,
-    month_folders: bool,
+    remember_window: bool,
+    naming: app_core::CaptureNaming,
+    folder: Option<PathBuf>,
     retry: bool,
 }
 
@@ -563,24 +570,38 @@ impl SaveWork {
     }
 
     fn save(
-        &self,
+        &mut self,
         shot: &mut CapturedImage,
         policy: app_core::CaptureFormatPolicy,
     ) -> anyhow::Result<Option<String>> {
-        if let Some(name) = app_core::capture_file_name(&self.filename_template)? {
-            shot.png_path.set_file_name(name);
-        }
-        shot.png_path = policy.destination(&shot.png_path);
-        if self.month_folders {
-            shot.png_path = app_core::month_folder(&shot.png_path);
-            app_core::CaptureSettings::ensure_output_directory(
-                shot.png_path.parent().context("Save folder is missing")?,
-            )?;
-        }
         let database = self
             .database
             .as_ref()
             .context("History storage is unavailable; image was not saved")?;
+        shot.png_path = policy.destination(&shot.png_path);
+        if !self.retry {
+            if self.naming.needs_window() {
+                self.origin = std::mem::take(&mut self.origin).resolve(&self.backend);
+            }
+            let (title, app) = self.origin.names();
+            let details = app_core::NameDetails {
+                app,
+                title,
+                width: shot.width,
+                height: shot.height,
+                recording: false,
+            };
+            let extension = app_core::upload_extension(&shot.png_path);
+            let folder = self.folder.as_deref().or(shot.png_path.parent());
+            let folder = folder.context("Save folder is missing")?;
+            let path = self.naming.path(folder, details, &extension, Some(database))?;
+            if !self.naming.folder.is_empty() {
+                app_core::CaptureSettings::ensure_output_directory(
+                    path.parent().context("Save folder is missing")?,
+                )?;
+            }
+            shot.png_path = path;
+        }
         let report = app_core::save_capture_with_history_policy(
             database,
             shot,
@@ -596,9 +617,11 @@ impl SaveWork {
         {
             tracing::warn!(%error, "the preview for the library was not stored");
         }
-        self.origin
-            .clone()
-            .record(&self.backend, database, &shot.png_path);
+        if self.remember_window {
+            self.origin
+                .clone()
+                .record(&self.backend, database, &shot.png_path);
+        }
         Ok(report.warning)
     }
 }
@@ -642,16 +665,18 @@ mod tests {
     fn captures_go_on_while_earlier_ones_are_saved(cx: &mut TestAppContext) {
         let root = std::env::temp_dir().join(format!(
             "screenshots-output-queue-{}",
-            app_core::capture_file_name("Fixture").unwrap().unwrap()
+            app_core::cuid2(24)
         ));
         std::fs::create_dir(&root).unwrap();
         let root = root.canonicalize().unwrap();
         let handle = crate::ui_tests::open_workspace(cx);
+        // A name that was free at the start gets the next number.
+        std::fs::write(root.join("Shot (2).png"), b"another file").unwrap();
         let paths = handle
             .update(cx, |this, _, cx| {
                 this.format_catalog =
                     crate::format_catalog::FormatCatalog::at(root.join("formats.json"));
-                this.filename_template = String::new();
+                this.filename_template = "Shot".into();
                 this.output_directory = Some(root.clone());
                 this.history_database = Some(root.join("history.sqlite3"));
                 for name in ["a.png", "b.png", "c.png"] {
@@ -663,21 +688,22 @@ mod tests {
                 assert!(this.saving && this.image_input_busy() && !this.capture_input_busy());
                 assert!(this.capture_waits_for_output(cx), "the queue is full");
                 assert!(this.capture_status.contains("still being saved"));
-                ["a.png", "b.png", "c.png"].map(|name| root.join(name))
+                ["Shot.png", "Shot (3).png", "Shot (4).png"].map(|name| root.join(name))
             })
             .unwrap();
         cx.run_until_parked();
         for path in &paths {
             assert!(path.is_file(), "{}", path.display());
         }
+        assert_eq!(std::fs::read(root.join("Shot (2).png")).unwrap(), b"another file");
         handle
             .update(cx, |this, _, cx| {
                 assert!(!this.saving && !this.output_blocks_capture());
                 assert_eq!(this.last_saved.as_ref(), Some(&paths[2]));
 
-                // The file exists already, so this save fails while a selection is open.
+                // The chosen file exists already, so this save fails while a selection is open.
                 this.preview_active = true;
-                this.output_captures(vec![shot(&root, "a.png")], false, cx);
+                this.output_captures_with_names(vec![shot(&root, "Shot.png")], false, true, cx);
             })
             .unwrap();
         cx.run_until_parked();

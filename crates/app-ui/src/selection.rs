@@ -7,7 +7,7 @@ use std::sync::atomic::{AtomicI64, Ordering};
 
 /// Pointer travel below this distance is a click, not a drag.
 pub(super) const CLICK_DISTANCE: f32 = 4.0;
-const MAGNIFIER_EDGE: f32 = 120.0;
+const MAGNIFIER_EDGE: f32 = 150.0;
 /// Source pixels along one edge of the magnifier, always odd. Kept until the program ends.
 static MAGNIFIER_CELLS: AtomicI64 = AtomicI64::new(15);
 /// Laid over everything outside the area; light enough to still read what is there.
@@ -18,11 +18,12 @@ const MAX_TARGETS: usize = 2048;
 const HANDLE: f32 = 8.0;
 
 /// Visible windows on the captured display and their controls, in source pixels. The order stays:
-/// the first one containing a point is the one to offer.
+/// the first one containing a point is the one to offer. `own_process` also leaves out windows of
+/// this program and untitled ones, for lists that contain more than what is in the picture.
 pub(super) fn window_targets(
     windows: &[WindowInfo],
     source: &CapturedImage,
-    own_process: u32,
+    own_process: Option<u32>,
 ) -> Vec<PixelRegion> {
     let Some(geometry) = source.display_geometry else {
         return Vec::new();
@@ -43,7 +44,9 @@ pub(super) fn window_targets(
     windows
         .iter()
         .filter(|window| {
-            !window.is_minimized && window.pid != own_process && !window.title.trim().is_empty()
+            !window.is_minimized
+                && own_process
+                    .is_none_or(|own| window.pid != own && !window.title.trim().is_empty())
         })
         .filter_map(|window| {
             let (x, width) = axis(window.x, window.width, geometry.x, source.width);
@@ -270,6 +273,19 @@ pub(super) fn step_pointer(_delta: [f32; 2]) {
     app_core::move_pointer(_delta[0] as i32, _delta[1] as i32);
 }
 
+/// Neighboring cells of one color as (first cell, length, color), so that flat areas, which are
+/// most of a desktop, cost one quad per row instead of one per pixel.
+fn runs(colors: impl Iterator<Item = u32>) -> Vec<(i64, i64, u32)> {
+    let mut runs: Vec<(i64, i64, u32)> = Vec::new();
+    for (cell, color) in (0..).zip(colors) {
+        match runs.last_mut() {
+            Some((_, length, last)) if *last == color => *length += 1,
+            _ => runs.push((cell, 1, color)),
+        }
+    }
+    runs
+}
+
 fn magnifier_origin(pointer: Point<Pixels>, viewport: gpui::Size<Pixels>) -> Point<Pixels> {
     let place = |at: Pixels, extent: f32, limit: Pixels| {
         let after = at + px(MAGNIFIER_OFFSET);
@@ -294,6 +310,7 @@ pub(super) fn magnifier(
     cx: &App,
 ) -> impl IntoElement + use<> {
     let theme = crate::theme::current(cx);
+    let accent = theme.capture;
     let center = [
         (at[0].floor() as i64).clamp(0, i64::from(source.width.max(1)) - 1),
         (at[1].floor() as i64).clamp(0, i64::from(source.height.max(1)) - 1),
@@ -325,19 +342,36 @@ pub(super) fn magnifier(
                         size: size(px(edge), px(edge)),
                     };
                     let middle = cells / 2;
+                    let strip = |column: i64, row: i64, columns: i64, rows: i64| {
+                        Bounds::from_corners(
+                            cell(column, row).origin,
+                            cell(column + columns, row + rows).origin,
+                        )
+                    };
                     for row in 0..cells {
-                        for column in 0..cells {
+                        let colors = (0..cells).map(|column| {
                             let (x, y) = (center[0] + column - middle, center[1] + row - middle);
-                            let color = u32::try_from(x)
+                            u32::try_from(x)
                                 .ok()
                                 .zip(u32::try_from(y).ok())
                                 .and_then(|(x, y)| pixels.get_pixel_checked(x, y))
                                 .map_or(0, |pixel| {
                                     let [r, g, b, _] = pixel.0.map(u32::from);
                                     r << 16 | g << 8 | b
-                                });
-                            window.paint_quad(gpui::fill(cell(column, row), rgb(color)));
+                                })
+                        });
+                        for (column, length, color) in runs(colors) {
+                            window.paint_quad(gpui::fill(strip(column, row, length, 1), rgb(color)));
                         }
+                    }
+                    // The pointer's row and column, to line an edge up with what is on screen.
+                    for arm in [
+                        strip(0, middle, middle, 1),
+                        strip(middle + 1, middle, middle, 1),
+                        strip(middle, 0, 1, middle),
+                        strip(middle, middle + 1, 1, middle),
+                    ] {
+                        window.paint_quad(gpui::fill(arm, rgba(accent << 8 | 0x4b)));
                     }
                     for line in 1..cells {
                         let offset = px(line as f32 * edge);
@@ -484,7 +518,7 @@ mod tests {
             window("other display", 1, 5, 100, false),
             window("lower", 1, -180, 400, false),
         ];
-        let targets = window_targets(&windows, &source, 7);
+        let targets = window_targets(&windows, &source, Some(7));
         assert_eq!(targets, [area(0, 10, 50, 50), area(20, 10, 180, 50)]);
         assert_eq!(target_at(&targets, [30., 20.], [200, 100]), targets[0]);
         assert_eq!(target_at(&targets, [60., 20.], [200, 100]), targets[1]);
@@ -492,8 +526,10 @@ mod tests {
             target_at(&targets, [60., 5.], [200, 100]),
             area(0, 0, 200, 100)
         );
+        // A list made for the picture is taken as it is, except for minimized windows.
+        assert_eq!(window_targets(&windows, &source, None).len(), 4);
         source.display_geometry = None;
-        assert!(window_targets(&windows, &source, 7).is_empty());
+        assert!(window_targets(&windows, &source, None).is_empty());
     }
 
     #[test]
@@ -529,6 +565,12 @@ mod tests {
             assert_eq!(cells, if closer { 7 } else { 29 });
         }
         MAGNIFIER_CELLS.store(15, Ordering::Relaxed);
+    }
+
+    #[test]
+    fn equal_neighbors_become_one_run() {
+        assert_eq!(runs([1, 1, 2, 1].into_iter()), [(0, 2, 1), (2, 1, 2), (3, 1, 1)]);
+        assert!(runs(std::iter::empty()).is_empty());
     }
 
     #[test]

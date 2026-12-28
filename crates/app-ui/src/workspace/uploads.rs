@@ -1,5 +1,5 @@
 //! What was uploaded, the result of the running upload, and the destination settings.
-use super::*;
+use super::{settings::row, *};
 
 fn copy_link(
     cx: &mut Context<CaptureWorkspace>,
@@ -129,6 +129,63 @@ impl CaptureWorkspace {
                     .flex()
                     .flex_wrap()
                     .gap_2()
+                    .when(connected, |row| {
+                        row.child(ui_button(
+                            cx,
+                            "test-upload-destination",
+                            "Send test image",
+                            blocked,
+                            false,
+                            cx.listener(|this, _, _, cx| this.start_destination_probe(cx)),
+                        ))
+                        .child(ui_button(
+                            cx,
+                            "remember-upload-destination",
+                            "Remember",
+                            blocked,
+                            false,
+                            cx.listener(|this, _, _, cx| this.persist_upload_destination(false, cx)),
+                        ))
+                    })
+                    .child(capture_button(
+                        cx,
+                        "forget-upload-destination",
+                        "Forget",
+                        blocked,
+                        cx.listener(|this, _, _, cx| this.persist_upload_destination(true, cx)),
+                    ))
+                    .when(self.upload_cancel.is_some(), |row| {
+                        row.child(capture_button(
+                            cx,
+                            "cancel-upload",
+                            if self.upload_probe {
+                                "Cancel test"
+                            } else {
+                                "Cancel upload"
+                            },
+                            false,
+                            cx.listener(|this, _, _, cx| this.cancel_upload(cx)),
+                        ))
+                    }),
+            )
+            .when(!self.upload_status.is_empty(), |view| {
+                view.child(hint(cx, self.upload_status.clone()))
+            })
+            .when(connected, |view| view.child(self.render_login(cx)))
+    }
+
+    pub(super) fn render_new_destination(&self, cx: &mut Context<Self>) -> gpui::Div {
+        let blocked = self.uploads_blocked();
+        let connected = self.upload_destination.is_some();
+        div()
+            .flex()
+            .flex_col()
+            .gap_3()
+            .child(
+                div()
+                    .flex()
+                    .flex_wrap()
+                    .gap_2()
                     .child(ui_button(
                         cx,
                         "setup-upload-destination",
@@ -178,51 +235,16 @@ impl CaptureWorkspace {
                         blocked,
                         false,
                         cx.listener(|this, _, _, cx| this.load_upload_destination(cx)),
-                    ))
-                    .when(connected, |row| {
-                        row.child(ui_button(
-                            cx,
-                            "test-upload-destination",
-                            "Send test image",
-                            blocked,
-                            false,
-                            cx.listener(|this, _, _, cx| this.start_destination_probe(cx)),
-                        ))
-                        .child(ui_button(
-                            cx,
-                            "remember-upload-destination",
-                            "Remember",
-                            blocked,
-                            false,
-                            cx.listener(|this, _, _, cx| this.persist_upload_destination(false, cx)),
-                        ))
-                    })
-                    .child(capture_button(
-                        cx,
-                        "forget-upload-destination",
-                        "Forget",
-                        blocked,
-                        cx.listener(|this, _, _, cx| this.persist_upload_destination(true, cx)),
-                    ))
-                    .when(self.upload_cancel.is_some(), |row| {
-                        row.child(capture_button(
-                            cx,
-                            "cancel-upload",
-                            if self.upload_probe {
-                                "Cancel test"
-                            } else {
-                                "Cancel upload"
-                            },
-                            false,
-                            cx.listener(|this, _, _, cx| this.cancel_upload(cx)),
-                        ))
-                    }),
+                    )),
             )
             .children(self.render_upload_form(cx))
             .children(self.render_storage_form(cx))
-            .when(!self.upload_status.is_empty(), |view| {
-                view.child(hint(cx, self.upload_status.clone()))
-            })
+            // The other place for it is above and may be out of view.
+            .when(
+                !self.upload_status.is_empty()
+                    && (self.upload_form_open || self.storage_form.is_some()),
+                |view| view.child(hint(cx, self.upload_status.clone())),
+            )
     }
 
     pub(super) fn render_saved_destinations(&self, cx: &mut Context<Self>) -> gpui::Div {
@@ -268,9 +290,8 @@ impl CaptureWorkspace {
     }
 
     /// Only Windows has a credential store connected so far.
-    pub(super) fn render_login(&self, cx: &mut Context<Self>) -> gpui::Div {
+    fn render_login(&self, cx: &mut Context<Self>) -> gpui::Div {
         let blocked = self.uploads_blocked();
-        let connected = self.upload_destination.is_some();
         let target = self
             .upload_destination
             .as_ref()
@@ -281,30 +302,21 @@ impl CaptureWorkspace {
             .and_then(|value| value.storage_target())
             .is_some_and(|storage| !matches!(storage, app_core::StorageTarget::Cloud {}))
         {
-            return hint(
+            return row(
                 cx,
+                "Login",
                 "This destination already has its login. Set it up again to change it.",
             );
         }
-        if !cfg!(target_os = "windows") || !connected {
-            return hint(
-                cx,
-                if cfg!(target_os = "windows") {
-                    "Set up a destination first."
-                } else {
-                    "Logins are only available on Windows."
-                },
-            );
+        if !cfg!(target_os = "windows") {
+            return row(cx, "Login", "Logins are only available on Windows.");
         }
         div()
             .flex()
             .flex_col()
             .gap_3()
             .child(
-                div()
-                    .flex()
-                    .flex_wrap()
-                    .gap_2()
+                row(cx, "Login", "For a host that asks for a token, an API key or a password.")
                     .child(ui_button(
                         cx,
                         "save-upload-credential",

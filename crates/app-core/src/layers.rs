@@ -78,6 +78,9 @@ pub enum DrawAnnotation {
     Arrow(ArrowAnnotation),
     Ellipse(FrameAnnotation),
     Text(TextAnnotation),
+    Balloon(crate::BalloonAnnotation, TextAnnotation),
+    Lens(crate::LensAnnotation),
+    Picture(crate::PictureAnnotation),
 }
 
 fn raster_area(crop: PixelRegion, source_size: [u32; 2]) -> Result<PixelRegion> {
@@ -137,18 +140,55 @@ fn flush(
     Ok(())
 }
 
+fn paint_frame(
+    frame: &FrameAnnotation,
+    layer: &mut Option<tiny_skia::Pixmap>,
+    pixels: &mut image::RgbaImage,
+    crop: PixelRegion,
+    raster: PixelRegion,
+    work: &mut crate::image_cancel::ImageWork<'_, impl Fn() -> bool>,
+) -> Result<()> {
+    let color = image::Rgba([
+        (frame.color >> 16) as u8,
+        (frame.color >> 8) as u8,
+        frame.color as u8,
+        255,
+    ]);
+    for area in frame.segments() {
+        work.charge(4)?;
+        let Some(area) = area.intersection(crop) else {
+            continue;
+        };
+        if let Some(layer) = layer {
+            flush(layer, pixels, crop, raster, area, work)?;
+        }
+        for y in area.y..area.y + area.height {
+            for x in area.x..area.x + area.width {
+                work.pixel()?;
+                pixels.put_pixel(x - crop.x, y - crop.y, color);
+            }
+        }
+    }
+    Ok(())
+}
+
+/// `detail` returns a part of the image as it is under all marks, with redactions applied.
 pub(crate) fn paint_ordered(
     pixels: &mut image::RgbaImage,
     crop: PixelRegion,
     annotations: &[DrawAnnotation],
     source_size: [u32; 2],
+    detail: impl Fn(PixelRegion) -> Result<std::sync::Arc<image::RgbaImage>>,
     work: &mut crate::image_cancel::ImageWork<'_, impl Fn() -> bool>,
 ) -> Result<()> {
     // Keep crop pixels away from rasterizer clipping edges without a second vector buffer.
     let raster = if annotations.iter().any(|item| {
         matches!(
             item,
-            DrawAnnotation::Arrow(_) | DrawAnnotation::Ellipse(_) | DrawAnnotation::Pen(_)
+            DrawAnnotation::Arrow(_)
+                | DrawAnnotation::Ellipse(_)
+                | DrawAnnotation::Pen(_)
+                | DrawAnnotation::Balloon(..)
         )
     }) {
         raster_area(crop, source_size)?
@@ -180,7 +220,10 @@ pub(crate) fn paint_ordered(
                     }
                 }
             }
-            DrawAnnotation::Arrow(_) | DrawAnnotation::Ellipse(_) | DrawAnnotation::Pen(_) => {
+            DrawAnnotation::Arrow(_)
+            | DrawAnnotation::Ellipse(_)
+            | DrawAnnotation::Pen(_)
+            | DrawAnnotation::Balloon(..) => {
                 if layer.is_none() {
                     layer = Some(
                         tiny_skia::Pixmap::new(raster.width, raster.height)
@@ -202,32 +245,35 @@ pub(crate) fn paint_ordered(
                         &[],
                         std::slice::from_ref(ellipse),
                     )?,
+                    DrawAnnotation::Balloon(balloon, _) => balloon.paint(layer, raster)?,
                     _ => unreachable!(),
                 }
                 work.check()?;
+                if let DrawAnnotation::Balloon(_, text) = annotation {
+                    flush(layer, pixels, crop, raster, text.area, work)?;
+                    text.paint(pixels, crop, work)?;
+                }
+            }
+            DrawAnnotation::Lens(lens) => {
+                let [place, border] = lens.frames();
+                paint_frame(&place, &mut layer, pixels, crop, raster, work)?;
+                if lens.area.intersection(crop).is_some() {
+                    if let Some(layer) = &mut layer {
+                        flush(layer, pixels, crop, raster, lens.area, work)?;
+                    }
+                    let detail = detail(lens.source)?;
+                    crate::callouts::paint_scaled(pixels, crop, lens.area, &detail, work)?;
+                }
+                paint_frame(&border, &mut layer, pixels, crop, raster, work)?;
+            }
+            DrawAnnotation::Picture(picture) => {
+                if let Some(layer) = &mut layer {
+                    flush(layer, pixels, crop, raster, picture.area, work)?;
+                }
+                crate::callouts::paint_scaled(pixels, crop, picture.area, &picture.pixels, work)?;
             }
             DrawAnnotation::Frame(frame) => {
-                let color = image::Rgba([
-                    (frame.color >> 16) as u8,
-                    (frame.color >> 8) as u8,
-                    frame.color as u8,
-                    255,
-                ]);
-                for area in frame.segments() {
-                    work.charge(4)?;
-                    let Some(area) = area.intersection(crop) else {
-                        continue;
-                    };
-                    if let Some(layer) = &mut layer {
-                        flush(layer, pixels, crop, raster, area, work)?;
-                    }
-                    for y in area.y..area.y + area.height {
-                        for x in area.x..area.x + area.width {
-                            work.pixel()?;
-                            pixels.put_pixel(x - crop.x, y - crop.y, color);
-                        }
-                    }
-                }
+                paint_frame(frame, &mut layer, pixels, crop, raster, work)?;
             }
             DrawAnnotation::Text(text) => {
                 if let Some(layer) = &mut layer {

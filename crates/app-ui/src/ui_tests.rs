@@ -9,7 +9,7 @@ fn png_save_without_history_keeps_pixels_and_clipboard_status(cx: &mut TestAppCo
     let handle = open_workspace(cx);
     let root = std::env::temp_dir().join(format!(
         "screenshots-no-history-{}",
-        app_core::capture_file_name("Fixture").unwrap().unwrap()
+        app_core::cuid2(24)
     ));
     std::fs::create_dir(&root).unwrap();
     let target = root.join("capture.png");
@@ -75,7 +75,7 @@ fn failed_capture_batch_keeps_every_source_and_save_as_retries_all(cx: &mut Test
     let handle = open_workspace(cx);
     let root = std::env::temp_dir().join(format!(
         "screenshots-failed-batch-{}",
-        app_core::capture_file_name("Fixture").unwrap().unwrap()
+        app_core::cuid2(24)
     ));
     std::fs::create_dir(&root).unwrap();
     let pixels = [
@@ -191,10 +191,11 @@ fn partial_capture_batch_releases_saved_pixels_and_retries_only_unsaved_source(
     let handle = open_workspace(cx);
     let root = std::env::temp_dir().join(format!(
         "screenshots-partial-batch-{}",
-        app_core::capture_file_name("Fixture").unwrap().unwrap()
+        app_core::cuid2(24)
     ));
     std::fs::create_dir(&root).unwrap();
-    let first = root.join("capture-0.png");
+    // A file where the folder of the first image has to be.
+    let first = root.join("2");
     std::fs::write(&first, b"existing foreign target").unwrap();
     let pixels = [
         Arc::new(image::RgbaImage::from_pixel(
@@ -203,7 +204,7 @@ fn partial_capture_batch_releases_saved_pixels_and_retries_only_unsaved_source(
             image::Rgba([71, 73, 79, 255]),
         )),
         Arc::new(image::RgbaImage::from_pixel(
-            2,
+            3,
             1,
             image::Rgba([83, 89, 97, 255]),
         )),
@@ -216,7 +217,7 @@ fn partial_capture_batch_releases_saved_pixels_and_retries_only_unsaved_source(
             desktop_layout: None,
             display_id: format!("fixture-{index}"),
             window_id: None,
-            width: 2,
+            width: pixels.width(),
             height: 1,
             pixels: pixels.clone(),
             png_path: root.join(format!("capture-{index}.png")),
@@ -229,6 +230,7 @@ fn partial_capture_batch_releases_saved_pixels_and_retries_only_unsaved_source(
     handle
         .update(cx, |this, _, cx| {
             this.output_directory = Some(root.clone());
+            this.preferences.folder_template = "{width}".into();
             this.history_database = Some(root.join("history.sqlite3"));
             this.finish_quick_capture(shots, render, CaptureOutputProfile::SaveOnly, cx);
         })
@@ -274,7 +276,7 @@ fn new_capture_session_releases_failed_batch_and_cancels_previous_capture(cx: &m
     let handle = open_workspace(cx);
     let root = std::env::temp_dir().join(format!(
         "screenshots-retired-batch-{}",
-        app_core::capture_file_name("Fixture").unwrap().unwrap()
+        app_core::cuid2(24)
     ));
     std::fs::create_dir(&root).unwrap();
     let pixels = [
@@ -582,6 +584,34 @@ fn theme_dialog_shows_colors_at_once_and_forgets_them_when_closed(cx: &mut TestA
     // An unfinished color keeps the last one.
     write("#12", cx);
     assert_eq!(background(cx), rgb(0xffffff).into());
+    // The picker changes the chosen color: a click in the middle and the arrow keys
+    // down to black.
+    write("#ffffff", cx);
+    cx.update_window(window, |_, window, cx| {
+        window.render_frame(cx);
+        window.click(("theme-swatch", 0usize), cx);
+        window.click("color-shade", cx);
+    })
+    .unwrap();
+    cx.run_until_parked();
+    let middle = background(cx);
+    assert!(middle.l > 0.2 && middle.l < 0.8, "{middle:?}");
+    cx.update_window(window, |_, window, cx| {
+        for _ in 0..10 {
+            window.press("shift-down", cx);
+        }
+    })
+    .unwrap();
+    cx.run_until_parked();
+    assert_eq!(background(cx), rgb(0).into());
+    // Another color leaves this one alone.
+    cx.update_window(window, |_, window, cx| {
+        window.click(("theme-swatch", 6usize), cx);
+        window.click("color-hue", cx);
+    })
+    .unwrap();
+    cx.run_until_parked();
+    assert_eq!(background(cx), rgb(0).into());
     cx.update(|cx| assert_eq!(theme::selected(cx), app_core::UiTheme::Classic));
     cx.update_window(window, |_, window, cx| window.close_dialog(cx)).unwrap();
     for _ in 0..4 {
@@ -663,27 +693,15 @@ pub(crate) fn open_workspace(cx: &mut TestAppContext) -> WindowHandle<CaptureWor
 fn pick(id: impl Into<gpui::ElementId>, label: &str, window: &mut Window, cx: &mut App) {
     use crate::ui::test::TestWindowExt;
     window.click(id, cx);
-    let target = window.find_by_label(label).bounds().center();
-    window.pointer_down(target, gpui::MouseButton::Left, cx);
-    window.pointer_up(target, gpui::MouseButton::Left, cx);
+    click_label(label, window, cx);
     window.render_frame(cx);
 }
 
-/// Settings lay out only what is near the visible part, so far rows need several turns.
-fn scroll_settings_to(id: &'static str, window: &mut Window, cx: &mut App) {
-    for from in [
-        "setup-upload-destination",
-        "save-upload-credential",
-        "strip-upload-metadata",
-        "upload-task-defaults",
-    ] {
-        window.render_frame(cx);
-        if window.try_find(from).is_some() && window.try_find(id).is_none() {
-            let delta = point(px(0.), px(-300.));
-            window.scroll(from, gpui::ScrollDelta::Pixels(delta), cx);
-        }
-    }
-    window.render_frame(cx);
+fn click_label(label: &str, window: &mut Window, cx: &mut App) {
+    use crate::ui::test::TestWindowExt;
+    let target = window.find_by_label(label).bounds().center();
+    window.pointer_down(target, gpui::MouseButton::Left, cx);
+    window.pointer_up(target, gpui::MouseButton::Left, cx);
 }
 
 /// Moves the settings page up until the wanted control can be clicked.
@@ -1125,7 +1143,7 @@ fn filename_template_validation_failure_and_input_lifetime_are_bounded(cx: &mut 
             assert!(!this.settings_saving && this.filename_template.is_empty());
             assert!(
                 this.settings_status
-                    .starts_with("Filename template unchanged:")
+                    .starts_with("File names unchanged:")
             );
             input.update(cx, |input, cx| input.set_value("Shot-{date}", window, cx));
             this.save_filename_template(cx);
@@ -1137,7 +1155,7 @@ fn filename_template_validation_failure_and_input_lifetime_are_bounded(cx: &mut 
             assert!(!this.settings_saving && this.filename_template.is_empty());
             assert!(
                 this.settings_status
-                    .starts_with("Filename template unchanged:")
+                    .starts_with("File names unchanged:")
             );
         })
         .unwrap();
@@ -1151,6 +1169,90 @@ fn filename_template_validation_failure_and_input_lifetime_are_bounded(cx: &mut 
         })
         .unwrap();
     std::fs::remove_file(blocker).unwrap();
+}
+
+#[gpui::test]
+fn typed_name_patterns_show_an_example_take_placeholders_and_are_saved(cx: &mut TestAppContext) {
+    use crate::ui::test::TestWindowExt;
+    let handle = open_workspace(cx);
+    let root = std::env::temp_dir().join(format!("screenshots-name-fields-{}", app_core::cuid2(24)));
+    std::fs::create_dir(&root).unwrap();
+    let database = root.join("history.sqlite3");
+    std::fs::write(root.join("name-counter.txt"), "7").unwrap();
+    handle
+        .update(cx, |this, _, cx| {
+            this.output_directory = Some(root.clone());
+            this.history_database = Some(database.clone());
+            this.show_settings(workspace::SettingsSection::Files, cx);
+        })
+        .unwrap();
+    cx.run_until_parked();
+    cx.update_window(handle.into(), |_, window, cx| {
+        window.render_frame(cx);
+    })
+    .unwrap();
+    handle
+        .update(cx, |this, window, cx| {
+            assert_eq!(this.capture_number, Some(7));
+            let input = this.filename_template_input.clone().unwrap();
+            input.update(cx, |input, cx| input.set_value("Shot ", window, cx));
+            let input = this.folder_template_input.clone().unwrap();
+            input.update(cx, |input, cx| input.set_value("{app}/{year}", window, cx));
+        })
+        .unwrap();
+    cx.update_window(handle.into(), |_, window, cx| {
+        window.render_frame(cx);
+        scroll_to_control("save-filename-template", window, cx);
+        pick(("capture-filename-template", 1_usize), "Counter – {counter}", window, cx);
+    })
+    .unwrap();
+    handle
+        .update(cx, |this, _, cx| {
+            let typed = this.typed_naming(cx).unwrap();
+            assert_eq!(typed.name, "Shot {counter}");
+            this.save_filename_template(cx);
+        })
+        .unwrap();
+    cx.run_until_parked();
+    handle
+        .update(cx, |this, _, cx| {
+            assert_eq!(this.settings_status, "File names saved.");
+            assert_eq!(this.filename_template, "Shot {counter}");
+            assert_eq!(this.preferences.folder_template, "{app}/{year}");
+            // The program of the picture is used for its folder even if it is not remembered.
+            this.preferences.remember_window = false;
+            this.capture_origin = CaptureOrigin::Named {
+                title: "Secret".into(),
+                app: "Notes.exe".into(),
+            };
+            let shot = CapturedImage {
+                desktop_layout: None,
+                width: 3,
+                height: 2,
+                pixels: Arc::new(image::RgbaImage::new(3, 2)),
+                png_path: root.join("provisional.png"),
+                display_id: "fixture".into(),
+                window_id: None,
+                elapsed_ms: 0,
+                source_format: app_core::PixelFormat::Rgba8UnormSrgb,
+                display_geometry: None,
+            };
+            this.output_captures(vec![shot], false, cx);
+        })
+        .unwrap();
+    cx.run_until_parked();
+    handle
+        .update(cx, |this, _, _| {
+            let saved = this.last_saved.clone().unwrap();
+            assert_eq!(saved.file_name().unwrap(), "Shot 7.png");
+            let folder = saved.parent().and_then(|year| year.parent()).unwrap();
+            assert_eq!(folder.file_name().unwrap(), "Notes");
+            assert_eq!(this.capture_number, Some(8), "the page shows the next number");
+        })
+        .unwrap();
+    let details = app_core::capture_history_page(&database, None).unwrap().remove(0).details;
+    assert_eq!((details.title.as_str(), details.app.as_str()), ("", ""));
+    std::fs::remove_dir_all(root).unwrap();
 }
 
 #[gpui::test]
@@ -2910,16 +3012,10 @@ fn upload_task_defaults_apply_on_capture_without_uploading_or_persisting(cx: &mu
     let handle = open_workspace(cx);
     handle
         .update(cx, |this, _, cx| {
-            this.show_settings(workspace::SettingsSection::Destinations, cx);
+            this.show_settings(workspace::SettingsSection::Uploads, cx);
         })
         .unwrap();
     cx.update_window(handle.into(), |_, window, cx| {
-        window.render_frame(cx);
-        window.scroll(
-            "setup-upload-destination",
-            gpui::ScrollDelta::Pixels(point(px(0.), px(-2400.))),
-            cx,
-        );
         window.render_frame(cx);
         let _ = window.find("upload-task-defaults");
         assert!(window.try_find("upload-task-default-0").is_none());
@@ -2952,16 +3048,10 @@ fn upload_task_defaults_apply_on_capture_without_uploading_or_persisting(cx: &mu
                 )
                 .unwrap(),
             ];
-            this.show_settings(workspace::SettingsSection::Destinations, cx);
+            this.show_settings(workspace::SettingsSection::Uploads, cx);
         })
         .unwrap();
     cx.update_window(handle.into(), |_, window, cx| {
-        window.render_frame(cx);
-        window.scroll(
-            "setup-upload-destination",
-            gpui::ScrollDelta::Pixels(point(px(0.), px(-2400.))),
-            cx,
-        );
         window.render_frame(cx);
         let _ = window.find("upload-task-defaults");
         assert!(window.try_find("use-named-upload-save").is_none());
@@ -3147,7 +3237,7 @@ fn upload_configuration_export_writes_a_chosen_file_without_importing(cx: &mut T
         .unwrap();
     cx.update_window(handle.into(), |_, window, cx| {
         window.render_frame(cx);
-        scroll_settings_to("export-upload-configuration", window, cx);
+        scroll_to_control("export-upload-configuration", window, cx);
         window.click("export-upload-configuration", cx);
         window.click("import-upload-configuration", cx);
     })
@@ -3378,7 +3468,7 @@ fn sharex_export_writes_a_chosen_file_without_secrets(cx: &mut TestAppContext) {
         .unwrap();
     cx.update_window(handle.into(), |_, window, cx| {
         window.render_frame(cx);
-        scroll_settings_to("export-sharex-destination", window, cx);
+        scroll_to_control("export-sharex-destination", window, cx);
         window.click("export-sharex-destination", cx);
     })
     .unwrap();
@@ -4156,16 +4246,10 @@ fn upload_image_accepts_unsaved_capture_without_writing_library(cx: &mut TestApp
                 source_format: app_core::PixelFormat::Rgba8UnormSrgb,
                 display_geometry: None,
             });
-            this.show_settings(workspace::SettingsSection::Destinations, cx);
+            this.show_settings(workspace::SettingsSection::Uploads, cx);
         })
         .unwrap();
     cx.update_window(handle.into(), |_, window, cx| {
-        window.render_frame(cx);
-        window.scroll(
-            "setup-upload-destination",
-            gpui::ScrollDelta::Pixels(point(px(0.), px(-450.))),
-            cx,
-        );
         window.render_frame(cx);
         assert_eq!(window.find("strip-upload-metadata").checked(), Some(false));
         assert_ne!(window.find("strip-upload-metadata").disabled(), Some(true));
@@ -4240,7 +4324,7 @@ fn settings_backup_export_writes_a_chosen_file_without_importing(cx: &mut TestAp
                 .unwrap(),
             );
             this.upload_url = Some("https://kept.invalid/share".into());
-            this.show_page(ControlPage::Settings, cx);
+            this.show_settings(workspace::SettingsSection::System, cx);
         })
         .unwrap();
     cx.update_window(handle.into(), |_, window, cx| {
@@ -4612,7 +4696,7 @@ fn quit_waits_for_work_inside_a_kit_root(cx: &mut TestAppContext) {
         .unwrap();
     show_settings(handle, workspace::SettingsSection::General, cx);
     cx.update_window(handle.into(), |_, window, cx| {
-        window.render_frame(cx);
+        scroll_to_control("sidebar-quit", window, cx);
         window.click("sidebar-quit", cx);
     })
     .unwrap();
@@ -5115,7 +5199,7 @@ fn history_previews_preserve_all_failed_capture_sources(cx: &mut TestAppContext)
     let handle = open_workspace(cx);
     let root = std::env::temp_dir().join(format!(
         "screenshots-unsaved-preview-{}",
-        app_core::capture_file_name("Fixture").unwrap().unwrap()
+        app_core::cuid2(24)
     ));
     std::fs::create_dir(&root).unwrap();
     let preview = root.join("preview.png");
@@ -5251,6 +5335,7 @@ fn topology_change_discards_completed_native_pixels_before_output(cx: &mut TestA
             this.invalidate_capture_topology(cx);
             this.finish_capture_work(
                 CaptureCompletion {
+                    outlines: None,
                     result: Ok((vec![], HashMap::new())),
                     preview: true,
                     profile: CaptureOutputProfile::CopyOnly,
@@ -5670,12 +5755,58 @@ fn status_bar_shows_the_version_and_the_title_bar_opens_the_bug_reports(cx: &mut
     assert_eq!(cx.opened_url(), Some(app_core::issues_page()));
 }
 
+/// A page chosen at the side needs the same data as one opened directly.
+#[gpui::test]
+fn settings_pages_load_their_values_however_they_are_opened(cx: &mut TestAppContext) {
+    let handle = open_workspace(cx);
+    show_settings(handle, workspace::SettingsSection::General, cx);
+    cx.update_window(handle.into(), |_, window, cx| {
+        window.render_frame(cx);
+        click_label("Files", window, cx);
+        window.render_frame(cx);
+    })
+    .unwrap();
+    cx.run_until_parked();
+    handle
+        .update(cx, |this, _, _| {
+            assert_eq!(this.settings_section, workspace::SettingsSection::Files);
+            assert!(this.capture_format.is_some());
+        })
+        .unwrap();
+}
+
+#[gpui::test]
+fn settings_search_finds_rows_by_the_words_on_screen(cx: &mut TestAppContext) {
+    let handle = open_workspace(cx);
+    cx.simulate_window_resize(handle.into(), size(px(1060.), px(1600.)));
+    for (words, control) in [
+        ("one folder per month", "folder-template"),
+        ("remove metadata", "strip-upload-metadata"),
+        ("nightly", "update-nightlies"),
+        // The titles of a group and of a page show everything below them.
+        ("start and quit", "sidebar-quit"),
+        ("troubleshooting", "toggle-diagnostics"),
+    ] {
+        show_settings(handle, workspace::SettingsSection::Shortcuts, cx);
+        cx.update_window(handle.into(), |_, window, cx| {
+            window.render_frame(cx);
+            assert!(window.try_find(control).is_none(), "{control}");
+            click_label("Search…", window, cx);
+            window.input(words, cx);
+            window.render_frame(cx);
+            assert!(window.try_find(control).is_some(), "{words}");
+        })
+        .unwrap();
+        cx.run_until_parked();
+    }
+}
+
 #[gpui::test]
 fn the_nightly_switch_can_be_turned_on_and_off(cx: &mut TestAppContext) {
     let handle = open_workspace(cx);
     // Tall enough to show the whole page without scrolling.
     cx.simulate_window_resize(handle.into(), size(px(1060.), px(1600.)));
-    show_settings(handle, workspace::SettingsSection::General, cx);
+    show_settings(handle, workspace::SettingsSection::System, cx);
     cx.update_window(handle.into(), |_, window, cx| {
         window.render_frame(cx);
         assert_eq!(window.find("update-nightlies").checked(), Some(false));
@@ -6058,6 +6189,49 @@ impl Selection {
         cx.run_until_parked();
     }
 
+    // The test platform has one display; a second overlay window stands in for another one.
+    fn second_display(&self, cx: &mut TestAppContext, x: i32) -> WindowHandle<Overlay> {
+        self.control
+        .update(cx, |this, _, cx| {
+            let generation = (this.capture_generation, this.topology_generation);
+            let owner = cx.entity().downgrade();
+            let display = cx.primary_display().unwrap();
+            let mut shot = frozen_display(cx, &self.folder);
+            shot.display_geometry.as_mut().unwrap().x = x;
+            let handle = cx
+                .open_kit_window(
+                    overlay_options(OverlayMode::Fullscreen, display.id(), display.bounds()),
+                    |window, cx| {
+                        cx.new(|cx| {
+                            let mut overlay = Overlay::new(
+                                display.id(),
+                                display.bounds(),
+                                OverlayMode::Fullscreen,
+                                generation,
+                                owner,
+                                window,
+                                cx,
+                            );
+                            let render = render_frame(&shot);
+                            overlay.present(
+                                shot,
+                                render,
+                                &SelectionSetup::default(),
+                                false,
+                                window,
+                                cx,
+                            );
+                            overlay
+                        })
+                    },
+                )
+                .unwrap();
+            this.overlays.push(handle);
+            handle
+        })
+        .unwrap()
+    }
+
     fn right_click(&self, cx: &mut TestAppContext, at: [f32; 2]) {
         cx.update_window(self.overlay.into(), |_, window, cx| {
             window.render_frame(cx);
@@ -6092,7 +6266,7 @@ impl Selection {
                 assert!(!this.preview_active && !this.saving && !this.capturing);
                 assert!(this.editor.is_none());
                 assert_eq!(this.live_overlay_count(cx), 0);
-                assert_eq!(this.clipboard_status, "Clipboard unchanged (Save only)");
+                assert_eq!(this.clipboard_status, "Clipboard unchanged (Save only)", "{}", this.capture_status);
                 this.last_saved.clone().expect("selection was saved")
             })
             .unwrap();
@@ -6165,6 +6339,49 @@ fn drawing_works_before_and_after_the_region_which_stays_adjustable(cx: &mut Tes
 }
 
 #[gpui::test]
+fn enlarged_details_and_inserted_images_are_exported(cx: &mut TestAppContext) {
+    let none = gpui::Modifiers::default();
+    let selection = Selection::open("callouts", SelectionSetup::default(), cx);
+    selection.key(cx, "u");
+    selection.drag(cx, [20., 90.], [60., 70.], none);
+    let tip = selection.editor(cx, |editor, _| editor.writes_balloon());
+    assert_eq!(tip, Some([20, 90]), "the text entry opens for the balloon");
+    selection.key(cx, "escape");
+    assert!(selection.is_open(cx), "Esc closes the entry only");
+    // 20 x 20 pixels, shown again as 40 x 40 around the same center.
+    selection.key(cx, "m");
+    selection.drag(cx, [40., 40.], [60., 60.], none);
+    let red = image::RgbaImage::from_pixel(20, 10, image::Rgba([255, 0, 0, 255]));
+    selection.editor(cx, |editor, cx| editor.insert_for_test(red, cx));
+    assert_eq!(selection.editor(cx, |editor, _| editor.contents().0), 2);
+    selection.key(cx, "c");
+    selection.key(cx, "space");
+    let image = selection.saved(cx);
+    assert_eq!(image.dimensions(), (192, 108));
+    assert_eq!(image.get_pixel(96, 54).0, [255, 0, 0, 255], "in the middle");
+    assert_eq!(image.get_pixel(86, 54).0, [255, 0, 0, 255]);
+    assert_eq!(image.get_pixel(85, 54).0, [85, 54, 7, 255], "at its own size");
+    let [x, y, ..] = image.get_pixel(35, 40).0;
+    assert!(x.abs_diff(42) <= 1 && y.abs_diff(45) <= 1, "{x} {y}");
+}
+
+#[gpui::test]
+fn a_cut_leaves_out_its_strip_only_in_the_finished_picture(cx: &mut TestAppContext) {
+    let none = gpui::Modifiers::default();
+    let keep = cx.update(|cx| gpui::Modifiers::secondary_key(cx));
+    let selection = Selection::open("cut", SelectionSetup::default(), cx);
+    selection.drag(cx, [20., 10.], [120., 90.], keep);
+    selection.key(cx, "o");
+    // More down than sideways: rows 40 to 60 go, over the whole width.
+    selection.drag(cx, [50., 40.], [55., 60.], none);
+    selection.key(cx, "enter");
+    let image = selection.saved(cx);
+    assert_eq!(image.dimensions(), (100, 60));
+    assert_eq!(image.get_pixel(0, 29).0, [20, 39, 7, 255]);
+    assert_eq!(image.get_pixel(99, 30).0, [119, 60, 7, 255]);
+}
+
+#[gpui::test]
 fn ctrl_and_annotate_first_keep_the_selection_open(cx: &mut TestAppContext) {
     for annotate in [false, true] {
         let setup = SelectionSetup {
@@ -6209,7 +6426,7 @@ fn enter_takes_the_outlined_window_and_space_the_whole_display(cx: &mut TestAppC
                     height: 40,
                     is_minimized: false,
                 }],
-                0,
+                None,
                 cx,
             )
         });
@@ -6229,6 +6446,46 @@ fn enter_takes_the_outlined_window_and_space_the_whole_display(cx: &mut TestAppC
         selection.key(cx, key);
         assert_eq!(selection.saved(cx).dimensions(), expected, "{key}");
     }
+}
+
+#[gpui::test]
+fn a_click_right_after_opening_takes_the_listed_menu(cx: &mut TestAppContext) {
+    let mut selection = Selection::open("first-click", SelectionSetup::default(), cx);
+    selection.overlay = selection
+        .control
+        .update(cx, |this, _, cx| {
+            this.cancel_overlays(cx);
+            let shot = frozen_display(cx, &selection.folder);
+            let renders = HashMap::from([(shot.png_path.clone(), render_frame(&shot))]);
+            this.begin_capturing(cx);
+            this.finish_capture_work(
+                CaptureCompletion {
+                    result: Ok((vec![shot], renders)),
+                    // Menus have no title.
+                    outlines: Some(vec![WindowInfo {
+                        id: "1".into(),
+                        pid: 1,
+                        title: String::new(),
+                        app_name: String::new(),
+                        x: 50,
+                        y: 40,
+                        width: 60,
+                        height: 40,
+                        is_minimized: false,
+                    }]),
+                    preview: true,
+                    profile: CaptureOutputProfile::SaveOnly,
+                    preset_region: None,
+                    repeating_region: false,
+                },
+                cx,
+            );
+            assert!(this.pick_targets_cancel.is_none(), "nothing is listed a second time");
+            *this.overlays.iter().find(|handle| handle.read(cx).is_ok_and(|o| o.active)).unwrap()
+        })
+        .unwrap();
+    selection.drag(cx, [70., 60.], [70., 60.], Default::default());
+    assert_eq!(selection.saved(cx).dimensions(), (60, 40));
 }
 
 #[gpui::test]
@@ -6328,6 +6585,7 @@ fn known_area_opens_preselected_and_a_stale_one_is_refused(cx: &mut TestAppConte
             this.begin_capturing(cx);
             this.finish_capture_work(
                 CaptureCompletion {
+                    outlines: None,
                     result: Ok((vec![changed], renders)),
                     preview: true,
                     profile: CaptureOutputProfile::SaveOnly,
@@ -6385,49 +6643,69 @@ fn captured_window_follows_the_configured_action(cx: &mut TestAppContext) {
     std::fs::remove_dir_all(selection.folder).unwrap();
 }
 
+#[cfg(target_os = "windows")]
+#[gpui::test]
+fn a_normal_selection_reaches_over_the_next_display(cx: &mut TestAppContext) {
+    use gpui::{MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, PlatformInput};
+    let selection = Selection::open("spanning", SelectionSetup::default(), cx);
+    let second = selection.second_display(cx, 192);
+    let send = |cx: &mut TestAppContext, at: [f32; 2], event: &dyn Fn(gpui::Point<Pixels>) -> PlatformInput| {
+        cx.update_window(selection.overlay.into(), |_, window, cx| {
+            window.render_frame(cx);
+            let scale = f32::from(window.viewport_size().width) / 192.;
+            window.dispatch_event(event(point(px(at[0] * scale), px(at[1] * scale))), cx);
+        })
+        .unwrap();
+        cx.run_until_parked();
+    };
+    let moved = |position| {
+        PlatformInput::MouseMove(MouseMoveEvent {
+            position,
+            pressed_button: Some(MouseButton::Left),
+            modifiers: Default::default(),
+        })
+    };
+    let shown = |cx: &mut TestAppContext| {
+        second
+            .update(cx, |overlay, _, cx| overlay.editor.as_ref().unwrap().read(cx).reached())
+            .unwrap()
+    };
+    send(cx, [150., 20.], &|position| {
+        PlatformInput::MouseDown(MouseDownEvent {
+            button: MouseButton::Left,
+            position,
+            click_count: 1,
+            ..Default::default()
+        })
+    });
+    send(cx, [232., 60.], &moved);
+    let part = |width, height| {
+        Some(app_core::PixelRegion { x: 0, y: 20, width, height })
+    };
+    assert_eq!(shown(cx), part(40, 40));
+    send(cx, [180., 60.], &moved);
+    assert_eq!(shown(cx), None, "back on its own display");
+    send(cx, [222., 50.], &moved);
+    assert_eq!(shown(cx), part(30, 30));
+    send(cx, [222., 50.], &|position| {
+        PlatformInput::MouseUp(MouseUpEvent {
+            button: MouseButton::Left,
+            position,
+            modifiers: Default::default(),
+            click_count: 1,
+        })
+    });
+    let image = selection.saved(cx);
+    assert_eq!(image.dimensions(), (72, 30));
+    assert_eq!(image.get_pixel(0, 0).0, [150, 20, 7, 255]);
+    assert_eq!(image.get_pixel(41, 29).0, [191, 49, 7, 255]);
+    assert_eq!(image.get_pixel(42, 0).0, [0, 20, 7, 255], "the next display starts here");
+}
+
 #[gpui::test]
 fn tools_follow_the_pointer_until_one_display_is_being_edited(cx: &mut TestAppContext) {
     let selection = Selection::open("displays", SelectionSetup::default(), cx);
-    // The test platform has one display; a second overlay window stands in for another one.
-    let second = selection
-        .control
-        .update(cx, |this, _, cx| {
-            let generation = (this.capture_generation, this.topology_generation);
-            let owner = cx.entity().downgrade();
-            let display = cx.primary_display().unwrap();
-            let shot = frozen_display(cx, &selection.folder);
-            let handle = cx
-                .open_kit_window(
-                    overlay_options(OverlayMode::Fullscreen, display.id(), display.bounds()),
-                    |window, cx| {
-                        cx.new(|cx| {
-                            let mut overlay = Overlay::new(
-                                display.id(),
-                                display.bounds(),
-                                OverlayMode::Fullscreen,
-                                generation,
-                                owner,
-                                window,
-                                cx,
-                            );
-                            let render = render_frame(&shot);
-                            overlay.present(
-                                shot,
-                                render,
-                                &SelectionSetup::default(),
-                                false,
-                                window,
-                                cx,
-                            );
-                            overlay
-                        })
-                    },
-                )
-                .unwrap();
-            this.overlays.push(handle);
-            handle
-        })
-        .unwrap();
+    let second = selection.second_display(cx, 0);
     let enter = |cx: &mut TestAppContext, window: WindowHandle<Overlay>, x: f32| {
         cx.update_window(window.into(), |_, window, cx| {
             window.render_frame(cx);

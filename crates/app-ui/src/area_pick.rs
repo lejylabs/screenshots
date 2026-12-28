@@ -32,7 +32,7 @@ fn on_display(area: ScreenArea, display: app_core::DisplayGeometry) -> Option<Pi
 }
 
 /// The desktop area between two positions on one display; both may lie outside of it.
-fn dragged_area(
+pub(super) fn dragged_area(
     display: app_core::DisplayGeometry,
     from: [f32; 2],
     to: [f32; 2],
@@ -175,7 +175,10 @@ impl Overlay {
                     if this.preview_active
                         && (this.capture_generation, this.topology_generation) == generation
                     {
-                        this.capture_areas(areas, cx);
+                        let profile = this
+                            .shortcut_output()
+                            .unwrap_or_else(|| this.output_profile_for_task(Some(1)));
+                        this.capture_areas(areas, profile, cx);
                     }
                 })
                 .ok();
@@ -300,18 +303,48 @@ impl CaptureWorkspace {
         }
     }
 
-    fn capture_areas(&mut self, areas: Vec<ScreenArea>, cx: &mut Context<Self>) {
+    /// Shows on every other display which part of a dragged area it holds.
+    pub(super) fn spread_selection(&mut self, area: Option<ScreenArea>, cx: &mut Context<Self>) {
+        let editors: Vec<_> = self
+            .overlays
+            .iter()
+            .filter_map(|handle| handle.read(cx).ok()?.editor.clone())
+            .collect();
+        let mut spans = false;
+        for editor in &editors {
+            if editor.read(cx).leads() {
+                continue;
+            }
+            let part = area.zip(editor.read(cx).source.display_geometry);
+            let part = part.and_then(|(area, place)| on_display(area, place));
+            spans |= part.is_some();
+            editor.update(cx, |editor, cx| editor.set_reach(part, cx));
+        }
+        let size = area.filter(|_| spans).map(|area| [area.width, area.height]);
+        if let Some(lead) = editors.iter().find(|editor| editor.read(cx).leads()) {
+            lead.update(cx, |lead, cx| lead.set_spanning(size, cx));
+        }
+    }
+
+    pub(super) fn capture_areas(
+        &mut self,
+        areas: Vec<ScreenArea>,
+        profile: CaptureOutputProfile,
+        cx: &mut Context<Self>,
+    ) {
         if self.capturing || self.output_blocks_capture() || self.quitting {
             return;
         }
         let displays: Vec<CapturedImage> = self
             .overlays
             .iter()
-            .filter_map(|handle| handle.read(cx).ok()?.snapshot.clone())
+            .filter_map(|handle| {
+                let overlay = handle.read(cx).ok()?;
+                // A normal selection keeps its frozen display in the editor.
+                let editor = overlay.editor.as_ref().map(|editor| &editor.read(cx).source);
+                overlay.snapshot.as_ref().or(editor).cloned()
+            })
             .collect();
-        let profile = self
-            .shortcut_output()
-            .unwrap_or_else(|| self.output_profile_for_task(Some(1)));
         // The first area names the window, like a single selection does.
         for display in &displays {
             let region = display.display_geometry.and_then(|place| on_display(areas[0], place));

@@ -100,6 +100,10 @@ impl LegacyAnnotation {
                 mask = Some(assets.pool.mask(text.mask.clone())?);
                 (rect(text.area), 1.0)
             }
+            // The document has its own annotation types for these.
+            DrawAnnotation::Balloon(..) | DrawAnnotation::Lens(_) | DrawAnnotation::Picture(_) => {
+                anyhow::bail!("Unsupported legacy editor annotation")
+            }
             DrawAnnotation::Highlight(highlight) => {
                 region(highlight.area, source)?;
                 ensure!(
@@ -197,6 +201,9 @@ impl LegacyAnnotation {
             DrawAnnotation::Highlight(mut value) => {
                 value.area = area(value.area)?;
                 DrawAnnotation::Highlight(value)
+            }
+            DrawAnnotation::Balloon(..) | DrawAnnotation::Lens(_) | DrawAnnotation::Picture(_) => {
+                anyhow::bail!("Unsupported legacy editor annotation")
             }
         })
     }

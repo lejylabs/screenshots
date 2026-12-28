@@ -270,6 +270,11 @@ pub struct CaptureWorkspace {
     // Native UI backend ready; Unix GPU resources themselves are created per live window.
     graphics: bool,
     switching_graphics: bool,
+    /// A global shortcut is being handled: no menu of this program is closing on the screen.
+    #[cfg(target_os = "windows")]
+    from_shortcut: bool,
+    #[cfg(target_os = "windows")]
+    early_frames: Option<EarlyFrames>,
     #[cfg(any(target_os = "linux", target_os = "macos"))]
     unix_show_pending: bool,
     preview_active: bool,
@@ -345,6 +350,10 @@ pub struct CaptureWorkspace {
     export_height_input: Option<gpui::Entity<crate::ui::InputState>>,
     filename_template: String,
     filename_template_input: Option<gpui::Entity<crate::ui::InputState>>,
+    window_name_input: Option<gpui::Entity<crate::ui::InputState>>,
+    folder_template_input: Option<gpui::Entity<crate::ui::InputState>>,
+    /// What `{counter}` writes next, once the settings have read it.
+    capture_number: Option<u64>,
     proxy_input: Option<gpui::Entity<crate::ui::InputState>>,
     /// Belongs to the entry in the detail panel.
     tags_input: Option<(i64, gpui::Entity<crate::ui::InputState>, gpui::Subscription)>,
@@ -498,10 +507,34 @@ type Renders = HashMap<PathBuf, Arc<gpui::RenderImage>>;
 
 struct CaptureCompletion {
     result: Result<(Vec<CapturedImage>, Renders), app_core::CaptureError>,
+    /// Windows listed together with the frozen pixels; without them they are listed afterwards.
+    outlines: Option<Vec<WindowInfo>>,
     preview: bool,
     profile: CaptureOutputProfile,
     preset_region: Option<app_core::RememberedRegion>,
     repeating_region: bool,
+}
+
+#[cfg(target_os = "windows")]
+type FrozenDesktop = (Vec<CapturedImage>, Vec<WindowInfo>);
+
+/// The displays as they were when the shortcut was pressed, taken while the graphics still start.
+/// Anything that makes them doubtful drops them, and the capture runs as usual afterwards.
+#[cfg(target_os = "windows")]
+struct EarlyFrames {
+    topology: u64,
+    cancel: app_core::NativeCaptureCancellation,
+    frames: Option<gpui::Task<Result<FrozenDesktop, app_core::CaptureError>>>,
+}
+
+#[cfg(target_os = "windows")]
+impl Drop for EarlyFrames {
+    fn drop(&mut self) {
+        // Frames that a capture took over follow its cancellation instead.
+        if self.frames.is_some() {
+            self.cancel.cancel();
+        }
+    }
 }
 
 /// What an opened selection is for.
@@ -526,18 +559,30 @@ enum CaptureOrigin {
 }
 
 impl CaptureOrigin {
+    /// Looks up the names of a window; a window that is gone stays unknown.
+    fn resolve(self, backend: &XcapBackend) -> Self {
+        let Self::Window(id) = self else {
+            return self;
+        };
+        let windows = list_windows_when_free(backend, &Default::default()).unwrap_or_default();
+        match windows.into_iter().find(|window| window.id == id) {
+            Some(window) => Self::Named { title: window.title, app: window.app_name },
+            None => Self::Unknown,
+        }
+    }
+
+    /// Title and program; empty while they are not known.
+    fn names(&self) -> (&str, &str) {
+        match self {
+            Self::Named { title, app } => (title, app),
+            Self::Unknown | Self::Window(_) => ("", ""),
+        }
+    }
+
     /// Title and program are a help for searching, so a failure never affects the image.
     fn record(self, backend: &XcapBackend, database: &std::path::Path, path: &std::path::Path) {
-        let (title, app) = match self {
-            Self::Unknown => return,
-            Self::Named { title, app } => (title, app),
-            Self::Window(id) => {
-                let windows = list_windows_when_free(backend, &Default::default()).unwrap_or_default();
-                match windows.into_iter().find(|window| window.id == id) {
-                    Some(window) => (window.title, window.app_name),
-                    None => return,
-                }
-            }
+        let Self::Named { title, app } = self.resolve(backend) else {
+            return;
         };
         if let Err(error) = app_core::record_capture_window(database, path, &title, &app) {
             tracing::warn!(%error, "the window of this capture was not remembered");
@@ -579,7 +624,12 @@ impl CaptureWorkspace {
             return;
         }
         self.switching_graphics = true;
-        if !matches!(request, UiRequest::Control | UiRequest::Message) {
+        #[cfg(target_os = "windows")]
+        let early = matches!(request, UiRequest::Overlay(OverlayMode::Fullscreen))
+            && self.start_early_frames(cx);
+        #[cfg(not(target_os = "windows"))]
+        let early = false;
+        if !early && !matches!(request, UiRequest::Control | UiRequest::Message) {
             // The capture process starts while the graphics do, not after them.
             cx.background_spawn(async { app_core::prepare_native_capture() })
                 .detach();
@@ -606,6 +656,10 @@ impl CaptureWorkspace {
                             probe.mark("graphics_ready");
                         }
                         if this.quitting && !show_quit_status {
+                            #[cfg(target_os = "windows")]
+                            {
+                                this.early_frames = None;
+                            }
                             this.finish_quit_if_idle(cx);
                             return;
                         }
@@ -618,8 +672,17 @@ impl CaptureWorkspace {
                             }
                             UiRequest::Message => this.open_message(cx),
                         }
+                        // Not taken by a capture: it was refused in the meantime.
+                        #[cfg(target_os = "windows")]
+                        {
+                            this.early_frames = None;
+                        }
                     }
                     Err(error) => {
+                        #[cfg(target_os = "windows")]
+                        {
+                            this.early_frames = None;
+                        }
                         this.screen_tool = None;
                         this.shortcut_task = None;
                         tracing::error!(%error, "could not attach graphical UI");
@@ -734,6 +797,56 @@ impl CaptureWorkspace {
         });
     }
 
+    /// Without graphics there is no window of this program that would have to leave the screen
+    /// first, so the pixels can be read before the graphics are ready.
+    #[cfg(target_os = "windows")]
+    fn start_early_frames(&mut self, cx: &mut Context<Self>) -> bool {
+        self.early_frames = None;
+        if !self.from_shortcut {
+            return false;
+        }
+        let jobs = Self::display_jobs(cx);
+        if jobs.is_empty() {
+            return false;
+        }
+        let cancel = app_core::NativeCaptureCancellation::default();
+        let backend = self
+            .with_pointer_choice(self.backend.clone())
+            .with_cancellation(cancel.clone());
+        #[cfg(test)]
+        let probe = cx.try_global::<RegionLatencyProbe>().cloned();
+        self.early_frames = Some(EarlyFrames {
+            topology: self.topology_generation,
+            cancel,
+            frames: Some(cx.background_spawn(async move {
+                let outlines = app_core::window_outlines();
+                let shots = backend.capture_batch(jobs)?;
+                #[cfg(test)]
+                if let Some(probe) = &probe {
+                    probe.mark("early_capture_complete");
+                }
+                Ok((shots, outlines))
+            })),
+        });
+        true
+    }
+
+    /// Text, QR, color and size read the screen itself, so the pointer would only be in the way.
+    fn with_pointer_choice(&self, backend: XcapBackend) -> XcapBackend {
+        if cfg!(target_os = "windows")
+            && self.preferences.capture_pointer
+            && self.screen_tool.is_none_or(tools::ScreenTool::takes_screenshot)
+        {
+            return backend
+                .with_options(app_core::CaptureOptions {
+                    cursor: app_core::CaptureCursor::Include,
+                    ..Default::default()
+                })
+                .expect("the pointer option is always valid");
+        }
+        backend
+    }
+
     fn retire_ui(&mut self, cx: &mut Context<Self>) {
         if self.editor.is_some() || self.editor_closing {
             self.capture_status = "Finish or cancel editing before closing this window".into();
@@ -759,7 +872,7 @@ impl CaptureWorkspace {
         self.exact_region_inputs = None;
         self.region_preset_name = None;
         self.jpeg_quality_input = None;
-        self.filename_template_input = None;
+        self.drop_name_inputs();
         self.export_dimension_input = None;
         self.export_height_input = None;
         self.capture_delay_input = None;
@@ -994,6 +1107,10 @@ impl CaptureWorkspace {
             resident: control.is_none(),
             graphics: control.is_some(),
             switching_graphics: false,
+            #[cfg(target_os = "windows")]
+            from_shortcut: false,
+            #[cfg(target_os = "windows")]
+            early_frames: None,
             #[cfg(any(target_os = "linux", target_os = "macos"))]
             unix_show_pending: false,
             control,
@@ -1066,6 +1183,9 @@ impl CaptureWorkspace {
             export_height_input: None,
             filename_template: String::new(),
             filename_template_input: None,
+            window_name_input: None,
+            folder_template_input: None,
+            capture_number: None,
             proxy_input: None,
             tags_input: None,
             jpeg_quality_input: None,
@@ -1299,6 +1419,7 @@ impl CaptureWorkspace {
                                 }
                                 app_core::DesktopEvent::TrayClick => this.tray_clicked(cx),
                                 app_core::DesktopEvent::Hotkey(event) => {
+                                    this.from_shortcut = true;
                                     match this
                                         .hotkey
                                         .as_ref()
@@ -1334,6 +1455,7 @@ impl CaptureWorkspace {
                                         }
                                         None => {}
                                     }
+                                    this.from_shortcut = false;
                                 }
                                 app_core::DesktopEvent::Menu(event) => {
                                     match this.tray.as_ref().and_then(|tray| tray.command(event)) {
@@ -1786,7 +1908,7 @@ impl CaptureWorkspace {
                             #[cfg(target_os = "windows")]
                             this.update_folder_watch(cx);
                             this.jpeg_quality_input = None;
-                            this.filename_template_input = None;
+                            this.drop_name_inputs();
                             this.proxy_input = None;
                             this.capture_delay_input = None;
                             #[cfg(any(target_os = "windows", target_os = "linux", target_os = "macos"))]
@@ -2143,17 +2265,26 @@ impl CaptureWorkspace {
         if self.page != ControlPage::Settings || self.image_input_busy() {
             return;
         }
-        let Some(input) = &self.filename_template_input else {
+        let Some(typed) = self.typed_naming(cx) else {
             return;
         };
-        let template = input.read(cx).value().trim().to_owned();
-        if let Err(error) = app_core::validate_capture_name_template(&template) {
-            self.settings_status = format!("Filename template unchanged: {error}");
-            cx.notify();
-            return;
-        }
-        if template == self.filename_template {
-            self.settings_status = "Filename template already active.".into();
+        let checked = app_core::validate_capture_name_template(&typed.name).and_then(|()| {
+            let mut preferences = self.preferences.clone();
+            preferences.window_name_template = typed.window_name.clone();
+            preferences.folder_template = typed.folder.clone();
+            preferences.validated()
+        });
+        let preferences = match checked {
+            Ok(preferences) => preferences,
+            Err(error) => {
+                self.settings_status = format!("File names unchanged: {error:#}");
+                cx.notify();
+                return;
+            }
+        };
+        let template = typed.name;
+        if template == self.filename_template && preferences == self.preferences {
+            self.settings_status = "These file names are already in use.".into();
             cx.notify();
             return;
         }
@@ -2169,9 +2300,8 @@ impl CaptureWorkspace {
         let upload_task_defaults = self.upload_task_defaults.clone();
         let output_task_profiles = self.output_task_profiles;
         let strip_metadata_on_upload = self.strip_metadata_on_upload;
-        let preferences = self.preferences.clone();
         self.settings_saving = true;
-        self.settings_status = "Saving filename template…".into();
+        self.settings_status = "Saving the file names…".into();
         cx.spawn(async move |this, cx| {
             let result = cx
                 .background_spawn(async move {
@@ -2189,18 +2319,19 @@ impl CaptureWorkspace {
                         .with_strip_metadata_on_upload(strip_metadata_on_upload).with_preferences(preferences);
                     app_core::CaptureSettings::ensure_output_directory(&settings.output_directory)?;
                     settings.save()?;
-                    Ok::<_, anyhow::Error>(settings.filename_template)
+                    Ok::<_, anyhow::Error>((settings.filename_template, settings.preferences))
                 })
                 .await;
             this.update(cx, |this, cx| {
                 this.settings_saving = false;
                 match result {
-                    Ok(template) => {
+                    Ok((template, preferences)) => {
                         this.filename_template = template;
-                        this.settings_status = "Filename template saved.".into();
+                        this.preferences = preferences;
+                        this.settings_status = "File names saved.".into();
                     }
                     Err(error) => {
-                        this.settings_status = format!("Filename template unchanged: {error:#}")
+                        this.settings_status = format!("File names unchanged: {error:#}")
                     }
                 }
                 this.finish_quit_if_idle(cx);
@@ -2212,6 +2343,66 @@ impl CaptureWorkspace {
         cx.notify();
     }
 
+    fn drop_name_inputs(&mut self) {
+        self.filename_template_input = None;
+        self.window_name_input = None;
+        self.folder_template_input = None;
+    }
+
+    /// The patterns as they stand in the fields, saved or not.
+    fn typed_naming(&self, cx: &App) -> Option<app_core::CaptureNaming> {
+        let text = |input: &Option<gpui::Entity<crate::ui::InputState>>| {
+            Some(input.as_ref()?.read(cx).value().trim().to_owned())
+        };
+        Some(app_core::CaptureNaming {
+            name: text(&self.filename_template_input)?,
+            window_name: text(&self.window_name_input)?,
+            folder: text(&self.folder_template_input)?,
+        })
+    }
+
+    fn load_capture_number(&mut self, cx: &mut Context<Self>) {
+        let Some(database) = self.history_database.clone() else {
+            return;
+        };
+        cx.spawn(async move |this, cx| {
+            let number =
+                cx.background_spawn(async move { app_core::capture_number(&database) }).await;
+            this.update(cx, |this, cx| {
+                let number = number.ok();
+                if this.capture_number != number {
+                    this.capture_number = number;
+                    cx.notify();
+                }
+            })
+            .ok();
+        })
+        .detach();
+    }
+
+    fn restart_capture_number(&mut self, cx: &mut Context<Self>) {
+        let Some(database) = self.history_database.clone() else {
+            return;
+        };
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move { app_core::restart_capture_number(&database) })
+                .await;
+            this.update(cx, |this, cx| {
+                this.settings_status = match result {
+                    Ok(()) => {
+                        this.capture_number = Some(1);
+                        "The counter starts at 1 again.".into()
+                    }
+                    Err(error) => format!("Counter unchanged: {error:#}"),
+                };
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
+    }
+
     /// A new window loads the images it is about to show; a hidden app loads nothing.
     fn show_library_if_active(&mut self, cx: &mut Context<Self>) {
         if self.page == ControlPage::History {
@@ -2219,13 +2410,25 @@ impl CaptureWorkspace {
         }
     }
 
-    fn show_settings(&mut self, section: workspace::SettingsSection, cx: &mut Context<Self>) {
+    /// Reads what only this settings page needs.
+    fn settings_page_shown(
+        &mut self,
+        section: workspace::SettingsSection,
+        cx: &mut Context<Self>,
+    ) {
         self.settings_section = section;
         match section {
             workspace::SettingsSection::Capture => self.load_text_languages(cx),
-            workspace::SettingsSection::Files => self.load_capture_format(cx),
+            workspace::SettingsSection::Files => {
+                self.load_capture_format(cx);
+                self.load_capture_number(cx);
+            }
             _ => {}
         }
+    }
+
+    fn show_settings(&mut self, section: workspace::SettingsSection, cx: &mut Context<Self>) {
+        self.settings_page_shown(section, cx);
         self.settings_visit = self.settings_visit.wrapping_add(1);
         self.show_page(ControlPage::Settings, cx);
         cx.notify();
@@ -2246,7 +2449,7 @@ impl CaptureWorkspace {
         self.export_dimension_input = None;
         self.export_height_input = None;
         self.jpeg_quality_input = None;
-        self.filename_template_input = None;
+        self.drop_name_inputs();
         self.exact_region_inputs = None;
         self.region_preset_name = None;
         self.exact_region_status.clear();
@@ -2739,27 +2942,34 @@ impl CaptureWorkspace {
         ];
         let own = std::process::id();
         let found = self.selection_windows.iter().find(|window| {
-            selection::window_targets(std::slice::from_ref(window), source, own)
+            selection::window_targets(std::slice::from_ref(window), source, Some(own))
                 .iter()
                 .any(|area| selection::contains(*area, middle))
         });
         if let Some(window) = found {
-            self.capture_origin = CaptureOrigin::Named {
-                title: window.title.clone(),
-                app: window.app_name.clone(),
+            self.capture_origin = if window.app_name.is_empty() {
+                // The program's name is read on the save worker.
+                CaptureOrigin::Window(window.id.clone())
+            } else {
+                CaptureOrigin::Named {
+                    title: window.title.clone(),
+                    app: window.app_name.clone(),
+                }
             };
         }
     }
 
-    fn remembered_origin(&self) -> CaptureOrigin {
-        if self.preferences.remember_window {
-            self.capture_origin.clone()
-        } else {
-            CaptureOrigin::Unknown
+    /// How the next files are called.
+    fn naming(&self) -> app_core::CaptureNaming {
+        app_core::CaptureNaming {
+            name: self.filename_template.clone(),
+            window_name: self.preferences.window_name_template.clone(),
+            folder: self.preferences.folder_template.clone(),
         }
     }
 
-    /// Window outlines arrive after the frozen frame so listing never delays the selection.
+    /// Where listing windows is slow it runs after the frozen frame, so it never delays the
+    /// selection.
     fn load_pick_targets(&mut self, cx: &mut Context<Self>) {
         self.cancel_pick_targets();
         if !self.capture_capabilities().list_windows {
@@ -2771,12 +2981,7 @@ impl CaptureWorkspace {
         let waiting = cancellation.clone();
         cx.spawn(async move |this, cx| {
             let windows = cx
-                .background_spawn(async move {
-                    let windows = list_windows_when_free(&backend, &waiting);
-                    #[cfg(target_os = "windows")]
-                    let windows = windows.map(app_core::with_window_controls);
-                    windows
-                })
+                .background_spawn(async move { list_windows_when_free(&backend, &waiting) })
                 .await;
             this.update(cx, |this, cx| {
                 if cancellation.check().is_err() {
@@ -2790,26 +2995,34 @@ impl CaptureWorkspace {
                         return;
                     }
                 };
-                let own = std::process::id();
-                for handle in &this.overlays {
-                    handle
-                        .update(cx, |overlay, _, cx| {
-                            if let Some(editor) = &overlay.editor {
-                                editor.update(cx, |editor, cx| {
-                                    editor.set_pick_targets(&windows, own, cx)
-                                });
-                            } else if let Some(source) = &overlay.snapshot {
-                                overlay.targets = selection::window_targets(&windows, source, own);
-                                cx.notify();
-                            }
-                        })
-                        .ok();
-                }
-                this.selection_windows = windows;
+                this.set_pick_targets(windows, Some(std::process::id()), cx);
             })
             .ok();
         })
         .detach();
+    }
+
+    fn set_pick_targets(
+        &mut self,
+        windows: Vec<WindowInfo>,
+        own_process: Option<u32>,
+        cx: &mut Context<Self>,
+    ) {
+        for handle in &self.overlays {
+            handle
+                .update(cx, |overlay, _, cx| {
+                    if let Some(editor) = &overlay.editor {
+                        editor.update(cx, |editor, cx| {
+                            editor.set_pick_targets(&windows, own_process, cx)
+                        });
+                    } else if let Some(source) = &overlay.snapshot {
+                        overlay.targets = selection::window_targets(&windows, source, own_process);
+                        cx.notify();
+                    }
+                })
+                .ok();
+        }
+        self.selection_windows = windows;
     }
 
     fn cancel_overlays(&mut self, cx: &mut Context<Self>) {
@@ -4291,6 +4504,7 @@ impl CaptureWorkspace {
         pixelations: Vec<app_core::PixelRegion>,
         pixelation: Option<Arc<app_core::PixelationGrid>>,
         blurs: Vec<app_core::PixelRegion>,
+        cuts: Vec<app_core::ImageCut>,
         mode: OutputMode,
         cx: &mut Context<Self>,
     ) {
@@ -4330,10 +4544,11 @@ impl CaptureWorkspace {
                         pixelation.as_deref(),
                         &blurs,
                     )
-                    .map(|shot| {
+                    .and_then(|shot| {
+                        let shot = without_cuts(shot, crop, &cuts)?;
                         let shot = automatic_style(shot, style);
                         let thumbnail = render_thumbnail(&shot);
-                        (shot, thumbnail)
+                        Ok((shot, thumbnail))
                     })
                 })
                 .await;
@@ -6608,10 +6823,15 @@ impl CaptureWorkspace {
         let Some(destination) = destination else {
             return;
         };
-        let filename = app_core::capture_file_name(&self.filename_template)
-            .ok()
-            .flatten()
-            .unwrap_or_else(|| "screenshot.png".into());
+        // The window is not part of it: these pixels may come from somewhere else by now.
+        let details = app_core::NameDetails {
+            width: shot.width,
+            height: shot.height,
+            ..Default::default()
+        };
+        let stem = self.naming().stem(details).unwrap_or_else(|_| "screenshot".into());
+        let sent_name = self.preferences.upload_name.stem(|| stem.clone());
+        let filename = format!("{stem}.png");
         let cancel = app_core::UploadCancellation::default();
         self.upload_cancel = Some(cancel.clone());
         self.upload_generation = self.upload_generation.wrapping_add(1);
@@ -6674,6 +6894,7 @@ impl CaptureWorkspace {
                     app_core::upload_png_bytes_with_progress(
                         &destination,
                         png,
+                        sent_name,
                         cancel,
                         Some(reporter),
                     )
@@ -6832,6 +7053,7 @@ impl CaptureWorkspace {
         };
         let probe = matches!(source, UploadSource::Test);
         let strip = !probe && self.strip_metadata_on_upload;
+        let name = self.preferences.upload_name;
         let cancel = app_core::UploadCancellation::default();
         self.upload_cancel = Some(cancel.clone());
         self.upload_generation = self.upload_generation.wrapping_add(1);
@@ -6913,7 +7135,7 @@ impl CaptureWorkspace {
             let result = cx
                 .background_spawn(async move {
                     let (outcome, name) =
-                        upload_source::send(source, &destination, strip, cancel, reporter)
+                        upload_source::send(source, &destination, strip, name, cancel, reporter)
                             .map_err(|error| format!("{error:#}"))?;
                     if probe {
                         return Ok::<_, String>((outcome, None, String::new()));
@@ -7147,7 +7369,7 @@ impl CaptureWorkspace {
                                 .unwrap_or_else(|| directory.join(format!("Unsaved-{}.png", index + 1)))
                         };
                     }
-                    this.output_captures_with_names(failed_saves, false, Some(String::new()), cx);
+                    this.output_captures_with_names(failed_saves, false, true, cx);
                 }).ok();
                 return;
             }
@@ -7368,6 +7590,7 @@ impl CaptureWorkspace {
     fn finish_capture_work(&mut self, completion: CaptureCompletion, cx: &mut Context<Self>) {
         let CaptureCompletion {
             result,
+            outlines,
             preview,
             profile,
             preset_region,
@@ -7413,7 +7636,10 @@ impl CaptureWorkspace {
                         if screen_tool == Some(tools::ScreenTool::Areas) {
                             self.share_area_pick(cx);
                         }
-                        self.load_pick_targets(cx);
+                        match outlines {
+                            Some(windows) => self.set_pick_targets(windows, None, cx),
+                            None => self.load_pick_targets(cx),
+                        }
                     } else if let Some(render) = renders.get(&shot.png_path).cloned() {
                         self.finish_quick_capture(shots, render, profile, cx);
                     }
@@ -7533,19 +7759,9 @@ impl CaptureWorkspace {
             .as_ref()
             .expect("capture admission owns a fresh token")
             .clone();
-        let mut backend = self.backend.clone().with_cancellation(cancellation.clone());
-        // Text, QR, color and size read the screen itself, so the pointer would only be in the way.
-        if cfg!(target_os = "windows")
-            && self.preferences.capture_pointer
-            && self.screen_tool.is_none_or(tools::ScreenTool::takes_screenshot)
-        {
-            backend = backend
-                .with_options(app_core::CaptureOptions {
-                    cursor: app_core::CaptureCursor::Include,
-                    ..Default::default()
-                })
-                .expect("the pointer option is always valid");
-        }
+        let backend = self
+            .with_pointer_choice(self.backend.clone())
+            .with_cancellation(cancellation.clone());
         let style = app_core::ImageStyle {
             // The editor and the selection need the plain pixels.
             automatic: !preview && !edits_result && self.preferences.style.automatic,
@@ -7564,6 +7780,14 @@ impl CaptureWorkspace {
             .collect();
         #[cfg(target_os = "windows")]
         hidden_windows.extend(self.hide_message(cx));
+        // Pixels from before are only good if nothing had to be hidden and no display changed.
+        #[cfg(target_os = "windows")]
+        let early = self.early_frames.take().filter(|early| {
+            preview
+                && control.is_none()
+                && hidden_windows.is_empty()
+                && early.topology == self.topology_generation
+        });
         cx.spawn(async move |this, cx| {
             // Defer until the button/action has released its borrow of the control window.
             let hidden = if let Some(control) = control {
@@ -7660,7 +7884,22 @@ impl CaptureWorkspace {
                         probe.mark("worker_started");
                     }
                     #[cfg(target_os = "windows")]
-                    {
+                    let early = match early {
+                        Some(mut early) => match early.frames.take() {
+                            Some(frames) => frames.await.ok().filter(|(shots, _)| {
+                                shots.len() == jobs.len()
+                                    && shots.iter().zip(&jobs).all(|(shot, job)| {
+                                        matches!(job, CaptureJob::Display(id) if *id == shot.display_id)
+                                    })
+                            }),
+                            None => None,
+                        },
+                        None => None,
+                    };
+                    #[cfg(not(target_os = "windows"))]
+                    let early: Option<(Vec<CapturedImage>, Vec<WindowInfo>)> = None;
+                    #[cfg(target_os = "windows")]
+                    if early.is_none() {
                         for window in hidden_windows {
                             window.wait_until_hidden().map_err(|error| {
                                 app_core::CaptureError::Backend(error.to_string())
@@ -7679,10 +7918,22 @@ impl CaptureWorkspace {
                     if let Some(probe) = &probe {
                         probe.mark("hidden_and_compositor_ready");
                     }
-                    let captured = match focused_display {
-                        Some(true) => vec![backend.capture_focused_display()?],
-                        Some(false) => vec![backend.capture_focused_window()?],
-                        None => backend.capture_batch(jobs)?,
+                    let (captured, outlines) = match early {
+                        Some((shots, outlines)) => (shots, Some(outlines)),
+                        None => {
+                            // Listed before the pixels are taken, so a click hits what the
+                            // picture shows from the first moment on.
+                            #[cfg(target_os = "windows")]
+                            let outlines = preview.then(app_core::window_outlines);
+                            #[cfg(not(target_os = "windows"))]
+                            let outlines = None;
+                            let captured = match focused_display {
+                                Some(true) => vec![backend.capture_focused_display()?],
+                                Some(false) => vec![backend.capture_focused_window()?],
+                                None => backend.capture_batch(jobs)?,
+                            };
+                            (captured, outlines)
+                        }
                     };
                     #[cfg(all(test, target_os = "windows"))]
                     if let Some(probe) = &probe {
@@ -7716,14 +7967,19 @@ impl CaptureWorkspace {
                         probe.mark("render_conversion_complete");
                     }
                     cancellation.check()?;
-                    Ok::<_, app_core::CaptureError>((shots, renders))
+                    Ok::<_, app_core::CaptureError>((shots, renders, outlines))
                 })
                 .await;
+            let (result, outlines) = match result {
+                Ok((shots, renders, outlines)) => (Ok((shots, renders)), outlines),
+                Err(error) => (Err(error), None),
+            };
 
             this.update(cx, |this, cx| {
                 this.finish_capture_work(
                     CaptureCompletion {
                         result,
+                        outlines,
                         preview,
                         profile,
                         preset_region,
@@ -7764,6 +8020,29 @@ fn automatic_style(shot: CapturedImage, style: app_core::ImageStyle) -> Captured
             shot
         }
     }
+}
+
+fn without_cuts(
+    shot: CapturedImage,
+    area: Option<app_core::PixelRegion>,
+    cuts: &[app_core::ImageCut],
+) -> anyhow::Result<CapturedImage> {
+    if cuts.is_empty() {
+        return Ok(shot);
+    }
+    let area = area.unwrap_or(app_core::PixelRegion {
+        x: 0,
+        y: 0,
+        width: shot.width,
+        height: shot.height,
+    });
+    let pixels = app_core::remove_image_cuts(&shot.pixels, area, cuts)?;
+    Ok(CapturedImage {
+        width: pixels.width(),
+        height: pixels.height(),
+        pixels: Arc::new(pixels),
+        ..shot
+    })
 }
 
 fn render_frame(shot: &CapturedImage) -> Arc<gpui::RenderImage> {
@@ -10217,6 +10496,7 @@ mod tests {
                                         Vec::new(),
                                         Vec::new(),
                                         None,
+                                        Vec::new(),
                                         Vec::new(),
                                         OutputMode::SaveAndCopy,
                                         cx,

@@ -422,6 +422,7 @@ fn resident_region_preview_with_queued_show(
         assert!(this.unix_show_pending && this.capturing && this.control.is_none());
         this.finish_capture_work(
             CaptureCompletion {
+                outlines: None,
                 result: Ok((vec![capture], renders)),
                 preview: true,
                 profile: CaptureOutputProfile::default(),
@@ -537,6 +538,7 @@ fn capture_failures_fulfill_show_before_later_close_to_tray(cx: &mut TestAppCont
         owner.update(cx, |this, cx| {
             this.finish_capture_work(
                 CaptureCompletion {
+                    outlines: None,
                     result: Err(error),
                     preview: true,
                     profile: CaptureOutputProfile::default(),
@@ -564,6 +566,7 @@ fn empty_capture_fulfills_show_with_or_without_a_previous_control(cx: &mut TestA
         owner.update(cx, |this, cx| {
             this.finish_capture_work(
                 CaptureCompletion {
+                    outlines: None,
                     result: Ok((Vec::new(), HashMap::new())),
                     preview: true,
                     profile: CaptureOutputProfile::default(),
@@ -595,6 +598,7 @@ fn failed_fullscreen_install_fulfills_show_after_final_preview_state(cx: &mut Te
     owner.update(cx, |this, cx| {
         this.finish_capture_work(
             CaptureCompletion {
+                outlines: None,
                 result: Ok((vec![capture], renders)),
                 preview: true,
                 profile: CaptureOutputProfile::default(),
@@ -659,6 +663,7 @@ fn workspace_cancel_with_restored_control_consumes_show_before_later_tray_close(
         let renders = HashMap::from([(capture.png_path.clone(), render_frame(&capture))]);
         this.finish_capture_work(
             CaptureCompletion {
+                outlines: None,
                 result: Ok((vec![capture], renders)),
                 preview: true,
                 profile: CaptureOutputProfile::default(),

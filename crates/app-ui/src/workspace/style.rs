@@ -289,15 +289,12 @@ impl CaptureWorkspace {
                 .background_spawn(async move {
                     let pixels = source.load()?;
                     let pixels = style.apply(&pixels).map_err(|error| format!("{error:#}"))?;
-                    let name = app_core::capture_file_name("styled")
-                        .map_err(|error| format!("{error:#}"))?
-                        .ok_or("The image has no name")?;
                     let shot = CapturedImage {
                         display_id: String::new(),
                         window_id: None,
                         width: pixels.width(),
                         height: pixels.height(),
-                        png_path: folder.join(name),
+                        png_path: folder.join(format!("styled-{}.png", app_core::cuid2(24))),
                         pixels: Arc::new(pixels),
                         elapsed_ms: 0,
                         source_format: app_core::PixelFormat::Rgba8UnormSrgb,

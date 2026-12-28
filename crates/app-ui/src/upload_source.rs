@@ -111,6 +111,7 @@ pub(super) fn send(
     source: UploadSource,
     destination: &app_core::UploadDestination,
     strip_metadata: bool,
+    name: app_core::UploadName,
     cancel: app_core::UploadCancellation,
     progress: app_core::UploadProgressReporter,
 ) -> anyhow::Result<(app_core::UploadOutcome, PathBuf)> {
@@ -126,6 +127,7 @@ pub(super) fn send(
                 let outcome = app_core::upload_png_bytes_with_progress(
                     destination,
                     png,
+                    name.stem(|| "Clipboard".into()),
                     cancel,
                     Some(progress),
                 )?;
@@ -137,11 +139,14 @@ pub(super) fn send(
             }
         },
     };
+    let name = name.stem(|| {
+        path.file_stem().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default()
+    });
     let outcome = if strip_metadata && is_image(&path) {
         let png = app_core::saved_image_png_without_metadata(&path, || cancel.is_canceled())?;
-        app_core::upload_png_bytes_with_progress(destination, png, cancel, Some(progress))?
+        app_core::upload_png_bytes_with_progress(destination, png, name, cancel, Some(progress))?
     } else {
-        app_core::upload_any_file(destination, &path, cancel, progress)?
+        app_core::upload_any_file(destination, &path, name, cancel, progress)?
     };
     Ok((outcome, path))
 }

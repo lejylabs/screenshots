@@ -81,7 +81,7 @@ impl FrameAnnotation {
 }
 
 impl PixelRegion {
-    pub(crate) fn intersection(self, other: Self) -> Option<Self> {
+    pub fn intersection(self, other: Self) -> Option<Self> {
         let x = self.x.max(other.x);
         let y = self.y.max(other.y);
         let right = self
@@ -420,7 +420,9 @@ pub fn render_ordered_snapshot_with_cancel(
     let texts = annotations
         .iter()
         .filter_map(|item| {
-            if let crate::DrawAnnotation::Text(text) = item {
+            if let crate::DrawAnnotation::Text(text) | crate::DrawAnnotation::Balloon(_, text) =
+                item
+            {
                 Some(text.clone())
             } else {
                 None
@@ -458,6 +460,25 @@ pub fn render_ordered_snapshot_with_cancel(
     for text in &texts {
         text.validate()?;
     }
+    let mut placed = Vec::new();
+    for item in annotations {
+        match item {
+            crate::DrawAnnotation::Balloon(balloon, _) => balloon.validate([width, height])?,
+            crate::DrawAnnotation::Lens(lens) => {
+                ensure!(
+                    lens.color <= 0xffffff && (1..=12).contains(&lens.width),
+                    "Invalid shape color or width"
+                );
+                placed.extend([lens.source, lens.area]);
+            }
+            crate::DrawAnnotation::Picture(picture) => {
+                let (width, height) = picture.pixels.dimensions();
+                crate::validate_image_size(width, height)?;
+                placed.push(picture.area);
+            }
+            _ => {}
+        }
+    }
     ensure!(
         texts.iter().map(|text| text.mask.len()).sum::<usize>() <= 4 * 1024 * 1024,
         "Text masks exceed the export limit"
@@ -489,6 +510,7 @@ pub fn render_ordered_snapshot_with_cancel(
         .chain(blurs)
         .chain(texts.iter().map(|text| &text.area))
         .chain(pens.iter().map(|pen| &pen.area))
+        .chain(&placed)
     {
         ensure!(
             region.width > 0
@@ -534,7 +556,30 @@ pub fn render_ordered_snapshot_with_cancel(
         grid.ok_or_else(|| anyhow::anyhow!("Pixelation preview is not ready"))?
             .paint(&mut pixels, area, pixelations, [width, height], &mut work)?;
     }
-    crate::layers::paint_ordered(&mut pixels, area, annotations, [width, height], &mut work)?;
+    // One part of the image at a time, with the same effects and redactions as the output:
+    // an enlarged view must never show what is hidden elsewhere.
+    let detail = |region: PixelRegion| {
+        let cancelled: &dyn Fn() -> bool = &cancelled;
+        render_ordered_snapshot_with_cancel(
+            source,
+            regions,
+            Some(region),
+            &[],
+            pixelations,
+            grid,
+            blurs,
+            cancelled,
+        )
+        .map(|detail| detail.pixels)
+    };
+    crate::layers::paint_ordered(
+        &mut pixels,
+        area,
+        annotations,
+        [width, height],
+        detail,
+        &mut work,
+    )?;
     // Redaction is always the final opaque layer, including where other annotations overlap it.
     for region in regions {
         work.charge(4)?;
@@ -567,6 +612,7 @@ pub fn render_ordered_snapshot_with_cancel(
                 || !texts.is_empty()
                 || !highlights.is_empty()
                 || !pens.is_empty()
+                || !placed.is_empty()
             {
                 "annotated"
             } else {

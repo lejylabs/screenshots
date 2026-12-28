@@ -6,14 +6,14 @@ The command line keeps its own, separately documented contracts.
 | Tool | Where | Systems |
 | --- | --- | --- |
 | Result message | after a capture while the app window is closed | Windows window; notification elsewhere |
-| Upload right away | Settings → Capture, **off** by default | all |
+| Upload right away | Settings → Uploads, **off** by default | all |
 | Text from screen | Tools, tray, shortcut | Windows' own recognition; `tesseract` elsewhere |
 | Pin a region or image | Tools, image menu, message, shortcut | all |
 | Scrolling capture | Tools, tray, shortcut | Windows |
 | Record video or GIF | Tools, tray, shortcut | Windows |
 | Several areas in one picture | Capture, shortcut | Windows |
 | Trim or convert a recording | image menu | Windows |
-| Background and effects | image menu, Settings → Capture | all |
+| Background and effects | image menu, Settings → Screenshots | all |
 | Watched folders | Settings → Files | Windows |
 | Upload any file or the clipboard | Upload, shortcut | all |
 | S3, SFTP, FTP and cloud destinations | Settings → Upload destinations | all |
@@ -21,7 +21,7 @@ The command line keeps its own, separately documented contracts.
 
 ## Result message
 
-**Settings → Capture → Desktop message** sets the preview (off, small, medium, large), how long the
+**Settings → General → Desktop message** sets the preview (off, small, medium, large), how long the
 message stays (3 to 60 seconds or until closed) and its corner. It waits while the mouse is on it.
 Clicking the preview opens the editor. Only a reduced picture of at most 960 × 720 pixels is used for it.
 The graphics stay loaded while a message is open, so **Until closed** keeps that memory in use.
@@ -29,7 +29,8 @@ The graphics stay loaded while a message is open, so **Until closed** keeps that
 ## Scrolling capture
 
 Choose the part that scrolls. The app brings that window to the front, puts the mouse in the middle of
-the area and turns the wheel (`SendInput`) until two steps change nothing. Moving the mouse stops early
+the area and turns the wheel (`SendInput`) until two steps change nothing. If nothing moved at all, it
+tries `WM_VSCROLL`, then the arrow key and Page Down, the keys only while that window is active. Moving the mouse stops early
 and keeps the picture; Esc discards it. `scroll_join.rs` finds how far each step moved by comparing rows.
 It ignores a strip at the right edge (scrollbars) and keeps fixed headers and footers once.
 
@@ -42,7 +43,7 @@ picture ends there and the app says so.
 
 Choose an area; recording starts at once or after the chosen delay. A red line marks it, and a small bar
 shows the time with **Pause**, **Stop** and **Discard**. Neither is visible in the recording. The same shortcut or tray entry also stops.
-Pointer, computer sound, microphone, camera, delay and length are set under Settings → Capture → Recording;
+Pointer, computer sound, microphone, camera, delay and length are set under Settings → Videos and GIFs;
 only the pointer is on by default. Files go to the screenshot folder and are
 listed in the library with a preview and their length. Trash, move and retention skip or reject them.
 

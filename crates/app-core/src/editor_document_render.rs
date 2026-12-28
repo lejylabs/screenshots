@@ -1521,9 +1521,8 @@ pub(super) fn render(
                     height: spec.canvas[1],
                 },
                 &draws,
-                spec.canvas,
-                &mut work,
-            )?;
+                spec.canvas, |_| anyhow::bail!("No enlarged views here"),
+                &mut work)?;
             continue;
         }
         work.check()?;
@@ -1616,9 +1615,8 @@ pub(super) fn render(
                         height: size[1],
                     },
                     std::slice::from_ref(&draw),
-                    size,
-                    &mut work,
-                )?;
+                    size, |_| anyhow::bail!("No enlarged views here"),
+                    &mut work)?;
                 raster(
                     &mut output,
                     &stamp,

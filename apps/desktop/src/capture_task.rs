@@ -205,6 +205,7 @@ fn execute(
         app_core::upload_png_bytes_with_progress(
             destination,
             png,
+            None,
             app_core::UploadCancellation::default(),
             None,
         )

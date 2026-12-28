@@ -23,6 +23,7 @@ use std::{rc::Rc, time::Duration};
 const SIDEBAR: std::ops::Range<Pixels> = px(160.)..px(360.);
 
 type Draw = Rc<dyn Fn(&mut Window, &mut App) -> AnyElement>;
+type PageShown = Rc<dyn Fn(usize, &mut App)>;
 
 /// One row that draws itself and is found by its keywords.
 #[derive(Clone)]
@@ -69,16 +70,22 @@ impl SettingGroup {
         self
     }
 
+    fn titled(&self, query: &str) -> bool {
+        self.title.to_lowercase().contains(query)
+    }
+
     fn matches(&self, query: &str) -> bool {
-        self.items.iter().any(|item| item.matches(query))
+        self.titled(query) || self.items.iter().any(|item| item.matches(query))
     }
 
     fn render(&self, ix: usize, query: &str, window: &mut Window, cx: &mut App) -> AnyElement {
+        // Found by its own title or that of its page, a group shows all of its rows.
+        let whole = self.titled(query) || !self.items.iter().any(|item| item.matches(query));
         let items: Vec<_> = self
             .items
             .iter()
             .enumerate()
-            .filter(|(_, item)| item.matches(query))
+            .filter(|(_, item)| whole || item.matches(query))
             .map(|(ix, item)| {
                 div()
                     .id(SharedString::from(format!("item-{ix}")))
@@ -139,11 +146,12 @@ pub struct Settings {
     pages: Vec<SettingPage>,
     sidebar_width: Pixels,
     first_page: usize,
+    on_page: Option<PageShown>,
 }
 
 impl Settings {
     pub fn new(id: impl Into<ElementId>, pages: Vec<SettingPage>) -> Self {
-        Self { id: id.into(), pages, sidebar_width: px(250.), first_page: 0 }
+        Self { id: id.into(), pages, sidebar_width: px(250.), first_page: 0, on_page: None }
     }
 
     pub fn sidebar_width(mut self, width: Pixels) -> Self {
@@ -154,6 +162,12 @@ impl Settings {
     /// The page to begin with.
     pub fn first_page(mut self, page: usize) -> Self {
         self.first_page = page;
+        self
+    }
+
+    /// Runs after another page came into view, also when a search brought it there.
+    pub fn on_page(mut self, shown: impl Fn(usize, &mut App) + 'static) -> Self {
+        self.on_page = Some(Rc::new(shown));
         self
     }
 }
@@ -213,7 +227,10 @@ impl RenderOnce for Settings {
             .pages
             .iter()
             .map(|page| {
-                (0..page.groups.len()).filter(|ix| page.groups[*ix].matches(&query)).collect()
+                let titled = page.title.to_lowercase().contains(&query);
+                (0..page.groups.len())
+                    .filter(|ix| titled || page.groups[*ix].matches(&query))
+                    .collect()
             })
             .collect();
         // A page without a match gives way to the first one that has some.
@@ -232,6 +249,9 @@ impl RenderOnce for Settings {
             }
             state.unfolded.replace(selected.page).is_some_and(|page| page != selected.page)
         });
+        if reveal && let Some(shown) = self.on_page.clone() {
+            cx.defer(move |cx| shown(selected.page, cx));
+        }
         let sidebar = self.render_sidebar(&state, &search, &shown, selected, reveal, window, cx);
         let content = match shown.get(selected.page) {
             Some(groups) if !groups.is_empty() => {

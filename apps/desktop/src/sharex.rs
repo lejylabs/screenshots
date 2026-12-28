@@ -41,7 +41,7 @@ pub(crate) fn upload_png(
 ) -> Result<serde_json::Value> {
     match prepared {
         ClassifiedUploadProfile::Native(destination) => {
-            let result = app_core::upload_png_bytes_with_progress(destination, png, cancel, None)?;
+            let result = app_core::upload_png_bytes_with_progress(destination, png, None, cancel, None)?;
             Ok(
                 serde_json::json!({"url":result.url,"thumbnail":result.thumbnail,"deletion":result.deletion}),
             )

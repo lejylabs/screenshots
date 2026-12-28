@@ -12,6 +12,7 @@ mod directory;
 #[path = "history_save.rs"]
 mod save;
 pub(crate) use directory::ensure_storage_directory;
+pub(crate) use save::known_capture_paths;
 pub use save::{
     CaptureSaveOutcome, PendingCaptureSave, copy_saved_image_with_history,
     copy_saved_png_with_history, pending_capture_save, recover_capture_save,

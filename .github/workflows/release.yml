@@ -273,8 +273,9 @@ jobs:
   build-macos:
     needs: check
     if: needs.check.outputs.build == 'true'
-    # GitHub often has no free macOS runner and then cancels the job.
-    runs-on: blacksmith-6vcpu-macos-15
+    # GitHub sometimes has no free macOS runner and cancels the job. "Re-run failed jobs" on the page
+    # of the run repeats only what is missing.
+    runs-on: macos-15
     timeout-minutes: 120
     steps:
       # The vendored cosmic-text fonts are Git LFS objects.

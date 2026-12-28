@@ -70,7 +70,7 @@ The **Release build** workflow (`.github/workflows/release.yml`) builds:
 - **Linux (`x86_64-unknown-linux-gnu`, on `ubuntu-24.04` / glibc 2.39 baseline):** portable
   `.tar.gz`, Debian `.deb`, and `.sha256` sidecars via `cargo xtask`, verified with
   `cargo xtask package-smoke` against Ubuntu 24.04's stock `libpipewire-0.3.so.0`.
-- **macOS (`aarch64-apple-darwin`, on Blacksmith's macOS 15 runner):** portable `.tar.gz`, `.app.tar.gz`, `.pkg`, and
+- **macOS (`aarch64-apple-darwin`, on `macos-15`):** portable `.tar.gz`, `.app.tar.gz`, `.pkg`, and
   `.sha256` sidecars via `cargo xtask`, verified with `cargo xtask package-smoke`. macOS builds are
   currently unsigned (no Apple Developer ID), so testers may need to clear Gatekeeper quarantine
   (`xattr -cr /Applications/Screenshots.app`).
@@ -121,7 +121,7 @@ Installed nightlies accept the new key only after a regular version that contain
 
 ## What the app does
 
-- It asks GitHub when the first window opens after a start, then at most once a day; Settings → General → Updates turns that off.
+- It asks GitHub when the first window opens after a start, then at most once a day; Settings → System → Updates turns that off.
   The request contains no user or device data beyond what any web request reveals.
 - Nightly builds are offered to nightly installations, or when switched on. Installed alpha versions
   are also offered later previews; everyone else gets regular versions only.

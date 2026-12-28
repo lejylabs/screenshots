@@ -59,6 +59,22 @@ Text (T)	Text (T)
 Number (N)	Nummer (N)
 Highlight (H)	Hervorheben (H)
 Spotlight (S)	Spotlight (S)
+Cut out a strip (O)	Streifen herausschneiden (O)
+Drag along what to leave out; the rest moves together when you finish	Ziehe über das, was wegfallen soll; der Rest rückt beim Fertigstellen zusammen
+The strips cover the whole image. Remove one.	Die Streifen bedecken das ganze Bild. Entferne einen.
+Speech balloon (U)	Sprechblase (U)
+Magnify (M)	Lupe (M)
+Insert image (I)	Bild einfügen (I)
+Drag from what you explain to where the text goes	Ziehe von der Stelle, die du erklärst, dorthin, wo der Text stehen soll
+Drag over the detail to enlarge	Ziehe über die Stelle, die vergrößert werden soll
+Choose an image to insert	Wähle ein Bild zum Einfügen
+Enlarge 2 times	2-fach vergrößern
+Enlarge 3 times	3-fach vergrößern
+Enlarge 4 times	4-fach vergrößern
+Preparing image…	Bild wird vorbereitet…
+Copy an image first, then paste it here.	Kopiere zuerst ein Bild und füge es dann hier ein.
+Insert a PNG, JPEG or WebP image	PNG-, JPEG- oder WebP-Bild einfügen
+Image memory limit reached. Remove all changes to insert more.	Speichergrenze für Bilder erreicht. Entferne alle Änderungen, um weitere einzufügen.
 Redact (X)	Schwärzen (X)
 Pixelate (P)	Verpixeln (P)
 Blur (B)	Weichzeichnen (B)
@@ -443,8 +459,57 @@ Capture delay in seconds, 1 to 60	Verzögerung in Sekunden, 1 bis 60
 Save folder	Speicherordner
 Change…	Ändern…
 File names	Dateinamen
-Use {date} and {time}. Leave empty for default names.	Du kannst {date} und {time} verwenden. Leer ergibt die Standardnamen.
-Capture filename template	Vorlage für Dateinamen
+One folder per month	Ein Ordner pro Monat
+Normal names	Normale Namen
+For screenshots, videos and GIFs. A taken name gets a number: (2).	Für Screenshots, Videos und GIFs. Ist ein Name schon vergeben, kommt eine Zahl dazu: (2).
+Names with a program	Namen mit Programm
+Used instead when the program in the picture is known.	Gilt stattdessen, wenn das Programm im Bild bekannt ist.
+Same as above	Wie oben
+Subfolder	Unterordner
+No subfolder	Kein Unterordner
+Sorts new files, for example {year}/{month}.	Sortiert neue Dateien, zum Beispiel {year}/{month}.
+Insert	Einfügen
+Example	Beispiel
+Counter	Zähler
+The next file with {counter} gets number {}.	Die nächste Datei mit {counter} bekommt die Nummer {}.
+Start again at 1	Wieder bei 1 beginnen
+The counter starts at 1 again.	Der Zähler beginnt wieder bei 1.
+Counter unchanged: {}	Zähler unverändert: {}
+Date	Datum
+Time	Uhrzeit
+Year	Jahr
+Month	Monat
+Day	Tag
+Hour	Stunde
+Minute	Minute
+Second	Sekunde
+Millisecond	Millisekunde
+Program	Programm
+Window title	Fenstertitel
+Width in pixels	Breite in Pixeln
+Height in pixels	Höhe in Pixeln
+Random characters	Zufällige Zeichen
+Random ID (cuid2)	Zufällige ID (cuid2)
+Name on the server	Name auf dem Server
+“Like the file” may reveal a window title. Cloud storage, S3 and FTP always get a random name.	„Wie die Datei“ kann einen Fenstertitel verraten. Cloud-Speicher, S3 und FTP bekommen immer einen zufälligen Namen.
+Always the same	Immer gleich
+Like the file	Wie die Datei
+Random	Zufällig
+File names unchanged: {}	Dateinamen unverändert: {}
+These file names are already in use.	Diese Dateinamen gelten schon.
+Saving the file names…	Dateinamen werden gespeichert…
+File names saved.	Dateinamen gespeichert.
+Write a length as a number, for example {counter:4}	Schreibe eine Länge als Zahl, zum Beispiel {counter:4}
+{} can be {} to {} characters long	{} kann {} bis {} Zeichen lang sein
+Unknown placeholder {}	Unbekannter Platzhalter {}
+{} has no length	{} hat keine Länge
+These characters cannot be used in a name: < > : " / \ | ? *	Diese Zeichen gehen in einem Namen nicht: < > : " / \ | ? *
+Placeholders are written as {date}	Platzhalter schreibt man so: {date}
+A name pattern can have at most {} characters	Ein Namensmuster kann höchstens {} Zeichen haben
+Leave out the file extension; it follows the chosen format	Lass die Dateiendung weg, sie richtet sich nach dem gewählten Format
+Use at most {} folders inside each other	Nimm höchstens {} Ordner ineinander
+Write folders like {year}/{month}, without a / at the start or end	Schreibe Ordner wie {year}/{month}, ohne / am Anfang oder Ende
+Counter and random characters only work in file names	Zähler und zufällige Zeichen gehen nur in Dateinamen
 “Save as” format	Format für „Speichern unter“
 Suggested format. Typing another extension overrides it.	Vorgeschlagenes Format. Eine andere Dateiendung geht vor.
 JPEG quality	JPEG-Qualität
@@ -500,8 +565,6 @@ Frame every new screenshot	Jeden neuen Screenshot gestalten
 Uses the background and effects below, also when you finish the tools.	Nimmt Hintergrund und Effekte von unten, auch nach dem Bearbeiten.
 Remember window and program	Fenster und Programm merken
 Lets you search for them in the library. Stays on this computer.	Damit kannst du in der Bibliothek danach suchen. Bleibt auf diesem Computer.
-One folder per month	Ein Ordner pro Monat
-Saves new screenshots into folders like 2026-12.	Speichert neue Screenshots in Ordner wie 2026-12.
 Screenshot format	Format der Screenshots
 For screenshots saved automatically. JPEG uses the quality below.	Für automatisch gespeicherte Screenshots. JPEG nimmt die Qualität von unten.
 Automatic	Automatisch
@@ -528,7 +591,6 @@ Show diagnostics	Diagnose anzeigen
 Open test overlay	Test-Overlay öffnen
 Close overlays	Overlays schließen
 Appearance	Aussehen
-Startup	Start der App
 Updates	Updates
 Network	Netzwerk
 Backup	Sicherung
@@ -541,7 +603,24 @@ Picture	Bild
 For one image: More actions in the library, Background and effects.	Für ein einzelnes Bild: in der Bibliothek „Weitere Aktionen“, dann „Hintergrund und Effekte“.
 Screenshots	Screenshots
 Watched folders	Überwachte Ordner
-Save as	Speichern unter
+Videos and GIFs	Videos und GIFs
+Uploads	Hochladen
+System	System
+Time to get ready after choosing the area.	Zeit zum Vorbereiten, nachdem du den Bereich gewählt hast.
+Start and quit	Starten und beenden
+Taking a screenshot	Beim Aufnehmen
+Sound	Ton
+Storage location	Speicherort
+Formats	Formate
+Library	Bibliothek
+Add a destination	Ziel hinzufügen
+Every upload	Bei jedem Upload
+For a host that asks for a token, an API key or a password.	Für einen Host, der ein Token, einen API-Schlüssel oder ein Passwort verlangt.
+Diagnostics	Diagnose
+State of the tray icon and the capture windows, and a test of them.	Zustand des Symbols im Infobereich und der Aufnahmefenster, mit einem Test dafür.
+metadata	Metadaten
+language	Sprache
+nightly builds	Nightly-Versionen
 Shortcuts and results	Tastenkürzel und Ergebnisse
 Current destination	Aktuelles Ziel
 Saved destinations	Gespeicherte Ziele
@@ -607,7 +686,8 @@ Preset names must be unique	Jeder Name darf nur einmal vorkommen
 Public address of the files	Öffentliche Adresse der Dateien
 Endpoint	Endpunkt
 Bucket	Bucket
-Folder (optional)	Ordner (freiwillig)
+Folder (optional)	Ordner (optional)
+Server region	Region des Servers
 Access key ID	Zugriffsschlüssel-ID
 Secret access key	Geheimer Zugriffsschlüssel
 Server	Server
@@ -927,10 +1007,6 @@ JPEG quality unchanged: {}	JPEG-Qualität unverändert: {}
 Saving default export format…	Standardformat wird gespeichert…
 Default export format saved: {}	Standardformat gespeichert: {}
 Default export format unchanged: {}	Standardformat unverändert: {}
-Filename template unchanged: {}	Vorlage für Dateinamen unverändert: {}
-Filename template already active.	Diese Vorlage für Dateinamen gilt schon.
-Saving filename template…	Vorlage für Dateinamen wird gespeichert…
-Filename template saved.	Vorlage für Dateinamen gespeichert.
 Search by name, date, window, program or tag…	Nach Name, Datum, Fenster, Programm oder Tag suchen…
 Loading history…	Bibliothek wird geladen…
 No matching history entries	Keine passenden Einträge
@@ -1253,7 +1329,11 @@ Title bar	Titelleiste
 Lines	Linien
 Quiet text	Leiser Text
 Accent	Akzent
-Colors look like #1e1e2e. Text that would be hard to read is adjusted.	Farben sehen so aus: #1e1e2e. Schlecht lesbarer Text wird angepasst.
+Click a color, then choose it above or type a code like #1e1e2e. Text that would be hard to read is adjusted.	Klicke eine Farbe an und wähle sie hier oben aus oder tippe einen Code wie #1e1e2e. Schlecht lesbarer Text wird angepasst.
+Choose a color	Farbe wählen
+Choose: {}	Auswählen: {}
+Hue	Farbton
+Saturation and brightness	Sättigung und Helligkeit
 Settings are being saved. Try again in a moment.	Die Einstellungen werden gerade gespeichert. Versuch es gleich noch einmal.
 Import theme (JSON)	Theme importieren (JSON)
 Theme exported · {}	Theme exportiert · {}

@@ -89,9 +89,7 @@ impl FormatCatalog {
 
     #[cfg(test)]
     fn isolated() -> Self {
-        let name = app_core::capture_file_name("UiFormats")
-            .expect("fixed test filename")
-            .unwrap();
+        let name = app_core::cuid2(24);
         let root = std::env::temp_dir().join(format!("screenshots-{name}"));
         std::fs::create_dir(&root).expect("own a new private UI configuration directory");
         Self {

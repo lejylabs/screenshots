@@ -119,7 +119,7 @@ async fn direct_pictures(
                         ..Default::default()
                     };
                     overlay.present(shot.clone(), render_frame(&shot), &setup, false, window, cx);
-                    overlay.targets = selection::window_targets(&windows, &shot, 0);
+                    overlay.targets = selection::window_targets(&windows, &shot, None);
                     overlay
                 })
             })
@@ -166,10 +166,10 @@ async fn direct_pictures(
             })
         })
         .map_err(|e| e.to_string())?;
-    for (stage, name) in ["pick", "selected", "annotate", "text", "toolbar", "other", "waiting"].into_iter().enumerate() {
+    for (stage, name) in ["pick", "selected", "annotate", "text", "toolbar", "other", "waiting", "reach", "callouts", "balloon", "lens"].into_iter().enumerate() {
         editor
             .update(cx, |editor, window, cx| {
-                editor.set_pick_targets(&windows, 0, cx);
+                editor.set_pick_targets(&windows, None, cx);
                 editor.prepare_direct_probe(stage, window, cx);
             })
             .map_err(|e| e.to_string())?;
@@ -523,9 +523,13 @@ fn gallery() {
                         for (section, name) in [
                             (workspace::SettingsSection::General, "general"),
                             (workspace::SettingsSection::Capture, "capture"),
+                            #[cfg(target_os = "windows")]
+                            (workspace::SettingsSection::Recording, "recording"),
                             (workspace::SettingsSection::Files, "files"),
                             (workspace::SettingsSection::Shortcuts, "shortcuts"),
                             (workspace::SettingsSection::Destinations, "destinations"),
+                            (workspace::SettingsSection::Uploads, "uploads"),
+                            (workspace::SettingsSection::System, "system"),
                         ] {
                             handle
                                 .update(cx, |state, _, cx| state.show_settings(section, cx))
@@ -557,6 +561,11 @@ fn gallery() {
                             .map_err(|e| e.to_string())?;
                         snapshot(any, &output, format!("{prefix}-5-theme-menu.png"), cx).await?;
                         step(cx, "escape")?;
+                        handle
+                            .update(cx, |state, _, cx| {
+                                state.show_settings(workspace::SettingsSection::Destinations, cx)
+                            })
+                            .map_err(|e| e.to_string())?;
                         for (kind, name) in [
                             (workspace::StorageKind::S3, "s3"),
                             (

@@ -1,6 +1,6 @@
 # Uploads
 
-Nothing is uploaded until you set up a destination. After that, an upload starts only when you ask for it, or after every capture if you switch on **Settings → Capture → Upload right away**.
+Nothing is uploaded until you set up a destination. After that, an upload starts only when you ask for it, or after every capture if you switch on **Settings → Uploads → Upload right away**.
 
 Set up destinations under **Settings → Upload destinations** and switch between saved ones with **Upload to** in the left column.
 
@@ -42,7 +42,7 @@ For headers, query parameters and other details, write a profile and load it wit
 | FTPS, SFTP or FTP | Server, folder and login. SFTP additionally needs the SHA256 fingerprint of the server key |
 | screenshots cloud | Address and access token. Links expire after the time the cloud allows |
 
-Every file gets a random name. FTP without encryption sends your password and files readably; prefer FTPS or SFTP.
+Every file gets a random name here. FTP without encryption sends your password and files readably; prefer FTPS or SFTP.
 
 ## Logins
 
@@ -50,6 +50,7 @@ Tokens and passwords are stored in the Windows Credential Manager, never in the 
 
 ## Before you upload
 
+- A web server is told the neutral name `screenshot.png`. **Settings → Uploads → Name on the server** can send the name of the file or a random one instead. The name of the file may contain a window title. Copied text always keeps a neutral name.
 - **Remove metadata** sends saved images as PNG without embedded metadata. It is off by default.
 - Canceling stops sending, but a server may already have received the picture.
 - Removing an entry from the upload history does not delete anything on the server.

@@ -6,7 +6,7 @@ use anyhow::{Context, Result, ensure};
 use image::RgbaImage;
 use std::time::{Duration, Instant};
 use windows_sys::Win32::{
-    Foundation::POINT,
+    Foundation::{HWND, POINT},
     Graphics::Gdi::*,
     UI::{
         HiDpi::{
@@ -14,8 +14,9 @@ use windows_sys::Win32::{
             SetThreadDpiAwarenessContext,
         },
         Input::KeyboardAndMouse::{
-            GetAsyncKeyState, INPUT, INPUT_0, INPUT_MOUSE, MOUSEEVENTF_WHEEL, MOUSEINPUT, SendInput,
-            VK_ESCAPE,
+            GetAsyncKeyState, INPUT, INPUT_0, INPUT_KEYBOARD, INPUT_MOUSE, KEYBDINPUT,
+            KEYEVENTF_EXTENDEDKEY, KEYEVENTF_KEYUP, MOUSEEVENTF_WHEEL, MOUSEINPUT, SendInput,
+            VK_DOWN, VK_ESCAPE, VK_NEXT,
         },
         WindowsAndMessaging::*,
     },
@@ -190,7 +191,30 @@ impl Drop for Grabber {
     }
 }
 
+/// Not every window listens to the wheel. Later ways are only tried while nothing has moved.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum ScrollWay {
+    Wheel,
+    /// What a click on the scrollbar arrow sends.
+    Message,
+    Arrow,
+    Page,
+}
+
+impl ScrollWay {
+    fn next(self) -> Option<Self> {
+        match self {
+            Self::Wheel => Some(Self::Message),
+            Self::Message => Some(Self::Arrow),
+            Self::Arrow => Some(Self::Page),
+            Self::Page => None,
+        }
+    }
+}
+
 struct Desktop<'a> {
+    way: ScrollWay,
+    window: HWND,
     grabber: Grabber,
     center: POINT,
     started: Instant,
@@ -215,6 +239,65 @@ impl ScrollArea for Desktop<'_> {
     }
 
     fn scroll(&mut self, notches: u32) -> Result<()> {
+        match self.way {
+            ScrollWay::Wheel => self.turn_wheel(notches),
+            ScrollWay::Message => {
+                let target = unsafe { WindowFromPoint(self.center) };
+                for _ in 0..notches * 3 {
+                    ensure!(
+                        unsafe { PostMessageW(target, WM_VSCROLL, SB_LINEDOWN as usize, 0) } != 0,
+                        "Windows did not allow scrolling this window"
+                    );
+                }
+                Ok(())
+            }
+            ScrollWay::Arrow => self.press(VK_DOWN, notches * 3),
+            ScrollWay::Page => self.press(VK_NEXT, 1),
+        }
+    }
+
+    fn try_another_way(&mut self) -> bool {
+        self.way.next().map(|way| self.way = way).is_some()
+    }
+
+    fn stopped(&mut self) -> Result<bool> {
+        ensure!(
+            !(self.canceled)() && unsafe { GetAsyncKeyState(VK_ESCAPE.into()) } == 0,
+            "Canceled"
+        );
+        Ok(moved(self.center) || self.started.elapsed() > Duration::from_secs(120))
+    }
+}
+
+impl Desktop<'_> {
+    /// Keys go to the active window, so it must still be the chosen one.
+    fn press(&self, key: u16, times: u32) -> Result<()> {
+        for _ in 0..times {
+            ensure!(
+                unsafe { GetForegroundWindow() } == self.window,
+                "Another window became active"
+            );
+            let input = [0, KEYEVENTF_KEYUP].map(|up| INPUT {
+                r#type: INPUT_KEYBOARD,
+                Anonymous: INPUT_0 {
+                    ki: KEYBDINPUT {
+                        wVk: key,
+                        wScan: 0,
+                        dwFlags: KEYEVENTF_EXTENDEDKEY | up,
+                        time: 0,
+                        dwExtraInfo: 0,
+                    },
+                },
+            });
+            ensure!(
+                unsafe { SendInput(2, input.as_ptr(), std::mem::size_of::<INPUT>() as i32) } == 2,
+                "Windows did not allow scrolling this window"
+            );
+        }
+        Ok(())
+    }
+
+    fn turn_wheel(&self, notches: u32) -> Result<()> {
         // Single notches, because some windows ignore the size of a larger step.
         for _ in 0..notches {
             let input = INPUT {
@@ -237,14 +320,6 @@ impl ScrollArea for Desktop<'_> {
         }
         Ok(())
     }
-
-    fn stopped(&mut self) -> Result<bool> {
-        ensure!(
-            !(self.canceled)() && unsafe { GetAsyncKeyState(VK_ESCAPE.into()) } == 0,
-            "Canceled"
-        );
-        Ok(moved(self.center) || self.started.elapsed() > Duration::from_secs(120))
-    }
 }
 
 /// The user took the mouse back.
@@ -254,7 +329,7 @@ fn moved(from: POINT) -> bool {
     known && ((now.x - from.x).abs() > 12 || (now.y - from.y).abs() > 12)
 }
 
-/// Turns the mouse wheel over the area until its end and joins the pictures.
+/// Scrolls the window under the area until its end and joins the pictures.
 /// Moving the mouse stops early and keeps the result; Esc discards it.
 pub fn capture_scrolling_area(
     area: ScreenArea,
@@ -267,7 +342,7 @@ pub fn capture_scrolling_area(
         y: area.y + area.height as i32 / 2,
     };
     let mut before = POINT { x: 0, y: 0 };
-    unsafe {
+    let window = unsafe {
         let window = GetAncestor(WindowFromPoint(center), GA_ROOT);
         ensure!(!window.is_null(), "There is no window in this area");
         let mut process = 0;
@@ -284,8 +359,11 @@ pub fn capture_scrolling_area(
         );
         // Forget an Esc from before this capture.
         GetAsyncKeyState(VK_ESCAPE.into());
-    }
+        window
+    };
     let result = scroll_through(&mut Desktop {
+        way: ScrollWay::Wheel,
+        window,
         grabber,
         center,
         started: Instant::now(),

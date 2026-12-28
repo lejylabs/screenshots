@@ -65,8 +65,91 @@ pub fn remove_image_strip_with_cancel(
     Ok(output)
 }
 
+/// A band across the whole image that the finished picture leaves out.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ImageCut {
+    /// Columns instead of rows.
+    pub vertical: bool,
+    pub start: u32,
+    pub length: u32,
+}
+
+/// What the cuts leave of one axis of `area`, as start and length inside it.
+fn kept(area: crate::PixelRegion, vertical: bool, cuts: &[ImageCut]) -> Vec<(u32, u32)> {
+    let (origin, extent) = if vertical {
+        (area.x, area.width)
+    } else {
+        (area.y, area.height)
+    };
+    let mut bands: Vec<(u32, u32)> = cuts
+        .iter()
+        .filter(|cut| cut.vertical == vertical)
+        .map(|cut| {
+            let at = |value: u32| value.saturating_sub(origin).min(extent);
+            (at(cut.start), at(cut.start.saturating_add(cut.length)))
+        })
+        .collect();
+    bands.sort_unstable();
+    let (mut parts, mut from) = (Vec::new(), 0);
+    for (start, end) in bands.into_iter().chain([(extent, extent)]) {
+        if start > from {
+            parts.push((from, start - from));
+        }
+        from = from.max(end);
+    }
+    parts
+}
+
+/// False when nothing would be left of `area`.
+pub fn cuts_leave_something(area: crate::PixelRegion, cuts: &[ImageCut]) -> bool {
+    [false, true].iter().all(|vertical| !kept(area, *vertical, cuts).is_empty())
+}
+
+/// Leaves out all cuts at once. `image` shows `area`, in which the cuts are counted.
+pub fn remove_image_cuts(
+    image: &RgbaImage,
+    area: crate::PixelRegion,
+    cuts: &[ImageCut],
+) -> Result<RgbaImage, CaptureError> {
+    let (rows, columns) = (kept(area, false, cuts), kept(area, true, cuts));
+    let sum = |parts: &[(u32, u32)]| parts.iter().map(|(_, length)| length).sum::<u32>();
+    let (width, height) = (sum(&columns), sum(&rows));
+    if image.dimensions() != (area.width, area.height) || width == 0 || height == 0 {
+        return Err(CaptureError::Backend("The cuts leave nothing of the image".into()));
+    }
+    let mut data = Vec::with_capacity(width as usize * height as usize * 4);
+    let stride = area.width as usize * 4;
+    for y in rows.iter().flat_map(|(start, length)| *start..start + length) {
+        let row = &image.as_raw()[y as usize * stride..][..stride];
+        for (start, length) in &columns {
+            data.extend_from_slice(&row[*start as usize * 4..][..*length as usize * 4]);
+        }
+    }
+    RgbaImage::from_raw(width, height, data)
+        .ok_or_else(|| CaptureError::Backend("The cut image is incomplete".into()))
+}
+
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn overlapping_cuts_on_both_axes_join_the_rest_exactly() {
+        let area = crate::PixelRegion { x: 10, y: 20, width: 8, height: 6 };
+        let image = RgbaImage::from_fn(8, 6, |x, y| Rgba([x as u8, y as u8, 3, 255]));
+        let cut = |vertical, start, length| ImageCut { vertical, start, length };
+        // Columns 2..5, rows 0..1 and a cut that lies outside.
+        let cuts = [cut(true, 12, 2), cut(true, 13, 2), cut(false, 0, 21), cut(false, 90, 5)];
+        let left = remove_image_cuts(&image, area, &cuts).unwrap();
+        assert_eq!(left.dimensions(), (5, 5));
+        let columns = [0, 1, 5, 6, 7];
+        for (x, y, pixel) in left.enumerate_pixels() {
+            assert_eq!(pixel.0, [columns[x as usize], y as u8 + 1, 3, 255]);
+        }
+        assert!(cuts_leave_something(area, &cuts));
+        let all = [cut(false, 20, 4), cut(false, 23, 9)];
+        assert!(!cuts_leave_something(area, &all));
+        assert!(remove_image_cuts(&image, area, &all).is_err());
+    }
+
     use super::*;
     use image::Rgba;
 

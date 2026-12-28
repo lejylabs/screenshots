@@ -46,9 +46,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # The app needs newer PipeWire headers than Ubuntu 24.04 provides. GitHub often has no
-        # free macOS runner, so that job runs on Blacksmith.
-        os: [windows-latest, ubuntu-26.04, blacksmith-6vcpu-macos-15]
+        # The app needs newer PipeWire headers than Ubuntu 24.04 provides.
+        # GitHub sometimes has no free macOS runner and cancels that job; run it again then. A release
+        # does not wait for it.
+        os: [windows-latest, ubuntu-26.04, macos-15]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:

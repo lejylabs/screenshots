@@ -27,8 +27,8 @@ While choosing an area:
 
 A canceled capture leaves no file, no library entry and the clipboard unchanged.
 
-The normal selection ends at the edge of a display. For an area across several displays use **Several areas…**; there `Backspace` or a right click takes back the last one.
+On Windows the drag may continue on the next display. The picture then holds both parts, and any gap between the displays stays transparent. This works for the first area as long as nothing is drawn yet; with `Ctrl` the area ends at the edge of the display. In **Several areas…** `Backspace` or a right click takes back the last area.
 
-**Settings → Capture → Background and effects** can frame every new screenshot. It is off by default.
+**Settings → Screenshots → Background and effects** can frame every new screenshot. It is off by default.
 
 Displays with different scaling have had little testing.

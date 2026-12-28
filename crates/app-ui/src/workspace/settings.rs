@@ -6,37 +6,53 @@ use crate::ui::{SettingGroup, SettingItem, SettingPage, Settings};
 pub enum SettingsSection {
     General,
     Capture,
+    #[cfg(target_os = "windows")]
+    Recording,
     Files,
     Shortcuts,
     Destinations,
+    Uploads,
+    System,
 }
 
 impl SettingsSection {
-    const ALL: [Self; 5] = [
+    pub(crate) const ALL: &'static [Self] = &[
         Self::General,
         Self::Capture,
+        #[cfg(target_os = "windows")]
+        Self::Recording,
         Self::Files,
         Self::Shortcuts,
         Self::Destinations,
+        Self::Uploads,
+        Self::System,
     ];
 
     pub(super) fn title(self) -> &'static str {
         match self {
             Self::General => "General",
-            Self::Capture => "Capture",
+            Self::Capture => "Screenshots",
+            #[cfg(target_os = "windows")]
+            Self::Recording => "Videos and GIFs",
             Self::Files => "Files",
             Self::Shortcuts => "Shortcuts",
             Self::Destinations => "Upload destinations",
+            Self::Uploads => "Uploads",
+            Self::System => "System",
         }
     }
 
     pub(super) fn keywords(self) -> &'static [&'static str] {
         match self {
-            Self::General => &["theme", "appearance", "startup", "updates", "proxy", "backup", "diagnostics"],
-            Self::Capture => &["delay", "after capture", "copy", "save", "recording", "sound", "microphone"],
-            Self::Files => &["folder", "names", "jpeg", "quality", "format"],
+            Self::General => &["theme", "appearance", "language", "desktop message", "startup"],
+            Self::Capture => &["delay", "after capture", "copy", "save", "background", "ocr"],
+            #[cfg(target_os = "windows")]
+            Self::Recording => &["recording", "sound", "microphone", "camera"],
+            Self::Files => &["folder", "names", "jpeg", "quality", "format", "library"],
             Self::Shortcuts => &["hotkeys", "keyboard", "keys"],
-            Self::Destinations => &["login", "token", "server", "sharex", "metadata"],
+            Self::Destinations => &["login", "token", "server", "sharex"],
+            Self::Uploads => &["automatic upload", "copy link", "metadata", "privacy"],
+            Self::System => &["updates", "nightly builds", "proxy", "backup", "diagnostics"],
         }
     }
 
@@ -44,9 +60,13 @@ impl SettingsSection {
         match self {
             Self::General => "nav-settings",
             Self::Capture => "capture-options",
+            #[cfg(target_os = "windows")]
+            Self::Recording => "record-screen",
             Self::Files => "settings-files",
             Self::Shortcuts => "settings-shortcuts",
             Self::Destinations => "nav-destination",
+            Self::Uploads => "nav-uploads",
+            Self::System => "check-updates",
         }
     }
 }
@@ -98,6 +118,7 @@ fn item<E: IntoElement>(
 impl CaptureWorkspace {
     pub(super) fn render_settings(&self, page: Page, cx: &mut Context<Self>) -> gpui::Div {
         let owner = cx.entity().downgrade();
+        let shown = owner.clone();
         let selected = SettingsSection::ALL
             .iter()
             .position(|section| *section == self.settings_section)
@@ -131,15 +152,21 @@ impl CaptureWorkspace {
                     Settings::new(
                         ("workspace-settings", self.settings_visit),
                         SettingsSection::ALL
+                            .iter()
                             .map(|section| {
                                 SettingPage::new(
                                     tr(section.title()),
                                     ui_icon(cx, section.icon(), 16.),
-                                    section_groups(section, &owner),
+                                    section_groups(*section, &owner),
                                 )
                             })
-                            .into(),
+                            .collect(),
                     )
+                    .on_page(move |page, cx| {
+                        if let Some(section) = SettingsSection::ALL.get(page) {
+                            shown.update(cx, |this, cx| this.settings_page_shown(*section, cx)).ok();
+                        }
+                    })
                     .sidebar_width(px(if compact { 180. } else { 220. }))
                     .first_page(selected),
                 ),
@@ -292,28 +319,182 @@ impl CaptureWorkspace {
         ))
     }
 
+    /// A pattern with a menu that writes a placeholder where the cursor is.
+    fn name_field(
+        &self,
+        id: &'static str,
+        name: &'static str,
+        input: &Option<gpui::Entity<crate::ui::InputState>>,
+        blocked: bool,
+        in_file: bool,
+    ) -> impl Iterator<Item = gpui::Div> + use<> {
+        input.clone().into_iter().map(move |input| {
+            let target = input.clone();
+            div()
+                .flex()
+                .items_center()
+                .gap_2()
+                .child(
+                    div().w(px(240.)).child(
+                        Input::new(&input).id(id).aria_label(tr(name)).disabled(blocked),
+                    ),
+                )
+                .child(
+                    Button::new((id, 1_usize))
+                        .outline()
+                        .small()
+                        .accessibility_label(format!("{}: {}", tr(name), tr("Insert")))
+                        .label(tr("Insert"))
+                        .dropdown_caret(true)
+                        .disabled(blocked)
+                        .dropdown_menu(move |menu, _, _| {
+                            app_core::NAME_PLACEHOLDERS
+                                .iter()
+                                // Neither a counter nor random characters for folders.
+                                .take(if in_file { usize::MAX } else { 3 })
+                                .enumerate()
+                                .fold(menu, |menu, (index, group)| {
+                                    let menu = if index == 0 { menu } else { menu.separator() };
+                                    group.iter().fold(menu, |menu, (placeholder, meaning)| {
+                                        let target = target.clone();
+                                        menu.item(
+                                            PopupMenuItem::new(format!(
+                                                "{} – {placeholder}",
+                                                tr(*meaning)
+                                            ))
+                                            .on_click(move |_, window, cx| {
+                                                target.update(cx, |input, cx| {
+                                                    input.insert(*placeholder, window, cx);
+                                                    input.focus(window, cx);
+                                                });
+                                            }),
+                                        )
+                                    })
+                                })
+                        }),
+                )
+        })
+    }
+
     fn render_file_names(&self, page: Page, cx: &mut Context<Self>) -> gpui::Div {
         let blocked = page.unavailable || self.preview_active;
+        let input = &self.filename_template_input;
+        row(cx, "Normal names", "For screenshots, videos and GIFs. A taken name gets a number: (2).")
+            .children(self.name_field(
+                "capture-filename-template",
+                "Normal names",
+                input,
+                blocked,
+                true,
+            ))
+    }
+
+    fn render_window_names(&self, page: Page, cx: &mut Context<Self>) -> gpui::Div {
+        let blocked = page.unavailable || self.preview_active;
+        let input = &self.window_name_input;
+        row(cx, "Names with a program", "Used instead when the program in the picture is known.")
+            .children(self.name_field(
+                "window-name-template",
+                "Names with a program",
+                input,
+                blocked,
+                true,
+            ))
+    }
+
+    fn render_folder_template(&self, page: Page, cx: &mut Context<Self>) -> gpui::Div {
+        let blocked = page.unavailable || self.preview_active;
+        let input = &self.folder_template_input;
+        row(cx, "Subfolder", "Sorts new files, for example {year}/{month}.").children(
+            self.name_field("folder-template", "Subfolder", input, blocked, false),
+        )
+    }
+
+    /// What the typed patterns produce, before they are saved.
+    fn render_name_example(&self, page: Page, cx: &mut Context<Self>) -> gpui::Div {
+        let blocked = page.unavailable || self.preview_active;
+        let typed = self.typed_naming(cx).unwrap_or_else(|| self.naming());
+        let size = app_core::NameDetails { width: 1920, height: 1080, ..Default::default() };
+        let title = tr("Window title");
+        let window = app_core::NameDetails {
+            app: "Firefox",
+            title: &title,
+            ..size
+        };
+        let number = self.capture_number.unwrap_or(1);
+        let example = |details| typed.example(details, number, "png");
+        let lines = example(size).and_then(|plain| {
+            let named = Some(example(window)?).filter(|named| *named != plain);
+            Ok(std::iter::once(plain).chain(named).collect::<Vec<_>>())
+        });
+        let wrong = lines.is_err();
+        let lines = lines.unwrap_or_else(|error| vec![tr(format!("{error:#}")).to_string()]);
+        let colors = cx.theme().colors;
+        let unchanged = typed == self.naming();
+        div()
+            .flex()
+            .flex_wrap()
+            .items_center()
+            .gap_x_4()
+            .gap_y_2()
+            .child(
+                div()
+                    .flex_1()
+                    .min_w(px(220.))
+                    .flex()
+                    .flex_col()
+                    .child(div().text_sm().child(tr("Example")))
+                    .children(lines.into_iter().map(|line| {
+                        div()
+                            .text_xs()
+                            .text_color(if wrong { colors.danger } else { colors.muted_foreground })
+                            .child(line)
+                    })),
+            )
+            .child(ui_button(
+                cx,
+                "save-filename-template",
+                "Save",
+                blocked || wrong || unchanged,
+                false,
+                cx.listener(|this, _, _, cx| this.save_filename_template(cx)),
+            ))
+    }
+
+    fn render_counter(&self, page: Page, cx: &mut Context<Self>) -> gpui::Div {
+        let number = self.capture_number.unwrap_or(1);
+        row(cx, "Counter", format!("The next file with {{counter}} gets number {number}.")).child(
+            ui_button(
+                cx,
+                "restart-counter",
+                "Start again at 1",
+                page.unavailable || number == 1,
+                false,
+                cx.listener(|this, _, _, cx| this.restart_capture_number(cx)),
+            ),
+        )
+    }
+
+    fn render_upload_name(&self, cx: &mut Context<Self>) -> gpui::Div {
+        let names = app_core::UploadName::ALL;
+        let selected = names.iter().position(|name| *name == self.preferences.upload_name);
         row(
             cx,
-            "File names",
-            "Use {date} and {time}. Leave empty for default names.",
+            "Name on the server",
+            "“Like the file” may reveal a window title. Cloud storage, S3 and FTP always get a random name.",
         )
-        .children(self.filename_template_input.iter().map(|input| {
-            div().w(px(200.)).child(
-                Input::new(input)
-                    .id("capture-filename-template")
-                    .aria_label(tr("Capture filename template"))
-                    .disabled(blocked),
-            )
-        }))
-        .child(ui_button(
+        .child(super::choice_menu(
             cx,
-            "save-filename-template",
-            "Save",
-            blocked,
-            false,
-            cx.listener(|this, _, _, cx| this.save_filename_template(cx)),
+            ("upload-name", 0),
+            tr("Name on the server").to_string(),
+            names.iter().map(|name| name.label().into()).collect(),
+            selected.unwrap_or_default(),
+            self.settings_saving,
+            |this, index, cx| {
+                if let Some(name) = app_core::UploadName::ALL.get(index) {
+                    this.change_preferences(|preferences| preferences.upload_name = *name, cx);
+                }
+            },
         ))
     }
 
@@ -593,12 +774,7 @@ impl CaptureWorkspace {
         ];
         let recording = self.preferences.recording;
         let blocked = self.settings_loading || self.settings_saving;
-        row(
-            cx,
-            "Start and length",
-            "A video ends after 60 minutes, a GIF after 60 seconds at the latest.",
-        )
-        .child(choice_menu(
+        let start = row(cx, "Start", "Time to get ready after choosing the area.").child(choice_menu(
             cx,
             ("recording-countdown", 0),
             "Start".into(),
@@ -615,7 +791,12 @@ impl CaptureWorkspace {
                     cx,
                 )
             },
-        ))
+        ));
+        let length = row(
+            cx,
+            "Length",
+            "A video ends after 60 minutes, a GIF after 60 seconds at the latest.",
+        )
         .child(choice_menu(
             cx,
             ("recording-length", 0),
@@ -632,7 +813,8 @@ impl CaptureWorkspace {
                     cx,
                 )
             },
-        ))
+        ));
+        div().flex().flex_col().gap_4().child(start).child(length)
     }
 
     #[cfg(target_os = "windows")]
@@ -728,17 +910,6 @@ impl CaptureWorkspace {
             "Lets you search for them in the library. Stays on this computer.",
             self.preferences.remember_window,
             |preferences, on| preferences.remember_window = on,
-            cx,
-        )
-    }
-
-    fn render_month_folders(&self, cx: &mut Context<Self>) -> gpui::Div {
-        self.preference(
-            "month-folders",
-            "One folder per month",
-            "Saves new screenshots into folders like 2026-12.",
-            self.preferences.month_folders,
-            |preferences, on| preferences.month_folders = on,
             cx,
         )
     }
@@ -976,8 +1147,12 @@ impl CaptureWorkspace {
         div()
             .flex()
             .flex_col()
-            .items_start()
             .gap_2()
+            .child(row(
+                cx,
+                "Diagnostics",
+                "State of the tray icon and the capture windows, and a test of them.",
+            )
             .child(ui_button(
                 cx,
                 "toggle-diagnostics",
@@ -992,14 +1167,14 @@ impl CaptureWorkspace {
                     this.diagnostics = !this.diagnostics;
                     cx.notify();
                 }),
-            ))
+            )))
             .when(self.diagnostics, |view| {
                 view.child(hint(cx, self.tray_status.clone()))
                     .child(hint(
                         cx,
                         format!("{} overlay window(s)", self.overlays.len()),
                     ))
-                    .child(capture_button(
+                    .child(div().flex().flex_wrap().gap_2().child(capture_button(
                         cx,
                         "open-probe",
                         "Open test overlay",
@@ -1012,7 +1187,7 @@ impl CaptureWorkspace {
                         "Close overlays",
                         false,
                         cx.listener(|this, _, _, cx| this.cancel_overlays(cx)),
-                    ))
+                    )))
             })
     }
 }
@@ -1022,246 +1197,296 @@ fn section_groups(
     owner: &gpui::WeakEntity<CaptureWorkspace>,
 ) -> Vec<SettingGroup> {
     let group = |title: &'static str| SettingGroup::new(tr(title));
+    let message = group("Desktop message")
+        .item(item(
+            owner,
+            &["Show a message on the desktop", "desktop message", "notification", "toast"],
+            |this, _, cx| this.render_desktop_message(cx),
+        ));
+    #[cfg(target_os = "windows")]
+    let message = message
+        .item(item(
+            owner,
+            &["Preview", "Show for", "Position", "toast", "duration", "seconds", "corner"],
+            |this, _, cx| this.render_message_look(cx),
+        ));
+    let taking = group("Taking a screenshot")
+        .item(item(
+            owner,
+            &["Delay", "timer", "countdown"],
+            |this, page, cx| this.render_delay(page, cx),
+        ));
+    #[cfg(target_os = "windows")]
+    let taking = taking
+        .item(item(
+            owner,
+            &["Include the mouse pointer", "mouse pointer", "cursor"],
+            |this, _, cx| this.render_capture_pointer(cx),
+        ));
     match section {
         SettingsSection::General => vec![
-            group("Appearance").item(item(
-                owner,
-                &["appearance", "theme", "color", "dark", "light", "oldschool", "classic"],
-                |this, _, cx| this.render_theme(cx),
-            ))
-            .item(item(
-                owner,
-                &["own themes", "color", "import theme", "export theme", "share", "json"],
-                |this, _, cx| this.render_own_themes(cx),
-            ))
-            .item(item(
-                owner,
-                // Also findable in the language somebody is looking for.
-                &["language", "translation", "german", "deutsch", "sprache"],
-                |this, _, cx| this.render_language(cx),
-            )),
-            group("Startup")
+            group("Appearance")
                 .item(item(
                     owner,
-                    &["start with the system", "autostart", "login", "tray"],
+                    &["Theme", "color", "dark", "light", "oldschool", "classic"],
+                    |this, _, cx| this.render_theme(cx),
+                ))
+                .item(item(
+                    owner,
+                    &["Own themes", "color", "import theme", "export theme", "share", "json"],
+                    |this, _, cx| this.render_own_themes(cx),
+                ))
+                // Also findable in the language somebody is looking for.
+                .item(item(
+                    owner,
+                    &["Language", "translation", "german", "deutsch", "sprache"],
+                    |this, _, cx| this.render_language(cx),
+                )),
+            group("Start and quit")
+                .item(item(
+                    owner,
+                    &["Start with the system", "startup", "autostart", "login", "tray"],
                     |this, _, cx| this.render_autostart(cx),
                 ))
-                .item(item(owner, &["quit", "exit"], |this, _, cx| {
-                    this.render_quit(cx)
-                })),
-            group("Updates")
                 .item(item(
                     owner,
-                    &["update", "version", "check for updates"],
-                    |this, _, cx| this.render_update_status(cx),
-                ))
-                .item(item(
-                    owner,
-                    &["automatic updates", "github"],
-                    |this, _, cx| this.render_update_automatic(cx),
-                ))
-                .item(item(
-                    owner,
-                    &["nightly builds", "beta", "preview versions", "development"],
-                    |this, _, cx| this.render_update_nightlies(cx),
+                    &["Quit screenshots", "quit", "exit"],
+                    |this, _, cx| this.render_quit(cx),
                 )),
-            group("Network").item(item(
-                owner,
-                &["proxy", "network", "company", "internet"],
-                |this, _, cx| this.render_proxy(cx),
-            )),
-            group("Backup").item(item(
-                owner,
-                &["backup", "export settings", "import settings"],
-                |this, page, cx| this.render_backup(page, cx),
-            )),
-            group("Troubleshooting").item(item(
-                owner,
-                &["diagnostics", "overlay"],
-                |this, page, cx| this.render_diagnostics(page, cx),
-            )),
+            message,
         ],
         SettingsSection::Capture => vec![
             group("After a capture")
-                .description(
-                    tr("Used for every screenshot, and by Enter in the tools. Hold Ctrl while releasing the mouse to annotate one."),
-                )
+                .description(tr("Used for every screenshot, and by Enter in the tools. Hold Ctrl while releasing the mouse to annotate one."))
                 .item(item(
                     owner,
                     &["after capture", "copy", "save", "annotate"],
                     |this, page, cx| this.render_output_profile(page, cx),
-                ))
-                .item(item(
-                    owner,
-                    &["upload after capture", "automatic upload", "share"],
-                    |this, _, cx| this.render_upload_after_capture(cx),
-                ))
-                .item(item(
-                    owner,
-                    &["copy link", "clipboard", "upload"],
-                    |this, _, cx| this.render_copy_link(cx),
-                ))
-                .item(item(
-                    owner,
-                    &["desktop message", "notification", "toast"],
-                    |this, _, cx| this.render_desktop_message(cx),
                 )),
-            group("Countdown").item(item(
-                owner,
-                &["delay", "timer", "countdown"],
-                |this, page, cx| this.render_delay(page, cx),
-            )),
-            #[cfg(target_os = "windows")]
-            group("Desktop message").item(item(
-                owner,
-                &["toast", "preview", "duration", "seconds", "position", "corner"],
-                |this, _, cx| this.render_message_look(cx),
-            )),
-            #[cfg(target_os = "windows")]
-            group("Picture").item(item(
-                owner,
-                &["mouse pointer", "cursor"],
-                |this, _, cx| this.render_capture_pointer(cx),
-            )),
+            taking,
             group("Background and effects")
                 .description(tr("For one image: More actions in the library, Background and effects."))
                 .item(item(
                     owner,
-                    &["beautify", "frame", "automatic effects", "watermark"],
+                    &["Frame every new screenshot", "beautify", "automatic effects", "watermark"],
                     |this, _, cx| this.render_style_automatic(cx),
                 ))
                 .item(item(
                     owner,
-                    &["background", "shadow", "border", "corners", "sepia", "grayscale", "look"],
+                    &["Space", "Round corners", "Shadow", "Border", "background", "corners", "sepia", "grayscale", "Look"],
                     |this, _, cx| this.style_controls(cx),
                 )),
             #[cfg(target_os = "windows")]
-            group("Recording")
+            group("Copy text from screen")
                 .item(item(
                     owner,
-                    &["computer sound", "audio", "video"],
+                    &["Text language", "ocr", "recognize"],
+                    |this, _, cx| this.render_text_language(cx),
+                )),
+        ],
+        #[cfg(target_os = "windows")]
+        SettingsSection::Recording => vec![
+            group("Sound")
+                .item(item(
+                    owner,
+                    &["Computer sound", "audio", "video"],
                     |this, _, cx| this.recording_switch(0, cx),
                 ))
                 .item(item(
                     owner,
-                    &["microphone", "audio", "voice"],
+                    &["Microphone", "audio", "voice"],
                     |this, _, cx| this.recording_switch(1, cx),
-                ))
+                )),
+            group("Picture")
                 .item(item(
                     owner,
-                    &["camera", "webcam"],
-                    |this, _, cx| this.recording_switch(2, cx),
-                ))
-                .item(item(
-                    owner,
-                    &["recording pointer", "mouse", "cursor"],
+                    &["Mouse pointer", "mouse", "cursor"],
                     |this, _, cx| this.recording_switch(4, cx),
                 ))
                 .item(item(
                     owner,
-                    &["smooth", "frames per second", "fps", "60", "video"],
-                    |this, _, cx| this.recording_switch(3, cx),
+                    &["Camera", "webcam"],
+                    |this, _, cx| this.recording_switch(2, cx),
                 ))
                 .item(item(
                     owner,
-                    &["recording length", "countdown", "duration", "gif"],
+                    &["Smooth video", "frames per second", "fps", "60"],
+                    |this, _, cx| this.recording_switch(3, cx),
+                )),
+            group("Start and length")
+                .item(item(
+                    owner,
+                    &["Start", "Length", "countdown", "delay", "duration", "gif"],
                     |this, _, cx| this.render_recording_times(cx),
                 )),
-            #[cfg(target_os = "windows")]
-            group("Copy text from screen").item(item(
-                owner,
-                &["text language", "ocr", "recognition"],
-                |this, _, cx| this.render_text_language(cx),
-            )),
         ],
         SettingsSection::Files => vec![
-            group("Screenshots")
+            group("Storage location")
                 .item(item(
                     owner,
-                    &["save folder", "directory", "path"],
+                    &["Save folder", "directory", "path"],
                     |this, page, cx| this.render_folder(page, cx),
-                ))
+                )),
+            group("File names")
                 .item(item(
                     owner,
-                    &["file names", "template", "date"],
+                    &["Normal names", "File names", "template", "date", "counter", "random", "cuid2"],
                     |this, page, cx| this.render_file_names(page, cx),
                 ))
                 .item(item(
                     owner,
-                    &["month folders", "subfolder"],
-                    |this, _, cx| this.render_month_folders(cx),
+                    &["Names with a program", "window title", "Program", "template"],
+                    |this, page, cx| this.render_window_names(page, cx),
                 ))
                 .item(item(
                     owner,
-                    &["window title", "program", "library", "privacy"],
-                    |this, _, cx| this.render_remember_window(cx),
+                    &["Subfolder", "One folder per month", "month folders"],
+                    |this, page, cx| this.render_folder_template(page, cx),
                 ))
                 .item(item(
                     owner,
-                    &["screenshot format", "png", "jpeg", "webp"],
+                    &["Example", "Save", "File names", "Subfolder"],
+                    |this, page, cx| this.render_name_example(page, cx),
+                ))
+                .item(item(
+                    owner,
+                    &["Counter", "number"],
+                    |this, page, cx| this.render_counter(page, cx),
+                )),
+            group("Formats")
+                .item(item(
+                    owner,
+                    &["Screenshot format", "png", "jpeg", "webp"],
                     |this, page, cx| this.render_capture_format(page, cx),
+                ))
+                .item(item(
+                    owner,
+                    &["“Save as” format", "png", "jpeg", "webp"],
+                    |this, page, cx| this.render_save_format(page, cx),
+                ))
+                .item(item(
+                    owner,
+                    &["JPEG quality", "compression"],
+                    |this, page, cx| this.render_jpeg_quality(page, cx),
+                )),
+            group("Library")
+                .item(item(
+                    owner,
+                    &["Remember window and program", "window title", "privacy"],
+                    |this, _, cx| this.render_remember_window(cx),
                 )),
             #[cfg(target_os = "windows")]
             group("Watched folders")
                 .item(item(
                     owner,
-                    &["watch folder", "import", "automatic"],
+                    &["Folders", "watch folder", "import", "automatic"],
                     |this, _, cx| this.render_watched_folders(cx),
                 ))
                 .item(item(
                     owner,
-                    &["upload watched", "automatic upload"],
+                    &["Upload new files", "automatic upload"],
                     |this, _, cx| this.render_upload_watched(cx),
                 )),
-            group("Save as")
+        ],
+        SettingsSection::Shortcuts => vec![
+            group("Shortcuts and results")
                 .item(item(
                     owner,
-                    &["save as format", "png", "jpeg", "webp"],
-                    |this, page, cx| this.render_save_format(page, cx),
-                ))
-                .item(item(
-                    owner,
-                    &["jpeg quality", "compression"],
-                    |this, page, cx| this.render_jpeg_quality(page, cx),
+                    &["Shortcuts", "hotkeys", "keyboard", "after capture"],
+                    |this, page, cx| this.render_commands(page, cx),
                 )),
         ],
-        SettingsSection::Shortcuts => vec![group("Shortcuts and results").item(item(
-            owner,
-            &["shortcuts", "hotkeys", "keyboard", "after capture"],
-            |this, page, cx| this.render_commands(page, cx),
-        ))],
         SettingsSection::Destinations => vec![
-            group("Current destination").item(item(
-                owner,
-                &["destination", "upload", "server", "sharex", "test"],
-                |this, _, cx| this.render_destination(cx),
-            )),
-            group("Saved destinations").item(item(
-                owner,
-                &["saved destinations", "names", "profiles"],
-                |this, _, cx| this.render_saved_destinations(cx),
-            )),
-            group("Login").item(item(
-                owner,
-                &["login", "token", "password", "api key", "credentials"],
-                |this, _, cx| this.render_login(cx),
-            )),
-            group("Privacy").item(item(
-                owner,
-                &["remove metadata", "privacy", "exif"],
-                |this, _, cx| this.render_strip_metadata(cx),
-            )),
-            group("Destination per command").item(item(
-                owner,
-                &["destination per command", "task"],
-                |this, _, cx| this.render_task_destinations(cx),
-            )),
+            group("Current destination")
+                .item(item(
+                    owner,
+                    &["destination", "server", "test", "Login", "token", "password", "api key", "credentials"],
+                    |this, _, cx| this.render_destination(cx),
+                )),
+            group("Add a destination")
+                .item(item(
+                    owner,
+                    &["Set up", "server", "sharex", "s3", "ftp", "sftp", "cloud", "profile", "Import ShareX…"],
+                    |this, _, cx| this.render_new_destination(cx),
+                )),
+            group("Saved destinations")
+                .item(item(
+                    owner,
+                    &["names", "profiles"],
+                    |this, _, cx| this.render_saved_destinations(cx),
+                )),
             group("Import and export")
                 .description(tr("Exported files never contain passwords or tokens."))
                 .item(item(
                     owner,
-                    &["import destinations", "export destinations", "sharex"],
+                    &["import destinations", "export destinations", "sharex", "backup"],
                     |this, _, cx| this.render_destination_files(cx),
+                )),
+        ],
+        SettingsSection::Uploads => vec![
+            group("After a capture")
+                .item(item(
+                    owner,
+                    &["Upload right away", "after capture", "automatic upload", "share"],
+                    |this, _, cx| this.render_upload_after_capture(cx),
+                )),
+            group("Every upload")
+                .item(item(
+                    owner,
+                    &["Copy the link", "copy link", "clipboard"],
+                    |this, _, cx| this.render_copy_link(cx),
+                ))
+                .item(item(
+                    owner,
+                    &["Name on the server", "file name", "random", "privacy"],
+                    |this, _, cx| this.render_upload_name(cx),
+                ))
+                .item(item(
+                    owner,
+                    &["Remove metadata", "privacy", "exif"],
+                    |this, _, cx| this.render_strip_metadata(cx),
+                )),
+            group("Destination per command")
+                .item(item(
+                    owner,
+                    &["destination", "task"],
+                    |this, _, cx| this.render_task_destinations(cx),
+                )),
+        ],
+        SettingsSection::System => vec![
+            group("Updates")
+                .item(item(
+                    owner,
+                    &["update", "version", "Check for updates"],
+                    |this, _, cx| this.render_update_status(cx),
+                ))
+                .item(item(
+                    owner,
+                    &["Check automatically", "automatic updates", "github"],
+                    |this, _, cx| this.render_update_automatic(cx),
+                ))
+                .item(item(
+                    owner,
+                    &["Nightly builds", "beta", "preview versions", "development"],
+                    |this, _, cx| this.render_update_nightlies(cx),
+                )),
+            group("Network")
+                .item(item(
+                    owner,
+                    &["Proxy", "company", "internet"],
+                    |this, _, cx| this.render_proxy(cx),
+                )),
+            group("Backup")
+                .item(item(
+                    owner,
+                    &["Settings file", "export settings", "import settings"],
+                    |this, page, cx| this.render_backup(page, cx),
+                )),
+            group("Troubleshooting")
+                .item(item(
+                    owner,
+                    &["Diagnostics", "overlay"],
+                    |this, page, cx| this.render_diagnostics(page, cx),
                 )),
         ],
     }

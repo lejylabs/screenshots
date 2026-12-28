@@ -11,8 +11,10 @@ pub mod windows_child;
 
 mod arrows;
 pub mod editor_document;
+mod callouts;
 mod layers;
 mod pen;
+pub use callouts::{BalloonAnnotation, LensAnnotation, PictureAnnotation, scale_picture};
 pub use layers::{DrawAnnotation, HighlightAnnotation};
 pub use pen::{MAX_DOCUMENT_PEN_POINTS, MAX_PEN_POINTS, PenAnnotation};
 mod capture;
@@ -116,7 +118,11 @@ mod file_identity;
 pub use file_identity::FileIdentity;
 mod filenames;
 pub use arrows::ArrowAnnotation;
-pub use filenames::{capture_file_name, month_folder, validate_capture_name_template};
+pub use filenames::{
+    CaptureNaming, MAX_NAME_TEMPLATE, NAME_PLACEHOLDERS, NameDetails, capture_number, cuid2,
+    restart_capture_number, validate_capture_folder_template, validate_capture_name_template,
+    web_file_name,
+};
 mod capture_color;
 mod capture_rgb;
 pub use capture_rgb::{
@@ -147,7 +153,7 @@ mod desktop_events;
 #[cfg(target_os = "windows")]
 mod window_controls;
 #[cfg(target_os = "windows")]
-pub use window_controls::{move_pointer, with_window_controls};
+pub use window_controls::{move_pointer, window_outlines};
 #[cfg(target_os = "windows")]
 mod single_instance;
 #[cfg(target_os = "windows")]
@@ -168,7 +174,10 @@ mod strip;
 pub use bmp_export::save_bmp;
 pub use gif_assembly::assemble_gif;
 pub use scrolling::{ScrollAppend, ScrollAssembler, ScrollMatchOptions};
-pub use strip::{remove_image_strip, remove_image_strip_with_cancel};
+pub use strip::{
+    ImageCut, cuts_leave_something, remove_image_cuts, remove_image_strip,
+    remove_image_strip_with_cancel,
+};
 mod tiff_export;
 mod tiff_input;
 pub use tiff_export::save_tiff;
@@ -273,7 +282,7 @@ pub use selection::{
     render_pixelated_snapshot, render_text_snapshot,
 };
 pub use settings::{
-    CaptureHotkeys, CaptureOutputProfile, CapturePreferences, CaptureSettings, Language, RecordingPreferences, CustomShortcut, MessagePreview, ScreenCorner, ShortcutAction, DEFAULT_JPEG_QUALITY, RegionPreset,
+    CaptureHotkeys, CaptureOutputProfile, CapturePreferences, CaptureSettings, Language, RecordingPreferences, CustomShortcut, MessagePreview, ScreenCorner, ShortcutAction, DEFAULT_JPEG_QUALITY, RegionPreset, UploadName,
     system_uses_german,
 };
 pub use themes::{

@@ -201,6 +201,8 @@ pub fn record_screen_area(
     if control.discarded() {
         return Ok(None);
     }
+    // Another file may have taken the name while this one was recorded.
+    let path = crate::filenames::still_free(&path)?;
     let bytes = staging.publish(&path)?;
     Ok(Some(FinishedRecording {
         bytes,
@@ -238,6 +240,10 @@ impl Staging {
     /// Gives the finished file its name and returns its size. Never replaces another file.
     pub(crate) fn publish(&self, path: &Path) -> Result<u64> {
         ensure!(!path.exists(), "A file with this name already exists");
+        // Also refuses a file that appeared since the check.
+        #[cfg(target_os = "windows")]
+        crate::capture::publish_output(&self.0, path).context("The recording could not be saved")?;
+        #[cfg(not(target_os = "windows"))]
         std::fs::rename(&self.0, path).context("The recording could not be saved")?;
         Ok(path.metadata().map(|data| data.len()).unwrap_or_default())
     }

@@ -374,7 +374,7 @@ or process/GPU measurement is claimed for this settings-only follow-up.
 - Permission handling.
 - Clipboard integration.
 
-Define modes precisely: primary-display capture and explicitly selected-display capture return one image; all-displays capture returns one image per output in the MVP. Region selection is confined to one selected output initially. A stitched virtual desktop or a drag spanning mixed-DPI monitors is separate scope and must not be implied by the phrase multi-monitor support. Display/window IDs are session-scoped and can become stale; validate them and the topology at capture time and cancel selection on an incompatible topology change.
+Define modes precisely: primary-display capture and explicitly selected-display capture return one image; all-displays capture returns one image per output in the MVP. Region selection is confined to one selected output initially. A stitched virtual desktop or a drag spanning mixed-DPI monitors is separate scope and must not be implied by the phrase multi-monitor support. On Windows the first area may since continue on other displays; it is composed from the frozen displays in physical pixels. Display/window IDs are session-scoped and can become stale; validate them and the topology at capture time and cancel selection on an incompatible topology change.
 
 ### Stream candidate for evaluation: Scap
 

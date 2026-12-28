@@ -198,7 +198,8 @@ impl CaptureWorkspace {
             }
         };
         self.note_selection(&source, region);
-        let origin = self.remembered_origin();
+        let origin = self.capture_origin.clone();
+        let remember_window = self.preferences.remember_window;
         let backend = self.backend.clone();
         let ready = self.begin_screen_job(cx);
         let control = RecordingControl::default();
@@ -223,24 +224,29 @@ impl CaptureWorkspace {
                 .then(|| std::time::Duration::from_secs(choice.length_seconds.into())),
         };
         self.open_recording_bar(&source, region, options, cx);
-        let template = if self.filename_template.trim().is_empty() {
-            "Recording {date} {time}".to_owned()
-        } else {
-            self.filename_template.clone()
-        };
-        let month_folders = self.preferences.month_folders;
+        let naming = self.naming();
         let database = self.history_database.clone();
         cx.spawn(async move |this, cx| {
             let result = cx
                 .background_spawn(async move {
                     ready()?;
+                    // The window may be closed when the recording ends.
+                    let origin = if remember_window || naming.needs_window() {
+                        origin.resolve(&backend)
+                    } else {
+                        origin
+                    };
                     let record = || {
-                        let name = app_core::capture_file_name(&template)?
-                            .context("The recording has no name")?;
-                        let mut path = folder.join(name).with_extension(format.extension());
-                        if month_folders {
-                            path = app_core::month_folder(&path);
-                        }
+                        let (title, app) = origin.names();
+                        let details = app_core::NameDetails {
+                            app,
+                            title,
+                            width: region.width,
+                            height: region.height,
+                            recording: true,
+                        };
+                        let path =
+                            naming.path(&folder, details, format.extension(), database.as_deref())?;
                         app_core::record_screen_area(area, options, path, &control)
                     };
                     let file = record().map_err(|error: anyhow::Error| format!("{error:#}"))?;
@@ -253,7 +259,11 @@ impl CaptureWorkspace {
                                 file.height,
                                 file.bytes,
                             )
-                            .map(|()| origin.record(&backend, database, &file.path))
+                            .map(|()| {
+                                if remember_window {
+                                    origin.record(&backend, database, &file.path);
+                                }
+                            })
                             .map_err(|error| format!("{error:#}")),
                             None => Err("History storage is unavailable".to_owned()),
                         };

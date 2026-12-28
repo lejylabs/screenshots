@@ -1,5 +1,9 @@
 //! Choosing an appearance, and making, importing and exporting color themes.
-use super::{settings::row, *};
+use super::{
+    color_picker::{ColorPicked, ColorPicker},
+    settings::row,
+    *,
+};
 use crate::ui::{InputEvent, InputState, WindowExt as _};
 use app_core::{CustomTheme, ThemeColors, UiTheme, format_color, parse_color};
 
@@ -67,6 +71,9 @@ struct ThemeDialog {
     id: Option<u32>,
     name: gpui::Entity<InputState>,
     colors: Vec<gpui::Entity<InputState>>,
+    /// The color the picker below the fields changes.
+    active: usize,
+    picker: gpui::Entity<ColorPicker>,
     delete_asked: bool,
     error: Option<String>,
 }
@@ -95,29 +102,56 @@ impl ThemeDialog {
             }
         })
         .detach();
+        let picker = cx.new(|cx| {
+            ColorPicker::new(colors.values()[0], tr(ThemeColors::LABELS[0]), cx)
+        });
+        cx.subscribe_in(&picker, window, |this, _, ColorPicked(color), window, cx| {
+            let color = format_color(*color);
+            this.colors[this.active].update(cx, |input, cx| input.set_value(color, window, cx));
+            this.changed(cx);
+        })
+        .detach();
         let colors = colors
             .values()
             .into_iter()
-            .map(|color| {
+            .enumerate()
+            .map(|(index, color)| {
                 let input = cx.new(|cx| {
                     InputState::new(window, cx)
                         .default_value(format_color(color))
                         .validate(|value, _| value.len() <= 16)
                 });
-                cx.subscribe(&input, |this, _, event, cx| {
-                    if matches!(event, InputEvent::Change) {
-                        this.error = None;
-                        if let Some(colors) = this.colors(cx) {
-                            theme::preview(colors, cx);
-                        }
-                        cx.notify();
+                cx.subscribe(&input, move |this, _, event, cx| match event {
+                    InputEvent::Change => {
+                        this.changed(cx);
+                        this.choose(index, cx);
                     }
+                    InputEvent::Focus => this.choose(index, cx),
+                    _ => {}
                 })
                 .detach();
                 input
             })
             .collect();
-        Self { owner, id, name, colors, delete_asked: false, error: None }
+        Self { owner, id, name, colors, active: 0, picker, delete_asked: false, error: None }
+    }
+
+    fn changed(&mut self, cx: &mut Context<Self>) {
+        self.error = None;
+        if let Some(colors) = self.colors(cx) {
+            theme::preview(colors, cx);
+        }
+        cx.notify();
+    }
+
+    /// Shows this color in the picker; an unfinished one keeps the last.
+    fn choose(&mut self, index: usize, cx: &mut Context<Self>) {
+        self.active = index;
+        if let Some(color) = parse_color(&self.colors[index].read(cx).value()) {
+            let label = tr(ThemeColors::LABELS[index]);
+            self.picker.update(cx, |picker, cx| picker.show(color, label, cx));
+        }
+        cx.notify();
     }
 
     /// Nothing while a field does not hold a color.
@@ -182,7 +216,7 @@ impl ThemeDialog {
 
 impl Render for ThemeDialog {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let border = cx.theme().border;
+        let (border, ring) = (cx.theme().border, cx.theme().ring);
         let radius = cx.theme().radius;
         let ready = self.colors(cx).is_some() && !self.name.read(cx).value().trim().is_empty();
         let field = |label: &'static str| {
@@ -199,11 +233,18 @@ impl Render for ThemeDialog {
                 field(label)
                     .child(
                         div()
+                            .id(("theme-swatch", index))
+                            .test_support()
+                            .role(gpui::Role::Button)
+                            .aria_label(format!("{}: {}", tr("Choose a color"), tr(label)))
+                            .aria_selected(index == self.active)
+                            .cursor_pointer()
+                            .on_click(cx.listener(move |this, _, _, cx| this.choose(index, cx)))
                             .flex_none()
-                            .size(px(18.))
+                            .size(px(22.))
                             .rounded(radius)
-                            .border_1()
-                            .border_color(border)
+                            .border_2()
+                            .border_color(if index == self.active { ring } else { border })
                             .when_some(color, |view, color| view.bg(rgb(color))),
                     )
                     .child(
@@ -233,10 +274,16 @@ impl Render for ThemeDialog {
             )
             .child(div().flex().flex_wrap().justify_between().gap_2().children(colors))
             .child(
+                div()
+                    .text_sm()
+                    .child(tr(format!("Choose: {}", ThemeColors::LABELS[self.active]))),
+            )
+            .child(self.picker.clone())
+            .child(
                 hint(
                     cx,
                     self.error.clone().unwrap_or_else(|| {
-                        "Colors look like #1e1e2e. Text that would be hard to read is adjusted.".into()
+                        "Click a color, then choose it above or type a code like #1e1e2e. Text that would be hard to read is adjusted.".into()
                     }),
                 )
                 .text_xs(),

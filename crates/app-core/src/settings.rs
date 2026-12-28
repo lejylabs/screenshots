@@ -405,6 +405,38 @@ impl Default for RecordingPreferences {
     }
 }
 
+/// What a server is told as the name of an uploaded file.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum UploadName {
+    /// `screenshot.png`; tells nothing about the picture.
+    #[default]
+    Neutral,
+    File,
+    Random,
+}
+
+impl UploadName {
+    pub const ALL: [Self; 3] = [Self::Neutral, Self::File, Self::Random];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Neutral => "Always the same",
+            Self::File => "Like the file",
+            Self::Random => "Random",
+        }
+    }
+
+    /// The name to send without its extension; `None` keeps the neutral one.
+    pub fn stem(self, file: impl FnOnce() -> String) -> Option<String> {
+        match self {
+            Self::Neutral => None,
+            Self::File => Some(crate::web_file_name(&file())),
+            Self::Random => Some(crate::cuid2(24)),
+        }
+    }
+}
+
 /// Choices without their own save path; the whole block is written at once.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
@@ -422,8 +454,14 @@ pub struct CapturePreferences {
     pub message_corner: ScreenCorner,
     /// Draws the mouse pointer into screenshots. Never used by the screen tools.
     pub capture_pointer: bool,
-    /// Saves into one folder per month below the save folder.
+    /// The switch of earlier versions; [`Self::validated`] turns it into `folder_template`.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub month_folders: bool,
+    /// Folders below the save folder, such as `{year}/{month}`; empty saves directly into it.
+    pub folder_template: String,
+    /// Names while the program is known; empty uses the general pattern.
+    pub window_name_template: String,
+    pub upload_name: UploadName,
     /// Installed recognition language such as `de-DE`; empty follows the system languages.
     pub text_language: String,
     /// Keeps title and program of the captured window in the library on this computer.
@@ -462,6 +500,14 @@ impl CapturePreferences {
 
     pub fn validated(mut self) -> Result<Self> {
         self.shortcuts = CustomShortcut::validated(self.shortcuts)?;
+        if std::mem::take(&mut self.month_folders) && self.folder_template.trim().is_empty() {
+            self.folder_template = "{year}-{month}".into();
+        }
+        for template in [&mut self.folder_template, &mut self.window_name_template] {
+            *template = template.trim().to_owned();
+        }
+        crate::validate_capture_folder_template(&self.folder_template)?;
+        crate::validate_capture_name_template(&self.window_name_template)?;
         self.themes = CustomTheme::validated(self.themes)?;
         self.proxy = crate::NetworkProxy::parse(&self.proxy)?.as_setting().to_owned();
         ensure!(
@@ -505,6 +551,9 @@ impl Default for CapturePreferences {
             message_corner: ScreenCorner::default(),
             capture_pointer: false,
             month_folders: false,
+            folder_template: String::new(),
+            window_name_template: String::new(),
+            upload_name: UploadName::default(),
             text_language: String::new(),
             remember_window: true,
             proxy: String::new(),
@@ -1930,7 +1979,9 @@ mod tests {
         assert!(imported.strip_metadata_on_upload);
         let sharing = CapturePreferences {
             upload_after_capture: true,
-            month_folders: true,
+            folder_template: "{app}/{year}".into(),
+            window_name_template: "{app} {counter:4}".into(),
+            upload_name: UploadName::Random,
             text_language: "de-DE".into(),
             shortcuts: vec![CustomShortcut {
                 keys: "Ctrl+Alt+T".into(),
@@ -1949,13 +2000,17 @@ mod tests {
         assert!(!imported.preferences.upload_after_capture);
         assert_eq!(imported.preferences.shortcuts[0].keys, "Ctrl+Alt+T");
         assert!(!imported.preferences.shortcuts[0].upload);
-        assert!(imported.preferences.month_folders);
+        assert_eq!(imported.preferences.folder_template, "{app}/{year}");
         fs::remove_file(sharing_backup)?;
         let mut stored: serde_json::Value = serde_json::from_slice(&fs::read(&path)?)?;
         stored["preferences"] = serde_json::json!({"month_folders": true});
         fs::write(&path, serde_json::to_vec(&stored)?)?;
         let older = CaptureSettings::load_at(&path, root.clone())?.preferences;
-        assert!(older.month_folders && older.copy_upload_link && !older.upload_after_capture);
+        assert_eq!((older.month_folders, older.folder_template.as_str()), (false, "{year}-{month}"));
+        assert!(older.copy_upload_link && !older.upload_after_capture);
+        stored["preferences"] = serde_json::json!({"folder_template": "../outside"});
+        fs::write(&path, serde_json::to_vec(&stored)?)?;
+        assert!(CaptureSettings::load_at(&path, root.clone()).is_err());
         stored["preferences"] = serde_json::json!({"text_language": "../de"});
         fs::write(&path, serde_json::to_vec(&stored)?)?;
         assert!(CaptureSettings::load_at(&path, root.clone()).is_err());
