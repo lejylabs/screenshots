@@ -384,6 +384,8 @@ pub struct RecordingPreferences {
     pub microphone: bool,
     pub camera: bool,
     pub pointer: bool,
+    /// 60 instead of 30 pictures per second; videos only.
+    pub smooth: bool,
     pub countdown_seconds: u8,
     /// Zero records until it is stopped.
     pub length_seconds: u16,
@@ -396,6 +398,7 @@ impl Default for RecordingPreferences {
             microphone: false,
             camera: false,
             pointer: true,
+            smooth: false,
             countdown_seconds: 0,
             length_seconds: 0,
         }

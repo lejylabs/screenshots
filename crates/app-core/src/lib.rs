@@ -245,7 +245,8 @@ pub use history::{
     HistoryEntry, HistoryFilter, ImportReport, MoveOutcome, MoveRecovery, PendingMove,
     UploadHistoryEntry, capture_history_page, capture_history_page_filtered, history_database_path,
     import_capture_files, lookup_history_entry, move_history_file, pending_history_move,
-    CaptureDetails, record_capture_window, set_capture_tags,
+    CaptureDetails, HistoryPicture, load_history_picture, record_capture_thumbnail,
+    record_capture_window, set_capture_tags,
     record_saved_capture, record_saved_recording, record_uploaded_png, recover_history_move, relink_history_entry,
     remove_history_entries, remove_history_entry, remove_upload_history_entry,
     search_capture_history, upload_history_page,
@@ -353,6 +354,12 @@ mod recording_camera;
 mod recording_edit;
 #[cfg(target_os = "windows")]
 pub use recording_edit::{RecordingCut, cut_file_name, cut_recording, recording_picture};
+#[cfg(target_os = "windows")]
+mod recording_gpu;
+#[cfg(target_os = "windows")]
+mod recording_process;
+#[cfg(target_os = "windows")]
+pub use recording_process::{install_recording_process, try_recording_child};
 #[cfg(target_os = "windows")]
 mod recording_sound;
 #[cfg(target_os = "windows")]

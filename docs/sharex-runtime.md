@@ -25,7 +25,7 @@ supply explicit answers and receive output events.
 The functional reference is ShareX commit
 `d6a36956e9dc5d5ff445b1ee668a4bacb4a6aaf1` (develop, inspected 2026-11-15).
 Reference source is kept only under ignored `target/reference/sharex`; no GPL
-ShareX implementation is copied into the MIT application/helper.
+ShareX implementation is copied into the application/helper.
 
 All fifteen published fields are admitted: Version, Name, DestinationType,
 RequestMethod, RequestURL, Parameters, Headers, Body, Arguments, FileFormName,

@@ -2,13 +2,17 @@
 
 Downloads for every version are on the [releases page](https://github.com/lejylabs/screenshots/releases).
 
-## Next version
-
-Already in the nightly builds.
+## 0.1.1
 
 - 17 color themes, dark and light: Ayu, Catppuccin, Cobalt, Dracula, GitHub, Gruvbox, Monokai, Nord, One Light, Solarized and Tokyo Night. The appearance is now chosen from a menu.
 - [Themes of your own](settings.md#themes): change the colors in the app and share them as a small JSON file.
 - Fixed: importing a settings backup could turn on automatic uploads. They now always stay off until you turn them on.
+- The app is now licensed under the GNU General Public License, version 3 or later, instead of the MIT License.
+- The next screenshot no longer waits until the last one is copied and saved. Up to three are worked on at once; a screenshot that could not be saved stays available even if you go on capturing.
+- Videos are recorded and encoded by the graphics card where Windows supports it, in a process of their own that gives all memory back afterwards. HDR displays, areas across several displays and Windows 10 keep the previous way.
+- **Smooth video** records 60 instead of 30 pictures per second.
+- The library keeps small previews and no longer decodes every image each time it opens. A preview is deleted together with its entry and is not part of backups.
+- Less memory for the editor, the selection and long scrolling captures; several displays are captured at the same time.
 
 ## 0.1.0
 

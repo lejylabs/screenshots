@@ -6,7 +6,10 @@ use std::{
     borrow::Cow,
     fmt,
     hash::Hash,
-    sync::atomic::{AtomicUsize, Ordering::SeqCst},
+    sync::{
+        Arc,
+        atomic::{AtomicUsize, Ordering::SeqCst},
+    },
 };
 
 /// A source of assets for this app to use.
@@ -45,7 +48,13 @@ pub struct RenderImage {
     pub id: ImageId,
     /// The scale factor of this image on render.
     pub(crate) scale_factor: f32,
-    data: SmallVec<[Frame; 1]>,
+    data: ImageData,
+}
+
+enum ImageData {
+    Frames(SmallVec<[Frame; 1]>),
+    /// RGBA pixels that belong to someone else as well; converted while they are uploaded.
+    Shared(Arc<image::RgbaImage>),
 }
 
 impl PartialEq for RenderImage {
@@ -59,30 +68,61 @@ impl Eq for RenderImage {}
 impl RenderImage {
     /// Create a new image from the given data.
     pub fn new(data: impl Into<SmallVec<[Frame; 1]>>) -> Self {
+        Self::from_data(ImageData::Frames(data.into()))
+    }
+
+    /// Shows RGBA pixels without keeping a second copy in BGRA format.
+    pub fn from_shared_rgba(pixels: Arc<image::RgbaImage>) -> Self {
+        Self::from_data(ImageData::Shared(pixels))
+    }
+
+    fn from_data(data: ImageData) -> Self {
         static NEXT_ID: AtomicUsize = AtomicUsize::new(0);
 
         Self {
             id: ImageId(NEXT_ID.fetch_add(1, SeqCst)),
             scale_factor: 1.0,
-            data: data.into(),
+            data,
         }
     }
 
-    /// Convert this image into a byte slice.
+    fn frame(&self, frame_index: usize) -> Option<&Frame> {
+        match &self.data {
+            ImageData::Frames(frames) => frames.get(frame_index),
+            ImageData::Shared(_) => None,
+        }
+    }
+
+    /// The BGRA pixels of a frame. Shared RGBA pixels are converted into a new buffer.
+    pub fn bgra_bytes(&self, frame_index: usize) -> Option<Cow<'_, [u8]>> {
+        match &self.data {
+            ImageData::Frames(frames) => frames
+                .get(frame_index)
+                .map(|frame| Cow::Borrowed(frame.buffer().as_raw().as_slice())),
+            ImageData::Shared(pixels) => (frame_index == 0).then(|| {
+                let (rgba, _) = pixels.as_raw().as_chunks::<4>();
+                let bgra: Vec<[u8; 4]> = rgba.iter().map(|[r, g, b, a]| [*b, *g, *r, *a]).collect();
+                Cow::Owned(bgra.into_flattened())
+            }),
+        }
+    }
+
+    /// The BGRA pixels of a frame without a conversion; `None` for shared RGBA pixels.
     pub fn as_bytes(&self, frame_index: usize) -> Option<&[u8]> {
-        self.data
-            .get(frame_index)
+        self.frame(frame_index)
             .map(|frame| frame.buffer().as_raw().as_slice())
     }
 
     /// Get the size of this image, in pixels.
     pub fn size(&self, frame_index: usize) -> Size<DevicePixels> {
-        self.data
-            .get(frame_index)
-            .map(|frame| {
-                let (width, height) = frame.buffer().dimensions();
-                size(width.into(), height.into())
-            })
+        let dimensions = match &self.data {
+            ImageData::Frames(frames) => frames
+                .get(frame_index)
+                .map(|frame| frame.buffer().dimensions()),
+            ImageData::Shared(pixels) => (frame_index == 0).then(|| pixels.dimensions()),
+        };
+        dimensions
+            .map(|(width, height)| size(width.into(), height.into()))
             .unwrap_or_default()
     }
 
@@ -94,15 +134,17 @@ impl RenderImage {
 
     /// Get the delay of this frame from the previous
     pub fn delay(&self, frame_index: usize) -> Delay {
-        self.data
-            .get(frame_index)
+        self.frame(frame_index)
             .map(|frame| frame.delay())
             .unwrap_or(Delay::from_numer_denom_ms(100, 1))
     }
 
     /// Get the number of frames for this image.
     pub fn frame_count(&self) -> usize {
-        self.data.len()
+        match &self.data {
+            ImageData::Frames(frames) => frames.len(),
+            ImageData::Shared(_) => 1,
+        }
     }
 }
 
@@ -110,7 +152,7 @@ impl fmt::Debug for RenderImage {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("ImageData")
             .field("id", &self.id)
-            .field("size", &self.data.first().map(|f| f.buffer().dimensions()))
+            .field("size", &self.size(0))
             .finish()
     }
 }
@@ -119,6 +161,17 @@ impl fmt::Debug for RenderImage {
 mod tests {
     use super::*;
     use smallvec::SmallVec;
+
+    #[test]
+    fn shared_rgba_pixels_are_converted_only_for_the_upload() {
+        let pixels = Arc::new(image::RgbaImage::from_raw(2, 1, vec![1, 2, 3, 4, 5, 6, 7, 8]).unwrap());
+        let image = RenderImage::from_shared_rgba(pixels.clone());
+        assert_eq!(Arc::strong_count(&pixels), 2);
+        assert_eq!((image.frame_count(), image.as_bytes(0)), (1, None));
+        assert_eq!(image.size(0), size(2.into(), 1.into()));
+        assert_eq!(image.bgra_bytes(0).unwrap().as_ref(), [3, 2, 1, 4, 7, 6, 5, 8]);
+        assert!(image.bgra_bytes(1).is_none());
+    }
 
     #[test]
     fn empty_render_image_does_not_panic() {

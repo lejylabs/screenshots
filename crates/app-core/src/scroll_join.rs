@@ -25,7 +25,72 @@ pub struct ScrollJoin {
     width: u32,
     height: usize,
     last: Vec<u64>,
-    output: Vec<u8>,
+    output: Blocks,
+}
+
+/// Bytes of one block, rounded down to whole rows.
+const BLOCK_BYTES: usize = 8 * 1024 * 1024;
+
+/// The joined rows. One growing vector would be copied to a larger one again and again, and while
+/// that happens it needs three times its size.
+struct Blocks {
+    blocks: Vec<Vec<u8>>,
+    block: usize,
+    len: usize,
+}
+
+impl Blocks {
+    fn new(first: Vec<u8>, stride: usize) -> Self {
+        Self {
+            block: (BLOCK_BYTES / stride).max(1) * stride,
+            len: first.len(),
+            blocks: vec![first],
+        }
+    }
+
+    fn drop_last(&mut self, mut bytes: usize) {
+        self.len -= bytes;
+        while let Some(block) = self.blocks.last_mut() {
+            let removed = bytes.min(block.len());
+            block.truncate(block.len() - removed);
+            bytes -= removed;
+            if bytes == 0 {
+                break;
+            }
+            self.blocks.pop();
+        }
+    }
+
+    fn add(&mut self, mut rows: &[u8]) {
+        self.len += rows.len();
+        while !rows.is_empty() {
+            let free = self
+                .blocks
+                .last()
+                .map_or(0, |block| block.capacity() - block.len());
+            if free == 0 {
+                self.blocks.push(Vec::with_capacity(self.block));
+                continue;
+            }
+            let (now, later) = rows.split_at(free.min(rows.len()));
+            if let Some(block) = self.blocks.last_mut() {
+                block.extend_from_slice(now);
+            }
+            rows = later;
+        }
+    }
+
+    /// Frees every block as soon as it is copied, so both copies never exist in full.
+    fn into_vec(mut self) -> Vec<u8> {
+        if self.blocks.len() == 1 {
+            return self.blocks.remove(0);
+        }
+        let mut joined = Vec::with_capacity(self.len);
+        for block in self.blocks {
+            joined.extend_from_slice(&block);
+        }
+        joined
+    }
 }
 
 /// One hash per row, without the strip where scrollbars are.
@@ -57,7 +122,7 @@ impl ScrollJoin {
             width,
             height: height as usize,
             last: rows(&first),
-            output: first.into_raw(),
+            output: Blocks::new(first.into_raw(), width as usize * 4),
         })
     }
 
@@ -98,22 +163,22 @@ impl ScrollJoin {
             });
         }
         let stride = self.width as usize * 4;
-        let total = self.output.len() + moved * stride;
+        let total = self.output.len + moved * stride;
         let rows_total = u32::try_from(total / stride).context("The scrolling picture is too tall")?;
         if total > MAX_BYTES || crate::validate_image_size(self.width, rows_total).is_err() {
             return Ok(JoinStep::Full);
         }
         // A footer that stays in place moves to the new end instead of repeating.
-        self.output.truncate(self.output.len() - bottom * stride);
+        self.output.drop_last(bottom * stride);
         self.output
-            .extend_from_slice(&next.as_raw()[(height - bottom - moved) * stride..]);
+            .add(&next.as_raw()[(height - bottom - moved) * stride..]);
         self.last = now;
         Ok(JoinStep::Added(moved as u32))
     }
 
     pub fn finish(self) -> Result<RgbaImage> {
-        let height = self.output.len() / (self.width as usize * 4);
-        RgbaImage::from_raw(self.width, height as u32, self.output)
+        let height = self.output.len / (self.width as usize * 4);
+        RgbaImage::from_raw(self.width, height as u32, self.output.into_vec())
             .context("The scrolling picture is incomplete")
     }
 }
@@ -256,6 +321,19 @@ mod tests {
 
     fn body(image: &RgbaImage, y: u32, height: u32) -> RgbaImage {
         image::imageops::crop_imm(image, 0, y, 150, height).to_image()
+    }
+
+    #[test]
+    fn rows_stay_in_order_across_blocks() {
+        let mut blocks = Blocks::new((0..12).collect(), 4);
+        blocks.block = 8;
+        blocks.add(&(12..40).collect::<Vec<_>>());
+        blocks.drop_last(16);
+        blocks.add(&[90, 91, 92, 93]);
+        assert!(blocks.blocks.iter().skip(1).all(|block| block.capacity() <= 8));
+        let expected: Vec<u8> = (0..24).chain(90..94).collect();
+        assert_eq!(blocks.len, expected.len());
+        assert_eq!(blocks.into_vec(), expected);
     }
 
     #[test]

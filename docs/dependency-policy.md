@@ -17,6 +17,7 @@ Unknown/unlicensed packages have no allowance.
 The explicit SPDX families are MIT, Apache-2.0 (including its separately named
 LLVM exception), BSD-2/3-Clause, ISC, Zlib, BSL-1.0, 0BSD, CC0-1.0 and Unicode-3.0.
 MPL-2.0 is limited to exact cbindgen 0.28.0, dwrote 0.11.5 and option-ext 0.2.0.
+GPL-3.0-or-later is limited to the crates of this repository.
 The main policy has no advisory ignores; vulnerabilities, all selected
 unmaintained/unsound matches and yanked versions fail.
 
@@ -78,7 +79,7 @@ This machine compatibility policy does not establish legal approval or complete
 distribution compliance. Preserve original copyright/license/patent notices,
 MPL-covered source availability and modification notices, native-library terms
 and separate runtime notices. Existing package notice/source checks remain
-required. The application's MIT license does not replace dependency terms or
+required. The application's GPL-3.0-or-later license does not replace dependency terms or
 approve a future FFmpeg bundle.
 
 Fingerprinting excludes only root `target`, `.git` and `.cargo-ok` bookkeeping.
@@ -96,7 +97,7 @@ After the normal checks and selected-list comparison, CI runs
 already checked metadata/policies. In one private bounded copy of the freshly
 fetched database it requires actual/projected baselines to pass and an added
 test vulnerability for a vendored package (xcap) to fail in the projected view. It
-also requires license rejection for private metadata copies carrying GPL-3.0-only
+also requires license rejection for private metadata copies carrying AGPL-3.0-only
 on app-core and option-ext 0.2.1 with its original MPL-2.0 license. The latter is
 an artificial version-scope probe, not a claim about a published future release.
 A fresh empty private database root and one owned HTTPS localhost endpoint prove

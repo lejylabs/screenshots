@@ -57,8 +57,19 @@ impl Camera {
 
     /// Draws the latest picture; when the camera fails later, the last one stays.
     pub(crate) fn draw(&self, target: &mut [u8], width: usize) {
-        if let Some(picture) = &*self.0.latest.lock().unwrap() {
-            place(picture, target, width);
+        self.place((width, target.len() / (width * 4)), |left, top, picture, pixels| {
+            for (y, row) in pixels.chunks(picture * 4).enumerate() {
+                target[((top + y) * width + left) * 4..][..row.len()].copy_from_slice(row);
+            }
+        });
+    }
+
+    /// Calls `draw` with left, top, width and the pixels, unless the area is too small.
+    pub(crate) fn place(&self, area: (usize, usize), draw: impl FnOnce(usize, usize, usize, &[u8])) {
+        if let Some(picture) = &*self.0.latest.lock().unwrap()
+            && let Some((left, top)) = corner(picture, area)
+        {
+            draw(left, top, picture.width, &picture.pixels);
         }
     }
 }
@@ -70,16 +81,12 @@ impl Drop for Camera {
     }
 }
 
-fn place(picture: &Picture, target: &mut [u8], width: usize) {
+fn corner(picture: &Picture, (width, height): (usize, usize)) -> Option<(usize, usize)> {
     const MARGIN: usize = 12;
-    let height = target.len() / (width * 4);
-    if picture.width + MARGIN > width || picture.height + MARGIN > height {
-        return;
-    }
-    let (left, top) = (width - picture.width - MARGIN, height - picture.height - MARGIN);
-    for (y, row) in picture.pixels.chunks(picture.width * 4).enumerate() {
-        target[((top + y) * width + left) * 4..][..row.len()].copy_from_slice(row);
-    }
+    Some((
+        width.checked_sub(picture.width + MARGIN)?,
+        height.checked_sub(picture.height + MARGIN)?,
+    ))
 }
 
 /// Nearest pixels are enough for a small moving picture.
@@ -213,11 +220,15 @@ mod tests {
         let data: Vec<u8> = [[2u8; 16], [1; 16]].concat();
         let picture = reduce(&data, -16, (4, 2), (2, 2)).unwrap();
         assert_eq!((picture.width, picture.height, picture.pixels[0]), (2, 1, 1));
+        assert!(corner(&picture, (5, 5)).is_none());
         let mut target = vec![0; 40 * 30 * 4];
-        place(&picture, &mut target, 40);
+        let camera = Camera(Arc::new(Shared {
+            latest: Mutex::new(Some(picture)),
+            ..Default::default()
+        }));
+        camera.draw(&mut target, 40);
         assert_eq!(target[((30 - 12 - 1) * 40 + 40 - 12 - 2) * 4], 1);
         assert_eq!(target.iter().filter(|byte| **byte == 1).count(), 8);
-        place(&picture, &mut [0; 5 * 5 * 4], 5);
         assert!(reduce(&data, 8, (4, 2), (2, 2)).is_none());
     }
 }

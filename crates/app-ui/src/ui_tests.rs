@@ -3009,11 +3009,17 @@ fn upload_task_defaults_apply_on_capture_without_uploading_or_persisting(cx: &mu
                 )
                 .unwrap(),
             );
+            // A running upload has its own destination; only its links and status stay.
             this.upload_cancel = Some(app_core::UploadCancellation::default());
+            this.upload_url = Some("https://old.invalid/share/running".into());
             this.capture_primary(cx);
             assert_eq!(
                 this.upload_destination.as_ref().unwrap().origin(),
-                "https://old.invalid"
+                "https://named.invalid"
+            );
+            assert_eq!(
+                this.upload_url.as_deref(),
+                Some("https://old.invalid/share/running")
             );
             this.upload_cancel = None;
             this.settings_saving = true;

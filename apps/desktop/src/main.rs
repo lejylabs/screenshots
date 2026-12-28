@@ -111,7 +111,9 @@ fn main() {
                 return Ok(true);
             }
             #[cfg(target_os = "windows")]
-            if windows_drop_spawn::try_child(arguments)? {
+            if windows_drop_spawn::try_child(arguments)?
+                || app_core::try_recording_child(arguments)?
+            {
                 return Ok(true);
             }
             if file_clipboard::try_child(arguments)? {
@@ -132,7 +134,10 @@ fn main() {
             #[cfg(any(target_os = "linux", target_os = "macos"))]
             app_ui::install_unix_native_drop_reader()?;
             #[cfg(target_os = "windows")]
-            windows_drop_spawn::install()?;
+            {
+                windows_drop_spawn::install()?;
+                app_core::install_recording_process();
+            }
             Ok(())
         },
         cli::run,

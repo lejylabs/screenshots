@@ -234,15 +234,15 @@ pub fn main(args: &[String]) -> Result<()> {
         let mut found = 0;
         for package in gpl["packages"].as_array_mut().into_iter().flatten() {
             if package["name"] == "app-core" && package["id"].as_str().is_some_and(|id| selected.contains(id)) {
-                ensure!(package["license"] == "MIT", "GPL control package changed");
-                package["license"] = "GPL-3.0-only".into();
+                ensure!(package["license"] == "GPL-3.0-or-later", "GPL control package changed");
+                package["license"] = "AGPL-3.0-only".into();
                 found += 1;
             }
         }
         ensure!(found == 1, "GPL control package changed");
         let gpl_path = owned.join("gpl-source-license.json");
         write_json(&gpl_path, &gpl)?;
-        controls.run("gpl-source-license", &gpl_path, &primary_copy, &["licenses"], 4, &["error[rejected]", "GPL-3.0-only", "app-core v0.1.0", "license is not explicitly allowed"], true, 180)?;
+        controls.run("gpl-source-license", &gpl_path, &primary_copy, &["licenses"], 4, &["error[rejected]", "AGPL-3.0-only", "app-core v", "license is not explicitly allowed"], true, 180)?;
 
         let candidates: Vec<&Value> = actual["packages"].as_array().into_iter().flatten()
             .filter(|p| p["name"] == "option-ext" && p["id"].as_str().is_some_and(|id| selected.contains(id))).collect();

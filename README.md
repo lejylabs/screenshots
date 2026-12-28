@@ -90,7 +90,7 @@ Bug reports and pull requests are welcome. Please include the version from the s
 
 ## License
 
-[MIT](LICENSE). Bundled components are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+[GNU General Public License, version 3 or later](LICENSE): you may use, change and share this app, and whoever passes on a changed version has to publish its source code under the same license. Versions up to 0.1.0 were released under the MIT License. Bundled components are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 [download badge]: .github/badges/download.svg
 [releases]: https://github.com/lejylabs/screenshots/releases

@@ -22,6 +22,9 @@ pub use save::{
 #[path = "history_details.rs"]
 mod details;
 pub use details::{CaptureDetails, record_capture_window, set_capture_tags};
+#[path = "history_thumbnails.rs"]
+pub(crate) mod thumbnails;
+pub use thumbnails::{HistoryPicture, load_history_picture, record_capture_thumbnail};
 #[path = "history_file_ops.rs"]
 mod file_ops;
 pub use file_ops::{
@@ -321,10 +324,11 @@ fn open(path: &Path) -> Result<Connection> {
     file_ops::register_reservations(&connection)?;
     connection.busy_timeout(Duration::from_millis(250))?;
     connection.execute_batch(
-        "PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA cache_size=-512;",
+        "PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA cache_size=-512; PRAGMA secure_delete=ON;",
     )?;
     migrations().to_latest(&mut connection)?;
     details::ensure_table(&connection)?;
+    thumbnails::ensure_table(&connection)?;
     Ok(connection)
 }
 
@@ -348,10 +352,11 @@ pub(crate) fn open_existing(path: &Path) -> Result<Connection> {
     file_ops::register_reservations(&connection)?;
     connection.busy_timeout(Duration::from_millis(250))?;
     connection.execute_batch(
-        "PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA cache_size=-512;",
+        "PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA cache_size=-512; PRAGMA secure_delete=ON;",
     )?;
     migrations().to_latest(&mut connection)?;
     details::ensure_table(&connection)?;
+    thumbnails::ensure_table(&connection)?;
     Ok(connection)
 }
 

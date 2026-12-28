@@ -340,7 +340,7 @@ fn capture_menu(
         let app = app.read(cx);
         let (current, blocked, counting) = (
             app.capture_delay_seconds,
-            app.image_input_busy(),
+            app.capture_input_busy() || app.output_blocks_capture(),
             app.capture_delay.is_some(),
         );
         let menu = commands(

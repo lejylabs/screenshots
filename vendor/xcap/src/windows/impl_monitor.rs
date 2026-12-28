@@ -39,6 +39,9 @@ pub(crate) struct ImplMonitor {
     pub h_monitor: HMONITOR,
 }
 
+// The handle is an identifier that every thread of the process may use.
+unsafe impl Send for ImplMonitor {}
+
 extern "system" fn monitor_enum_proc(
     h_monitor: HMONITOR,
     _: HDC,

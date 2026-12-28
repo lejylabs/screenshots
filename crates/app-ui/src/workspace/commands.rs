@@ -253,32 +253,28 @@ impl Cmd {
 
     pub(in crate::workspace) fn enabled(self, app: &CaptureWorkspace) -> bool {
         let ready = !app.work_blocked();
+        let capture = !app.captures_blocked();
+        let screen = !app.capture_input_busy() && !app.output_blocks_capture() && !app.tool_busy;
         let capabilities = app.capture_capabilities();
         let uploads = !app.uploads_blocked();
         match self {
-            Self::NewScreenshot | Self::Region | Self::DelayedRegion => ready,
+            Self::NewScreenshot | Self::Region | Self::DelayedRegion => capture,
             #[cfg(target_os = "windows")]
-            Self::DelayedWindow | Self::DelayedDisplay => ready,
-            Self::PrimaryDisplay => ready && !app.xcap_displays.is_empty(),
-            Self::PickWindow => ready && capabilities.capture_window,
-            Self::PickDisplay => ready && capabilities.capture_display,
+            Self::DelayedWindow | Self::DelayedDisplay => capture,
+            Self::PrimaryDisplay => capture && !app.xcap_displays.is_empty(),
+            Self::PickWindow => capture && capabilities.capture_window,
+            Self::PickDisplay => capture && capabilities.capture_display,
             Self::AllDisplays => {
-                ready
+                capture
                     && !(app.output_profile.requires_single_image() && app.xcap_displays.len() > 1)
             }
-            Self::LastRegion => ready && !app.preview_active && app.last_region.is_some(),
+            Self::LastRegion => capture && !app.preview_active && app.last_region.is_some(),
             Self::ExactRegion => capabilities.capture_region,
             Self::CancelDelay => app.capture_delay.is_some(),
-            Self::ScreenText | Self::ScreenQr => {
-                !app.image_input_busy() && !app.tool_busy && tools::installed()
-            }
-            Self::ScreenColor | Self::ScreenMeasure | Self::PinRegion => {
-                !app.image_input_busy() && !app.tool_busy
-            }
+            Self::ScreenText | Self::ScreenQr => screen && tools::installed(),
+            Self::ScreenColor | Self::ScreenMeasure | Self::PinRegion => screen,
             #[cfg(target_os = "windows")]
-            Self::SeveralAreas | Self::ScrollCapture | Self::RecordVideo | Self::RecordGif => {
-                !app.image_input_busy() && !app.tool_busy
-            }
+            Self::SeveralAreas | Self::ScrollCapture | Self::RecordVideo | Self::RecordGif => screen,
             Self::OpenImage | Self::PasteImage => !app.image_input_busy(),
             Self::AddImages => ready && !app.history_loading,
             Self::UploadLatest => {
@@ -488,7 +484,7 @@ impl Finder {
     }
 
     fn sources(app: &CaptureWorkspace, mode: PaletteMode) -> Vec<Section> {
-        let enabled = !app.work_blocked();
+        let enabled = !app.captures_blocked();
         let item = |icon, label: String, detail: String, job| {
             let (label, detail) = (
                 gpui::SharedString::from(label),

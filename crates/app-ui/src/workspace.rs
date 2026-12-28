@@ -525,12 +525,14 @@ impl Render for CaptureWorkspace {
 
 impl CaptureWorkspace {
     fn busy(&self) -> bool {
+        self.copying || self.saving || self.busy_apart_from_outputs()
+    }
+
+    fn busy_apart_from_outputs(&self) -> bool {
         self.capturing
             || self.editor.is_some()
             || self.editor_closing
             || self.capture_delay.is_some()
-            || self.copying
-            || self.saving
             || self.quitting
             || self.settings_loading
             || self.settings_saving
@@ -538,7 +540,14 @@ impl CaptureWorkspace {
             || self.history_mutating
     }
 
-    /// No new capture or edit can start right now.
+    /// The next capture does not wait for the last one to be saved.
+    fn captures_blocked(&self) -> bool {
+        self.busy_apart_from_outputs()
+            || self.output_blocks_capture()
+            || self.output_directory.is_none()
+    }
+
+    /// No new edit can start right now.
     fn work_blocked(&self) -> bool {
         self.busy() || self.output_directory.is_none()
     }

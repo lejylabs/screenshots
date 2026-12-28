@@ -53,10 +53,12 @@ pub(super) struct Messages {
     timer: Option<gpui::Task<()>>,
 }
 
-struct FollowUp {
+pub(super) struct FollowUp {
     profile: CaptureOutputProfile,
     single: bool,
     upload: bool,
+    /// Chosen for this capture; a later one can use another.
+    destination: Option<app_core::UploadDestination>,
 }
 
 #[derive(Clone)]
@@ -109,36 +111,49 @@ impl CaptureWorkspace {
             single: images == 1,
             upload: self.preferences.upload_after_capture
                 || task.is_some_and(|task| task.uploads()),
+            destination: self
+                .upload_destination
+                .clone()
+                .filter(|_| !self.upload_config_loading),
         });
     }
 
+    pub(super) fn take_follow_up(&mut self) -> Option<FollowUp> {
+        self.messages.follow_up.take()
+    }
+
     /// Runs once per capture after copying and saving. A failure already opened the app window.
-    pub(super) fn follow_up_capture(&mut self, cx: &mut Context<Self>) {
-        if self.copying || self.saving {
-            return;
-        }
+    pub(super) fn follow_up_capture(
+        &mut self,
+        follow_up: Option<FollowUp>,
+        source: Option<output_queue::FollowUpSource>,
+        show: bool,
+        cx: &mut Context<Self>,
+    ) {
         let Some(FollowUp {
             profile,
             single,
             upload: wanted,
-        }) = self.messages.follow_up.take() else {
+            destination,
+        }) = follow_up.filter(|_| !self.quitting) else {
             return;
         };
-        if self.quitting || !self.failed_capture_saves.is_empty() {
-            return;
-        }
         let mut upload = false;
         if wanted {
-            if self.upload_destination.is_none() {
-                self.upload_status = "Not uploaded · Set up a destination first".into();
-            } else if !single {
+            if !single {
                 self.upload_status = "Not uploaded · Several images were captured at once".into();
+            } else if let Some(destination) = destination {
+                if let Some(source) = source {
+                    self.queue_upload(source, destination, false, cx);
+                    upload = self.upload_cancel.is_some();
+                }
             } else {
-                self.start_upload(cx);
-                upload = self.upload_cancel.is_some();
+                self.upload_status = "Not uploaded · Set up a destination first".into();
             }
         }
-        self.show_message(done_title(profile), upload, cx);
+        if show {
+            self.show_message(done_title(profile), upload, cx);
+        }
     }
 
     pub(super) fn follow_up_upload(&mut self, probe: bool, cx: &mut Context<Self>) {
@@ -621,27 +636,49 @@ mod tests {
         let handle = crate::ui_tests::open_workspace(cx);
         handle
             .update(cx, |this, _, cx| {
+                let file =
+                    || Some(output_queue::FollowUpSource::File("private-synthetic.png".into()));
                 // A destination alone never uploads.
                 this.upload_destination = Some(destination());
                 this.expect_follow_up(CaptureOutputProfile::SaveAndCopy, 1);
-                this.follow_up_capture(cx);
-                assert!(this.upload_cancel.is_none());
+                let follow_up = this.take_follow_up();
+                this.follow_up_capture(follow_up, file(), true, cx);
+                assert!(this.outputs_waiting_for_upload().is_empty());
 
+                // The next capture may be saving already; the upload waits and keeps its own
+                // destination.
                 this.preferences.upload_after_capture = true;
-                this.expect_follow_up(CaptureOutputProfile::SaveAndCopy, 1);
                 this.saving = true;
-                this.follow_up_capture(cx);
-                assert!(this.messages.follow_up.is_some(), "waits for the file");
+                this.expect_follow_up(CaptureOutputProfile::SaveAndCopy, 1);
+                let follow_up = this.take_follow_up();
+                let kept = destination().origin();
+                this.upload_destination = Some(
+                    app_core::UploadDestination::manual(
+                        "https://later.invalid/upload".into(),
+                        app_core::UploadMethod::Post,
+                        "file".into(),
+                        None,
+                        false,
+                    )
+                    .unwrap(),
+                );
+                this.follow_up_capture(follow_up, file(), true, cx);
+                assert!(this.upload_cancel.is_none());
+                assert_eq!(this.outputs_waiting_for_upload(), [kept]);
+                this.quitting = true;
                 this.saving = false;
-                this.follow_up_capture(cx);
-                assert!(this.messages.follow_up.is_none());
+                this.upload_next_capture(cx);
+                assert!(this.outputs_waiting_for_upload().is_empty());
+                this.quitting = false;
 
                 this.expect_follow_up(CaptureOutputProfile::SaveOnly, 2);
-                this.follow_up_capture(cx);
+                let follow_up = this.take_follow_up();
+                this.follow_up_capture(follow_up, file(), true, cx);
                 assert!(this.upload_status.contains("Several images"));
                 this.upload_destination = None;
                 this.expect_follow_up(CaptureOutputProfile::CopyOnly, 1);
-                this.follow_up_capture(cx);
+                let follow_up = this.take_follow_up();
+                this.follow_up_capture(follow_up, file(), true, cx);
                 assert!(this.upload_status.contains("Set up a destination"));
                 assert!(this.upload_cancel.is_none());
                 // The open app window already shows the result.

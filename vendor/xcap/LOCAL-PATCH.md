@@ -105,3 +105,6 @@ repeats the query when it changes, instead of stopping at 16 displays.
 `Cargo.toml` allows `deprecated`, `dead_code` and `unused_imports`, because path
 dependencies are not lint-capped like registry crates and the unused Wayland
 window code stays in the source.
+
+`ImplMonitor` is `Send` on Windows, like `ImplWindow` already was, so that several displays can be
+captured at once on scoped threads.

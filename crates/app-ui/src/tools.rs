@@ -143,7 +143,7 @@ impl CaptureWorkspace {
             self.end_recording();
             return;
         }
-        if self.image_input_busy() || self.tool_busy {
+        if self.capture_input_busy() || self.tool_busy || self.capture_waits_for_output(cx) {
             return;
         }
         self.edit_selection = false;
@@ -163,7 +163,7 @@ impl CaptureWorkspace {
         at: [f32; 2],
         cx: &mut Context<Self>,
     ) {
-        if self.capturing || self.copying || self.saving || self.quitting || self.tool_busy {
+        if self.capturing || self.output_blocks_capture() || self.quitting || self.tool_busy {
             return;
         }
         if tool == ScreenTool::Pin {

@@ -38,6 +38,10 @@ pub(crate) struct Admission {
     bytes: u64,
 }
 impl Admission {
+    /// Plain displays are read with GDI, which every thread may use. HDR needs a graphics device.
+    pub fn is_sdr_display(&self) -> bool {
+        matches!(self.proof, Proof::Display { color: None, .. })
+    }
     pub fn new(proof: Proof) -> Result<Self, CaptureError> {
         let bytes = match &proof {
             Proof::Display {

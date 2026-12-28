@@ -45,7 +45,14 @@ unused-allowed-license = "warn"
 unused-license-exception = "warn"
 # Exact existing versions only. Keep MPL covered-source/notices obligations;
 # these entries do not approve other MPL packages or future versions.
+# The GPL entries are the crates of this repository, not dependencies.
 exceptions = [
+    { crate = "app-core", allow = ["GPL-3.0-or-later"] },
+    { crate = "app-ui", allow = ["GPL-3.0-or-later"] },
+    { crate = "shared", allow = ["GPL-3.0-or-later"] },
+    { crate = "screenshots", allow = ["GPL-3.0-or-later"] },
+    { crate = "screenshots-install", allow = ["GPL-3.0-or-later"] },
+    { crate = "xtask", allow = ["GPL-3.0-or-later"] },
     { crate = "cbindgen@0.28.0", allow = ["MPL-2.0"] },
     { crate = "dwrote@0.11.5", allow = ["MPL-2.0"] },
     { crate = "option-ext@0.2.0", allow = ["MPL-2.0"] },

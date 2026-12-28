@@ -217,6 +217,7 @@ impl CaptureWorkspace {
             computer_sound: choice.computer_sound,
             microphone: choice.microphone,
             camera: choice.camera,
+            smooth: choice.smooth,
             countdown: std::time::Duration::from_secs(choice.countdown_seconds.into()),
             length: (choice.length_seconds > 0)
                 .then(|| std::time::Duration::from_secs(choice.length_seconds.into())),

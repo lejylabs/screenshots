@@ -15,9 +15,21 @@ Measured on 2026-12-26 and 2026-12-27 on one development PC: AMD Ryzen, Radeon R
 
 Idle was measured with the release build, everything else with the optimized `release-fast` profile and synthetic pictures. Copying covers only the clipboard output, not cropping.
 
+### Video encoder, 2026-12-28
+
+Ten seconds at 2560×1440 with a moving band, drawn pictures, no display capture. One run for the processor, several short runs for the graphics card, which vary:
+
+| | Processor | Graphics card, 30 per second | Graphics card, 60 per second |
+| --- | --- | --- | --- |
+| Processor load, of one core | 39 % | 4 to 7 % | 2 to 6 % |
+| Highest extra memory | 249 MiB | 136 MiB | 145 MiB |
+| Extra memory after the video | 4 MiB | 104 MiB | 109 MiB |
+
+The memory that stays belongs to the graphics driver. Videos are therefore recorded in a process of their own, which ends with the recording. The table above still shows the recorder before this change.
+
 ## Known costs
 
-- Scrolling capture briefly needs about twice the memory of its result.
+- Scrolling capture needs a little more memory than its result while the parts are put together. This was not measured again after the change.
 - A GIF whose whole picture changes reaches about 3 instead of 12 pictures per second at 1440p.
 
 ## Not measured

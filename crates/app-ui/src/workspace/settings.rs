@@ -560,6 +560,14 @@ impl CaptureWorkspace {
                 |preferences, on| preferences.recording.camera = on,
                 cx,
             ),
+            3 => self.preference(
+                "record-smooth",
+                "Smooth video",
+                "Records 60 instead of 30 pictures per second. The file gets larger. Videos only.",
+                recording.smooth,
+                |preferences, on| preferences.recording.smooth = on,
+                cx,
+            ),
             _ => self.preference(
                 "record-pointer",
                 "Mouse pointer",
@@ -1147,6 +1155,11 @@ fn section_groups(
                 .item(item(
                     owner,
                     &["recording pointer", "mouse", "cursor"],
+                    |this, _, cx| this.recording_switch(4, cx),
+                ))
+                .item(item(
+                    owner,
+                    &["smooth", "frames per second", "fps", "60", "video"],
                     |this, _, cx| this.recording_switch(3, cx),
                 ))
                 .item(item(

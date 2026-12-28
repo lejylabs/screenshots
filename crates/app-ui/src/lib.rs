@@ -84,6 +84,7 @@ mod caption;
 mod capture_lifecycle;
 mod desktop_message;
 mod format_catalog;
+mod output_queue;
 mod selection;
 mod pins;
 mod shortcut_tasks;
@@ -427,6 +428,7 @@ pub struct CaptureWorkspace {
     /// Releases an image that was only copied; see [`CaptureWorkspace::expire_last_capture`].
     last_capture_expiry: Option<gpui::Task<()>>,
     failed_capture_saves: Vec<CapturedImage>,
+    outputs: output_queue::Outputs,
     last_saved: Option<PathBuf>,
     last_render: Option<Arc<gpui::RenderImage>>,
     capturing: bool,
@@ -530,7 +532,7 @@ impl CaptureOrigin {
             Self::Unknown => return,
             Self::Named { title, app } => (title, app),
             Self::Window(id) => {
-                let windows = backend.list_windows().unwrap_or_default();
+                let windows = list_windows_when_free(backend, &Default::default()).unwrap_or_default();
                 match windows.into_iter().find(|window| window.id == id) {
                     Some(window) => (window.title, window.app_name),
                     None => return,
@@ -539,6 +541,26 @@ impl CaptureOrigin {
         };
         if let Err(error) = app_core::record_capture_window(database, path, &title, &app) {
             tracing::warn!(%error, "the window of this capture was not remembered");
+        }
+    }
+}
+
+/// Runs on a worker. A capture interrupts a listing and two listings exclude each other, which
+/// happens when a new selection opens while the last screenshot is still being saved.
+fn list_windows_when_free(
+    backend: &XcapBackend,
+    cancellation: &app_core::NativeCaptureCancellation,
+) -> Result<Vec<app_core::WindowInfo>, app_core::CaptureError> {
+    let mut tries = 0;
+    loop {
+        match backend.list_windows() {
+            Err(app_core::CaptureError::NativeBusy | app_core::CaptureError::NativeCanceled)
+                if tries < 10 && cancellation.check().is_ok() =>
+            {
+                tries += 1;
+                std::thread::sleep(std::time::Duration::from_millis(50));
+            }
+            listed => return listed,
         }
     }
 }
@@ -1128,6 +1150,7 @@ impl CaptureWorkspace {
             last_capture: None,
             last_capture_expiry: None,
             failed_capture_saves: Vec::new(),
+            outputs: Default::default(),
             last_saved: None,
             last_render: None,
             capturing: false,
@@ -2745,10 +2768,11 @@ impl CaptureWorkspace {
         let cancellation = app_core::NativeCaptureCancellation::default();
         self.pick_targets_cancel = Some(cancellation.clone());
         let backend = self.backend.clone().with_cancellation(cancellation.clone());
+        let waiting = cancellation.clone();
         cx.spawn(async move |this, cx| {
             let windows = cx
                 .background_spawn(async move {
-                    let windows = backend.list_windows();
+                    let windows = list_windows_when_free(&backend, &waiting);
                     #[cfg(target_os = "windows")]
                     let windows = windows.map(app_core::with_window_controls);
                     windows
@@ -2791,6 +2815,7 @@ impl CaptureWorkspace {
     fn cancel_overlays(&mut self, cx: &mut Context<Self>) {
         self.close_overlays(cx);
         // Setup also closes old overlays; only explicit cancellation ends the preview workflow.
+        self.show_unseen_failure(cx);
         #[cfg(any(target_os = "linux", target_os = "macos"))]
         self.finish_quit_if_idle(cx);
     }
@@ -2805,7 +2830,10 @@ impl CaptureWorkspace {
         if self.settings_loading || self.settings_saving || self.output_directory.is_none() {
             return;
         }
-        if self.capturing || self.copying || self.saving || self.quitting || self.switching_graphics
+        if self.capturing
+            || self.quitting
+            || self.switching_graphics
+            || self.capture_waits_for_output(cx)
         {
             return;
         }
@@ -2928,8 +2956,6 @@ impl CaptureWorkspace {
 
     fn select_region_to_edit(&mut self, cx: &mut Context<Self>) {
         if self.capturing
-            || self.copying
-            || self.saving
             || self.quitting
             || self.switching_graphics
             || self.preview_active
@@ -2939,6 +2965,7 @@ impl CaptureWorkspace {
             || self.settings_loading
             || self.settings_saving
             || self.output_directory.is_none()
+            || self.capture_waits_for_output(cx)
         {
             return;
         }
@@ -3029,14 +3056,13 @@ impl CaptureWorkspace {
         }
         if self.capture_delay.is_some()
             || self.capturing
-            || self.copying
-            || self.saving
             || self.quitting
             || self.switching_graphics
             || self.preview_active
             || self.settings_loading
             || self.settings_saving
             || self.output_directory.is_none()
+            || self.capture_waits_for_output(cx)
         {
             return;
         }
@@ -3107,6 +3133,7 @@ impl CaptureWorkspace {
     fn cancel_capture_delay(&mut self, cx: &mut Context<Self>) {
         if self.capture_delay.take().is_some() {
             self.capture_status = "Delayed capture canceled".into();
+            self.upload_next_capture(cx);
             cx.notify();
         }
     }
@@ -3360,8 +3387,6 @@ impl CaptureWorkspace {
     #[cfg(target_os = "windows")]
     fn capture_active_window(&mut self, cx: &mut Context<Self>) {
         if self.capturing
-            || self.copying
-            || self.saving
             || self.quitting
             || self.settings_loading
             || self.settings_saving
@@ -3371,6 +3396,7 @@ impl CaptureWorkspace {
             || self.editor_closing
             || self.capture_delay.is_some()
             || self.output_directory.is_none()
+            || self.capture_waits_for_output(cx)
         {
             return;
         }
@@ -3387,7 +3413,7 @@ impl CaptureWorkspace {
 
     #[cfg(target_os = "windows")]
     fn capture_active_display(&mut self, cx: &mut Context<Self>) {
-        if self.image_input_busy() {
+        if self.capture_input_busy() || self.capture_waits_for_output(cx) {
             return;
         }
         self.apply_upload_task_default(5, cx);
@@ -3415,8 +3441,6 @@ impl CaptureWorkspace {
 
     fn repeat_last_region(&mut self, cx: &mut Context<Self>) {
         if self.capturing
-            || self.copying
-            || self.saving
             || self.quitting
             || self.settings_loading
             || self.settings_saving
@@ -3426,6 +3450,7 @@ impl CaptureWorkspace {
             || self.editor_closing
             || self.capture_delay.is_some()
             || self.output_directory.is_none()
+            || self.capture_waits_for_output(cx)
         {
             return;
         }
@@ -3511,7 +3536,8 @@ impl CaptureWorkspace {
 
     fn capture_exact_region(&mut self, display: DisplayInfo, cx: &mut Context<Self>) {
         if self.page != ControlPage::Sources
-            || self.image_input_busy()
+            || self.capture_input_busy()
+            || self.output_blocks_capture()
             || self.refreshing
             || !self.capture_capabilities().capture_region
         {
@@ -3710,6 +3736,8 @@ impl CaptureWorkspace {
     }
 
     fn finish_quit_if_idle(&mut self, cx: &mut Context<Self>) {
+        self.start_next_output(cx);
+        self.show_unseen_failure(cx);
         #[cfg(any(target_os = "linux", target_os = "macos"))]
         if self.unix_show_pending
             && !self.switching_graphics
@@ -3746,6 +3774,7 @@ impl CaptureWorkspace {
             && !self.upload_config_loading
             && self.upload_cancel.is_none()
             && !self.editor_closing
+            && !self.has_unseen_failure()
         {
             cx.defer(close_application);
         } else if !self.quitting
@@ -3767,11 +3796,15 @@ impl CaptureWorkspace {
         {
             self.retire_ui(cx);
         }
+        self.upload_next_capture(cx);
         #[cfg(target_os = "windows")]
         self.upload_next_watched(cx);
     }
 
     fn copy_last_capture(&mut self, cx: &mut Context<Self>) {
+        if self.copying || self.saving {
+            return;
+        }
         self.copy_and_save(Vec::new(), cx);
     }
 
@@ -3813,11 +3846,14 @@ impl CaptureWorkspace {
     }
 
     fn image_input_busy(&self) -> bool {
+        self.copying || self.saving || self.capture_input_busy()
+    }
+
+    /// Outputs of earlier captures are left out; see [`Self::output_blocks_capture`].
+    fn capture_input_busy(&self) -> bool {
         self.editor.is_some()
             || self.editor_closing
             || self.capturing
-            || self.copying
-            || self.saving
             || self.quitting
             || self.capture_delay.is_some()
             || self.settings_loading
@@ -4258,7 +4294,7 @@ impl CaptureWorkspace {
         mode: OutputMode,
         cx: &mut Context<Self>,
     ) {
-        if self.capturing || self.copying || self.saving || self.quitting {
+        if self.capturing || self.output_blocks_capture() || self.quitting {
             return;
         }
         let topology = self.topology_generation;
@@ -4342,8 +4378,15 @@ impl CaptureWorkspace {
                             mode.copies(),
                             cx,
                         );
-                        if mode.uploads() {
-                            this.begin_pixel_upload(shot, true, cx);
+                        if mode.uploads()
+                            && let Some(destination) = this.upload_destination.clone()
+                        {
+                            this.queue_upload(
+                                output_queue::FollowUpSource::Pixels(Box::new(shot)),
+                                destination,
+                                true,
+                                cx,
+                            );
                         }
                     }
                     Err(error) => {
@@ -4474,13 +4517,6 @@ impl CaptureWorkspace {
         }));
     }
 
-    fn discard_failed_capture_saves(&mut self) {
-        if !self.failed_capture_saves.is_empty() {
-            self.last_capture = None;
-            self.failed_capture_saves = Vec::new();
-        }
-    }
-
     fn finish_capturing(&mut self, cx: &mut Context<Self>) {
         self.capture_display_generation = None;
         self.native_capture_cancel = None;
@@ -4538,9 +4574,13 @@ impl CaptureWorkspace {
         self.history_thumb_loading = Some(id);
         cx.spawn(async move |this, cx| {
             let flag = cancel.clone();
+            let database = this
+                .update(cx, |this, _| this.history_database.clone())
+                .ok()
+                .flatten();
             let result = cx
                 .background_spawn(async move {
-                    load_card_picture(&entry, &flag)
+                    load_card_picture(database.as_deref(), &entry, &flag)
                 })
                 .await;
             this.update(cx, |this, cx| {
@@ -4647,9 +4687,13 @@ impl CaptureWorkspace {
         self.begin_capture_work(cx);
         cx.spawn(async move |this, cx| {
             let flag = cancel.clone();
+            let database = this
+                .update(cx, |this, _| this.history_database.clone())
+                .ok()
+                .flatten();
             let result = cx
                 .background_spawn(async move {
-                    load_card_picture(&entry, &flag)
+                    load_card_picture(database.as_deref(), &entry, &flag)
                 })
                 .await;
             this.update(cx, |this, cx| {
@@ -5393,7 +5437,7 @@ impl CaptureWorkspace {
     }
 
     fn apply_upload_task_default(&mut self, index: usize, cx: &mut Context<Self>) {
-        if self.quitting || self.upload_config_loading || self.upload_cancel.is_some() {
+        if self.quitting || self.upload_config_loading {
             return;
         }
         let Some(name) = self
@@ -5412,6 +5456,12 @@ impl CaptureWorkspace {
         else {
             return;
         };
+        // A running upload keeps its own destination and its status.
+        if self.upload_cancel.is_some() {
+            self.upload_destination = Some(destination);
+            cx.notify();
+            return;
+        }
         let label = app_core::CaptureHotkeys::LABELS[index];
         self.clear_upload_links();
         self.upload_status = format!(
@@ -6531,12 +6581,13 @@ impl CaptureWorkspace {
         if let Some(path) = self.last_saved.clone() {
             self.begin_upload(UploadSource::Image(path), cx);
         } else if let Some(shot) = self.last_capture.clone() {
-            self.begin_pixel_upload(shot, false, cx);
+            self.begin_pixel_upload(self.upload_destination.clone(), shot, false, cx);
         }
     }
 
     fn begin_pixel_upload(
         &mut self,
+        destination: Option<app_core::UploadDestination>,
         shot: CapturedImage,
         from_editor: bool,
         cx: &mut Context<Self>,
@@ -6554,7 +6605,7 @@ impl CaptureWorkspace {
         if !from_editor && (self.capturing || self.editor.is_some() || self.editor_closing) {
             return;
         }
-        let Some(destination) = self.upload_destination.clone() else {
+        let Some(destination) = destination else {
             return;
         };
         let filename = app_core::capture_file_name(&self.filename_template)
@@ -6754,6 +6805,15 @@ impl CaptureWorkspace {
     }
 
     fn begin_upload(&mut self, source: UploadSource, cx: &mut Context<Self>) {
+        self.begin_upload_to(self.upload_destination.clone(), source, cx);
+    }
+
+    fn begin_upload_to(
+        &mut self,
+        destination: Option<app_core::UploadDestination>,
+        source: UploadSource,
+        cx: &mut Context<Self>,
+    ) {
         if self.quitting
             || self.upload_cancel.is_some()
             || self.upload_config_loading
@@ -6767,7 +6827,7 @@ impl CaptureWorkspace {
         {
             return;
         }
-        let Some(destination) = self.upload_destination.clone() else {
+        let Some(destination) = destination else {
             return;
         };
         let probe = matches!(source, UploadSource::Test);
@@ -7200,262 +7260,6 @@ impl CaptureWorkspace {
         );
     }
 
-    fn output_captures(&mut self, saves: Vec<CapturedImage>, copy: bool, cx: &mut Context<Self>) {
-        self.output_captures_with_names(saves, copy, None, cx);
-    }
-
-    fn output_captures_with_names(
-        &mut self,
-        saves: Vec<CapturedImage>,
-        copy: bool,
-        names: Option<String>,
-        cx: &mut Context<Self>,
-    ) {
-        let saves = Vec::from(saves.into_boxed_slice());
-        let admitted = saves.len() <= 32
-            && saves.capacity() <= 32
-            && saves
-                .iter()
-                .try_fold(0u64, |total, capture| {
-                    total
-                        .checked_add(capture.pixels.as_raw().capacity() as u64)
-                        .filter(|bytes| *bytes <= app_core::MAX_CAPTURE_BYTES)
-                })
-                .is_some();
-        if !admitted {
-            self.save_status =
-                "Save rejected: capture group exceeds the 32-image or 256 MiB source limit.".into();
-            cx.notify();
-            return;
-        }
-        let explicit_png_retry = names.is_some();
-        let month_folders = self.preferences.month_folders;
-        let format_catalog = self.format_catalog.clone();
-        // One window cannot describe several displays.
-        let origin = if saves.len() == 1 {
-            self.remembered_origin()
-        } else {
-            CaptureOrigin::Unknown
-        };
-        let backend = self.backend.clone();
-        let filename_template = if saves.is_empty() {
-            String::new()
-        } else {
-            names.unwrap_or_else(|| self.filename_template.clone())
-        };
-        if self.capture_delay.is_some() || self.copying || self.saving || self.quitting {
-            return;
-        }
-        let Some(path) = self
-            .last_capture
-            .as_ref()
-            .map(|shot| shot.png_path.clone())
-            .or_else(|| self.last_saved.clone())
-        else {
-            return;
-        };
-        let pixels = self.last_capture.as_ref().map(|shot| shot.pixels.clone());
-        if copy {
-            tracing::info!(path = %path.display(), "copying capture to clipboard");
-        }
-        let clipboard = self.clipboard.clone();
-        let generation = self.capture_generation;
-        if !saves.is_empty() {
-            self.failed_capture_saves = Vec::new();
-        }
-        self.copying = copy;
-        self.saving = !saves.is_empty();
-        if self.saving {
-            self.save_status = if copy {
-                "Save: pending clipboard completion"
-            } else {
-                "Saving image…"
-            }
-            .into();
-        }
-        if copy {
-            self.clipboard_status = "Clipboard: copying…".into();
-        }
-        cx.notify();
-        cx.spawn(async move |this, cx| {
-            if copy {
-                let result = cx
-                    .background_spawn(async move {
-                        let mut clipboard = clipboard.lock().map_err(|error| error.to_string())?;
-                        match pixels {
-                            Some(pixels) => clipboard.copy_shared_image(pixels),
-                            None => clipboard.copy_saved_image(&path),
-                        }
-                        .map_err(|error| format!("{error:#}"))
-                    })
-                    .await;
-                this.update(cx, |this, cx| {
-                    this.copying = false;
-                    this.clipboard_status = match result {
-                        Ok((width, height)) => {
-                            tracing::info!(width, height, "clipboard image copied");
-                            format!("Clipboard: {width}×{height} copied")
-                        }
-                        Err(error) => {
-                            tracing::error!(%error, "clipboard copy failed");
-                            if this.resident && this.control.is_none() {
-                                this.show_control(cx);
-                            }
-                            format!("Clipboard failed: {error}")
-                        }
-                    };
-                    this.follow_up_capture(cx);
-                    this.finish_quit_if_idle(cx);
-                    cx.notify();
-                })
-                .ok();
-            }
-            if !saves.is_empty() {
-                let history_database = this
-                    .update(cx, |this, _| this.history_database.clone())
-                    .ok()
-                    .flatten();
-                let (results, failed_render) = cx
-                    .background_spawn(async move {
-                        let capture_policy = if explicit_png_retry {
-                            Ok(app_core::CaptureFormatPolicy::Png)
-                        } else {
-                            format_catalog.load().map(|settings| settings.capture)
-                        };
-                        let results: Vec<CaptureSaveAttempt> = saves
-                            .into_iter()
-                            .map(|mut shot| {
-                                let saved = app_core::capture_file_name(&filename_template)
-                                    .and_then(|name| {
-                                        if let Some(name) = name {
-                                            shot.png_path.set_file_name(name);
-                                        }
-                                        let policy = *capture_policy
-                                            .as_ref()
-                                            .map_err(|error| anyhow::anyhow!("{error:#}"))?;
-                                        shot.png_path = policy.destination(&shot.png_path);
-                                        if month_folders {
-                                            shot.png_path = app_core::month_folder(&shot.png_path);
-                                            app_core::CaptureSettings::ensure_output_directory(
-                                                shot.png_path.parent().context("Save folder is missing")?,
-                                            )?;
-                                        }
-                                        let database = history_database.as_ref().context(
-                                            "History storage is unavailable; image was not saved",
-                                        )?;
-                                        let report = app_core::save_capture_with_history_policy(
-                                            database,
-                                            &shot,
-                                            &shot.png_path,
-                                            policy,
-                                            || false,
-                                        )?;
-                                        shot.png_path = report.path;
-                                        origin.clone().record(&backend, database, &shot.png_path);
-                                        Ok(report.warning)
-                                    });
-                                let history_error = saved.as_ref().ok().cloned().flatten();
-                                let saved = saved.map(|_| ()).map_err(|error| format!("{error:#}"));
-                                CaptureSaveAttempt {
-                                    capture: shot,
-                                    result: saved,
-                                    history_warning: history_error,
-                                }
-                            })
-                            .collect();
-                        let failed_render = results
-                            .iter()
-                            .rfind(|attempt| attempt.result.is_err())
-                            .map(|attempt| render_thumbnail(&attempt.capture));
-                        (results, failed_render)
-                    })
-                    .await;
-                this.update(cx, |this, cx| {
-                    this.saving = false;
-                    if this.capture_generation != generation {
-                        this.finish_quit_if_idle(cx);
-                        cx.notify();
-                        return;
-                    }
-                    this.finish_capture_save_batch(results, failed_render, cx);
-                    this.follow_up_capture(cx);
-                    this.finish_quit_if_idle(cx);
-                    cx.notify();
-                })
-                .ok();
-            }
-        })
-        .detach();
-    }
-
-    fn finish_capture_save_batch(
-        &mut self,
-        results: Vec<CaptureSaveAttempt>,
-        failed_render: Option<Arc<gpui::RenderImage>>,
-        cx: &mut Context<Self>,
-    ) {
-        let total = results.len();
-        let errors: Vec<_> = results
-            .iter()
-            .filter_map(|attempt| {
-                attempt
-                    .result
-                    .as_ref()
-                    .err()
-                    .map(|error| format!("{}: {error}", attempt.capture.png_path.display()))
-            })
-            .collect();
-        let history_errors: Vec<_> = results
-            .iter()
-            .filter_map(|attempt| attempt.history_warning.clone())
-            .collect();
-        self.save_status = if errors.is_empty() {
-            self.last_saved = results
-                .last()
-                .map(|attempt| attempt.capture.png_path.clone());
-            self.last_capture = None;
-            self.failed_capture_saves = Vec::new();
-            tracing::info!(count = total, "capture outputs saved");
-            format!("Save: {total} image(s) saved")
-        } else {
-            self.failed_capture_saves = Vec::from(
-                results
-                    .into_iter()
-                    .filter(|attempt| attempt.result.is_err())
-                    .map(|attempt| attempt.capture)
-                    .collect::<Vec<_>>()
-                    .into_boxed_slice(),
-            );
-            self.last_capture = self.failed_capture_saves.last().cloned();
-            self.last_saved = None;
-            if let Some(render) = failed_render {
-                self.replace_last_render(render, cx);
-            }
-            self.abort_quit(cx);
-            self.restore_control(cx);
-            if self.resident && self.control.is_none() {
-                self.show_control(cx);
-            }
-            tracing::error!(errors = %errors.join("; "), "capture output save failed");
-            format!(
-                "Save failed: {} · {}/{} image(s) saved; {} unsaved screenshot(s) kept in memory. Save as PNG at Original size retries all.",
-                errors.join("; "),
-                total - self.failed_capture_saves.len(),
-                total,
-                self.failed_capture_saves.len()
-            )
-        };
-        if !history_errors.is_empty() {
-            self.save_status.push_str(" · History update failed");
-            self.history_status = format!(
-                "Image saved, but history was not updated: {}",
-                history_errors.join("; ")
-            );
-        } else if self.history_visible {
-            self.refresh_history(None, cx);
-        }
-    }
-
     /// Annotate first continues in the editor, which applies the style with its own result.
     fn style_for(&self, profile: CaptureOutputProfile) -> app_core::ImageStyle {
         app_core::ImageStyle {
@@ -7472,7 +7276,7 @@ impl CaptureWorkspace {
         profile: CaptureOutputProfile,
         cx: &mut Context<Self>,
     ) {
-        if self.capturing || self.copying || self.saving || self.quitting {
+        if self.capturing || self.output_blocks_capture() || self.quitting {
             return;
         }
         let remembered = app_core::RememberedRegion::from_snapshot(&source, region).ok();
@@ -7660,7 +7464,10 @@ impl CaptureWorkspace {
         if self.settings_loading || self.settings_saving || self.output_directory.is_none() {
             return;
         }
-        if self.capturing || self.copying || self.saving || self.quitting || self.switching_graphics
+        if self.capturing
+            || self.quitting
+            || self.switching_graphics
+            || self.capture_waits_for_output(cx)
         {
             return;
         }
@@ -7960,11 +7767,8 @@ fn automatic_style(shot: CapturedImage, style: app_core::ImageStyle) -> Captured
 }
 
 fn render_frame(shot: &CapturedImage) -> Arc<gpui::RenderImage> {
-    let mut bgra = shot.pixels.as_ref().clone();
-    for pixel in bgra.pixels_mut() {
-        pixel.0.swap(0, 2);
-    }
-    Arc::new(gpui::RenderImage::new(vec![image::Frame::new(bgra)]))
+    // The window shows the pixels of the capture itself, without a second full copy.
+    Arc::new(gpui::RenderImage::from_shared_rgba(shot.pixels.clone()))
 }
 
 fn thumbnail_render_image(mut pixels: image::RgbaImage) -> Arc<gpui::RenderImage> {
@@ -7978,19 +7782,15 @@ type CardPicture = (Arc<gpui::RenderImage>, Option<std::time::Duration>);
 
 /// Runs on a worker; the length exists only for recordings.
 fn load_card_picture(
+    database: Option<&std::path::Path>,
     entry: &app_core::HistoryEntry,
     cancel: &std::sync::atomic::AtomicBool,
 ) -> Result<CardPicture, String> {
-    let canceled = || cancel.load(std::sync::atomic::Ordering::Relaxed);
-    let picture = if entry.is_recording() {
-        app_core::load_recording_preview(&entry.path, entry.width, entry.height, canceled)
-            .map(|(pixels, length)| (pixels, Some(length)))
-    } else {
-        app_core::load_image_thumbnail(&entry.path, canceled).map(|pixels| (pixels, None))
-    };
-    picture
-        .map(|(pixels, length)| (thumbnail_render_image(pixels), length))
-        .map_err(|error| format!("{error:#}"))
+    app_core::load_history_picture(database, entry, || {
+        cancel.load(std::sync::atomic::Ordering::Relaxed)
+    })
+    .map(|(pixels, length)| (thumbnail_render_image(pixels), length))
+    .map_err(|error| format!("{error:#}"))
 }
 
 fn split_card_picture(
@@ -8712,6 +8512,7 @@ fn close_application(cx: &mut App) {
                 || this.upload_config_loading
                 || this.upload_cancel.is_some()
                 || this.editor_closing
+                || this.has_unseen_failure()
                 || {
                     #[cfg(any(target_os = "linux", target_os = "macos"))]
                     {
@@ -8770,6 +8571,7 @@ fn close_application(cx: &mut App) {
                         || this.upload_config_loading
                         || this.upload_cancel.is_some()
                         || this.editor_closing
+                        || this.has_unseen_failure()
                         || {
                             #[cfg(any(target_os = "linux", target_os = "macos"))]
                             {

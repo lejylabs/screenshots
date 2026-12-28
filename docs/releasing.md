@@ -26,7 +26,8 @@ the whole repository, because every workflow could read it there.
 ## Publishing a version
 
 1. Raise `version` in `crates/app-core/Cargo.toml`: `0.1.0-alpha.2`, `0.1.0-beta.1`, `0.1.0-rc.1`
-   or `0.1.0`. Other forms are not recognized. Run `cargo check` so `Cargo.lock` follows. Rename
+   or `0.1.0`. Other forms are not recognized. Raise the plain numbers of the workspace version in
+   `Cargo.toml` as well, which the native packages use. Run `cargo check` so `Cargo.lock` follows. Rename
    **Unreleased** in `book/src/changelog.md` to the version: that section becomes the release notes,
    followed by `.github/release-downloads.md`.
    Commit, best together with the last change of the release.

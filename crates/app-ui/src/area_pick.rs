@@ -301,7 +301,7 @@ impl CaptureWorkspace {
     }
 
     fn capture_areas(&mut self, areas: Vec<ScreenArea>, cx: &mut Context<Self>) {
-        if self.capturing || self.copying || self.saving || self.quitting {
+        if self.capturing || self.output_blocks_capture() || self.quitting {
             return;
         }
         let displays: Vec<CapturedImage> = self

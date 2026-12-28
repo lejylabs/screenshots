@@ -474,6 +474,11 @@ Camera	Kamera
 Shows your camera in the lower right corner of the recording.	Zeigt deine Kamera unten rechts in der Aufnahme.
 Mouse pointer	Mauszeiger
 Shows the pointer in recordings.	Zeigt den Zeiger in Aufnahmen.
+Smooth video	Flüssiges Video
+Records 60 instead of 30 pictures per second. The file gets larger. Videos only.	Nimmt 60 statt 30 Bilder pro Sekunde auf. Die Datei wird größer. Nur bei Videos.
+Not captured · Earlier screenshots are still being saved	Nicht aufgenommen · Frühere Screenshots werden noch gespeichert
+Not uploaded · Too many uploads are waiting	Nicht hochgeladen · Es warten zu viele Uploads
+The video could not be finished	Das Video konnte nicht abgeschlossen werden
 Until stopped	Bis zum Beenden
 1 minute	1 Minute
 {} minutes	{} Minuten

@@ -880,7 +880,30 @@ impl XcapBackend {
             .collect::<Result<Vec<_>, CaptureError>>()?;
         let mut actual = CaptureBudget::default();
         let mut admitted_sources = CaptureBudget::default();
-        let frames = prepared
+        #[cfg(target_os = "windows")]
+        let parallel = prepared.len() > 1
+            && prepared.iter().all(|reservation| {
+                matches!(reservation.source, PreparedCapture::Display(..))
+                    && reservation.windows.is_sdr_display()
+            });
+        #[cfg(not(target_os = "windows"))]
+        let parallel = false;
+        let frames = if parallel {
+            for reservation in &prepared {
+                self.check_native(check)?;
+                #[cfg(target_os = "windows")]
+                topology.check().map_err(backend_error)?;
+                reservation.verify(&self.options)?;
+                admitted_sources.admit_bytes(reservation.reserved_bytes)?;
+            }
+            #[cfg(target_os = "windows")]
+            {
+                self.capture_displays_together(prepared, check)?
+            }
+            #[cfg(not(target_os = "windows"))]
+            unreachable!()
+        } else {
+        prepared
             .into_iter()
             .map(|reservation| {
                 self.check_native(check)?;
@@ -889,164 +912,215 @@ impl XcapBackend {
                 reservation.verify(&self.options)?;
                 // Retain cumulative native charges even after earlier frames normalize to RGBA8.
                 admitted_sources.admit_bytes(reservation.reserved_bytes)?;
-                let PreparedCaptureReservation {
-                    source: prepared,
-                    #[cfg(target_os = "windows")]
-                    windows,
-                    #[cfg(target_os = "linux")]
-                    linux_window,
-                    ..
-                } = reservation;
-                let started = Instant::now();
-                let mut display_geometry = None;
-                let (display_id, window_id, image, label) = match prepared {
-                    PreparedCapture::Display(monitor, id) => {
-                        let cursor_geometry = cursor_geometry(&monitor, &self.options)?;
-                        let before = if cfg!(any(
-                            target_os = "windows",
-                            target_os = "linux",
-                            target_os = "macos"
-                        )) {
-                            Some(monitor_geometry(&monitor)?)
-                        } else {
-                            None
-                        };
-                        #[cfg(target_os = "windows")]
-                        let mut image = crate::capture_native::capture_display(
-                            &monitor,
-                            &self.options,
-                            &windows,
-                            &|| self.check_native(check),
-                        )
-                        .map_err(checked_native_error)?;
-                        #[cfg(not(target_os = "windows"))]
-                        let mut image =
-                            crate::capture_native::capture_display(&monitor, &self.options)
-                                .map_err(backend_error)?;
-                        if let Some(geometry) = cursor_geometry {
-                            crate::capture_native::apply_cursor(
-                                &self.options,
-                                &mut image,
-                                geometry.x,
-                                geometry.y,
-                            )
-                            .map_err(backend_error)?;
-                            if monitor_geometry(&monitor)? != geometry {
-                                return Err(CaptureError::StaleRegion);
-                            }
-                        }
-                        if let Some(geometry) = before {
-                            if (geometry.width, geometry.height) != image.dimensions()
-                                || monitor_geometry(&monitor)? != geometry
-                            {
-                                return Err(CaptureError::StaleRegion);
-                            }
-                            display_geometry = Some(geometry);
-                        }
-                        (id, None, image, "display".to_owned())
-                    }
-                    #[cfg(not(target_os = "macos"))]
-                    PreparedCapture::Window(window, display, id, expected_process) => {
-                        if expected_process
-                            .is_some_and(|expected| window.pid().ok() != Some(expected))
-                        {
-                            return Err(CaptureError::WindowNotFound(id));
-                        }
-                        #[cfg(target_os = "windows")]
-                        let image = crate::capture_native::capture_window(
-                            &window,
-                            &self.options,
-                            &windows,
-                            &|| self.check_native(check),
-                        )
-                        .map_err(checked_native_error)?;
-                        #[cfg(target_os = "linux")]
-                        let image = crate::capture_native::capture_window(
-                            &window,
-                            &self.options,
-                            linux_window
-                                .as_ref()
-                                .ok_or(CaptureError::Unsupported("Missing X11 window admission"))?,
-                            &|| self.check_native(check),
-                        )
-                        .map_err(checked_native_error)?;
-                        if expected_process
-                            .is_some_and(|expected| window.pid().ok() != Some(expected))
-                        {
-                            return Err(CaptureError::WindowNotFound(id));
-                        }
-                        (display, Some(id.clone()), image, format!("window-{id}"))
-                    }
-                    #[cfg(target_os = "macos")]
-                    PreparedCapture::MacWindow(source, display, id) => {
-                        let image = source.capture().map_err(backend_error)?;
-                        (display, Some(id.clone()), image, format!("window-{id}"))
-                    }
-                    PreparedCapture::Region(monitor, id, x, y, width, height, expected) => {
-                        let cursor_geometry = cursor_geometry(&monitor, &self.options)?;
-                        if let Some(expected) = expected
-                            && monitor_geometry(&monitor)? != expected
-                        {
-                            return Err(CaptureError::StaleRegion);
-                        }
-                        let area = crate::PixelRegion {
-                            x,
-                            y,
-                            width,
-                            height,
-                        };
-                        #[cfg(target_os = "windows")]
-                        let mut image = crate::capture_native::capture_region(
-                            &monitor,
-                            area,
-                            &self.options,
-                            &windows,
-                            &|| self.check_native(check),
-                        )
-                        .map_err(checked_native_error)?;
-                        #[cfg(not(target_os = "windows"))]
-                        let mut image =
-                            crate::capture_native::capture_region(&monitor, area, &self.options)
-                                .map_err(backend_error)?;
-                        if let Some(geometry) = cursor_geometry {
-                            let origin_x = i32::try_from(i64::from(geometry.x) + i64::from(x))
-                                .map_err(|_| CaptureError::InvalidRegion)?;
-                            let origin_y = i32::try_from(i64::from(geometry.y) + i64::from(y))
-                                .map_err(|_| CaptureError::InvalidRegion)?;
-                            crate::capture_native::apply_cursor(
-                                &self.options,
-                                &mut image,
-                                origin_x,
-                                origin_y,
-                            )
-                            .map_err(backend_error)?;
-                            if monitor_geometry(&monitor)? != geometry {
-                                return Err(CaptureError::StaleRegion);
-                            }
-                        }
-                        if let Some(expected) = expected
-                            && (monitor_geometry(&monitor)? != expected
-                                || image.dimensions() != (width, height))
-                        {
-                            return Err(CaptureError::StaleRegion);
-                        }
-                        (id, None, image, "region".to_owned())
-                    }
-                };
+                let shot = self.capture_reserved(reservation, check)?;
                 // shortcut: XCap allocates before returning; isolate/cap the backend for a hard native allocation bound.
-                actual.admit(image.width(), image.height())?;
-                self.check_native(check)?;
-                let mut shot =
-                    self.frame(&display_id, image, started.elapsed().as_millis(), &label)?;
-                shot.window_id = window_id;
-                shot.display_geometry = display_geometry;
+                actual.admit(shot.width, shot.height)?;
                 Ok(shot)
             })
-            .collect::<Result<Vec<_>, CaptureError>>()?;
+            .collect::<Result<Vec<_>, CaptureError>>()?
+        };
         #[cfg(target_os = "windows")]
         topology.check().map_err(backend_error)?;
         self.check_native(check)?;
         Ok(frames)
+    }
+
+    /// Several displays take little longer than one and show nearly the same moment. The threads
+    /// end with this call. `check` belongs to this thread, so it runs before and after.
+    #[cfg(target_os = "windows")]
+    fn capture_displays_together(
+        &self,
+        mut prepared: Vec<PreparedCaptureReservation>,
+        check: &crate::NativeCaptureCheck<'_>,
+    ) -> Result<Vec<CapturedImage>, CaptureError> {
+        let Some(last) = prepared.pop() else {
+            return Ok(Vec::new());
+        };
+        let frames = std::thread::scope(|scope| {
+            let others: Vec<_> = prepared
+                .into_iter()
+                .map(|reservation| {
+                    std::thread::Builder::new()
+                        .name("display capture".into())
+                        .spawn_scoped(scope, move || {
+                            let _dpi = crate::capture_native::dpi_scope().map_err(backend_error)?;
+                            self.capture_reserved(reservation, &|| Ok(()))
+                        })
+                        .map_err(|error| CaptureError::Backend(error.to_string()))
+                })
+                .collect();
+            let last = self.capture_reserved(last, check);
+            others
+                .into_iter()
+                .map(|thread| {
+                    thread?.join().unwrap_or_else(|_| {
+                        Err(CaptureError::Backend("A display capture thread failed".into()))
+                    })
+                })
+                .chain(std::iter::once(last))
+                .collect::<Result<Vec<_>, CaptureError>>()
+        })?;
+        let mut actual = CaptureBudget::default();
+        for frame in &frames {
+            actual.admit(frame.width, frame.height)?;
+        }
+        Ok(frames)
+    }
+
+    fn capture_reserved(
+        &self,
+        reservation: PreparedCaptureReservation,
+        check: &crate::NativeCaptureCheck<'_>,
+    ) -> Result<CapturedImage, CaptureError> {
+        let PreparedCaptureReservation {
+            source: prepared,
+            #[cfg(target_os = "windows")]
+            windows,
+            #[cfg(target_os = "linux")]
+            linux_window,
+            ..
+        } = reservation;
+        let started = Instant::now();
+        let mut display_geometry = None;
+        let (display_id, window_id, image, label) = match prepared {
+            PreparedCapture::Display(monitor, id) => {
+                let cursor_geometry = cursor_geometry(&monitor, &self.options)?;
+                let before = if cfg!(any(
+                    target_os = "windows",
+                    target_os = "linux",
+                    target_os = "macos"
+                )) {
+                    Some(monitor_geometry(&monitor)?)
+                } else {
+                    None
+                };
+                #[cfg(target_os = "windows")]
+                let mut image = crate::capture_native::capture_display(
+                    &monitor,
+                    &self.options,
+                    &windows,
+                    &|| self.check_native(check),
+                )
+                .map_err(checked_native_error)?;
+                #[cfg(not(target_os = "windows"))]
+                let mut image =
+                    crate::capture_native::capture_display(&monitor, &self.options)
+                        .map_err(backend_error)?;
+                if let Some(geometry) = cursor_geometry {
+                    crate::capture_native::apply_cursor(
+                        &self.options,
+                        &mut image,
+                        geometry.x,
+                        geometry.y,
+                    )
+                    .map_err(backend_error)?;
+                    if monitor_geometry(&monitor)? != geometry {
+                        return Err(CaptureError::StaleRegion);
+                    }
+                }
+                if let Some(geometry) = before {
+                    if (geometry.width, geometry.height) != image.dimensions()
+                        || monitor_geometry(&monitor)? != geometry
+                    {
+                        return Err(CaptureError::StaleRegion);
+                    }
+                    display_geometry = Some(geometry);
+                }
+                (id, None, image, "display".to_owned())
+            }
+            #[cfg(not(target_os = "macos"))]
+            PreparedCapture::Window(window, display, id, expected_process) => {
+                if expected_process
+                    .is_some_and(|expected| window.pid().ok() != Some(expected))
+                {
+                    return Err(CaptureError::WindowNotFound(id));
+                }
+                #[cfg(target_os = "windows")]
+                let image = crate::capture_native::capture_window(
+                    &window,
+                    &self.options,
+                    &windows,
+                    &|| self.check_native(check),
+                )
+                .map_err(checked_native_error)?;
+                #[cfg(target_os = "linux")]
+                let image = crate::capture_native::capture_window(
+                    &window,
+                    &self.options,
+                    linux_window
+                        .as_ref()
+                        .ok_or(CaptureError::Unsupported("Missing X11 window admission"))?,
+                    &|| self.check_native(check),
+                )
+                .map_err(checked_native_error)?;
+                if expected_process
+                    .is_some_and(|expected| window.pid().ok() != Some(expected))
+                {
+                    return Err(CaptureError::WindowNotFound(id));
+                }
+                (display, Some(id.clone()), image, format!("window-{id}"))
+            }
+            #[cfg(target_os = "macos")]
+            PreparedCapture::MacWindow(source, display, id) => {
+                let image = source.capture().map_err(backend_error)?;
+                (display, Some(id.clone()), image, format!("window-{id}"))
+            }
+            PreparedCapture::Region(monitor, id, x, y, width, height, expected) => {
+                let cursor_geometry = cursor_geometry(&monitor, &self.options)?;
+                if let Some(expected) = expected
+                    && monitor_geometry(&monitor)? != expected
+                {
+                    return Err(CaptureError::StaleRegion);
+                }
+                let area = crate::PixelRegion {
+                    x,
+                    y,
+                    width,
+                    height,
+                };
+                #[cfg(target_os = "windows")]
+                let mut image = crate::capture_native::capture_region(
+                    &monitor,
+                    area,
+                    &self.options,
+                    &windows,
+                    &|| self.check_native(check),
+                )
+                .map_err(checked_native_error)?;
+                #[cfg(not(target_os = "windows"))]
+                let mut image =
+                    crate::capture_native::capture_region(&monitor, area, &self.options)
+                        .map_err(backend_error)?;
+                if let Some(geometry) = cursor_geometry {
+                    let origin_x = i32::try_from(i64::from(geometry.x) + i64::from(x))
+                        .map_err(|_| CaptureError::InvalidRegion)?;
+                    let origin_y = i32::try_from(i64::from(geometry.y) + i64::from(y))
+                        .map_err(|_| CaptureError::InvalidRegion)?;
+                    crate::capture_native::apply_cursor(
+                        &self.options,
+                        &mut image,
+                        origin_x,
+                        origin_y,
+                    )
+                    .map_err(backend_error)?;
+                    if monitor_geometry(&monitor)? != geometry {
+                        return Err(CaptureError::StaleRegion);
+                    }
+                }
+                if let Some(expected) = expected
+                    && (monitor_geometry(&monitor)? != expected
+                        || image.dimensions() != (width, height))
+                {
+                    return Err(CaptureError::StaleRegion);
+                }
+                (id, None, image, "region".to_owned())
+            }
+        };
+        self.check_native(check)?;
+        let mut shot = self.frame(&display_id, image, started.elapsed().as_millis(), &label)?;
+        shot.window_id = window_id;
+        shot.display_geometry = display_geometry;
+        Ok(shot)
     }
 
     fn prepare(&self, request: CaptureRequest) -> Result<PreparedCapture, CaptureError> {

@@ -283,6 +283,7 @@ pub fn backup_history_database(
     }
     // The published backup is a standalone database, not a main file needing a WAL sibling.
     target.pragma_update(None, "journal_mode", "DELETE")?;
+    crate::history::thumbnails::remove_all(&target)?;
     target.close().map_err(|(_, error)| error)?;
     check_history_database(&part.0)?;
     check()?;

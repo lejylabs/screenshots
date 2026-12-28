@@ -20,7 +20,7 @@ Choose an area; recording starts at once or after the delay you set. A red line 
 | Pictures per second | up to 30 | up to 12 |
 | Longest recording | 60 minutes | 60 seconds |
 
-**Settings → Capture → Recording** has switches for the sound of the computer, your microphone, your camera in the lower right corner and the mouse pointer, and choices for a delay and a fixed length. Sound and camera are off by default.
+**Settings → Capture → Recording** has switches for the sound of the computer, your microphone, your camera in the lower right corner and the mouse pointer, one for **Smooth video** with 60 pictures per second, and choices for a delay and a fixed length. Sound and camera are off by default.
 
 To shorten a finished recording or change its format, use **Trim or convert…** in the [library](library.md).
 

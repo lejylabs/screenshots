@@ -22,7 +22,7 @@ use windows_sys::Win32::{
 };
 
 /// Physical desktop pixels.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct ScreenArea {
     pub x: i32,
     pub y: i32,

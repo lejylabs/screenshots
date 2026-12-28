@@ -36,7 +36,12 @@ impl CaptureWorkspace {
             self.end_recording();
             return;
         }
-        if self.image_input_busy() {
+        let busy = if shortcut.action == Action::UploadClipboard {
+            self.image_input_busy()
+        } else {
+            self.capture_input_busy() || self.capture_waits_for_output(cx)
+        };
+        if busy {
             return;
         }
         let action = shortcut.action;

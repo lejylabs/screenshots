@@ -123,7 +123,9 @@ impl CaptureWorkspace {
         match action {
             A::Tray(T::Show) => self.unix_reopen(cx),
             A::Tray(T::Quit) => cx.defer(close_application),
-            _ if self.image_input_busy() || self.capture_delay.is_some() => {}
+            _ if self.capture_input_busy()
+                || self.capture_delay.is_some()
+                || self.capture_waits_for_output(cx) => {}
             A::Capture(C::Primary) | A::Tray(T::Capture) => self.capture_primary(cx),
             A::Capture(C::Region) | A::Tray(T::Region) => {
                 self.open_overlays(OverlayMode::Fullscreen, cx)
@@ -379,7 +381,11 @@ impl CaptureWorkspace {
         self.capture_unix_focused(true, cx);
     }
     fn capture_unix_focused(&mut self, display: bool, cx: &mut Context<Self>) {
-        if self.image_input_busy() || self.capture_delay.is_some() || self.preview_active {
+        if self.capture_input_busy()
+            || self.capture_delay.is_some()
+            || self.preview_active
+            || self.capture_waits_for_output(cx)
+        {
             return;
         }
         if native_capture_context(cx).wayland_session {

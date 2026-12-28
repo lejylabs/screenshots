@@ -18,6 +18,8 @@ Every change below is still missing upstream in 0.3.0.
   admission, window registration and error handling in the app need the window at the call.
 - **`Window::display_id` is public.** It reads the cached display, without asking the system.
 - **`GraphicalEnvironment::wayland_session`** passes on that the session is Wayland.
+- **Shared RGBA pictures:** `RenderImage::from_shared_rgba` shows a screenshot from the pixels the app
+  has anyway. They are converted for the upload only.
 - **Windows console policy:** the manifest sets `consoleAllocationPolicy` to `detached`. From Windows 11
   24H2 on, a double-click opens no console window, while a terminal still shows the output.
 - **Test support only:** the test platform models minimizing as Hidden and activation as Visible, with

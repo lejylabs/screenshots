@@ -9,4 +9,5 @@
 - Upload logins are kept in the credential store of the system, not in the settings file.
 - Use **Redact** for secrets. Blurred or pixelated text can sometimes be reconstructed.
 - Log files do not contain pictures or logins.
+- The library keeps a small preview of up to 1000 pictures and recordings in its database. A preview is deleted together with its entry and is left out of backups.
 - Editing a picture creates a new file. The original keeps everything you covered in the copy; delete it yourself if it must not remain.
