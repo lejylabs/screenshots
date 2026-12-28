@@ -46,8 +46,9 @@ product goals leave it open.
 | Window, active window | The window's own pixels, so nothing covering it is included; straight to the configured action, Annotate first opens the editor |
 | Whole display(s) | No tools, straight to the configured action; Annotate first opens the editor |
 
-- Taking a tool, drawing, holding Ctrl on release or Annotate first keeps the overlay open. The
-  area can then be moved and resized, and marks stay where they were drawn.
+- Choosing the area runs the configured action, also after drawing. Holding Ctrl on release or
+  Annotate first keeps the overlay open. The area can then be moved and resized, and marks stay
+  where they were drawn.
 - Enter and a double click in the area run the configured action, Space takes the whole display.
 - Right click ends the current entry or drag, else removes the mark, else the area under the
   pointer, else cancels. Escape cancels a text entry or pen stroke first, then the capture.

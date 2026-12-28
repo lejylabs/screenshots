@@ -8,6 +8,7 @@ Downloads for every version are on the [releases page](https://github.com/lejyla
 - [Themes of your own](settings.md#themes): change the colors in the app and share them as a small JSON file.
 - Fixed: importing a settings backup could turn on automatic uploads. They now always stay off until you turn them on.
 - The app is now licensed under the GNU General Public License, version 3 or later, instead of the MIT License.
+- Fixed: after drawing on a new screenshot, choosing the area asked what to do instead of following **After capture**. It now copies or saves at once; hold `Ctrl` while releasing the mouse to keep the area open.
 - The next screenshot no longer waits until the last one is copied and saved. Up to three are worked on at once; a screenshot that could not be saved stays available even if you go on capturing.
 - Videos are recorded and encoded by the graphics card where Windows supports it, in a process of their own that gives all memory back afterwards. HDR displays, areas across several displays and Windows 10 keep the previous way.
 - **Smooth video** records 60 instead of 30 pictures per second.

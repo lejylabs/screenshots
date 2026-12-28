@@ -6103,7 +6103,7 @@ impl Selection {
 }
 
 #[gpui::test]
-fn region_finishes_on_release_until_a_tool_is_taken(cx: &mut TestAppContext) {
+fn region_finishes_on_release(cx: &mut TestAppContext) {
     let none = gpui::Modifiers::default();
     let selection = Selection::open("instant", SelectionSetup::default(), cx);
     cx.update_window(selection.overlay.into(), |_, window, cx| {
@@ -6124,14 +6124,30 @@ fn region_finishes_on_release_until_a_tool_is_taken(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+fn choosing_the_area_after_drawing_runs_the_configured_action(cx: &mut TestAppContext) {
+    let none = gpui::Modifiers::default();
+    let selection = Selection::open("drawn", SelectionSetup::default(), cx);
+    selection.key(cx, "x");
+    selection.drag(cx, [30., 40.], [40., 50.], none);
+    assert!(selection.is_open(cx), "a drawing alone finishes nothing");
+    selection.key(cx, "c");
+    selection.drag(cx, [20., 30.], [120., 80.], none);
+    let image = selection.saved(cx);
+    assert_eq!(image.dimensions(), (100, 50));
+    assert_eq!(image.get_pixel(0, 0).0, [20, 30, 7, 255]);
+    assert_eq!(image.get_pixel(35 - 20, 45 - 30).0, [0, 0, 0, 255]);
+}
+
+#[gpui::test]
 fn drawing_works_before_and_after_the_region_which_stays_adjustable(cx: &mut TestAppContext) {
     let none = gpui::Modifiers::default();
+    let keep = cx.update(|cx| gpui::Modifiers::secondary_key(cx));
     let selection = Selection::open("annotate", SelectionSetup::default(), cx);
     selection.key(cx, "x");
     selection.drag(cx, [30., 40.], [40., 50.], none);
     selection.key(cx, "c");
-    selection.drag(cx, [20., 30.], [120., 80.], none);
-    assert!(selection.is_open(cx), "a drawing keeps the selection open");
+    selection.drag(cx, [20., 30.], [120., 80.], keep);
+    assert!(selection.is_open(cx), "Ctrl keeps the selection open");
     selection.key(cx, "x");
     selection.drag(cx, [60., 60.], [70., 70.], none);
     selection.key(cx, "c");
@@ -6222,7 +6238,8 @@ fn right_click_removes_mark_then_area_then_cancels(cx: &mut TestAppContext) {
     selection.key(cx, "x");
     selection.drag(cx, [30., 40.], [40., 50.], none);
     selection.key(cx, "c");
-    selection.drag(cx, [20., 30.], [120., 80.], none);
+    let keep = cx.update(|cx| gpui::Modifiers::secondary_key(cx));
+    selection.drag(cx, [20., 30.], [120., 80.], keep);
     selection.right_click(cx, [35., 45.]);
     let area = app_core::PixelRegion {
         x: 20,

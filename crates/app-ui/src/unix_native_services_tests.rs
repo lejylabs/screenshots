@@ -104,15 +104,7 @@ fn output_save_failure_aborts_quit_before_irreversible_native_teardown(cx: &mut 
             this.saving = false;
             let capture = shot(11);
             let render = render_thumbnail(&capture);
-            this.finish_capture_save_batch(
-                vec![CaptureSaveAttempt {
-                    capture,
-                    result: Err("fixture save failure".into()),
-                    history_warning: None,
-                }],
-                Some(render),
-                cx,
-            );
+            this.fail_save(capture, Some(render), cx);
             assert!(!this.quitting && !this.unix_quit_paused);
             assert_eq!(this.failed_capture_saves.len(), 1);
             assert!(this.save_status.contains("unsaved screenshot"));
@@ -208,15 +200,7 @@ fn prepared_shortcuts_roll_back_before_quit_recovery_releases_settings_admission
             .update(cx, |this, _, cx| {
                 assert!(this.settings_saving && this.unix_quit_work_pending());
                 this.saving = false;
-                this.finish_capture_save_batch(
-                    vec![CaptureSaveAttempt {
-                        capture: shot(17),
-                        result: Err("save failure".into()),
-                        history_warning: None,
-                    }],
-                    None,
-                    cx,
-                );
+                this.fail_save(shot(17), None, cx);
                 assert!(!this.quitting && !this.unix_quit_paused);
                 assert!(this.settings_saving && this.unix_quit_work_pending());
             })

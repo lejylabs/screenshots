@@ -290,10 +290,7 @@ impl RedactionEditor {
                                 tool_icon(cx, tool)
                             })
                             .on_click(
-                                cx.listener(move |this, _, _, cx| {
-                                    this.keep_open();
-                                    this.select_tool(tool, cx)
-                                }),
+                                cx.listener(move |this, _, _, cx| this.select_tool(tool, cx)),
                             ),
                         selected,
                     ))

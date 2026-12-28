@@ -1264,7 +1264,7 @@ pub(super) enum EditorOrigin {
 pub(super) struct OverlaySession {
     pub generation: (u64, u64),
     pub profile: CaptureOutputProfile,
-    /// Releasing the pointer finishes the capture, until the user takes up a tool.
+    /// Choosing the area finishes the capture, with whatever was drawn before.
     pub instant: bool,
     /// Exactly one display carries the tools; the others only show their dimmed image.
     pub lead: bool,
@@ -1392,7 +1392,6 @@ impl RedactionEditor {
         if !self.base_transform_available() {
             return;
         }
-        self.keep_open();
         self.edits.checkpoint();
         self.edits.orientation = orientation;
         self.sync_orientation(window, cx);
@@ -2460,9 +2459,9 @@ impl RedactionEditor {
         self.export(self.confirm_mode(), cx);
     }
 
-    /// Picking without any tool stays a single gesture.
+    /// The first area runs the configured action; a kept one is only adjusted.
     fn finishes_on_release(&self) -> bool {
-        self.session().is_some_and(|session| session.instant) && self.unchanged()
+        self.session().is_some_and(|session| session.instant) && self.edits.crop.is_none()
     }
 
     /// From here on the capture is finished explicitly.
@@ -2727,17 +2726,23 @@ impl RedactionEditor {
         cx: &mut Context<Self>,
     ) {
         let crop = self.dragged_crop(start, end, scale, modifiers.shift);
-        let adjusted = self.crop_grip.take().is_some();
+        self.crop_grip = None;
         let Some(crop) = crop else {
             return;
         };
-        if !adjusted && self.finishes_on_release() && !modifiers.secondary(cx) {
+        let finishes = self.finishes_on_release() && !modifiers.secondary(cx);
+        if finishes && self.unchanged() {
             self.finish_instantly(crop, cx);
             return;
         }
-        self.keep_open();
         if Some(crop) != self.edits.crop {
             self.edits.set_crop(Some(crop));
+        }
+        if finishes {
+            // If this is refused, for example by a running output, the area stays for another try.
+            self.confirm(cx);
+        } else {
+            self.keep_open();
         }
     }
 
@@ -3152,7 +3157,6 @@ impl Render for RedactionEditor {
                 if !modifiers.shift
                     && let Some(tool) = Tool::shortcut(key)
                 {
-                    this.keep_open();
                     this.select_tool(tool, cx);
                     cx.stop_propagation(); return;
                 }

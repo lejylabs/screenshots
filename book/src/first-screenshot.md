@@ -4,7 +4,7 @@
 2. Press `Ctrl+Shift+E`. The screen freezes.
 3. Drag over the area you want, or click a window. The picture is copied and saved unless you change **After capture** in the left column.
 
-To annotate first, hold `Ctrl` while releasing the mouse or take a tool from the bar before choosing the area. Then press **Copy**, **Save** or **Upload**.
+To annotate, take a tool from the bar, draw, then choose the area with **Select area** (`C`). The picture is finished in the same way. Or hold `Ctrl` while releasing the mouse: the area stays open, and you finish with **Copy**, **Save** or **Upload**.
 
 ## The tray icon
 

@@ -301,6 +301,25 @@ impl CaptureWorkspace {
         }
     }
 
+    /// The result of a save that failed, without a worker.
+    #[cfg(test)]
+    pub(super) fn fail_save(
+        &mut self,
+        capture: CapturedImage,
+        failed_render: Option<Arc<gpui::RenderImage>>,
+        cx: &mut Context<Self>,
+    ) {
+        let saved = Saved {
+            results: vec![CaptureSaveAttempt {
+                capture,
+                result: Err("fixture save failure".into()),
+                history_warning: None,
+            }],
+            failed_render,
+        };
+        self.finish_output(Some(saved), None, None, false, None, cx);
+    }
+
     /// Whether a screenshot could not be saved. Those stay in memory for another attempt.
     fn finish_saves(&mut self, saved: Saved, current: bool, cx: &mut Context<Self>) -> bool {
         let total = saved.results.len();
@@ -602,6 +621,21 @@ mod tests {
             source_format: app_core::PixelFormat::Rgba8UnormSrgb,
             display_geometry: None,
         }
+    }
+
+    #[gpui::test]
+    fn a_failed_save_ends_quitting_and_keeps_the_screenshot(cx: &mut TestAppContext) {
+        let handle = crate::ui_tests::open_workspace(cx);
+        handle
+            .update(cx, |this, _, cx| {
+                this.quitting = true;
+                this.fail_save(shot(std::path::Path::new("fixture"), "a.png"), None, cx);
+                assert!(!this.quitting);
+                assert_eq!(this.failed_capture_saves.len(), 1);
+                assert!(this.save_status.contains("unsaved screenshot"));
+            })
+            .unwrap();
+        cx.run_until_parked();
     }
 
     #[gpui::test]
