@@ -6,12 +6,11 @@ const ICON_SIZES: [u32; 7] = [16, 24, 32, 48, 64, 128, 256];
 
 /// Windows loads these with their first call instead of at every start. The tray needs none of
 /// them, and each one costs memory. Windows N has no mfplat.dll and mfreadwrite.dll at all.
-const LOADED_ON_USE: [&str; 10] = [
+const LOADED_ON_USE: [&str; 9] = [
     "crypt32.dll",
     "d3d11.dll",
     "dcomp.dll",
     "dxgi.dll",
-    "gdiplus.dll",
     "mf.dll",
     "mfplat.dll",
     "mfreadwrite.dll",
