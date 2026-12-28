@@ -27,7 +27,8 @@ the whole repository, because every workflow could read it there.
 
 1. Raise `version` in `crates/app-core/Cargo.toml`: `0.1.0-alpha.2`, `0.1.0-beta.1`, `0.1.0-rc.1`
    or `0.1.0`. Other forms are not recognized. Run `cargo check` so `Cargo.lock` follows. Rename
-   **Unreleased** in `book/src/changelog.md` to the version: that section becomes the release notes.
+   **Unreleased** in `book/src/changelog.md` to the version: that section becomes the release notes,
+   followed by `.github/release-downloads.md`.
    Commit, best together with the last change of the release.
 2. Tag the commit and push both at once: `git tag v<version>`, then
    `git push origin main v<version>`. The **Release build** workflow (`.github/workflows/release.yml`)

@@ -262,7 +262,7 @@ fn deb_package(portable: &Path, output: &Path, info: &Value) -> Result<()> {
     )?;
     fs::create_dir(&control)?;
     fs::write(control.join("control"), format!(
-        "Package: screenshots\nVersion: {}\nArchitecture: {architecture}\nMaintainer: Screenshots contributors <noreply@github.com>\nSection: graphics\nPriority: optional\nDepends: libc6 (>= {abi}), libgcc-s1, libstdc++6, libxkbcommon0, libxkbcommon-x11-0, libxcb1, libdbus-1-3, libgbm1, libfontconfig1, libfreetype6, ca-certificates, libssl3t64 | libssl3, zlib1g, libgssapi-krb5-2, libicu72 | libicu74 | libicu76 | libicu78\nHomepage: https://github.com/lejylabs/screenshots\nDescription: Native screenshot capture and sharing application\n",
+        "Package: screenshots\nVersion: {}\nArchitecture: {architecture}\nMaintainer: Screenshots contributors <noreply@github.com>\nSection: graphics\nPriority: optional\nDepends: libc6 (>= {abi}), libgcc-s1, libstdc++6, libpipewire-0.3-0t64 | libpipewire-0.3-0, libx11-6, libwayland-client0, libwayland-egl1, libegl1, libxkbcommon0, libxkbcommon-x11-0, libxcb1, libdbus-1-3, libgbm1, libfontconfig1, libfreetype6, ca-certificates, libssl3t64 | libssl3, zlib1g, libgssapi-krb5-2, libicu72 | libicu74 | libicu76 | libicu78\nHomepage: https://github.com/lejylabs/screenshots\nDescription: Native screenshot capture and sharing application\n",
         info["version"].as_str().unwrap_or_default()
     ))?;
     fs::write(temporary.path().join("debian-binary"), b"2.0\n")?;

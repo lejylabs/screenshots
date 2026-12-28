@@ -2,7 +2,7 @@
 
 **screenshots** is a fast, open-source screenshot tool for Windows: capture, annotate, copy, save and share, without an account. It is written in Rust with a native, GPU-drawn interface.
 
-> **Alpha.** Usable every day on Windows, but expect rough edges. Linux and macOS can be built from source and have no downloads yet.
+> **Early version.** Usable every day on Windows, but expect rough edges. The Linux and macOS packages are new: they are built and tested automatically, but have hardly been tried on real computers.
 
 ![Annotating a frozen capture before copying it](images/capture.png)
 

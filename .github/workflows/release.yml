@@ -244,6 +244,19 @@ jobs:
             --output target/linux-release)
           target/debug/xtask package-smoke "$archive"
           target/debug/xtask package-app --package "$archive" --output target/linux-release
+      # This machine has every library already; a fresh system has only what the package asks for.
+      - name: Install the Debian package on a fresh Ubuntu
+        env:
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          reported=$(docker run --rm -e DEBIAN_FRONTEND=noninteractive -v "$PWD/target/linux-release:/packages:ro" ubuntu:24.04 sh -c '
+            apt-get -qq update >/dev/null
+            apt-get -qq install -y --no-install-recommends /packages/*.deb >/dev/null || exit 1
+            screenshots --version')
+          if [ "$reported" != "screenshots $VERSION" ]; then
+            echo "::error::Unexpected version: $reported"
+            exit 1
+          fi
       - name: Print checksums
         run: (cd target/linux-release && cat *.sha256) | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -454,6 +467,6 @@ jobs:
       - name: Publish
         run: |
           awk -v heading="## $VERSION" '$0 == heading { found = 1; next } /^## / { found = 0 } found' \
-            book/src/changelog.md > notes.md
+            book/src/changelog.md | cat - .github/release-downloads.md > notes.md
           case "$VERSION" in *-*) kind=(--prerelease --latest=false) ;; *) kind=(--latest) ;; esac
           gh release create "v$VERSION" --verify-tag --title "v$VERSION" "${kind[@]}" --notes-file notes.md release/*

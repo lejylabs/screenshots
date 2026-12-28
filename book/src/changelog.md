@@ -2,8 +2,11 @@
 
 Downloads for every version are on the [releases page](https://github.com/lejylabs/screenshots/releases).
 
-## Unreleased
+## 0.1.0
 
+The first regular version.
+
+- First packages for **Linux** (x64) and **macOS** (Apple Silicon). They are built and tested automatically, but have hardly been tried on real computers. Scrolling capture and recording are available on Windows only.
 - **New screenshot** and window captures now do what **After capture** says instead of always asking. Hold `Ctrl` while releasing the mouse, or take a tool first, to annotate.
 - **Nightly builds** under **Settings → General → Updates** offers the newest state of development. It replaces the switch **Preview versions**.
 - **Report a bug** opens a new report that already contains your version.

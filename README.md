@@ -6,7 +6,7 @@ A fast, open-source screenshot tool for Windows: capture, annotate, copy, save a
 
 [**Download**][releases] the app, read the [**Guide**][guide] or [report a problem][issues].
 
-> **Alpha.** Usable every day on Windows, but expect rough edges. Linux and macOS can be built from source and have no downloads yet.
+> **Early version.** Usable every day on Windows, but expect rough edges. The Linux and macOS packages are new: they are built and tested automatically, but have hardly been tried on real computers.
 
 ![Annotating a frozen capture before copying it](book/src/images/capture.png)
 
@@ -60,8 +60,8 @@ The tray icon takes a new screenshot with one click, opens the window with a dou
 | System | State |
 | --- | --- |
 | Windows x64 | Supported, with releases |
-| Linux (X11, Wayland) | From source. Compiled and tested automatically, little tested on real desktops |
-| macOS | From source. Compiled and tested automatically, little tested on real Macs |
+| Linux (X11, Wayland) | Packages for x64. Compiled and tested automatically, little tested on real desktops |
+| macOS | Packages for Apple Silicon, not signed by Apple. Compiled and tested automatically, little tested on real Macs |
 
 Scrolling capture and recording in the app are available on Windows only.
 
