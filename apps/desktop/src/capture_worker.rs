@@ -2289,7 +2289,7 @@ mod tests {
             Instant::now() + Duration::from_secs(5),
         )
         .unwrap();
-        let (paused, at_release) = mpsc::sync_channel(1);
+        let (paused, at_handoff) = mpsc::sync_channel(1);
         let (resume, resumed) = mpsc::sync_channel(1);
         let (claimed, owner_claimed) = mpsc::sync_channel(1);
         let (finish, finishing) = mpsc::sync_channel(1);
@@ -2299,10 +2299,8 @@ mod tests {
                 &call(),
                 Arc::new(AtomicBool::new(false)),
                 &|| {
-                    if !BUSY.load(Ordering::Acquire)
-                        && HANDOFF.load(Ordering::Acquire)
-                        && !once.swap(true, Ordering::AcqRel)
-                    {
+                    // Pause before the release: afterwards the owner may claim without another check.
+                    if !once.swap(true, Ordering::AcqRel) {
                         paused.send(()).unwrap();
                         resumed.recv_timeout(Duration::from_secs(5)).unwrap();
                     }
@@ -2316,13 +2314,10 @@ mod tests {
             drop(admission);
         });
         let deadline = Instant::now() + Duration::from_secs(5);
-        while !HANDOFF.load(Ordering::Acquire) {
-            assert!(Instant::now() < deadline);
-            std::thread::sleep(Duration::from_millis(1));
-        }
+        at_handoff.recv_timeout(Duration::from_secs(5)).unwrap();
+        assert!(BUSY.load(Ordering::Acquire) && HANDOFF.load(Ordering::Acquire));
         assert!(enumeration_cancel.load(Ordering::Acquire));
         drop(enumeration);
-        at_release.recv_timeout(Duration::from_secs(5)).unwrap();
         assert!(!BUSY.load(Ordering::Acquire) && HANDOFF.load(Ordering::Acquire));
         for contender in [NativeCaptureCall::Displays, call()] {
             assert!(matches!(
