@@ -8,14 +8,11 @@ members = [
     "crates/app-ui",
     "crates/shared",
 ]
-exclude = [
-    "vendor/accesskit_unix",
-    "vendor/accesskit_atspi_common",
-    "vendor/atspi-common",
-]
+# Changed copies of dependencies; tools such as CodeQL open each of them on its own.
+exclude = ["vendor"]
 
 [workspace.package]
-version = "0.1.1"
+version = "0.1.2"
 edition = "2024"
 license = "GPL-3.0-or-later"
 authors = ["LejyFPS", "NewtTheWolf"]

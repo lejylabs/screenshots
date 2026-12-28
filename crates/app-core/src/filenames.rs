@@ -365,6 +365,8 @@ impl CaptureNaming {
 }
 
 /// The path itself, or the next free one if it was taken in the meantime.
+// Recordings, its only user, exist on Windows only.
+#[cfg(any(target_os = "windows", test))]
 pub(crate) fn still_free(path: &Path) -> Result<PathBuf> {
     let part = |part: Option<&std::ffi::OsStr>| {
         part.and_then(std::ffi::OsStr::to_str).map(str::to_owned).context("The file has no name")

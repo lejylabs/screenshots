@@ -39,6 +39,7 @@ pub(crate) struct Admission {
 }
 impl Admission {
     /// Plain displays are read with GDI, which every thread may use. HDR needs a graphics device.
+    #[cfg(target_os = "windows")]
     pub fn is_sdr_display(&self) -> bool {
         matches!(self.proof, Proof::Display { color: None, .. })
     }

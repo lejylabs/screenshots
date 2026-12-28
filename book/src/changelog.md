@@ -2,7 +2,7 @@
 
 Downloads for every version are on the [releases page](https://github.com/lejylabs/screenshots/releases).
 
-## Unreleased
+## 0.1.2
 
 - New tools in the editor and on the frozen screen: **Speech balloon**, **Magnify**, **Insert image** (also with `Ctrl+V`) and **Cut out a strip**.
 - On Windows an area can be dragged over several displays.
