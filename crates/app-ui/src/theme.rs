@@ -1,20 +1,32 @@
 //! The chosen appearance. A change redraws the windows once; idle does no work.
 use crate::ui::{self, Theme};
 pub use crate::ui::tokens::{Palette, palette};
-use app_core::UiTheme;
+use app_core::{CustomTheme, ThemeColors, UiTheme};
 use gpui::{App, Global, rgb};
 
 impl Global for ActiveTheme {}
-#[derive(Default)]
-struct ActiveTheme(UiTheme);
+struct ActiveTheme {
+    choice: UiTheme,
+    palette: Palette,
+    /// Colors somebody is trying out; nothing is chosen or saved yet.
+    preview: Option<Palette>,
+}
+
+impl Default for ActiveTheme {
+    fn default() -> Self {
+        let choice = UiTheme::default();
+        Self { choice, palette: palette(choice, &[]), preview: None }
+    }
+}
 
 pub fn selected(cx: &App) -> UiTheme {
-    cx.try_global::<ActiveTheme>()
-        .map(|theme| theme.0)
-        .unwrap_or_default()
+    cx.try_global::<ActiveTheme>().map(|theme| theme.choice).unwrap_or_default()
 }
 pub fn current(cx: &App) -> Palette {
-    palette(selected(cx))
+    match cx.try_global::<ActiveTheme>() {
+        Some(theme) => theme.preview.unwrap_or(theme.palette),
+        None => ActiveTheme::default().palette,
+    }
 }
 struct UiReady;
 impl Global for UiReady {}
@@ -26,48 +38,44 @@ pub fn init(cx: &mut App) {
     }
     ui::init(cx);
     cx.set_global(UiReady);
-    Theme::apply(selected(cx), font(cx), cx);
+    Theme::apply(current(cx), font(cx), cx);
 }
 
-pub fn apply(theme: UiTheme, cx: &mut App) {
-    cx.set_global(ActiveTheme(theme));
+/// Chooses an appearance; `own` are the themes of the user.
+pub fn apply(choice: UiTheme, own: &[CustomTheme], cx: &mut App) {
+    let palette = palette(choice, own);
+    cx.set_global(ActiveTheme { choice, palette, preview: None });
+    show(cx);
+}
+
+/// Shows colors without choosing them, until [`end_preview`] or [`apply`].
+pub fn preview(colors: ThemeColors, cx: &mut App) {
+    cx.default_global::<ActiveTheme>().preview = Some(Palette::from_colors(colors));
+    show(cx);
+}
+
+pub fn end_preview(cx: &mut App) {
+    if cx.default_global::<ActiveTheme>().preview.take().is_some() {
+        show(cx);
+    }
+}
+
+fn show(cx: &mut App) {
     #[cfg(target_os = "windows")]
     {
-        app_core::apply_native_menus(theme.is_dark());
+        app_core::apply_native_menus(current(cx).is_dark());
     }
     if cx.has_global::<UiReady>() {
-        Theme::apply(theme, font(cx), cx);
+        Theme::apply(current(cx), font(cx), cx);
     } else {
         cx.refresh_windows();
     }
-}
-
-pub const APPEARANCES: [UiTheme; 3] = [UiTheme::Dark, UiTheme::Oldschool, UiTheme::Classic];
-
-pub fn appearance_index(theme: UiTheme) -> usize {
-    match theme {
-        UiTheme::Dark => 0,
-        UiTheme::Oldschool => 1,
-        UiTheme::Classic => 2,
-    }
-}
-
-pub fn appearance_at(index: usize) -> UiTheme {
-    APPEARANCES.get(index).copied().unwrap_or_default()
 }
 
 pub fn icon_color(cx: &App, id: &str) -> gpui::Hsla {
     rgb(current(cx).icon_color(id)).into()
 }
 
-#[cfg(test)]
-pub fn name(theme: UiTheme) -> &'static str {
-    match theme {
-        UiTheme::Dark => "Dark",
-        UiTheme::Oldschool => "Oldschool",
-        UiTheme::Classic => "Classic",
-    }
-}
 pub fn font(cx: &App) -> &'static str {
     match selected(cx) {
         UiTheme::Oldschool => {
@@ -94,20 +102,9 @@ pub fn font(cx: &App) -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::*;
-    fn luminance(color: u32) -> f64 {
-        let channel = |shift: u32| {
-            let c = ((color >> shift) & 255u32) as f64 / 255.;
-            if c <= 0.04045 {
-                c / 12.92
-            } else {
-                ((c + 0.055) / 1.055).powf(2.4)
-            }
-        };
-        0.2126 * channel(16) + 0.7152 * channel(8) + 0.0722 * channel(0)
-    }
-    fn contrast(a: u32, b: u32) -> f64 {
-        let (a, b) = (luminance(a), luminance(b));
-        (a.max(b) + 0.05) / (a.min(b) + 0.05)
+    use crate::ui::tokens::contrast;
+    fn palette(theme: UiTheme) -> Palette {
+        super::palette(theme, &[])
     }
     #[test]
     fn classic_palette_matches_one_dark_tokens() {
@@ -131,10 +128,7 @@ mod tests {
         assert_eq!(p.selection_fill, 0x74ade83d);
         assert_eq!(p.radius, 4.);
         assert_eq!(p.panel_radius, 4.);
-        assert_eq!(appearance_index(UiTheme::Classic), 2);
-        assert_eq!(appearance_at(2), UiTheme::Classic);
-        assert_eq!(appearance_at(99), UiTheme::Classic);
-        assert_eq!(name(UiTheme::Classic), "Classic");
+        assert_eq!(super::palette(UiTheme::Custom(9), &[]).background, p.background);
     }
 
     #[test]
@@ -179,6 +173,57 @@ mod tests {
                 contrast(p.primary_text, bg) >= 4.5,
                 "Classic: primary action {bg:x}"
             );
+        }
+    }
+
+    fn assert_legible(name: &str, p: Palette) {
+        for bg in [
+            p.background, p.surface, p.title_bar, p.status_bar, p.control, p.hover, p.pressed,
+            p.selection,
+        ] {
+            for fg in [p.text, p.muted] {
+                assert!(contrast(fg, bg) >= 4.5, "{name}: {fg:06x} on {bg:06x}");
+            }
+            for fg in [p.focus, p.icon, p.accent] {
+                assert!(contrast(fg, bg) >= 3., "{name}: sign {fg:06x} on {bg:06x}");
+            }
+        }
+        for bg in [p.background, p.surface, p.title_bar] {
+            for fg in [p.link, p.danger, p.warning, p.success] {
+                assert!(contrast(fg, bg) >= 4.5, "{name}: {fg:06x} on {bg:06x}");
+            }
+        }
+        for bg in [p.primary, p.primary_hover, p.primary_pressed] {
+            assert!(contrast(p.primary_text, bg) >= 4.5, "{name}: primary {bg:06x}");
+        }
+        assert!(contrast(p.danger_text, p.danger) >= 4.5, "{name}: danger");
+    }
+
+    #[test]
+    fn color_themes_are_legible_and_light_ones_are_light() {
+        for theme in UiTheme::BUILT_IN {
+            let name = theme.label().unwrap();
+            let p = palette(*theme);
+            let light = name.contains("Light") || name.contains("Latte");
+            assert_eq!(p.is_dark(), !light, "{name}");
+            if !matches!(theme, UiTheme::Classic | UiTheme::Dark | UiTheme::Oldschool) {
+                assert_legible(name, p);
+                assert_ne!(p.background, palette(UiTheme::Classic).background, "{name}");
+            }
+        }
+    }
+
+    #[test]
+    fn no_imported_theme_makes_the_app_unreadable() {
+        // Every color takes the same few values, in ever different combinations.
+        let values = [0x000000, 0xffffff, 0x767676, 0x777777, 0xff0000, 0x0000ff, 0xffff00];
+        let mut seed = 1u32;
+        for index in 0..4000 {
+            let colors = ThemeColors::from_values(std::array::from_fn(|_| {
+                seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                if index % 2 == 0 { values[(seed >> 16) as usize % values.len()] } else { seed >> 8 }
+            }));
+            assert_legible(&format!("{colors:x?}"), Palette::from_colors(colors));
         }
     }
 }

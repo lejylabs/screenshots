@@ -1,0 +1,452 @@
+//! Choosing an appearance, and making, importing and exporting color themes.
+use super::{settings::row, *};
+use crate::ui::{InputEvent, InputState, WindowExt as _};
+use app_core::{CustomTheme, ThemeColors, UiTheme, format_color, parse_color};
+
+/// The choice of an appearance: general looks, dark and light themes, themes of the user.
+fn theme_menu(
+    cx: &mut Context<CaptureWorkspace>,
+    own: &[CustomTheme],
+    disabled: bool,
+) -> impl IntoElement {
+    let selected = theme::selected(cx);
+    let mut groups = [const { Vec::new() }; 4];
+    for choice in UiTheme::BUILT_IN {
+        let group = match choice {
+            UiTheme::Classic | UiTheme::Dark | UiTheme::Oldschool => 0,
+            _ if crate::ui::tokens::palette(*choice, &[]).is_dark() => 1,
+            _ => 2,
+        };
+        groups[group].push((*choice, built_in_name(*choice)));
+    }
+    groups[3] = own
+        .iter()
+        .map(|theme| (UiTheme::Custom(theme.id), theme.name.clone().into()))
+        .collect();
+    let current = groups
+        .iter()
+        .flatten()
+        .find(|(choice, _)| *choice == selected)
+        .map_or_else(|| built_in_name(UiTheme::default()), |(_, name)| name.clone());
+    let owner = cx.entity().downgrade();
+    Button::new("appearance")
+        .outline()
+        .small()
+        .accessibility_label(format!("{}: {current}", tr("Theme")))
+        .label(current)
+        .dropdown_caret(true)
+        .disabled(disabled)
+        .dropdown_menu(move |menu, _, _| {
+            groups.iter().filter(|group| !group.is_empty()).fold(menu, |menu, group| {
+                group.iter().fold(menu.separator(), |menu, (choice, name)| {
+                    let (owner, choice) = (owner.clone(), *choice);
+                    menu.item(
+                        PopupMenuItem::new(name.clone())
+                            .checked(choice == selected)
+                            .on_click(move |_, _, cx| {
+                                owner.update(cx, |this, cx| this.choose_theme(choice, cx)).ok();
+                            }),
+                    )
+                })
+            })
+        })
+}
+
+fn built_in_name(theme: UiTheme) -> gpui::SharedString {
+    match theme {
+        UiTheme::Classic => tr("Classic (default)"),
+        UiTheme::Dark => tr("Dark"),
+        // The others are names.
+        _ => theme.label().unwrap_or_default().into(),
+    }
+}
+
+struct ThemeDialog {
+    owner: gpui::WeakEntity<CaptureWorkspace>,
+    /// The theme being changed; a new one has no number yet.
+    id: Option<u32>,
+    name: gpui::Entity<InputState>,
+    colors: Vec<gpui::Entity<InputState>>,
+    delete_asked: bool,
+    error: Option<String>,
+}
+
+impl ThemeDialog {
+    fn new(
+        owner: gpui::WeakEntity<CaptureWorkspace>,
+        id: Option<u32>,
+        name: String,
+        colors: ThemeColors,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        // However the dialog goes away, colors that were not saved go with it.
+        cx.on_release(|_, cx| theme::end_preview(cx)).detach();
+        let name = cx.new(|cx| {
+            InputState::new(window, cx).default_value(name).validate(|value, _| {
+                value.chars().count() <= CustomTheme::NAME_CHARS
+                    && !value.chars().any(char::is_control)
+            })
+        });
+        cx.subscribe(&name, |this, _, event, cx| {
+            if matches!(event, InputEvent::Change) {
+                this.error = None;
+                cx.notify();
+            }
+        })
+        .detach();
+        let colors = colors
+            .values()
+            .into_iter()
+            .map(|color| {
+                let input = cx.new(|cx| {
+                    InputState::new(window, cx)
+                        .default_value(format_color(color))
+                        .validate(|value, _| value.len() <= 16)
+                });
+                cx.subscribe(&input, |this, _, event, cx| {
+                    if matches!(event, InputEvent::Change) {
+                        this.error = None;
+                        if let Some(colors) = this.colors(cx) {
+                            theme::preview(colors, cx);
+                        }
+                        cx.notify();
+                    }
+                })
+                .detach();
+                input
+            })
+            .collect();
+        Self { owner, id, name, colors, delete_asked: false, error: None }
+    }
+
+    /// Nothing while a field does not hold a color.
+    fn colors(&self, cx: &App) -> Option<ThemeColors> {
+        let mut values = [0; ThemeColors::LEN];
+        for (value, input) in values.iter_mut().zip(&self.colors) {
+            *value = parse_color(&input.read(cx).value())?;
+        }
+        Some(ThemeColors::from_values(values))
+    }
+
+    fn save(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(colors) = self.colors(cx) else {
+            return;
+        };
+        let name = self.name.read(cx).value();
+        let id = self.id;
+        self.change(window, cx, move |themes| {
+            CustomTheme::put(themes, id, &name, colors).map(UiTheme::Custom)
+        });
+    }
+
+    fn delete(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(id) = self.id else {
+            return;
+        };
+        if !self.delete_asked {
+            self.delete_asked = true;
+            cx.notify();
+            return;
+        }
+        self.change(window, cx, move |themes| {
+            themes.retain(|theme| theme.id != id);
+            Ok(UiTheme::default())
+        });
+    }
+
+    fn change(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+        change: impl FnOnce(&mut Vec<CustomTheme>) -> anyhow::Result<UiTheme>,
+    ) {
+        let result = self.owner.update(cx, |app, cx| {
+            let mut themes = app.preferences.themes.clone();
+            let selected = change(&mut themes).map_err(|error| format!("{error:#}"))?;
+            if app.save_appearance(selected, themes, cx) {
+                Ok(())
+            } else {
+                Err("Settings are being saved. Try again in a moment.".to_owned())
+            }
+        });
+        match result {
+            Ok(Err(error)) => {
+                self.error = Some(error);
+                cx.notify();
+            }
+            _ => window.close_dialog(cx),
+        }
+    }
+}
+
+impl Render for ThemeDialog {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let border = cx.theme().border;
+        let radius = cx.theme().radius;
+        let ready = self.colors(cx).is_some() && !self.name.read(cx).value().trim().is_empty();
+        let field = |label: &'static str| {
+            div()
+                .w(px(210.))
+                .flex()
+                .items_center()
+                .gap_2()
+                .child(div().flex_1().min_w_0().text_sm().child(tr(label)))
+        };
+        let colors = ThemeColors::LABELS.into_iter().zip(&self.colors).enumerate().map(
+            |(index, (label, input))| {
+                let color = parse_color(&input.read(cx).value());
+                field(label)
+                    .child(
+                        div()
+                            .flex_none()
+                            .size(px(18.))
+                            .rounded(radius)
+                            .border_1()
+                            .border_color(border)
+                            .when_some(color, |view, color| view.bg(rgb(color))),
+                    )
+                    .child(
+                        div().w(px(92.)).child(
+                            Input::new(input)
+                                .id(("theme-color", index))
+                                .aria_label(tr(label))
+                                .small(),
+                        ),
+                    )
+            },
+        );
+        let colors: Vec<_> = colors.collect();
+        div()
+            .flex()
+            .flex_col()
+            .gap_3()
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap_2()
+                    .child(div().text_sm().child(tr("Name")))
+                    .child(div().flex_1().child(
+                        Input::new(&self.name).id("theme-name").aria_label(tr("Name")).small(),
+                    )),
+            )
+            .child(div().flex().flex_wrap().justify_between().gap_2().children(colors))
+            .child(
+                hint(
+                    cx,
+                    self.error.clone().unwrap_or_else(|| {
+                        "Colors look like #1e1e2e. Text that would be hard to read is adjusted.".into()
+                    }),
+                )
+                .text_xs(),
+            )
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap_2()
+                    .when(self.id.is_some(), |view| {
+                        view.child(
+                            Button::new("theme-delete")
+                                .label(tr(if self.delete_asked { "Really delete?" } else { "Delete" }))
+                                .on_click(cx.listener(|this, _, window, cx| this.delete(window, cx))),
+                        )
+                    })
+                    .child(div().flex_1())
+                    .child(
+                        Button::new("theme-save")
+                            .primary()
+                            .label(tr("Save"))
+                            .disabled(!ready)
+                            .on_click(cx.listener(|this, _, window, cx| this.save(window, cx))),
+                    ),
+            )
+    }
+}
+
+impl CaptureWorkspace {
+    pub(super) fn render_theme(&self, cx: &mut Context<Self>) -> gpui::Div {
+        let blocked = self.appearance_blocked();
+        row(cx, "Theme", "").child(theme_menu(cx, &self.preferences.themes, blocked))
+    }
+
+    pub(super) fn render_own_themes(&self, cx: &mut Context<Self>) -> gpui::Div {
+        let blocked = self.appearance_blocked();
+        let full = self.preferences.themes.len() >= CustomTheme::MAX;
+        let own = self.own_theme(cx).is_some();
+        row(
+            cx,
+            "Own themes",
+            "Start with the colors of the chosen theme and change them. A theme is a small JSON file you can share.",
+        )
+        .child(ui_button(
+            cx,
+            "new-theme",
+            "New…",
+            blocked || full,
+            false,
+            cx.listener(|this, _, window, cx| this.open_theme_dialog(false, window, cx)),
+        ))
+        .when(own, |view| {
+            view.child(ui_button(
+                cx,
+                "edit-theme",
+                "Edit…",
+                blocked,
+                false,
+                cx.listener(|this, _, window, cx| this.open_theme_dialog(true, window, cx)),
+            ))
+        })
+        .child(ui_button(
+            cx,
+            "import-theme",
+            "Import…",
+            blocked || full,
+            false,
+            cx.listener(|this, _, _, cx| this.import_theme(cx)),
+        ))
+        .child(ui_button(
+            cx,
+            "export-theme",
+            "Export…",
+            blocked,
+            false,
+            cx.listener(|this, _, _, cx| this.export_theme(cx)),
+        ))
+    }
+
+    fn appearance_blocked(&self) -> bool {
+        self.settings_loading || self.settings_saving || self.output_directory.is_none()
+    }
+
+    fn own_theme(&self, cx: &App) -> Option<&CustomTheme> {
+        let selected = theme::selected(cx);
+        self.preferences.themes.iter().find(|theme| UiTheme::Custom(theme.id) == selected)
+    }
+
+    /// Name and colors of the chosen appearance.
+    fn chosen_colors(&self, cx: &App) -> (String, ThemeColors) {
+        match self.own_theme(cx) {
+            Some(theme) => (theme.name.clone(), theme.colors),
+            None => {
+                let chosen = theme::selected(cx);
+                (
+                    chosen.label().unwrap_or("Classic").into(),
+                    crate::ui::tokens::starting_colors(chosen),
+                )
+            }
+        }
+    }
+
+    pub(crate) fn open_theme_dialog(
+        &mut self,
+        edit: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let (name, colors) = self.chosen_colors(cx);
+        let id = self.own_theme(cx).map(|theme| theme.id).filter(|_| edit);
+        let name = if edit { name } else { tr("My theme").to_string() };
+        let owner = cx.entity().downgrade();
+        window.defer(cx, move |window, cx| {
+            if window.has_active_dialog(cx) {
+                return;
+            }
+            let content =
+                cx.new(|cx| ThemeDialog::new(owner, id, name, colors, window, cx));
+            window.open_dialog(cx, move |dialog, _, _| {
+                dialog
+                    .title(tr(if id.is_some() { "Edit theme" } else { "New theme" }))
+                    .w(px(480.))
+                    .child(content.clone())
+            });
+        });
+    }
+
+    /// Ends a file dialog or its work; saving is possible again.
+    fn theme_file_done(&mut self, status: String, cx: &mut Context<Self>) {
+        self.settings_saving = false;
+        if !self.quitting {
+            self.settings_status = status;
+        }
+        self.finish_quit_if_idle(cx);
+        cx.notify();
+    }
+
+    pub(crate) fn import_theme(&mut self, cx: &mut Context<Self>) {
+        if self.appearance_blocked() || self.quitting {
+            return;
+        }
+        self.settings_saving = true;
+        let dialog = cx.prompt_for_paths(gpui::PathPromptOptions {
+            files: true,
+            directories: false,
+            multiple: false,
+            prompt: Some(tr("Import theme (JSON)")),
+        });
+        cx.spawn(async move |this, cx| {
+            let result = match dialog.await {
+                Ok(Ok(Some(mut paths))) if paths.len() == 1 => {
+                    let path = paths.remove(0);
+                    cx.background_spawn(async move { CustomTheme::read_file(&path) })
+                        .await
+                        .map_err(|error| format!("Theme not imported: {error:#}"))
+                }
+                Ok(Ok(_)) => Err("Import canceled".into()),
+                error => Err(format!("Import failed: {error:?}")),
+            };
+            this.update(cx, |this, cx| {
+                let result = result.and_then(|(name, colors)| {
+                    let mut themes = this.preferences.themes.clone();
+                    CustomTheme::put(&mut themes, None, &name, colors)
+                        .map(|id| (id, themes))
+                        .map_err(|error| format!("Theme not imported: {error:#}"))
+                });
+                match result {
+                    Ok((id, themes)) => {
+                        this.settings_saving = false;
+                        this.save_appearance(UiTheme::Custom(id), themes, cx);
+                        this.finish_quit_if_idle(cx);
+                    }
+                    Err(status) => this.theme_file_done(status, cx),
+                }
+            })
+            .ok();
+        })
+        .detach();
+        cx.notify();
+    }
+
+    pub(crate) fn export_theme(&mut self, cx: &mut Context<Self>) {
+        let Some(directory) =
+            self.output_directory.clone().filter(|_| !self.appearance_blocked() && !self.quitting)
+        else {
+            return;
+        };
+        self.settings_saving = true;
+        let (name, colors) = self.chosen_colors(cx);
+        let dialog = cx.prompt_for_new_path(&directory, Some(&CustomTheme::file_name(&name)));
+        cx.spawn(async move |this, cx| {
+            let status = match dialog.await {
+                Ok(Ok(Some(mut path))) => {
+                    if path.extension().is_none_or(|extension| extension.is_empty()) {
+                        path.set_extension("json");
+                    }
+                    cx.background_spawn(async move {
+                        match CustomTheme::write_file(&path, &name, colors) {
+                            Ok(()) => format!("Theme exported · {}", path.display()),
+                            Err(error) => format!("Theme not exported: {error:#}"),
+                        }
+                    })
+                    .await
+                }
+                Ok(Ok(None)) => "Export canceled".into(),
+                error => format!("Export dialog failed: {error:?}"),
+            };
+            this.update(cx, |this, cx| this.theme_file_done(status, cx)).ok();
+        })
+        .detach();
+        cx.notify();
+    }
+}

@@ -1234,3 +1234,39 @@ Minimize	Minimieren
 Maximize	Maximieren
 Restore	Wiederherstellen
 Toggle {} submenu	Untermenü {} umschalten
+Theme	Theme
+Own themes	Eigene Themes
+Start with the colors of the chosen theme and change them. A theme is a small JSON file you can share.	Nimm die Farben des gewählten Themes als Ausgangspunkt und ändere sie. Ein Theme ist eine kleine JSON-Datei, die du teilen kannst.
+New…	Neu…
+Edit…	Bearbeiten…
+My theme	Mein Theme
+New theme	Neues Theme
+Edit theme	Theme bearbeiten
+Really delete?	Wirklich löschen?
+Panels	Flächen
+Title bar	Titelleiste
+Lines	Linien
+Quiet text	Leiser Text
+Accent	Akzent
+Colors look like #1e1e2e. Text that would be hard to read is adjusted.	Farben sehen so aus: #1e1e2e. Schlecht lesbarer Text wird angepasst.
+Settings are being saved. Try again in a moment.	Die Einstellungen werden gerade gespeichert. Versuch es gleich noch einmal.
+Import theme (JSON)	Theme importieren (JSON)
+Theme exported · {}	Theme exportiert · {}
+Theme not exported: {}	Theme nicht exportiert: {}
+Theme not imported: {}	Theme nicht importiert: {}
+Give the theme a name of at most 40 characters	Gib dem Theme einen Namen mit höchstens 40 Zeichen
+At most 32 own themes can be saved	Es lassen sich höchstens 32 eigene Themes speichern
+The theme file is too large	Die Theme-Datei ist zu groß
+The theme must be a regular file	Das Theme muss eine normale Datei sein
+This is not a theme for screenshots: {}	Das ist kein Theme für screenshots: {}
+This theme needs a newer version of screenshots	Dieses Theme braucht eine neuere Version von screenshots
+Unknown color: {}	Unbekannte Farbe: {}
+The color {} is missing	Die Farbe {} fehlt
+own themes	eigene Themes
+color	Farbe
+light	hell
+Delete	Löschen
+Error	Fehler
+Warning	Warnung
+Success	Erfolg
+Name	Name

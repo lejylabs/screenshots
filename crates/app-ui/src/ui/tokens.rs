@@ -3,7 +3,7 @@
 //! This is the only place that holds these values. They are plain numbers, so a
 //! website can take them over: colors are `0xRRGGBB` (`0xRRGGBBAA` where noted),
 //! sizes in `rem` count from [`text::ROOT`] and durations are milliseconds.
-use app_core::UiTheme;
+use app_core::{CustomTheme, ThemeColors, UiTheme, mix_colors as mix};
 use gpui::{Pixels, Rems, px, rems};
 
 /// The colors and corners of one appearance.
@@ -190,15 +190,176 @@ const CLASSIC: Palette = Palette {
     window_radius: 10.,
 };
 
-pub const fn palette(theme: UiTheme) -> Palette {
+/// Colors of a color theme, in the order of [`ThemeColors::KEYS`].
+const fn colors(values: [u32; ThemeColors::LEN]) -> ThemeColors {
+    ThemeColors::from_values(values)
+}
+
+/// The well-known color themes. Each names only its characteristic colors; [`Palette::from_colors`]
+/// derives the rest and keeps texts legible.
+#[rustfmt::skip]
+const fn theme_colors(theme: UiTheme) -> Option<ThemeColors> {
+    // Background, panels, title bar, lines, text, quiet text, accent, selection, error, warning, success.
+    Some(match theme {
+        UiTheme::AyuDark => colors([0x0b0e14, 0x0f131a, 0x0d1017, 0x2d3340, 0xbfbdb6, 0x8a919b, 0xe6b450, 0x273747, 0xd95757, 0xffb454, 0x7fd962]),
+        UiTheme::AyuMirage => colors([0x1f2430, 0x242936, 0x1c212b, 0x3a4152, 0xcccac2, 0x9aa2b1, 0xffcc66, 0x33415e, 0xff6666, 0xffad66, 0x87d96c]),
+        UiTheme::AyuLight => colors([0xfcfcfc, 0xf3f4f5, 0xe9ebed, 0xd1d5d9, 0x5c6166, 0x787b80, 0xffaa33, 0xd3e1f5, 0xe65050, 0xfa8d3e, 0x6cbf43]),
+        UiTheme::CatppuccinMocha => colors([0x1e1e2e, 0x181825, 0x11111b, 0x45475a, 0xcdd6f4, 0xa6adc8, 0xcba6f7, 0x45475a, 0xf38ba8, 0xf9e2af, 0xa6e3a1]),
+        UiTheme::CatppuccinLatte => colors([0xeff1f5, 0xe6e9ef, 0xdce0e8, 0xbcc0cc, 0x4c4f69, 0x6c6f85, 0x8839ef, 0xccd0da, 0xd20f39, 0xdf8e1d, 0x40a02b]),
+        UiTheme::Cobalt => colors([0x193549, 0x15232d, 0x122738, 0x2a4f69, 0xffffff, 0x9fb8cc, 0xffc600, 0x1f4662, 0xff628c, 0xff9d00, 0x3ad900]),
+        UiTheme::Dracula => colors([0x282a36, 0x21222c, 0x191a21, 0x44475a, 0xf8f8f2, 0xa9b1d0, 0xbd93f9, 0x44475a, 0xff5555, 0xf1fa8c, 0x50fa7b]),
+        UiTheme::GitHubDark => colors([0x0d1117, 0x161b22, 0x010409, 0x30363d, 0xe6edf3, 0x8d96a0, 0x2f81f7, 0x1f3a5f, 0xf85149, 0xd29922, 0x3fb950]),
+        UiTheme::GitHubLight => colors([0xffffff, 0xf6f8fa, 0xeaeef2, 0xd0d7de, 0x1f2328, 0x656d76, 0x0969da, 0xddf4ff, 0xcf222e, 0x9a6700, 0x1a7f37]),
+        UiTheme::GruvboxDark => colors([0x282828, 0x32302f, 0x1d2021, 0x504945, 0xebdbb2, 0xa89984, 0xfabd2f, 0x504945, 0xfb4934, 0xfe8019, 0xb8bb26]),
+        UiTheme::GruvboxLight => colors([0xfbf1c7, 0xf2e5bc, 0xebdbb2, 0xd5c4a1, 0x3c3836, 0x7c6f64, 0x076678, 0xd5c4a1, 0x9d0006, 0xb57614, 0x79740e]),
+        UiTheme::Monokai => colors([0x272822, 0x1e1f1c, 0x191a17, 0x464741, 0xf8f8f2, 0xa59f85, 0xa6e22e, 0x49483e, 0xf92672, 0xe6db74, 0xa6e22e]),
+        UiTheme::Nord => colors([0x2e3440, 0x3b4252, 0x272c36, 0x4c566a, 0xeceff4, 0xb4bece, 0x88c0d0, 0x434c5e, 0xbf616a, 0xebcb8b, 0xa3be8c]),
+        UiTheme::OneLight => colors([0xfafafa, 0xf0f0f1, 0xe5e5e6, 0xd0d0d1, 0x383a42, 0x696c77, 0x4078f2, 0xd7e0f5, 0xe45649, 0xc18401, 0x50a14f]),
+        UiTheme::SolarizedDark => colors([0x002b36, 0x073642, 0x00212b, 0x2a4f58, 0x93a1a1, 0x839496, 0x268bd2, 0x0d4a5a, 0xdc322f, 0xb58900, 0x859900]),
+        UiTheme::SolarizedLight => colors([0xfdf6e3, 0xeee8d5, 0xe4ddc8, 0xd3cbb7, 0x586e75, 0x657b83, 0x268bd2, 0xd5e3e1, 0xdc322f, 0xb58900, 0x859900]),
+        UiTheme::TokyoNight => colors([0x1a1b26, 0x16161e, 0x101014, 0x2f334d, 0xc0caf5, 0x9aa5ce, 0x7aa2f7, 0x283457, 0xf7768e, 0xe0af68, 0x9ece6a]),
+        UiTheme::Classic | UiTheme::Dark | UiTheme::Oldschool | UiTheme::Custom(_) => return None,
+    })
+}
+
+/// The colors somebody starts with who changes a built-in appearance.
+pub fn starting_colors(theme: UiTheme) -> ThemeColors {
+    theme_colors(theme).unwrap_or_else(|| palette(theme, &[]).theme_colors())
+}
+
+/// A theme of the user that no longer exists looks like Classic.
+pub fn palette(theme: UiTheme, own: &[CustomTheme]) -> Palette {
+    let own = |id| own.iter().find(|theme| theme.id == id).map(|theme| theme.colors);
     match theme {
         UiTheme::Dark => DARK,
         UiTheme::Oldschool => OLDSCHOOL,
-        UiTheme::Classic => CLASSIC,
+        UiTheme::Custom(id) => own(id).map_or(CLASSIC, Palette::from_colors),
+        _ => theme_colors(theme).map_or(CLASSIC, Palette::from_colors),
     }
 }
 
+/// Contrast of two colors after WCAG, from 1 to 21.
+pub fn contrast(a: u32, b: u32) -> f32 {
+    let luminance = |color: u32| {
+        let channel = |shift: u32| {
+            let value = ((color >> shift) & 0xff) as f32 / 255.;
+            if value <= 0.04045 { value / 12.92 } else { ((value + 0.055) / 1.055).powf(2.4) }
+        };
+        0.2126 * channel(16) + 0.7152 * channel(8) + 0.0722 * channel(0)
+    };
+    let (a, b) = (luminance(a), luminance(b));
+    (a.max(b) + 0.05) / (a.min(b) + 0.05)
+}
+
+/// Least contrast of text, and of lines and signs that carry a meaning.
+const TEXT: f32 = 4.5;
+const SIGN: f32 = 3.;
+
+/// Black or white, whichever stands out more. It always reaches [`TEXT`].
+fn ink(background: u32) -> u32 {
+    if contrast(background, 0xffffff) >= contrast(background, 0x000000) { 0xffffff } else { 0 }
+}
+
+/// The color itself if it is good enough, otherwise moved toward `end` as little as needed.
+fn moved(color: u32, end: u32, good: impl Fn(u32) -> bool) -> u32 {
+    (0..20).map(|step| mix(color, end, step as f32 / 20.)).find(|color| good(*color)).unwrap_or(end)
+}
+
 impl Palette {
+    /// Shape of Classic with the colors of a theme. Whatever would be hard to read becomes lighter
+    /// or darker, so no theme, not even an imported one, can make the app unusable.
+    pub fn from_colors(c: ThemeColors) -> Self {
+        let ink_color = ink(c.background);
+        // Surfaces on which neither black nor white of the background is legible move toward it.
+        let calm = |color| moved(color, c.background, |color| contrast(color, ink_color) >= TEXT);
+        let surface = calm(c.surface);
+        let lifted = |amount| calm(mix(surface, c.text, amount));
+        let (control, hover, pressed) = (lifted(0.06), lifted(0.12), lifted(0.2));
+        let (title_bar, selection) = (calm(c.title_bar), calm(c.selection));
+        let quiet = [c.background, surface, title_bar];
+        let all = [c.background, surface, title_bar, control, hover, pressed, selection];
+        let legible = |color, backgrounds: &[u32], least| {
+            moved(color, ink_color, |color| {
+                backgrounds.iter().all(|background| contrast(color, *background) >= least)
+            })
+        };
+        let text = legible(c.text, &all, TEXT);
+        let accent = legible(c.accent, &all, SIGN);
+        let on = |fill| {
+            [c.background, text].into_iter().find(|text| contrast(*text, fill) >= TEXT).unwrap_or(ink(fill))
+        };
+        // Away from the text on it, so that it stays legible.
+        let primary_text = on(c.accent);
+        let lighter = contrast(primary_text, 0) > contrast(c.accent, 0);
+        let away = if lighter { 0x000000 } else { 0xffffff };
+        let danger = legible(c.danger, &quiet, TEXT);
+        let link = legible(c.accent, &quiet, TEXT);
+        Self {
+            classic: false,
+            workbench: true,
+            background: c.background,
+            surface,
+            control,
+            hover,
+            pressed,
+            border: c.border,
+            border_soft: mix(c.border, surface, 0.4),
+            text,
+            muted: legible(c.muted, &all, TEXT),
+            icon: text,
+            accent,
+            primary: c.accent,
+            primary_hover: mix(c.accent, away, 0.12),
+            primary_pressed: mix(c.accent, away, 0.24),
+            primary_text,
+            focus: accent,
+            selection,
+            selection_fill: c.accent << 8 | 0x3d,
+            text_selection: c.accent << 8 | 0x3d,
+            // Also colors the chosen tool, so it has to stand out from panels.
+            capture: accent,
+            title_bar,
+            status_bar: title_bar,
+            status_border: c.border,
+            window_border: c.border,
+            list_edge: accent,
+            link,
+            link_hover: mix(link, ink_color, 0.2),
+            danger,
+            danger_pressed: mix(danger, ink_color, 0.2),
+            danger_text: on(danger),
+            warning: legible(c.warning, &quiet, TEXT),
+            success: legible(c.success, &quiet, TEXT),
+            switch_off: mix(surface, text, 0.35),
+            switch_thumb: if ink_color == 0 { c.background } else { text },
+            progress: accent,
+            scrollbar_thumb: text << 8 | 0x4c,
+            scrollbar_thumb_hover: mix(surface, text, 0.5),
+            overlay: 0x00000066,
+            ..CLASSIC
+        }
+    }
+
+    fn theme_colors(self) -> ThemeColors {
+        ThemeColors {
+            background: self.background,
+            surface: self.surface,
+            title_bar: self.title_bar,
+            border: self.border,
+            text: self.text,
+            muted: self.muted,
+            accent: self.accent,
+            selection: self.selection,
+            danger: self.danger,
+            warning: self.warning,
+            success: self.success,
+        }
+    }
+
+    pub fn is_dark(self) -> bool {
+        ink(self.background) != 0
+    }
+
     /// Oldschool draws its icons in color.
     pub fn icon_color(self, id: &str) -> u32 {
         if !self.classic {

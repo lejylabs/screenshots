@@ -173,6 +173,7 @@ mod tiff_export;
 mod tiff_input;
 pub use tiff_export::save_tiff;
 mod text;
+mod themes;
 pub use text::TextAnnotation;
 mod history;
 mod history_query;
@@ -272,7 +273,10 @@ pub use selection::{
 };
 pub use settings::{
     CaptureHotkeys, CaptureOutputProfile, CapturePreferences, CaptureSettings, Language, RecordingPreferences, CustomShortcut, MessagePreview, ScreenCorner, ShortcutAction, DEFAULT_JPEG_QUALITY, RegionPreset,
-    UiTheme, system_uses_german,
+    system_uses_german,
+};
+pub use themes::{
+    CustomTheme, ThemeColors, UiTheme, format_color, mix_colors, parse_color,
 };
 pub use upload::{
     NamedUploadDestination, UploadAuthentication, UploadCancellation, UploadConfiguration,

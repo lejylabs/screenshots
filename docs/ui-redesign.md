@@ -27,7 +27,7 @@ explicit output/cancellation contracts are reused.
 - `redaction_editor.rs`: the in-memory image canvas; `redaction_editor/toolbar.rs`: its
   tool, option and output controls.
 - `ui_gallery.rs`: ignored Windows test that saves pictures of the app's own windows with
-  synthetic data to `target/ui-preview/gallery` (`UI_GALLERY_THEME=all` for all three).
+  synthetic data to `target/ui-preview/gallery` (`UI_GALLERY_THEME=all` for all, or names such as `"Ayu Light,Cobalt"`).
 - `caption.rs`: bounded document-label editing and native alpha-mask rasterization;
   its 512-byte/four-line admission and pixel geometry remain domain constraints.
 - `app-core`: capture, image operations, SQLite, credentials, exports and uploads.

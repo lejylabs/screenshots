@@ -1,3 +1,4 @@
+use crate::{CustomTheme, UiTheme};
 use anyhow::{Context, Result, ensure};
 use directories::{ProjectDirs, UserDirs};
 use serde::{Deserialize, Serialize};
@@ -253,26 +254,6 @@ impl CustomShortcut {
     }
 }
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum UiTheme {
-    Oldschool,
-    /// Saved as "default" since it was the default once, so whoever uses it keeps it.
-    #[serde(rename = "default")]
-    Dark,
-    /// Also what a missing, retired or unknown name means.
-    #[default]
-    #[serde(other)]
-    Classic,
-}
-
-impl UiTheme {
-    /// Every shipped appearance is dark; native Windows menus follow this flag.
-    pub fn is_dark(self) -> bool {
-        matches!(self, Self::Dark | Self::Oldschool | Self::Classic)
-    }
-}
-
 #[derive(Clone, Serialize, Deserialize)]
 pub struct CaptureSettings {
     version: u32,
@@ -453,6 +434,8 @@ pub struct CapturePreferences {
     /// Also uploads them. Off unless the user turns it on.
     pub upload_watched: bool,
     pub shortcuts: Vec<CustomShortcut>,
+    /// Color themes made or imported by the user.
+    pub themes: Vec<CustomTheme>,
 }
 
 impl CapturePreferences {
@@ -467,6 +450,7 @@ impl CapturePreferences {
 
     pub fn validated(mut self) -> Result<Self> {
         self.shortcuts = CustomShortcut::validated(self.shortcuts)?;
+        self.themes = CustomTheme::validated(self.themes)?;
         self.proxy = crate::NetworkProxy::parse(&self.proxy)?.as_setting().to_owned();
         ensure!(
             self.recording.countdown_seconds <= 60 && self.recording.length_seconds <= 3600,
@@ -517,6 +501,7 @@ impl Default for CapturePreferences {
             watched_folders: Vec::new(),
             upload_watched: false,
             shortcuts: Vec::new(),
+            themes: Vec::new(),
         }
     }
 }
@@ -891,6 +876,7 @@ impl CaptureSettings {
         let mut settings: Self = serde_json::from_slice(&bytes)?;
         settings.validate_backup()?;
         settings.hotkeys = settings.hotkeys.validated()?;
+        settings.preferences = settings.preferences.validated()?;
         settings.filename_template = settings.filename_template.trim().to_owned();
         settings.upload_task_defaults =
             validate_upload_task_defaults(&settings.upload_task_defaults)?;
@@ -1540,8 +1526,7 @@ mod tests {
             CaptureSettings::load_at(&path, dir.clone())?.theme,
             UiTheme::Classic
         );
-        for theme in [UiTheme::Dark, UiTheme::Oldschool, UiTheme::Classic] {
-            assert!(theme.is_dark());
+        for theme in [UiTheme::Dark, UiTheme::AyuLight, UiTheme::Custom(3), UiTheme::Classic] {
             CaptureSettings::for_directory(dir.clone())?
                 .with_theme(theme)
                 .save_at(&path)?;
@@ -1570,6 +1555,35 @@ mod tests {
                 UiTheme::Classic
             );
         }
+        fs::remove_dir_all(dir)?;
+        Ok(())
+    }
+
+    #[test]
+    fn own_themes_survive_saving_and_backups() -> Result<()> {
+        let dir = std::env::temp_dir().join(format!("screenshots-own-{}", uuid::Uuid::new_v4()));
+        fs::create_dir_all(&dir)?;
+        let colors = crate::ThemeColors::from_values(std::array::from_fn(|index| index as u32));
+        let mut preferences = CapturePreferences::default();
+        let id = CustomTheme::put(&mut preferences.themes, None, "Mine", colors)?;
+        let settings = CaptureSettings::for_directory(dir.clone())?
+            .with_theme(UiTheme::Custom(id))
+            .with_preferences(preferences.clone());
+        let (path, backup) = (dir.join("settings.json"), dir.join("backup.json"));
+        settings.save_at(&path)?;
+        let loaded = CaptureSettings::load_at(&path, dir.clone())?;
+        loaded.export_at(&backup)?;
+        let (imported, _, _) = CaptureSettings::import_with_formats(&backup, dir.clone())?;
+        for restored in [&loaded, &imported] {
+            assert_eq!(restored.theme, UiTheme::Custom(id));
+            assert_eq!(restored.preferences.themes, preferences.themes);
+        }
+        // Even as many as allowed leave the file far below its limit.
+        while preferences.themes.len() < CustomTheme::MAX {
+            CustomTheme::put(&mut preferences.themes, None, &"ä".repeat(40), colors)?;
+        }
+        settings.with_preferences(preferences).save_at(&path)?;
+        assert!(path.metadata()?.len() < 32 * 1024);
         fs::remove_dir_all(dir)?;
         Ok(())
     }

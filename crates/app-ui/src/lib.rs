@@ -1204,7 +1204,7 @@ impl CaptureWorkspace {
                         this.output_task_profiles = settings.output_task_profiles;
                         this.strip_metadata_on_upload = settings.strip_metadata_on_upload;
                         this.use_preferences(settings.preferences, cx);
-                        theme::apply(settings.theme, cx);
+                        theme::apply(settings.theme, &this.preferences.themes, cx);
                         this.backend = XcapBackend::new(&settings.output_directory)
                             .with_native_context(native_capture_context(cx));
                         this.output_directory = Some(settings.output_directory);
@@ -1773,7 +1773,7 @@ impl CaptureWorkspace {
                                     this.hotkey_status = hotkey.status().to_string();
                                 }
                             }
-                            theme::apply(settings.theme, cx);
+                            theme::apply(settings.theme, &this.preferences.themes, cx);
                             let folder = if folder_kept {
                                 "save folder kept because the backup folder is missing"
                             } else {
@@ -1819,18 +1819,28 @@ impl CaptureWorkspace {
     }
 
     fn choose_theme(&mut self, selected: app_core::UiTheme, cx: &mut Context<Self>) {
+        if theme::selected(cx) != selected {
+            self.save_appearance(selected, self.preferences.themes.clone(), cx);
+        }
+    }
+
+    /// Shows and saves an appearance together with the themes of the user; both go back if saving
+    /// fails. Returns whether it was possible to start.
+    fn save_appearance(
+        &mut self,
+        selected: app_core::UiTheme,
+        themes: Vec<app_core::CustomTheme>,
+        cx: &mut Context<Self>,
+    ) -> bool {
         let capture_delay_seconds = self.capture_delay_seconds;
-        if self.settings_loading
-            || self.settings_saving
-            || self.quitting
-            || theme::selected(cx) == selected
-        {
-            return;
+        if self.settings_loading || self.settings_saving || self.quitting {
+            return false;
         }
         let Some(directory) = self.output_directory.clone() else {
-            return;
+            return false;
         };
         let previous = theme::selected(cx);
+        let previous_themes = std::mem::replace(&mut self.preferences.themes, themes);
         let jpeg_quality = self.jpeg_quality;
         let export_format = self.export_format;
         let filename_template = self.filename_template.clone();
@@ -1841,7 +1851,7 @@ impl CaptureWorkspace {
         let output_task_profiles = self.output_task_profiles;
         let strip_metadata_on_upload = self.strip_metadata_on_upload;
         let preferences = self.preferences.clone();
-        theme::apply(selected, cx);
+        theme::apply(selected, &self.preferences.themes, cx);
         self.settings_saving = true;
         self.settings_status = "Saving appearance…".into();
         cx.spawn(async move |this, cx| {
@@ -1869,7 +1879,8 @@ impl CaptureWorkspace {
                 match result {
                     Ok(()) => this.settings_status = "Appearance saved".into(),
                     Err(error) => {
-                        theme::apply(previous, cx);
+                        this.preferences.themes = previous_themes;
+                        theme::apply(previous, &this.preferences.themes, cx);
                         this.settings_status = format!("Appearance unchanged: {error:#}");
                     }
                 }
@@ -1880,6 +1891,7 @@ impl CaptureWorkspace {
         })
         .detach();
         cx.notify();
+        true
     }
 
     fn choose_output_profile(&mut self, selected: CaptureOutputProfile, cx: &mut Context<Self>) {

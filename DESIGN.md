@@ -1,6 +1,6 @@
 # screenshots design system
 
-A native GPUI workbench with three appearances. The image is the work; the
+A native GPUI workbench with three appearances and color themes. The image is the work; the
 interface helps it move from capture to annotation to explicit output.
 
 ## Appearances
@@ -10,6 +10,13 @@ interface helps it move from capture to annotation to explicit output.
 | Dark | Neutral charcoal, grayscale controls, restrained borders | 6px controls / 8px panels | Segoe UI / system / Cantarell |
 | Oldschool | Compact task menu, blue selection, colorful function icons | Square controls, small tools | Segoe UI / DejaVu Sans |
 | Classic (default) | One Dark workbench: slim title bar, dense controls; editor `#282c33`, panels `#2f343e`, accent `#74ade8` | 4px controls / 4px panels, 33px titlebar, 16px rem / 14px body | Segoe UI / system / Cantarell |
+
+Color themes have the geometry of Classic. Each names eleven colors
+(`ThemeColors`); `Palette::from_colors` derives all others and moves texts and signs
+toward black or white until they reach a contrast of 4.5 and 3, for built-in and
+imported themes alike. Whether a theme is dark or light follows from its background.
+Users can make, import and export themes as JSON; they live in the settings
+(`CapturePreferences::themes`).
 
 Classic is the startup and settings fallback, also for retired or unknown saved
 values; an explicit Dark or Oldschool choice remains that appearance. All
@@ -63,7 +70,7 @@ commands, forms and the window caption, and add a new one only when the app need
 Behavior without looks comes from `gpui-base`: text input, focus order, keys and the roles
 for screen readers. Every native window mounts its Root. Decorated windows use `TitleBar::window_options()` so the caption follows
 the appearance. Capture overlays stay undecorated. On Windows the tray popup and other process-owned `HMENU` menus opt into
-native dark mode with the (currently always-dark) appearance. Explorer jump
+native dark or light mode with the appearance. Explorer jump
 lists still follow the system. The application retains
 explicit typed access to the content inside that Root for native lifecycle jobs.
 
@@ -71,7 +78,7 @@ explicit typed access to the content inside that Root for native lifecycle jobs.
 sizes, durations and curves. It uses plain numbers (hex colors, rem, px, milliseconds,
 `cubic-bezier`), so a website can take over the same values. `ui/theme.rs` turns the chosen palette
 into what GPUI draws with and hands it to `gpui-base`; `theme.rs` keeps the choice.
-Dark, Oldschool and Classic remain app preferences; annotation colors are document data.
+Appearances and themes are app preferences; annotation colors are document data.
 The controls are set up only when a UI window is needed, preserving resident startup readiness. Optional script, speech,
 syntax and profiling runtimes are not enabled.
 

@@ -1,6 +1,5 @@
 //! The chosen appearance as colors GPUI draws with, made from [`super::tokens`].
-use super::tokens::{self, Palette, alpha, motion, palette};
-use app_core::UiTheme;
+use super::tokens::{self, Palette, alpha, motion};
 use gpui::{App, Global, HighlightStyle, Hsla, Pixels, StyleRefinement, Styled as _, px, rgb, rgba};
 use gpui_base::{Easing, LayoutDirection, ScrollbarMode, Spring};
 use std::time::Duration;
@@ -126,6 +125,7 @@ pub struct Theme {
     pub radius: Pixels,
     pub radius_lg: Pixels,
     pub window_radius: Pixels,
+    dark: bool,
     pub(super) motion: Motion,
 }
 
@@ -157,14 +157,14 @@ impl Theme {
 
     /// Takes over an appearance, also for the text fields and scroll bars of
     /// `gpui-base`, and draws the open windows again.
-    pub fn apply(choice: UiTheme, font_family: &'static str, cx: &mut App) {
-        let palette = palette(choice);
+    pub fn apply(palette: Palette, font_family: &'static str, cx: &mut App) {
         let theme = Self {
             colors: Colors::new(palette),
             font_family,
             radius: px(palette.radius),
             radius_lg: px(palette.panel_radius),
             window_radius: px(palette.window_radius),
+            dark: palette.is_dark(),
             motion: Motion {
                 travel: curve(motion::EASE_MOVE),
                 control: Spring::new(Duration::from_millis(motion::NORMAL)),
@@ -183,7 +183,11 @@ impl Theme {
         debug_assert!(!LayoutDirection::global(cx).is_rtl(), "the app is left to right");
         let c = &self.colors;
         let mut base = gpui_base::Theme::default();
-        base.appearance = gpui_base::ThemeAppearance::Dark;
+        base.appearance = if self.dark {
+            gpui_base::ThemeAppearance::Dark
+        } else {
+            gpui_base::ThemeAppearance::Light
+        };
         let colors = &mut base.tokens.colors;
         colors.background = c.background;
         colors.foreground = c.foreground;
@@ -254,7 +258,7 @@ impl Theme {
                         background_color: Some(c.accent),
                         ..Default::default()
                     })
-                    .with_dark(true),
+                    .with_dark(self.dark),
             )
             .with_inherit_text_color(true)
             .install(cx);

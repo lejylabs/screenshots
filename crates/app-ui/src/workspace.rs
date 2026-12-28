@@ -18,6 +18,7 @@ pub(crate) use storage_form::StorageKind;
 mod sources;
 mod style;
 pub(crate) use style::StyleSource;
+mod themes;
 mod updates;
 mod uploads;
 

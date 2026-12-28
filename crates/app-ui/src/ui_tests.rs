@@ -474,7 +474,7 @@ fn transparent_overlays_keep_their_alpha_surface_across_theme_changes(cx: &mut T
             app_core::UiTheme::Dark,
             app_core::UiTheme::Classic,
         ] {
-            theme::apply(appearance, cx);
+            theme::apply(appearance, &[], cx);
             window
                 .update(cx, |_, window, cx| {
                     window.render_frame(cx);
@@ -494,7 +494,7 @@ fn classic_appearance_projects_one_dark_and_does_not_stick_to_dark(
     use crate::ui::ActiveTheme as _;
     cx.update(|cx| {
         theme::init(cx);
-        theme::apply(app_core::UiTheme::Classic, cx);
+        theme::apply(app_core::UiTheme::Classic, &[], cx);
         let theme = cx.theme().clone();
         assert_eq!(theme.colors.background, rgb(0x282c33).into());
         assert_eq!(theme.colors.sidebar, rgb(0x2f343e).into());
@@ -509,14 +509,14 @@ fn classic_appearance_projects_one_dark_and_does_not_stick_to_dark(
         assert_eq!(gpui_base::Theme::global(cx).tokens.typography.md.size, px(16.));
         assert_eq!(theme.radius, px(4.));
         assert_eq!(theme.radius_lg, px(4.));
-        theme::apply(app_core::UiTheme::Dark, cx);
+        theme::apply(app_core::UiTheme::Dark, &[], cx);
         let theme = cx.theme().clone();
         assert_eq!(theme.colors.background, rgb(0x141414).into());
         assert_eq!(theme.colors.primary, rgb(0xdedede).into());
         assert_eq!(theme.colors.title_bar, rgb(0x1b1b1b).into());
         assert_eq!(gpui_base::Theme::global(cx).tokens.typography.md.size, px(16.));
         assert_ne!(theme.window_radius, px(10.));
-        theme::apply(app_core::UiTheme::Oldschool, cx);
+        theme::apply(app_core::UiTheme::Oldschool, &[], cx);
         let theme = cx.theme().clone();
         assert_eq!(theme.colors.title_bar, rgb(0x282d35).into());
     });
@@ -528,8 +528,8 @@ fn every_appearance_keeps_title_navigation_and_status(cx: &mut TestAppContext) {
     let window: AnyWindowHandle = handle.into();
     cx.update_window(window, |_, window, cx| {
         theme::init(cx);
-        for appearance in theme::APPEARANCES {
-            theme::apply(appearance, cx);
+        for appearance in app_core::UiTheme::BUILT_IN.iter().copied() {
+            theme::apply(appearance, &[], cx);
             window.render_frame(cx);
             window.find("title-bar");
             #[cfg(target_os = "windows")]
@@ -556,6 +556,82 @@ fn every_appearance_keeps_title_navigation_and_status(cx: &mut TestAppContext) {
         }
     })
     .unwrap();
+}
+
+#[gpui::test]
+fn theme_dialog_shows_colors_at_once_and_forgets_them_when_closed(cx: &mut TestAppContext) {
+    use crate::ui::{ActiveTheme as _, WindowExt as _, test::TestWindowExt as _};
+    let handle = open_workspace(cx);
+    let window: AnyWindowHandle = handle.into();
+    let background = |cx: &mut TestAppContext| cx.update(|cx| cx.theme().colors.background);
+    let classic = background(cx);
+    handle.update(cx, |this, window, cx| this.open_theme_dialog(false, window, cx)).unwrap();
+    cx.run_until_parked();
+    let write = |text: &'static str, cx: &mut TestAppContext| {
+        cx.update_window(window, |_, window, cx| {
+            window.render_frame(cx);
+            window.click(("theme-color", 0usize), cx);
+            window.press("secondary-a", cx);
+            window.input(text, cx);
+        })
+        .unwrap();
+        cx.run_until_parked();
+    };
+    write("#ffffff", cx);
+    assert_eq!(background(cx), rgb(0xffffff).into());
+    // An unfinished color keeps the last one.
+    write("#12", cx);
+    assert_eq!(background(cx), rgb(0xffffff).into());
+    cx.update(|cx| assert_eq!(theme::selected(cx), app_core::UiTheme::Classic));
+    cx.update_window(window, |_, window, cx| window.close_dialog(cx)).unwrap();
+    for _ in 0..4 {
+        cx.executor().advance_clock(std::time::Duration::from_millis(400));
+        cx.update_window(window, |_, window, cx| window.render_frame(cx)).unwrap();
+        cx.run_until_parked();
+    }
+    assert_eq!(background(cx), classic);
+}
+
+#[gpui::test]
+fn themes_are_exported_and_broken_files_change_nothing(cx: &mut TestAppContext) {
+    let dir = std::env::temp_dir().join(format!("screenshots-theme-ui-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let handle = open_workspace(cx);
+    handle
+        .update(cx, |this, _, cx| {
+            this.settings_loading = false;
+            this.output_directory = Some(dir.clone());
+            theme::apply(app_core::UiTheme::AyuLight, &[], cx);
+            this.export_theme(cx);
+        })
+        .unwrap();
+    let file = dir.join("ayu-light.theme.json");
+    cx.simulate_new_path_selection(|_| Some(file.clone()));
+    cx.run_until_parked();
+    let (name, colors) = app_core::CustomTheme::read_file(&file).unwrap();
+    // The colors of the theme itself, not those adjusted for reading.
+    assert_eq!((name.as_str(), colors.accent), ("Ayu Light", 0xffaa33));
+
+    std::fs::write(&file, "{}").unwrap();
+    handle
+        .update(cx, |this, _, cx| {
+            assert!(this.settings_status.starts_with("Theme exported"), "{}", this.settings_status);
+            this.import_theme(cx);
+        })
+        .unwrap();
+    cx.simulate_path_prompt_response(|options| {
+        assert!(options.files && !options.multiple);
+        Some(vec![file.clone()])
+    });
+    cx.run_until_parked();
+    handle
+        .update(cx, |this, _, cx| {
+            assert!(this.settings_status.starts_with("Theme not imported"));
+            assert!(!this.settings_saving && this.preferences.themes.is_empty());
+            assert_eq!(theme::selected(cx), app_core::UiTheme::AyuLight);
+        })
+        .unwrap();
+    std::fs::remove_dir_all(dir).unwrap();
 }
 
 pub(crate) fn open_workspace(cx: &mut TestAppContext) -> WindowHandle<CaptureWorkspace> {

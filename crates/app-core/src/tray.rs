@@ -52,7 +52,7 @@ pub struct SpikeTray {
 impl SpikeTray {
     pub fn new() -> Result<Self> {
         #[cfg(target_os = "windows")]
-        crate::apply_native_menus(crate::UiTheme::Dark.is_dark());
+        crate::apply_native_menus(true);
         let menu = Menu::new();
         let capture = MenuItem::new(CAPTURE, true, None);
         let region = MenuItem::new(REGION, true, None);

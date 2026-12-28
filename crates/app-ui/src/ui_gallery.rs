@@ -243,7 +243,13 @@ fn gallery() {
         display_geometry: None,
     };
     let themes: Vec<_> = match std::env::var("UI_GALLERY_THEME").as_deref() {
-        Ok("all") => theme::APPEARANCES.to_vec(),
+        Ok("all") => app_core::UiTheme::BUILT_IN.to_vec(),
+        // For example "Ayu Light,Cobalt".
+        Ok(names) => app_core::UiTheme::BUILT_IN
+            .iter()
+            .copied()
+            .filter(|theme| names.split(',').any(|name| theme.label() == Some(name)))
+            .collect(),
         _ => vec![app_core::UiTheme::default()],
     };
     let german = std::env::var("UI_GALLERY_LANGUAGE").as_deref() == Ok("german");
@@ -336,9 +342,9 @@ fn gallery() {
                         let prefix = format!(
                             "{}{}",
                             if german { "de-" } else { "" },
-                            theme::name(appearance).to_lowercase()
+                            appearance.label().unwrap().to_lowercase().replace(' ', "-")
                         );
-                        cx.update(|cx| theme::apply(appearance, cx));
+                        cx.update(|cx| theme::apply(appearance, &[], cx));
                         step(cx, "ctrl-1")?;
                         handle
                             .update(cx, |state, window, cx| {
@@ -537,6 +543,20 @@ fn gallery() {
                                 .update(cx, |_, window, _| window.resize(size(px(1060.), px(760.))))
                                 .map_err(|e| e.to_string())?;
                         }
+                        handle
+                            .update(cx, |state, window, cx| {
+                                state.show_settings(workspace::SettingsSection::General, cx);
+                                state.open_theme_dialog(false, window, cx);
+                            })
+                            .map_err(|e| e.to_string())?;
+                        pause(cx, 400).await;
+                        snapshot(any, &output, format!("{prefix}-5-theme-dialog.png"), cx).await?;
+                        step(cx, "escape")?;
+                        pause(cx, 400).await;
+                        any.update(cx, |_, window, cx| window.click("appearance", cx))
+                            .map_err(|e| e.to_string())?;
+                        snapshot(any, &output, format!("{prefix}-5-theme-menu.png"), cx).await?;
+                        step(cx, "escape")?;
                         for (kind, name) in [
                             (workspace::StorageKind::S3, "s3"),
                             (

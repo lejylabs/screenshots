@@ -146,23 +146,6 @@ impl CaptureWorkspace {
             )
     }
 
-    fn render_appearance(&self, cx: &mut Context<Self>) -> gpui::Div {
-        div().child(
-            RadioGroup::new("appearance")
-                .layout(gpui::Axis::Horizontal)
-                .children(["Dark", "Oldschool", "Classic (default)"].map(tr))
-                .selected_index(Some(theme::appearance_index(theme::selected(cx))))
-                .disabled(
-                    self.settings_loading
-                        || self.settings_saving
-                        || self.output_directory.is_none(),
-                )
-                .on_change(
-                    cx.listener(|this, ix, _, cx| this.choose_theme(theme::appearance_at(*ix), cx)),
-                ),
-        )
-    }
-
     fn render_language(&self, cx: &mut Context<Self>) -> gpui::Div {
         use app_core::Language;
         row(cx, "Language", "Error details from the system may stay in English.").child(choice_menu(
@@ -1035,8 +1018,13 @@ fn section_groups(
         SettingsSection::General => vec![
             group("Appearance").item(item(
                 owner,
-                &["appearance", "theme", "dark", "oldschool", "classic"],
-                |this, _, cx| this.render_appearance(cx),
+                &["appearance", "theme", "color", "dark", "light", "oldschool", "classic"],
+                |this, _, cx| this.render_theme(cx),
+            ))
+            .item(item(
+                owner,
+                &["own themes", "color", "import theme", "export theme", "share", "json"],
+                |this, _, cx| this.render_own_themes(cx),
             ))
             .item(item(
                 owner,
