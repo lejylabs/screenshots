@@ -269,7 +269,7 @@ impl ImageStyle {
         for (row, pixels) in result.as_mut().chunks_exact_mut(width as usize * 4).enumerate() {
             let y = row as f32 + 0.5 - height as f32 / 2.;
             let source_row = (row as u32).checked_sub(margin).filter(|row| *row < image.height());
-            for (column, pixel) in pixels.chunks_exact_mut(4).enumerate() {
+            for (column, pixel) in pixels.as_chunks_mut::<4>().0.iter_mut().enumerate() {
                 let x = column as f32 + 0.5 - width as f32 / 2.;
                 let source = source_row
                     .zip((column as u32).checked_sub(margin).filter(|x| *x < image.width()))

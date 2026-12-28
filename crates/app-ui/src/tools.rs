@@ -267,7 +267,7 @@ impl CaptureWorkspace {
         result: Result<String, String>,
         cx: &mut Context<Self>,
     ) {
-        use gpui::component::notification::Notification;
+        use crate::ui::Notification;
         let note = match result {
             Ok(value) if value.trim().is_empty() => {
                 self.capture_status = format!("{name}: nothing found. Clipboard unchanged.");
@@ -301,10 +301,10 @@ impl CaptureWorkspace {
     /// Short-lived message in the app window; the status line keeps the same text.
     pub(super) fn show_notification(
         &self,
-        note: gpui::component::notification::Notification,
+        note: crate::ui::Notification,
         cx: &mut Context<Self>,
     ) {
-        use gpui::component::WindowExt as _;
+        use crate::ui::WindowExt as _;
         let Some(control) = self.control else {
             return;
         };

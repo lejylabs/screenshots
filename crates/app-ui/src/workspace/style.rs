@@ -2,7 +2,7 @@
 //! dialog for one image and, when wanted, every new screenshot.
 use super::*;
 use app_core::{ImageStyle, StyleAmount, StyleBackground, StyleBorder, StyleLook};
-use gpui::component::WindowExt as _;
+use crate::ui::WindowExt as _;
 
 const PICTURE: [u32; 2] = [560, 300];
 

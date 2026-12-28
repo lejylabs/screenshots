@@ -1,8 +1,8 @@
 //! Compact editor chrome: one tool row, one contextual option row and the output actions.
 use crate::language::tr;
 use super::*;
-use gpui::assets::IconName as Glyph;
-use gpui::component::Icon;
+use crate::ui::IconName as Glyph;
+use crate::ui::Icon;
 
 /// Values the frame already computed for the image; shared with the chrome.
 #[derive(Clone, Copy)]
@@ -758,7 +758,7 @@ impl RedactionEditor {
                 true,
                 output(OutputMode::CopyOnly),
             )
-            .with_size(gpui::component::Size::Small)
+            .with_size(crate::ui::Size::Small)
             .tooltip(tr(label("Copy without saving (Ctrl+C)", OutputMode::CopyOnly))),
             action(
                 cx,

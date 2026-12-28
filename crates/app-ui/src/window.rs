@@ -1,9 +1,10 @@
-//! Kit owns each window Root; native workflows address its typed content.
-use gpui::component::TitleBar;
-use gpui_kit::{self as gpui, base::Root, *};
+//! Every window has a Root; native workflows address its typed content.
+use crate::ui::TitleBar;
+use gpui::*;
+use gpui_base::Root;
 use std::marker::PhantomData;
 
-/// Decorated app windows paint Kit `TitleBar` from the active appearance.
+/// Decorated app windows paint their `TitleBar` from the active appearance.
 /// Capture overlays stay `titlebar: None` and do not use this helper.
 pub(crate) fn app_window_options(title: impl Into<SharedString>) -> WindowOptions {
     WindowOptions {
@@ -95,7 +96,7 @@ impl OpenKitWindow for App {
     ) -> anyhow::Result<UiWindow<V>> {
         crate::theme::init(self);
         let transparent = options.window_background == WindowBackgroundAppearance::Transparent;
-        // Kit's `open_window` defers creation to a later turn. Capture admission,
+        // GPUI's `open_window` defers creation to a later turn. Capture admission,
         // window registration and error handling rely on having the window here.
         let handle: AnyWindowHandle = self
             .open_window_sync(options, |window, cx| {
@@ -106,7 +107,7 @@ impl OpenKitWindow for App {
         if transparent {
             handle.update(self, |_, window, cx| {
                 Root::update(window, cx, |root, _, _| {
-                    // Kit's normal surface is opaque; capture overlays must keep
+                    // The normal surface is opaque; capture overlays must keep
                     // their native alpha background instead of covering it.
                     root.style().background = Some(rgba(0).into());
                 });

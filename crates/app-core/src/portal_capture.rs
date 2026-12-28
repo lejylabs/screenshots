@@ -88,9 +88,9 @@ pub fn capture_portal_with_cancel(
     #[cfg(not(target_os = "linux"))]
     {
         let _ = (source, cursor);
-        return Err(CaptureError::Unsupported(
+        Err(CaptureError::Unsupported(
             "Portal still capture requires Linux",
-        ));
+        ))
     }
     #[cfg(target_os = "linux")]
     {

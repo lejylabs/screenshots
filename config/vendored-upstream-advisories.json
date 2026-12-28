@@ -120,19 +120,6 @@
       }
     },
     {
-      "name": "gpui-component",
-      "version": "1.1.0",
-      "path": "vendor/gpui-component",
-      "published_archive_sha256": "fc086c257e6fe82d2b71bcd895ed95fe45439878b3bc4978ed1f5498188c7920",
-      "published_manifest_sha256": "69c726211e3d9f79780a527987494b5d1bf3afec6dc653358523e82a549fa446",
-      "published_checksum_api": "https://crates.io/api/v1/crates/gpui-component/1.1.0",
-      "local_source": {
-        "sha256": "7ba831693023f0f1ea1c0028e7072739338ebf360ee605c8059b31a33243fb58",
-        "files": 298,
-        "bytes": 5648882
-      }
-    },
-    {
       "name": "gpui_platform_linux",
       "version": "0.3.0",
       "path": "vendor/gpui_platform_linux",
@@ -205,9 +192,9 @@
       "published_manifest_sha256": "73cb684f880d1f35c09f0d22836288b86257ae752f55fafe812ef8c2a080b114",
       "published_checksum_api": "https://crates.io/api/v1/crates/xcap/0.11.0",
       "local_source": {
-        "sha256": "86f3d36ee3c4d47495dddc6cea1a614f5eda89f62768be94c774b72721b07130",
+        "sha256": "e41baffd41213669da72b54aa2c9c2d371289882541aea1e8d4f41d0b3cd2cf1",
         "files": 67,
-        "bytes": 655004
+        "bytes": 655007
       }
     }
   ]

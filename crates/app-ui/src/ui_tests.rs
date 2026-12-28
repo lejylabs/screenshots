@@ -1,7 +1,7 @@
 use super::*;
 #[path = "format_catalog_ui_tests.rs"]
 mod format_catalog_tests;
-use gpui::test::{TestQueryExt, TestWindowExt};
+use crate::ui::test::TestWindowExt;
 use gpui::{AppContext, TestAppContext, px, rgb};
 
 #[gpui::test]
@@ -478,7 +478,7 @@ fn transparent_overlays_keep_their_alpha_surface_across_theme_changes(cx: &mut T
             window
                 .update(cx, |_, window, cx| {
                     window.render_frame(cx);
-                    gpui::base::Root::update(window, cx, |root, _, _| {
+                    gpui_base::Root::update(window, cx, |root, _, _| {
                         assert_eq!(root.style().background, Some(gpui::rgba(0).into()));
                     });
                 })
@@ -488,43 +488,36 @@ fn transparent_overlays_keep_their_alpha_surface_across_theme_changes(cx: &mut T
 }
 
 #[gpui::test]
-fn classic_appearance_projects_one_dark_onto_kit_and_does_not_stick_to_dark(
+fn classic_appearance_projects_one_dark_and_does_not_stick_to_dark(
     cx: &mut TestAppContext,
 ) {
+    use crate::ui::ActiveTheme as _;
     cx.update(|cx| {
         theme::init(cx);
         theme::apply(app_core::UiTheme::Classic, cx);
-        let theme = gpui::component::Theme::global(cx);
+        let theme = cx.theme().clone();
         assert_eq!(theme.colors.background, rgb(0x282c33).into());
         assert_eq!(theme.colors.sidebar, rgb(0x2f343e).into());
         assert_eq!(theme.colors.popover, rgb(0x2f343e).into());
         assert_eq!(theme.colors.title_bar, rgb(0x3b414d).into());
         assert_eq!(theme.colors.status_bar, rgb(0x3b414d).into());
-        assert_eq!(theme.colors.tab_active, rgb(0x282c33).into());
         assert_eq!(theme.colors.primary, rgb(0x74ade8).into());
         assert_eq!(theme.colors.caret, rgb(0x74ade8).into());
         assert_eq!(theme.colors.list_active_border, rgb(0x74ade8).into());
         assert_eq!(theme.colors.danger, rgb(0xd07277).into());
         assert_eq!(theme.window_radius, px(10.));
-        assert_eq!(theme.font_size, px(16.));
+        assert_eq!(gpui_base::Theme::global(cx).tokens.typography.md.size, px(16.));
         assert_eq!(theme.radius, px(4.));
         assert_eq!(theme.radius_lg, px(4.));
-        assert!(theme.shadow && theme.focus_ring);
-        assert_eq!(theme.highlight_theme.name, "Classic");
-        assert_eq!(
-            theme.highlight_theme.style.editor_background,
-            Some(rgb(0x282c33).into())
-        );
         theme::apply(app_core::UiTheme::Dark, cx);
-        let theme = gpui::component::Theme::global(cx);
+        let theme = cx.theme().clone();
         assert_eq!(theme.colors.background, rgb(0x141414).into());
         assert_eq!(theme.colors.primary, rgb(0xdedede).into());
         assert_eq!(theme.colors.title_bar, rgb(0x1b1b1b).into());
-        assert_eq!(theme.font_size, px(16.));
+        assert_eq!(gpui_base::Theme::global(cx).tokens.typography.md.size, px(16.));
         assert_ne!(theme.window_radius, px(10.));
-        assert_ne!(theme.highlight_theme.name, "Classic");
         theme::apply(app_core::UiTheme::Oldschool, cx);
-        let theme = gpui::component::Theme::global(cx);
+        let theme = cx.theme().clone();
         assert_eq!(theme.colors.title_bar, rgb(0x282d35).into());
     });
 }
@@ -592,7 +585,7 @@ pub(crate) fn open_workspace(cx: &mut TestAppContext) -> WindowHandle<CaptureWor
 
 /// Picks an entry of a dropdown the way a person does.
 fn pick(id: impl Into<gpui::ElementId>, label: &str, window: &mut Window, cx: &mut App) {
-    use gpui::test::TestEventExt;
+    use crate::ui::test::TestWindowExt;
     window.click(id, cx);
     let target = window.find_by_label(label).bounds().center();
     window.pointer_down(target, gpui::MouseButton::Left, cx);
@@ -826,7 +819,7 @@ fn copy_file_failure_is_reported_without_changing_clipboard_or_capture(cx: &mut 
         window.render_frame(cx);
         window.click("history-more-actions", cx);
         let bounds = window.find_by_label("Copy file").bounds();
-        use gpui::test::TestEventExt;
+        use crate::ui::test::TestWindowExt;
         window.pointer_down(bounds.center(), gpui::MouseButton::Left, cx);
         window.pointer_up(bounds.center(), gpui::MouseButton::Left, cx);
     })
@@ -1489,7 +1482,7 @@ fn exact_region_fields_are_named_validate_and_release_with_the_page(cx: &mut Tes
 fn region_presets_load_without_capture_reject_stale_actions_and_preserve_failed_saves(
     cx: &mut TestAppContext,
 ) {
-    use gpui::test::TestEventExt as _;
+    use crate::ui::test::TestWindowExt as _;
     let handle = open_workspace(cx);
     let blocker =
         std::env::temp_dir().join(format!("screenshots-preset-blocker-{}", std::process::id()));
@@ -2003,7 +1996,7 @@ fn capture_delay_validates_applies_snapshots_and_releases_input(cx: &mut TestApp
 #[cfg(target_os = "windows")]
 #[gpui::test]
 fn shortcut_fields_record_pressed_keys(cx: &mut TestAppContext) {
-    use gpui::test::TestEventExt;
+    use crate::ui::test::TestWindowExt;
     let handle = open_workspace(cx);
     let window: AnyWindowHandle = handle.into();
     show_settings(handle, workspace::SettingsSection::Shortcuts, cx);
@@ -2128,7 +2121,7 @@ fn kit_root_preserves_native_window_content_and_navigation(cx: &mut TestAppConte
     });
     cx.update(|cx| {
         let content = window
-            .downcast::<gpui::base::Root>()
+            .downcast::<gpui_base::Root>()
             .unwrap()
             .read(cx)
             .unwrap()
@@ -2211,7 +2204,7 @@ fn stale_library_menu_cannot_mutate_a_new_page(cx: &mut TestAppContext) {
         let item = window.find_by_label("Remove from library");
         let bounds = item.bounds();
         // Popup items expose semantic labels rather than caller-assigned IDs.
-        use gpui::test::TestEventExt;
+        use crate::ui::test::TestWindowExt;
         window.pointer_down(bounds.center(), gpui::MouseButton::Left, cx);
         window.pointer_up(bounds.center(), gpui::MouseButton::Left, cx);
     })
@@ -2475,7 +2468,7 @@ fn library_thumbnail_quit_cancels_and_waits_for_the_queued_worker(cx: &mut TestA
             .unwrap();
         if resident {
             cx.update_window(handle.into(), |view, _, cx| {
-                let view = view.downcast::<gpui::base::Root>().unwrap();
+                let view = view.downcast::<gpui_base::Root>().unwrap();
                 let controller = view
                     .read(cx)
                     .view()
@@ -4493,7 +4486,7 @@ fn library_copy_path_routes_menu_and_discards_stale_status(cx: &mut TestAppConte
         window.click("history-more-actions", cx);
         let item = window.find_by_label("Copy file path");
         assert!(item.visible());
-        use gpui::test::TestEventExt;
+        use crate::ui::test::TestWindowExt;
         let bounds = item.bounds();
         window.pointer_down(bounds.center(), gpui::MouseButton::Left, cx);
         window.pointer_up(bounds.center(), gpui::MouseButton::Left, cx);
@@ -5577,7 +5570,7 @@ fn after_capture_switches_never_turn_everything_off(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn status_bar_shows_the_version_and_the_title_bar_opens_the_bug_reports(cx: &mut TestAppContext) {
-    use gpui::test::TestEventExt;
+    use crate::ui::test::TestWindowExt;
     let handle = open_workspace(cx);
     cx.update_window(handle.into(), |_, window, cx| {
         window.render_frame(cx);
@@ -5645,8 +5638,8 @@ fn status_line_names_only_shortcuts_that_do_not_work(cx: &mut TestAppContext) {
 /// On Windows the title bar around the button is a drag area that swallows clicks.
 #[gpui::test]
 fn title_bar_search_takes_the_click_instead_of_moving_the_window(cx: &mut TestAppContext) {
-    use gpui::component::WindowExt as _;
-    use gpui::test::TestEventExt;
+    use crate::ui::WindowExt as _;
+    use crate::ui::test::TestWindowExt;
     let handle = open_workspace(cx);
     cx.update_window(handle.into(), |_, window, cx| {
         window.render_frame(cx);
@@ -5664,8 +5657,8 @@ fn title_bar_search_takes_the_click_instead_of_moving_the_window(cx: &mut TestAp
 
 #[gpui::test]
 fn sidebar_menus_follow_the_pointer(cx: &mut TestAppContext) {
-    use gpui::component::WindowExt as _;
-    use gpui::test::TestEventExt;
+    use crate::ui::WindowExt as _;
+    use crate::ui::test::TestWindowExt;
     use std::time::Duration;
     let handle = open_workspace(cx);
     let window: AnyWindowHandle = handle.into();

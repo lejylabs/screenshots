@@ -127,12 +127,14 @@ pub(super) fn display_identities(displays: &[DisplayInfo]) -> Result<Vec<Capture
         let gdi_name = monitor.name()?;
         let mut matches = Vec::new();
         for path in &paths {
-            let mut source = DISPLAYCONFIG_SOURCE_DEVICE_NAME::default();
-            source.header = DISPLAYCONFIG_DEVICE_INFO_HEADER {
-                r#type: DISPLAYCONFIG_DEVICE_INFO_GET_SOURCE_NAME,
-                size: size_of::<DISPLAYCONFIG_SOURCE_DEVICE_NAME>() as u32,
-                adapterId: path.sourceInfo.adapterId,
-                id: path.sourceInfo.id,
+            let mut source = DISPLAYCONFIG_SOURCE_DEVICE_NAME {
+                header: DISPLAYCONFIG_DEVICE_INFO_HEADER {
+                    r#type: DISPLAYCONFIG_DEVICE_INFO_GET_SOURCE_NAME,
+                    size: size_of::<DISPLAYCONFIG_SOURCE_DEVICE_NAME>() as u32,
+                    adapterId: path.sourceInfo.adapterId,
+                    id: path.sourceInfo.id,
+                },
+                ..Default::default()
             };
             ensure!(
                 unsafe { DisplayConfigGetDeviceInfo(&mut source.header) } == 0,
@@ -141,12 +143,14 @@ pub(super) fn display_identities(displays: &[DisplayInfo]) -> Result<Vec<Capture
             if !wide(&source.viewGdiDeviceName)?.eq_ignore_ascii_case(&gdi_name) {
                 continue;
             }
-            let mut target = DISPLAYCONFIG_TARGET_DEVICE_NAME::default();
-            target.header = DISPLAYCONFIG_DEVICE_INFO_HEADER {
-                r#type: DISPLAYCONFIG_DEVICE_INFO_GET_TARGET_NAME,
-                size: size_of::<DISPLAYCONFIG_TARGET_DEVICE_NAME>() as u32,
-                adapterId: path.targetInfo.adapterId,
-                id: path.targetInfo.id,
+            let mut target = DISPLAYCONFIG_TARGET_DEVICE_NAME {
+                header: DISPLAYCONFIG_DEVICE_INFO_HEADER {
+                    r#type: DISPLAYCONFIG_DEVICE_INFO_GET_TARGET_NAME,
+                    size: size_of::<DISPLAYCONFIG_TARGET_DEVICE_NAME>() as u32,
+                    adapterId: path.targetInfo.adapterId,
+                    id: path.targetInfo.id,
+                },
+                ..Default::default()
             };
             ensure!(
                 unsafe { DisplayConfigGetDeviceInfo(&mut target.header) } == 0,
@@ -231,14 +235,16 @@ fn bitmap_size(bitmap: HBITMAP) -> Result<(u32, u32)> {
 fn color_bitmap(dc: HDC, bitmap: HBITMAP, width: u32, height: u32) -> Result<RgbaImage> {
     ensure!(height <= 1024, "Native cursor exceeds 1024×1024");
     let mut bytes = vec![0; width as usize * height as usize * 4];
-    let mut info = BITMAPINFO::default();
-    info.bmiHeader = BITMAPINFOHEADER {
-        biSize: size_of::<BITMAPINFOHEADER>() as u32,
-        biWidth: width as i32,
-        biHeight: -(height as i32),
-        biPlanes: 1,
-        biBitCount: 32,
-        biCompression: BI_RGB,
+    let mut info = BITMAPINFO {
+        bmiHeader: BITMAPINFOHEADER {
+            biSize: size_of::<BITMAPINFOHEADER>() as u32,
+            biWidth: width as i32,
+            biHeight: -(height as i32),
+            biPlanes: 1,
+            biBitCount: 32,
+            biCompression: BI_RGB,
+            ..Default::default()
+        },
         ..Default::default()
     };
     ensure!(
@@ -255,7 +261,7 @@ fn color_bitmap(dc: HDC, bitmap: HBITMAP, width: u32, height: u32) -> Result<Rgb
         } == height as i32,
         "Cannot read native color cursor bitmap"
     );
-    for pixel in bytes.chunks_exact_mut(4) {
+    for pixel in bytes.as_chunks_mut::<4>().0 {
         pixel.swap(0, 2);
     }
     RgbaImage::from_raw(width, height, bytes).context("Invalid native color cursor backing")

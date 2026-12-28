@@ -3,7 +3,7 @@ use image::RgbaImage;
 
 pub(super) fn bi_rgb32_to_rgba(mut bytes: Vec<u8>) -> Vec<u8> {
     // BI_RGB32's high byte is reserved, not transparency, on every OS version.
-    for pixel in bytes.chunks_exact_mut(4) {
+    for pixel in bytes.as_chunks_mut::<4>().0 {
         pixel.swap(0, 2);
         pixel[3] = 255;
     }

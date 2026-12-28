@@ -1,10 +1,7 @@
 //! Keeps a part of a recording or saves it in the other format, always as a new file.
 use super::*;
+use crate::ui::{Slider, SliderEvent, SliderState, WindowExt as _};
 use app_core::{RecordingControl, RecordingCut, RecordingFormat};
-use gpui::component::{
-    WindowExt as _,
-    slider::{Slider, SliderEvent, SliderState},
-};
 use std::time::Duration;
 
 const PICTURE: (u32, u32) = (640, 300);
@@ -194,7 +191,6 @@ impl Render for CutDialog {
             .child(
                 div().px_2().child(
                     Slider::new(&self.range)
-                        .horizontal()
                         .accessibility_label(tr("Start and end of the part to keep")),
                 ),
             )

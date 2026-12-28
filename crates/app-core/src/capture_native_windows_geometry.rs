@@ -332,6 +332,16 @@ impl TopologyGuard {
         Ok(())
     }
 }
+impl Drop for TopologyGuard {
+    fn drop(&mut self) {
+        unsafe {
+            if !self.window.is_null() {
+                DestroyWindow(self.window);
+            }
+            UnregisterClassW(self.class.as_ptr(), GetModuleHandleW(ptr::null()));
+        }
+    }
+}
 
 #[cfg(test)]
 mod tests {
@@ -425,15 +435,5 @@ mod tests {
         CURRENT.store(3, Ordering::Release);
         assert!(witness.check().is_err());
         Ok(())
-    }
-}
-impl Drop for TopologyGuard {
-    fn drop(&mut self) {
-        unsafe {
-            if !self.window.is_null() {
-                DestroyWindow(self.window);
-            }
-            UnregisterClassW(self.class.as_ptr(), GetModuleHandleW(ptr::null()));
-        }
     }
 }

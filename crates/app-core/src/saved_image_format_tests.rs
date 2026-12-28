@@ -132,8 +132,8 @@ fn saved_png_reader_freezes_post_admission_growth_before_codec_reads_or_seeks() 
     let pixels = RgbaImage::from_pixel(3, 2, Rgba([17, 31, 47, 128]));
     let bytes = encode(CaptureFormatPolicy::Png, &pixels);
     std::fs::write(&path, &bytes)?;
-    let (mut file, admitted) = open(&path)?;
-    let info = inspect_saved_image_file(&mut file, &|| false)?;
+    let (file, admitted) = open(&path)?;
+    let info = inspect_saved_image_file(&file, &|| false)?;
     std::fs::OpenOptions::new()
         .append(true)
         .open(&path)?
@@ -188,7 +188,6 @@ fn saved_png_reader_checks_cancel_and_deadline_between_bounded_io() -> Result<()
     assert!(reader.read(&mut bytes).is_err());
     assert!(reader.seek(std::io::SeekFrom::Start(0)).is_err());
     assert_eq!(reader.inner.stream_position()?, read as u64);
-    drop(reader);
     canceled.set(false);
     assert!(
         SavedPngReader::new(
@@ -478,7 +477,7 @@ fn invalid_inputs_byte_limits_changed_sources_and_cancel_keep_output_unpublished
     let pixels = RgbaImage::from_pixel(3, 2, Rgba([71, 83, 97, 255]));
     std::fs::write(&path, encode(policies()[1], &pixels))?;
     let (mut file, admitted) = open(&path)?;
-    let info = inspect_saved_image_file(&mut file, &|| false)?;
+    let info = inspect_saved_image_file(&file, &|| false)?;
     let mut bytes = Vec::new();
     assert!(copy_saved_image_to(&mut file, &admitted, info, &mut bytes, &|| true).is_err());
     assert!(bytes.is_empty());

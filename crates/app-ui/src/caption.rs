@@ -1,5 +1,4 @@
 use crate::redaction_editor::{RedactionEditor, RedoRedaction, UndoRedaction};
-use gpui::TestSupportExt as _;
 use gpui::{
     App, Bounds, ClipboardItem, ContentMask, Context, ElementInputHandler, EntityInputHandler,
     FocusHandle, Font, FontRun, FontStyle, FontWeight, Global, KeyBinding, KeyDownEvent, Keystroke,
@@ -7,7 +6,7 @@ use gpui::{
     RenderImage, ShapedLine, SharedString, TextAlign, TextRun, UTF16Selection, Window, actions,
     canvas, div, fill, point, prelude::*, px, rgb, rgba, size,
 };
-use gpui_kit as gpui;
+use gpui_base::TestSupportExt as _;
 use std::{ops::Range, sync::Arc};
 use unicode_segmentation::UnicodeSegmentation;
 
@@ -947,18 +946,18 @@ impl Render for CaptionInput {
                                         rgb(theme.accent),
                                     ));
                                 }
-                                if let Some(marked) = &marked {
-                                    if marked.start < range.end && marked.end > range.start {
-                                        let x = x_for(marked.start.max(range.start));
-                                        let end = x_for(marked.end.min(range.end));
-                                        window.paint_quad(fill(
-                                            Bounds::new(
-                                                point(x.min(end), top + px(LINE_HEIGHT - 2.0)),
-                                                size((end - x).abs(), px(1.0)),
-                                            ),
-                                            rgb(theme.accent),
-                                        ));
-                                    }
+                                if let Some(marked) = &marked
+                                    && marked.start < range.end && marked.end > range.start
+                                {
+                                    let x = x_for(marked.start.max(range.start));
+                                    let end = x_for(marked.end.min(range.end));
+                                    window.paint_quad(fill(
+                                        Bounds::new(
+                                            point(x.min(end), top + px(LINE_HEIGHT - 2.0)),
+                                            size((end - x).abs(), px(1.0)),
+                                        ),
+                                        rgb(theme.accent),
+                                    ));
                                 }
                             }
                         });

@@ -1,9 +1,8 @@
 //! Region-picking chrome shared by the capture overlay and the frozen editor.
 //! Everything here paints from session pixels on invalidation; nothing is cached or polled.
 use app_core::{CapturedImage, PixelRegion, WindowInfo};
-use gpui::component::ActiveTheme as _;
+use crate::ui::ActiveTheme as _;
 use gpui::{App, Bounds, IntoElement, Pixels, Point, Window, div, point, prelude::*, px, rgb, rgba, size};
-use gpui_kit as gpui;
 use std::sync::atomic::{AtomicI64, Ordering};
 
 /// Pointer travel below this distance is a click, not a drag.

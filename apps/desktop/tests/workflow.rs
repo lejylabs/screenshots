@@ -162,21 +162,9 @@ fn effect_oracle(source: &RgbaImage, area: [u32; 4], blur: bool) -> RgbaImage {
                 x,
                 y,
                 Rgba([
-                    if sums[3] == 0 {
-                        0
-                    } else {
-                        (sums[0] / sums[3]) as u8
-                    },
-                    if sums[3] == 0 {
-                        0
-                    } else {
-                        (sums[1] / sums[3]) as u8
-                    },
-                    if sums[3] == 0 {
-                        0
-                    } else {
-                        (sums[2] / sums[3]) as u8
-                    },
+                    sums[0].checked_div(sums[3]).unwrap_or(0) as u8,
+                    sums[1].checked_div(sums[3]).unwrap_or(0) as u8,
+                    sums[2].checked_div(sums[3]).unwrap_or(0) as u8,
                     (sums[3] / u64::from((right - left) * (bottom - top))) as u8,
                 ]),
             );

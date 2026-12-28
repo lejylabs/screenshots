@@ -1,8 +1,6 @@
 //! Phase 0 spike: GPUI overlay + XCap still capture on Windows.
 
 use anyhow::Context as _;
-use gpui_kit as gpui;
-use gpui_kit::platform as gpui_platform;
 #[cfg(all(target_os = "windows", screenshots_native_drop_acceptance))]
 pub use gpui_platform_windows::run_native_drop_acceptance as run_windows_native_drop_acceptance;
 #[cfg(target_os = "windows")]
@@ -114,6 +112,7 @@ use unix_native_services::rollback_unix_shortcuts;
 use workspace::{capture_button, ui_button};
 mod redaction_editor;
 mod theme;
+mod ui;
 mod window;
 use redaction_editor::{EditorOrigin, OutputMode, RedactionEditor};
 use window::{OpenKitWindow, UiWindow as WindowHandle, app_window_options};
@@ -341,19 +340,19 @@ pub struct CaptureWorkspace {
     capture_format: Option<app_core::ImageExportFormat>,
     text_languages: Option<Vec<(String, String)>>,
     export_size: app_core::ExportSize,
-    export_dimension_input: Option<gpui::Entity<gpui::component::input::InputState>>,
-    export_height_input: Option<gpui::Entity<gpui::component::input::InputState>>,
+    export_dimension_input: Option<gpui::Entity<crate::ui::InputState>>,
+    export_height_input: Option<gpui::Entity<crate::ui::InputState>>,
     filename_template: String,
-    filename_template_input: Option<gpui::Entity<gpui::component::input::InputState>>,
-    proxy_input: Option<gpui::Entity<gpui::component::input::InputState>>,
+    filename_template_input: Option<gpui::Entity<crate::ui::InputState>>,
+    proxy_input: Option<gpui::Entity<crate::ui::InputState>>,
     /// Belongs to the entry in the detail panel.
-    tags_input: Option<(i64, gpui::Entity<gpui::component::input::InputState>, gpui::Subscription)>,
-    jpeg_quality_input: Option<gpui::Entity<gpui::component::input::InputState>>,
+    tags_input: Option<(i64, gpui::Entity<crate::ui::InputState>, gpui::Subscription)>,
+    jpeg_quality_input: Option<gpui::Entity<crate::ui::InputState>>,
     last_region: Option<app_core::RememberedRegion>,
-    exact_region_inputs: Option<[gpui::Entity<gpui::component::input::InputState>; 4]>,
+    exact_region_inputs: Option<[gpui::Entity<crate::ui::InputState>; 4]>,
     exact_region_status: String,
     region_presets: Vec<app_core::RegionPreset>,
-    region_preset_name: Option<gpui::Entity<gpui::component::input::InputState>>,
+    region_preset_name: Option<gpui::Entity<crate::ui::InputState>>,
     upload_task_defaults: [String; 6],
     output_task_profiles: [Option<CaptureOutputProfile>; 6],
     strip_metadata_on_upload: bool,
@@ -365,7 +364,7 @@ pub struct CaptureWorkspace {
     history_query: String,
     flyouts: workspace::Flyouts,
     updates: workspace::Updates,
-    history_search_input: Option<gpui::Entity<gpui::component::input::InputState>>,
+    history_search_input: Option<gpui::Entity<crate::ui::InputState>>,
     history_search_subscription: Option<gpui::Subscription>,
     history_revision: u64,
     history_cancel: Option<Arc<std::sync::atomic::AtomicBool>>,
@@ -394,15 +393,15 @@ pub struct CaptureWorkspace {
     /// The running or last upload is not the latest capture.
     upload_other: bool,
     card_uploads: upload_source::CardUploads,
-    upload_form_inputs: Option<[gpui::Entity<gpui::component::input::InputState>; 3]>,
+    upload_form_inputs: Option<[gpui::Entity<crate::ui::InputState>; 3]>,
     upload_form_method: app_core::UploadMethod,
     upload_form_json: bool,
     upload_form_allow_http: bool,
     upload_credential_open: bool,
-    upload_credential_inputs: Option<[gpui::Entity<gpui::component::input::InputState>; 3]>,
+    upload_credential_inputs: Option<[gpui::Entity<crate::ui::InputState>; 3]>,
     upload_credential_auth: app_core::UploadAuthentication,
     upload_named_open: bool,
-    upload_named_input: Option<gpui::Entity<gpui::component::input::InputState>>,
+    upload_named_input: Option<gpui::Entity<crate::ui::InputState>>,
     upload_named: Vec<app_core::NamedUploadDestination>,
     upload_config_loading: bool,
     upload_profile_checked: bool,
@@ -437,7 +436,7 @@ pub struct CaptureWorkspace {
     _display_subscription: gpui::Subscription,
     capture_delay: Option<gpui::Task<()>>,
     capture_delay_seconds: u8,
-    capture_delay_input: Option<gpui::Entity<gpui::component::input::InputState>>,
+    capture_delay_input: Option<gpui::Entity<crate::ui::InputState>>,
     clipboard: Arc<Mutex<app_core::ImageClipboard>>,
     copying: bool,
     saving: bool,
@@ -492,11 +491,11 @@ fn focused_clipboard_backend(native_read: bool, client: &str) -> app_core::Nativ
     }
 }
 
+/// Decoded pictures ready for drawing, by file.
+type Renders = HashMap<PathBuf, Arc<gpui::RenderImage>>;
+
 struct CaptureCompletion {
-    result: Result<
-        (Vec<CapturedImage>, HashMap<PathBuf, Arc<gpui::RenderImage>>),
-        app_core::CaptureError,
-    >,
+    result: Result<(Vec<CapturedImage>, Renders), app_core::CaptureError>,
     preview: bool,
     profile: CaptureOutputProfile,
     preset_region: Option<app_core::RememberedRegion>,
@@ -2324,7 +2323,7 @@ impl CaptureWorkspace {
     }
 
     fn init_history_input(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        use gpui::component::input::{InputEvent, InputState};
+        use crate::ui::{InputEvent, InputState};
         if !self.history_visible || self.history_search_input.is_some() {
             return;
         }
@@ -2871,17 +2870,17 @@ impl CaptureWorkspace {
         if leading.is_some_and(|(_, editor)| editor == next) {
             return;
         }
-        if let Some((handle, editor)) = leading {
-            if editor.read(cx).engaged() {
-                next.update(cx, |next, cx| next.set_elsewhere(true, cx));
-                if clicked {
-                    // Keys keep reaching the display that is being edited.
-                    handle
-                        .update(cx, |_, window, _| window.activate_window())
-                        .ok();
-                }
-                return;
+        if let Some((handle, editor)) = leading
+            && editor.read(cx).engaged()
+        {
+            next.update(cx, |next, cx| next.set_elsewhere(true, cx));
+            if clicked {
+                // Keys keep reaching the display that is being edited.
+                handle
+                    .update(cx, |_, window, _| window.activate_window())
+                    .ok();
             }
+            return;
         }
         let tools = leading.and_then(|(handle, editor)| {
             handle
@@ -3126,7 +3125,7 @@ impl CaptureWorkspace {
         &mut self,
         mode: OverlayMode,
         shots: &[CapturedImage],
-        renders: &HashMap<PathBuf, Arc<gpui::RenderImage>>,
+        renders: &Renders,
         setup: SelectionSetup,
         cx: &mut Context<Self>,
     ) {
@@ -3208,11 +3207,11 @@ impl CaptureWorkspace {
                     if let Some((shot, render)) = content {
                         overlay.present(shot, render, &setup, upload_available, window, cx);
                     }
-                    if let Some(native) = &overlay.native {
-                        if let Err(error) = native.request_visible(true) {
-                            overlay.active = false;
-                            tracing::error!(%error, "could not show overlay");
-                        }
+                    if let Some(native) = &overlay.native
+                        && let Err(error) = native.request_visible(true)
+                    {
+                        overlay.active = false;
+                        tracing::error!(%error, "could not show overlay");
                     }
                     window.focus(&overlay.focus_handle(cx), cx);
                     if matches!(mode, OverlayMode::Fullscreen) {
@@ -3794,10 +3793,10 @@ impl CaptureWorkspace {
     }
 
     fn try_open_pending_image(&mut self, cx: &mut Context<Self>) {
-        if !self.image_input_busy() {
-            if let Some(path) = self.pending_open_image.take() {
-                self.open_redaction_source(EditorImage::File(path), cx);
-            }
+        if !self.image_input_busy()
+            && let Some(path) = self.pending_open_image.take()
+        {
+            self.open_redaction_source(EditorImage::File(path), cx);
         }
     }
 
@@ -3989,15 +3988,13 @@ impl CaptureWorkspace {
                                         app_core::load_saved_image(&path, || {
                                             #[cfg(test)]
                                             if let Some((checks, after)) = &test_library_load_cancel
-                                            {
-                                                if checks.fetch_add(
+                                                && checks.fetch_add(
                                                     1,
                                                     std::sync::atomic::Ordering::AcqRel,
                                                 ) + 1
                                                     >= *after
-                                                {
-                                                    cancellation.cancel();
-                                                }
+                                            {
+                                                cancellation.cancel();
                                             }
                                             cancellation.check().is_err()
                                         })
@@ -4381,10 +4378,10 @@ impl CaptureWorkspace {
     fn invalidate_capture_topology(&mut self, cx: &mut Context<Self>) {
         self.topology_generation = self.topology_generation.wrapping_add(1);
         self.set_last_region(None);
-        if self.capture_display_generation.is_some() {
-            if let Some(cancel) = &self.native_capture_cancel {
-                cancel.cancel();
-            }
+        if self.capture_display_generation.is_some()
+            && let Some(cancel) = &self.native_capture_cancel
+        {
+            cancel.cancel();
         }
         if self.preview_active {
             tracing::warn!("selection canceled: display topology changed");
@@ -4583,10 +4580,10 @@ impl CaptureWorkspace {
             cancel.store(true, std::sync::atomic::Ordering::Relaxed);
         }
         self.history_preview_status.clear();
-        if let Some((id, render)) = self.history_preview.take() {
-            if !self.history_thumbs.contains_key(&id) {
-                self.drop_history_images([render], cx);
-            }
+        if let Some((id, render)) = self.history_preview.take()
+            && !self.history_thumbs.contains_key(&id)
+        {
+            self.drop_history_images([render], cx);
         }
     }
 
@@ -7005,12 +7002,12 @@ impl CaptureWorkspace {
         }
         self.export_size = size;
         let shot = self.last_capture.clone();
-        if let Some(shot) = &shot {
-            if let Err(error) = size.dimensions(shot.pixels.width(), shot.pixels.height()) {
-                self.save_status = format!("Image not saved: {error}");
-                cx.notify();
-                return;
-            }
+        if let Some(shot) = &shot
+            && let Err(error) = size.dimensions(shot.pixels.width(), shot.pixels.height())
+        {
+            self.save_status = format!("Image not saved: {error}");
+            cx.notify();
+            return;
         }
         let Some(source) = shot
             .as_ref()
@@ -8151,10 +8148,10 @@ impl Overlay {
             self.pick = None;
         }
         self.snapshot = None;
-        if let Some(render) = self.render_image.take() {
-            if let Err(error) = window.drop_image(render) {
-                tracing::warn!(%error, "could not release overlay image atlas entry");
-            }
+        if let Some(render) = self.render_image.take()
+            && let Err(error) = window.drop_image(render)
+        {
+            tracing::warn!(%error, "could not release overlay image atlas entry");
         }
         if let Some(editor) = self.editor.take() {
             editor.read(cx).release_images(window);
@@ -9365,7 +9362,7 @@ fn run_resource_probe(mode: &str, platform: Option<std::rc::Rc<dyn gpui::Platfor
                 .size_full()
                 .flex()
                 .flex_col()
-                .child(gpui::component::TitleBar::new().child("screenshots resource probe"))
+                .child(crate::ui::TitleBar::new().child("screenshots resource probe"))
                 .child(div().flex_1().bg(rgb(0x1a1a1a)))
         }
     }
@@ -9575,7 +9572,7 @@ mod tests {
         std::fs::create_dir_all(&export_directory).unwrap();
         let database = root.join("history.sqlite3");
         app_core::record_saved_capture(&database, &capture).unwrap();
-        app_core::import_capture_files(&database, &[imported.clone()]).unwrap();
+        app_core::import_capture_files(&database, std::slice::from_ref(&imported)).unwrap();
         let clipboard =
             unsafe { windows_sys::Win32::System::DataExchange::GetClipboardSequenceNumber() };
         let result = Arc::new(Mutex::new(None));
@@ -10819,10 +10816,9 @@ mod tests {
     #[test]
     #[ignore = "captures the real desktop and opens/cancels region overlays 101 times; release measurement only"]
     fn resident_region_latency() {
-        assert!(
-            !cfg!(debug_assertions),
-            "run this measurement with --release"
-        );
+        if cfg!(debug_assertions) {
+            panic!("run this measurement with --release");
+        }
         let errors = track_gui_errors();
         let result = Arc::new(Mutex::new(None));
         let report = result.clone();
@@ -11080,7 +11076,7 @@ mod tests {
                     let length = width as usize * height as usize * 4;
                     let mut bytes =
                         std::slice::from_raw_parts(bits.cast::<u8>(), length).to_vec();
-                    for pixel in bytes.chunks_exact_mut(4) {
+                    for pixel in bytes.as_chunks_mut::<4>().0 {
                         pixel.swap(0, 2);
                         pixel[3] = 255;
                     }
@@ -11400,14 +11396,7 @@ mod tests {
                         ] {
                             owner
                                 .update(cx, |this, cx| {
-                                    this.show_page(
-                                        if library {
-                                            ControlPage::History
-                                        } else {
-                                            ControlPage::History
-                                        },
-                                        cx,
-                                    );
+                                    this.show_page(ControlPage::History, cx);
                                     if library {
                                         this.history_entries = (1..=3)
                                             .map(|id| app_core::HistoryEntry {
@@ -11517,10 +11506,9 @@ mod tests {
     #[test]
     #[ignore = "opens and closes the real resident control window 101 times; release measurement only"]
     fn resident_control_render_latency() {
-        assert!(
-            !cfg!(debug_assertions),
-            "run this measurement with --release"
-        );
+        if cfg!(debug_assertions) {
+            panic!("run this measurement with --release");
+        }
         let errors = track_gui_errors();
         let result = Arc::new(Mutex::new(None));
         let report = result.clone();

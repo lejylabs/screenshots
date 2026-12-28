@@ -121,7 +121,7 @@ fn port_in_buffer(buffer: &[usize], pointer: *const u16) -> Result<String> {
     let end = start + std::mem::size_of_val(buffer);
     let address = pointer as usize;
     ensure!(
-        address >= start && address < end && address % 2 == 0,
+        address >= start && address < end && address.is_multiple_of(2),
         "Invalid printer port response"
     );
     let count = ((end - address) / 2).min(1024);
@@ -189,8 +189,8 @@ fn validated_mode(printer: &Printer<'_>, name: &[u16], paper: PrintPaper) -> Res
     settings.Anonymous1.Anonymous1.dmPaperSize = paper_code(paper);
     settings.Anonymous1.Anonymous1.dmScale = 100;
     settings.Anonymous1.Anonymous1.dmCopies = 1;
-    settings.dmDuplex = DMDUP_SIMPLEX as i16;
-    settings.dmCollate = DMCOLLATE_FALSE as i16;
+    settings.dmDuplex = DMDUP_SIMPLEX;
+    settings.dmCollate = DMCOLLATE_FALSE;
     ensure!(
         unsafe {
             (printer.api.properties)(
@@ -213,8 +213,8 @@ fn validated_mode(printer: &Printer<'_>, name: &[u16], paper: PrintPaper) -> Res
             && page.dmPaperSize == paper_code(paper)
             && page.dmScale == 100
             && page.dmCopies == 1
-            && settings.dmDuplex == DMDUP_SIMPLEX as i16
-            && settings.dmCollate == DMCOLLATE_FALSE as i16,
+            && settings.dmDuplex == DMDUP_SIMPLEX
+            && settings.dmCollate == DMCOLLATE_FALSE,
         "Printer changed required page settings"
     );
     Ok(buffer)
@@ -339,7 +339,7 @@ fn print_device_pixels(
     );
     let x = (left + (right - left - f64::from(width)) / 2.0).floor() as i32 - offset_x;
     let y = (top + (bottom - top - f64::from(height)) / 2.0).floor() as i32 - offset_y;
-    for pixel in image.chunks_exact_mut(4) {
+    for pixel in image.as_chunks_mut::<4>().0 {
         let [red, green, blue] = print_rgb(pixel);
         pixel.copy_from_slice(&[blue, green, red, 255]);
     }
@@ -394,7 +394,7 @@ fn print_device_pixels(
         )
     };
     ensure!(
-        rows > 0 && rows != GDI_ERROR as i32,
+        rows > 0 && rows != GDI_ERROR,
         "Spool pixels failed; outcome is unknown"
     );
     ensure!(

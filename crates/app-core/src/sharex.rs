@@ -1932,7 +1932,6 @@ struct HttpResponse {
     bytes: Zeroizing<Vec<u8>>,
 }
 // Keep the admitted request and retained source proof explicit without another wrapper.
-#[allow(clippy::too_many_arguments)]
 async fn http(
     request: &Request,
     url: reqwest::Url,

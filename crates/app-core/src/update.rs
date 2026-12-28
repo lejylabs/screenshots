@@ -172,7 +172,7 @@ impl ReleaseManifest {
 }
 
 fn decode_hex(value: &str) -> Option<Vec<u8>> {
-    (value.len() % 2 == 0 && value.bytes().all(|byte| byte.is_ascii_hexdigit())).then(|| {
+    (value.len().is_multiple_of(2) && value.bytes().all(|byte| byte.is_ascii_hexdigit())).then(|| {
         (0..value.len())
             .step_by(2)
             .map(|at| u8::from_str_radix(&value[at..at + 2], 16).unwrap())

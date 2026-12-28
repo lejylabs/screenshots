@@ -157,7 +157,7 @@ fn validate(kind: u8, width: u32, height: u32, length: usize) -> Result<()> {
             width == 0
                 && height == 0
                 && length > 0
-                && length % 2 == 0
+                && length.is_multiple_of(2)
                 && length <= app_core::CLIPBOARD_FILE_BYTES,
             "Invalid native clipboard file path"
         ),
@@ -355,7 +355,7 @@ pub(super) fn serve() -> Result<()> {
         let file = if kind == 3 {
             use std::os::windows::ffi::OsStringExt;
             let units = bytes
-                .chunks_exact(2)
+                .as_chunks::<2>().0.iter()
                 .map(|p| u16::from_le_bytes([p[0], p[1]]))
                 .collect::<Vec<_>>();
             let path = std::path::PathBuf::from(OsString::from_wide(&units));

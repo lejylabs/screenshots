@@ -4,22 +4,18 @@ use app_core::{CaptureFormatPresence, CaptureFormatSettings, CaptureSettings};
 use std::path::PathBuf;
 
 #[derive(Clone)]
+#[cfg_attr(not(test), derive(Default))]
 pub(super) struct FormatCatalog {
     path: Option<PathBuf>,
     #[cfg(test)]
     _owned: Option<std::sync::Arc<PrivateDirectory>>,
 }
 
+/// Tests must not touch the preferences of whoever runs them.
+#[cfg(test)]
 impl Default for FormatCatalog {
     fn default() -> Self {
-        #[cfg(test)]
-        {
-            Self::isolated()
-        }
-        #[cfg(not(test))]
-        {
-            Self { path: None }
-        }
+        Self::isolated()
     }
 }
 

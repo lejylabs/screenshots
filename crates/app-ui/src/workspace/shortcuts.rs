@@ -272,7 +272,7 @@ impl CaptureWorkspace {
                 Button::new(("clear-hotkey", task))
                     .ghost()
                     .small()
-                    .icon(gpui::component::IconName::Close)
+                    .icon(crate::ui::IconName::Close)
                     .accessibility_label(tr(format!("Turn off the shortcut for {label}")))
                     .tooltip(tr("Turn this shortcut off"))
                     .disabled(disabled || current.is_empty())
@@ -371,11 +371,11 @@ impl CaptureWorkspace {
                     }))
                     .child(div().w(px(110.)).when(with_output, |cell| {
                         cell.child(
-                            gpui::component::checkbox::Checkbox::new(("extra-shortcut-upload", index))
+                            crate::ui::Checkbox::new(("extra-shortcut-upload", index))
                                 .label(tr("Upload"))
                                 .checked(entry.upload)
                                 .disabled(disabled)
-                                .on_click(cx.listener(move |this, on: &bool, _, cx| {
+                                .on_change(cx.listener(move |this, on: &bool, _, cx| {
                                     let on = *on;
                                     this.change_extra_shortcuts(|extra| extra[index].upload = on, cx)
                                 })),
@@ -385,7 +385,7 @@ impl CaptureWorkspace {
                         Button::new(("remove-extra-shortcut", index))
                             .ghost()
                             .small()
-                            .icon(gpui::component::IconName::Delete)
+                            .icon(crate::ui::IconName::Delete)
                             .accessibility_label(tr(format!("Remove the extra shortcut for {label}")))
                             .tooltip(tr("Remove"))
                             .disabled(disabled)

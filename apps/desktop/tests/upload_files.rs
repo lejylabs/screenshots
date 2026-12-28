@@ -94,10 +94,13 @@ impl Drop for Fixture {
     }
 }
 
+/// Head and body of each received request.
+type Requests = Vec<(String, Vec<u8>)>;
+
 struct Server {
     url: String,
     stop: Arc<AtomicBool>,
-    worker: Option<JoinHandle<Vec<(String, Vec<u8>)>>>,
+    worker: Option<JoinHandle<Requests>>,
 }
 impl Server {
     fn new(statuses: Vec<u16>) -> Self {
@@ -281,7 +284,7 @@ fn bad_later_input_counts_and_image_json_fail_before_first_request() {
     }
     let json = fixture.path("image-json.json");
     std::fs::write(&json,serde_json::to_vec(&serde_json::json!({"url":server.url,"method":"POST","allow_http":true,"json":{"image":"{base64}"},"response":{"type":"text"}})).unwrap()).unwrap();
-    let output = fixture.run(&json, &[valid.clone()]);
+    let output = fixture.run(&json, std::slice::from_ref(&valid));
     assert!(!output.status.success());
     assert!(output.stdout.is_empty());
     assert_eq!(std::fs::read(valid).unwrap(), b"valid");

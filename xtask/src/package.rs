@@ -135,6 +135,8 @@ pub fn publish(staged: &Path, staged_checksum: &Path, destination: &Path, checks
         .context("Archive publication may be incomplete; the output directory was preserved. Use a new directory before retrying.")
 }
 
+type AbiProbe<'a> = &'a dyn Fn(&Path) -> Result<Value>;
+
 pub struct Inputs<'a> {
     pub binary: &'a Path,
     pub installer: &'a Path,
@@ -145,7 +147,7 @@ pub struct Inputs<'a> {
     pub info: Value,
     pub licenses: Vec<Value>,
     /// Measures the frozen staged Linux executable; `None` skips ABI recording.
-    pub abi: Option<&'a dyn Fn(&Path) -> Result<Value>>,
+    pub abi: Option<AbiProbe<'a>>,
 }
 
 /// Stage complete files, then publish without replacing an existing archive.

@@ -467,7 +467,7 @@ impl CaptureWorkspace {
                     )
                 })
                 .child(
-                    gpui::component::checkbox::Checkbox::new("upload-setup-http")
+                    crate::ui::Checkbox::new("upload-setup-http")
                         .label(tr("Allow unencrypted HTTP for this destination"))
                         .checked(self.upload_form_allow_http)
                         .disabled(disabled)
@@ -618,7 +618,7 @@ impl CaptureWorkspace {
                     Input::new(&inputs[2])
                         .id("upload-credential-secret")
                         .aria_label(tr("Upload credential secret"))
-                        .content_type(gpui::component::input::InputContentType::Password)
+                        .password()
                         .mask_toggle()
                         .disabled(disabled),
                 )

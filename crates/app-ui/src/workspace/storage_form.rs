@@ -1,7 +1,7 @@
 //! Setup of destinations that are not a plain HTTP host: S3 storage, FTP servers and the cloud.
 use super::*;
 use app_core::{FtpProtocol, StorageTarget, UploadDestination};
-use gpui::component::input::InputState;
+use crate::ui::InputState;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum StorageKind {
@@ -266,11 +266,7 @@ impl CaptureWorkspace {
                                         .id(field.id)
                                         .aria_label(tr(field.label))
                                         .when(field.secret, |input| {
-                                            input
-                                                .content_type(
-                                                    gpui::component::input::InputContentType::Password,
-                                                )
-                                                .mask_toggle()
+                                            input.password().mask_toggle()
                                         })
                                         .disabled(disabled),
                                 ),

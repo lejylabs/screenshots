@@ -349,10 +349,10 @@ impl Directory {
         }
         #[cfg(not(unix))]
         {
-            if let Err(error) = std::fs::create_dir(self.path.join(name)) {
-                if error.kind() != std::io::ErrorKind::AlreadyExists {
-                    return Err(error).context("Could not create storage directory");
-                }
+            if let Err(error) = std::fs::create_dir(self.path.join(name))
+                && error.kind() != std::io::ErrorKind::AlreadyExists
+            {
+                return Err(error).context("Could not create storage directory");
             }
         }
         self.verify()?;

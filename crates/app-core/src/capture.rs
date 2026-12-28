@@ -984,10 +984,10 @@ impl XcapBackend {
                     }
                     PreparedCapture::Region(monitor, id, x, y, width, height, expected) => {
                         let cursor_geometry = cursor_geometry(&monitor, &self.options)?;
-                        if let Some(expected) = expected {
-                            if monitor_geometry(&monitor)? != expected {
-                                return Err(CaptureError::StaleRegion);
-                            }
+                        if let Some(expected) = expected
+                            && monitor_geometry(&monitor)? != expected
+                        {
+                            return Err(CaptureError::StaleRegion);
                         }
                         let area = crate::PixelRegion {
                             x,
@@ -1024,12 +1024,11 @@ impl XcapBackend {
                                 return Err(CaptureError::StaleRegion);
                             }
                         }
-                        if let Some(expected) = expected {
-                            if monitor_geometry(&monitor)? != expected
-                                || image.dimensions() != (width, height)
-                            {
-                                return Err(CaptureError::StaleRegion);
-                            }
+                        if let Some(expected) = expected
+                            && (monitor_geometry(&monitor)? != expected
+                                || image.dimensions() != (width, height))
+                        {
+                            return Err(CaptureError::StaleRegion);
                         }
                         (id, None, image, "region".to_owned())
                     }
@@ -3149,10 +3148,10 @@ pub(crate) fn write_output_checked(
         publish_output(&temporary, destination)?;
         Ok(())
     })();
-    if let Err(error) = fs::remove_file(&temporary) {
-        if error.kind() != std::io::ErrorKind::NotFound {
-            tracing::warn!(%error, "temporary capture file cleanup failed");
-        }
+    if let Err(error) = fs::remove_file(&temporary)
+        && error.kind() != std::io::ErrorKind::NotFound
+    {
+        tracing::warn!(%error, "temporary capture file cleanup failed");
     }
     result
 }

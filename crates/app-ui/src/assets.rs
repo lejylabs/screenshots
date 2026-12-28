@@ -1,96 +1,35 @@
-//! Default Kit controls plus the small capture/editor icon vocabulary.
-use gpui_kit::{AssetSource, SharedString, assets};
+//! Serves the icons embedded in the program.
+use crate::ui::icon::EMBEDDED;
+use gpui::{AssetSource, SharedString};
 use std::borrow::Cow;
 
-assets::icon_assets!(
-    CaptureIcons,
-    [
-        Camera,
-        Crop,
-        Timer,
-        Monitor,
-        Upload,
-        Library,
-        Image,
-        Images,
-        LogOut,
-        Pencil,
-        ArrowUpRight,
-        Circle,
-        MousePointer,
-        Type,
-        ListOrdered,
-        Highlighter,
-        Focus,
-        Shield,
-        Grid2x2,
-        Droplet,
-        Save,
-        SaveAll,
-        Trash,
-        Scan,
-        AppWindow,
-        Clock,
-        CopyPlus,
-        BringToFront,
-        SendToBack,
-        FlipHorizontal2,
-        FlipVertical2,
-        ZoomIn,
-        ZoomOut,
-        ArrowUpDown,
-        Bold,
-        Italic,
-        TextCursorInput,
-        ListRestart,
-        LayoutGrid,
-        RotateCcw,
-        Wrench,
-        ListChecks,
-        Server,
-        ScanText,
-        QrCode,
-        Pipette,
-        Ruler,
-        ClipboardPaste,
-        ImagePlus,
-        Clock,
-        Keyboard,
-        Bug,
-        Pin,
-        Video,
-    ]
-);
 pub(super) struct AppAssets;
 impl AssetSource for AppAssets {
     fn load(&self, path: &str) -> anyhow::Result<Option<Cow<'static, [u8]>>> {
-        if let Some(bytes) = CaptureIcons.load(path)? {
-            return Ok(Some(bytes));
-        }
-        assets::Assets.load(path)
+        Ok(EMBEDDED.iter().find(|(name, _)| *name == path).map(|(_, icon)| Cow::Borrowed(*icon)))
     }
     fn list(&self, path: &str) -> anyhow::Result<Vec<SharedString>> {
-        let mut paths = assets::Assets.list(path)?;
-        paths.extend(CaptureIcons.list(path)?);
-        paths.sort();
-        paths.dedup();
-        Ok(paths)
+        Ok(EMBEDDED
+            .iter()
+            .filter(|(name, _)| name.starts_with(path))
+            .map(|(name, _)| SharedString::new_static(name))
+            .collect())
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use gpui_kit::{DevicePixels, SvgRenderer, SvgSize, size};
+    use gpui::{DevicePixels, SvgRenderer, SvgSize, size};
     use std::sync::Arc;
 
     #[test]
     fn maintained_svg_renderer_draws_the_embedded_application_icons() {
         let renderer = SvgRenderer::new(Arc::new(AppAssets));
-        let paths = CaptureIcons.list("icons/").unwrap();
+        let paths = AppAssets.list("icons/").unwrap();
         assert!(paths.len() >= 20);
         for path in paths {
-            let svg = CaptureIcons.load(&path).unwrap().unwrap();
+            let svg = AppAssets.load(&path).unwrap().unwrap();
             let parsed = renderer.parse_svg(&svg).unwrap();
             let image = renderer
                 .render_parsed(
@@ -137,10 +76,10 @@ mod tests {
             &std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src"),
             &mut used,
         );
-        let missing: Vec<_> = assets::IconName::ALL
+        let missing: Vec<_> = crate::ui::IconName::ALL
             .iter()
             .filter(|icon| used.contains(&format!("{icon:?}")))
-            .filter(|icon| !matches!(AppAssets.load(&icon.path()), Ok(Some(_))))
+            .filter(|icon| !matches!(AppAssets.load(icon.path()), Ok(Some(_))))
             .collect();
         assert!(used.contains("Bug"));
         assert!(missing.is_empty(), "Not embedded: {missing:?}");

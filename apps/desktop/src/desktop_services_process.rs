@@ -6,12 +6,7 @@ use std::{
     time::Duration,
 };
 // The desktop service exchanges metadata packets, not capture frames.
-#[allow(dead_code)]
-#[path = "capture_worker_transport.rs"]
-mod transport;
-#[allow(dead_code)]
-#[path = "capture_worker_unix.rs"]
-mod unix;
+use crate::native_worker::{transport, unix};
 
 const CHILD: &str = "__native-desktop-services-worker";
 struct Owner {

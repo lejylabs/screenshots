@@ -1,6 +1,6 @@
 //! Explicit native X11 verification: only our own windows and synthetic pixels.
 use super::*;
-use gpui::test::TestWindowExt;
+use crate::ui::test::TestWindowExt;
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use std::{path::Path, time::Duration};
 

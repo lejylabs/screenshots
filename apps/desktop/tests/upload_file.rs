@@ -79,10 +79,13 @@ impl Drop for Fixture {
     }
 }
 
+/// Head and body of each received request.
+type Requests = Vec<(String, Vec<u8>)>;
+
 struct Server {
     url: String,
     stop: Arc<AtomicBool>,
-    worker: Option<JoinHandle<Vec<(String, Vec<u8>)>>>,
+    worker: Option<JoinHandle<Requests>>,
 }
 impl Server {
     fn new() -> Self {

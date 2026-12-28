@@ -38,21 +38,9 @@ impl PixelationGrid {
                         }
                     }
                     colors.push([
-                        if sums[3] > 0 {
-                            (sums[0] / sums[3]) as u8
-                        } else {
-                            0
-                        },
-                        if sums[3] > 0 {
-                            (sums[1] / sums[3]) as u8
-                        } else {
-                            0
-                        },
-                        if sums[3] > 0 {
-                            (sums[2] / sums[3]) as u8
-                        } else {
-                            0
-                        },
+                        sums[0].checked_div(sums[3]).unwrap_or(0) as u8,
+                        sums[1].checked_div(sums[3]).unwrap_or(0) as u8,
+                        sums[2].checked_div(sums[3]).unwrap_or(0) as u8,
                         (sums[3] / count) as u8,
                     ]);
                 }

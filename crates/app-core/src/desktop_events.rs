@@ -26,10 +26,9 @@ fn deliver(event: DesktopEvent) {
         .get()
         .and_then(|slot| slot.lock().ok())
         .and_then(|slot| slot.clone())
+        && let Err(mpsc::error::TrySendError::Full(_)) = sender.try_send(event)
     {
-        if let Err(mpsc::error::TrySendError::Full(_)) = sender.try_send(event) {
-            tracing::warn!("desktop event queue full; action ignored, retry when idle");
-        }
+        tracing::warn!("desktop event queue full; action ignored, retry when idle");
     }
 }
 

@@ -8,9 +8,7 @@ use std::{
 };
 use zeroize::Zeroizing;
 #[cfg(target_os = "windows")]
-#[path = "capture_schedule_private_windows.rs"]
-#[allow(dead_code)] // Scheduling includes this same source.
-mod private;
+use crate::native_worker::private_file;
 #[derive(Clone)]
 pub(super) struct Ca(Arc<Zeroizing<Vec<u8>>>);
 impl Ca {
@@ -46,10 +44,10 @@ impl Ca {
             std::fs::DirBuilder::new().mode(0o700).create(&directory)?;
         }
         #[cfg(target_os = "windows")]
-        private::directory(&directory, true)?;
+        private_file::directory(&directory, true)?;
         let path = directory.join("ca.pem");
         #[cfg(target_os = "windows")]
-        let created = private::open(&path, true);
+        let created = private_file::open(&path, true);
         #[cfg(not(target_os = "windows"))]
         let created = {
             let mut options = OpenOptions::new();

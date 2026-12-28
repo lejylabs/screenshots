@@ -9,7 +9,7 @@ use std::{
 const INSPECTION_TIME: Duration = Duration::from_millis(50);
 const MAX_MEMBERS: usize = 1024;
 
-pub(super) fn exited_without_reaping(pid: i32, blocking: bool) -> io::Result<bool> {
+pub(crate) fn exited_without_reaping(pid: i32, blocking: bool) -> io::Result<bool> {
     let mut information: libc::siginfo_t = unsafe { std::mem::zeroed() };
     let options = libc::WEXITED | libc::WNOWAIT | if blocking { 0 } else { libc::WNOHANG };
     loop {
@@ -22,7 +22,7 @@ pub(super) fn exited_without_reaping(pid: i32, blocking: bool) -> io::Result<boo
         }
     }
 }
-pub(super) fn signal_owned_group(pid: i32) {
+pub(crate) fn signal_owned_group(pid: i32) {
     // Success, including a still-running child, proves this child remains waitable.
     if exited_without_reaping(pid, false).is_ok() {
         unsafe {
@@ -32,7 +32,7 @@ pub(super) fn signal_owned_group(pid: i32) {
 }
 
 #[cfg(target_os = "linux")]
-pub(super) fn live_members(group: i32) -> io::Result<Vec<i32>> {
+pub(crate) fn live_members(group: i32) -> io::Result<Vec<i32>> {
     let until = Instant::now() + INSPECTION_TIME;
     let mut members = Vec::new();
     let mut bytes = [0u8; 4096];
@@ -127,7 +127,7 @@ unsafe extern "C" {
     ) -> libc::c_int;
 }
 #[cfg(target_os = "macos")]
-pub(super) fn live_members(group: i32) -> io::Result<Vec<i32>> {
+pub(crate) fn live_members(group: i32) -> io::Result<Vec<i32>> {
     let until = Instant::now() + INSPECTION_TIME;
     let mut pids = [0i32; MAX_MEMBERS + 2];
     let capacity = std::mem::size_of_val(&pids);
@@ -178,7 +178,7 @@ pub(super) fn live_members(group: i32) -> io::Result<Vec<i32>> {
 #[cfg(all(test, target_os = "macos"))]
 #[derive(Debug)]
 #[allow(dead_code)] // Some fields are only read by failure messages.
-pub(super) struct ProcessState {
+pub(crate) struct ProcessState {
     pub requested: i32,
     pub count: i32,
     pub expected: i32,
@@ -201,7 +201,7 @@ impl ProcessState {
     }
 }
 #[cfg(all(test, target_os = "macos"))]
-pub(super) fn process_state(pid: i32) -> ProcessState {
+pub(crate) fn process_state(pid: i32) -> ProcessState {
     let mut info: libc::proc_bsdinfo = unsafe { std::mem::zeroed() };
     let expected = std::mem::size_of_val(&info) as i32;
     let count = unsafe {
@@ -233,12 +233,12 @@ pub(super) fn process_state(pid: i32) -> ProcessState {
     }
 }
 #[cfg(all(test, target_os = "macos"))]
-pub(super) fn process_live(pid: i32) -> bool {
+pub(crate) fn process_live(pid: i32) -> bool {
     process_state(pid).live()
 }
 
 /// Block on exit readiness, never on a periodic pending-cleanup timer.
-pub(super) fn wait_members(group: i32, members: &[i32]) -> bool {
+pub(crate) fn wait_members(group: i32, members: &[i32]) -> bool {
     let until = Instant::now() + INSPECTION_TIME;
     #[cfg(target_os = "linux")]
     {
@@ -358,7 +358,7 @@ pub(super) fn wait_members(group: i32, members: &[i32]) -> bool {
     }
 }
 
-pub(super) fn terminate_own_group() -> ! {
+pub(crate) fn terminate_own_group() -> ! {
     unsafe {
         let pid = libc::getpid();
         if libc::getpgrp() == pid {
@@ -371,7 +371,7 @@ pub(super) fn terminate_own_group() -> ! {
 unsafe extern "C" fn parent_lost(_: libc::c_int) {
     terminate_own_group();
 }
-pub(super) fn arm_parent_death(parent: u32) -> io::Result<()> {
+pub(crate) fn arm_parent_death(parent: u32) -> io::Result<()> {
     if unsafe { libc::getpgrp() } != unsafe { libc::getpid() } {
         return Err(io::ErrorKind::PermissionDenied.into());
     }

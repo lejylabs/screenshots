@@ -408,11 +408,11 @@ mod tests {
         assert!(stitch_desktop(&[], &[]).is_err());
         assert!(stitch_desktop(&[a.clone(), display("b", 1, 1, 2, 2)], &[]).is_err());
         assert!(stitch_desktop(&[a.clone(), a.clone()], &[]).is_err());
-        assert!(stitch_desktop(&[a.clone()], &[]).is_err());
-        assert!(stitch_desktop(&[a.clone()], &[image.clone(), image.clone()]).is_err());
+        assert!(stitch_desktop(std::slice::from_ref(&a), &[]).is_err());
+        assert!(stitch_desktop(std::slice::from_ref(&a), &[image.clone(), image.clone()]).is_err());
         let mut mismatch = image;
         mismatch.width = 1;
-        assert!(stitch_desktop(&[a.clone()], &[mismatch]).is_err());
+        assert!(stitch_desktop(std::slice::from_ref(&a), &[mismatch]).is_err());
         let far = display("b", i32::MAX, 0, 1, 1);
         assert!(layout(&[a.clone(), far]).is_err());
         let many = vec![a; 33];

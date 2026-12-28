@@ -69,8 +69,10 @@ impl Layout {
             .zip(target.chunks_mut(self.width as usize * 4))
         {
             for (pixel, target) in source[..self.width as usize * 4]
-                .chunks_exact(4)
-                .zip(target.chunks_exact_mut(4))
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .zip(target.as_chunks_mut::<4>().0)
             {
                 let (mut rgb, a) = match (self.order, self.alpha) {
                     (0x2000, 2 | 4 | 6) => ([pixel[2], pixel[1], pixel[0]], pixel[3]),

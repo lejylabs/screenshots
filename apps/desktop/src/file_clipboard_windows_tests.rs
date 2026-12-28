@@ -222,7 +222,7 @@ fn fixture() {
             },
             0
         );
-        assert!(capacity >= 65536 && capacity < 4 * 1024 * 1024);
+        assert!((65536..4 * 1024 * 1024).contains(&capacity));
         let until = Instant::now() + Duration::from_secs(5);
         loop {
             let mut available = 0;

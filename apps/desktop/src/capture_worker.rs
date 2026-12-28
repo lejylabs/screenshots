@@ -14,14 +14,17 @@ use std::{
     thread::JoinHandle,
     time::{Duration, Instant},
 };
+use crate::native_worker::transport;
+#[cfg(unix)]
+use crate::native_worker::unix;
+#[cfg(target_os = "windows")]
+use crate::native_worker::windows;
+
 #[cfg(target_os = "linux")]
 #[path = "capture_portal_linux.rs"]
 mod portal;
 #[path = "capture_worker_protocol.rs"]
 mod protocol;
-#[cfg_attr(target_os = "linux", allow(dead_code))] // Only the desktop service uses packets.
-#[path = "capture_worker_transport.rs"]
-mod transport;
 #[cfg(target_os = "windows")]
 pub(crate) fn drop_transport(command: &mut Command) -> Result<transport::Prepared> {
     transport::Prepared::new(command)
@@ -31,14 +34,8 @@ pub(crate) fn inherited_drop_transport() -> Result<(transport::Transport, [u8; 1
     transport::Transport::inherited()
 }
 #[cfg(unix)]
-#[path = "capture_worker_unix.rs"]
-mod unix;
-#[cfg(unix)]
 #[path = "capture_worker_video.rs"]
 pub(crate) mod video;
-#[cfg(target_os = "windows")]
-#[path = "capture_worker_windows.rs"]
-mod windows;
 
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 #[path = "credential_worker.rs"]
@@ -261,7 +258,7 @@ type SharedJob = Arc<Mutex<Option<Job>>>;
 enum Operation {
     Still,
     #[cfg(target_os = "windows")]
-    Prepared(Standby),
+    Prepared(Box<Standby>),
     #[cfg(unix)]
     Video(video::Plan),
 }
@@ -844,7 +841,7 @@ fn finish_owned<T>(
     if !complete {
         // Drop any completed/partial result before a kernel-pending reap can block.
         result = Err(CaptureError::NativeCleanupPending);
-        let mut job = lock(&owned);
+        let mut job = lock(owned);
         if let Some(process) = job.as_mut() {
             process.stop();
             process.wait();
@@ -884,7 +881,7 @@ fn execute(
     let timeout = operation_timeout(&call);
     #[cfg(target_os = "windows")]
     let operation = match take_standby() {
-        Some(standby) => Operation::Prepared(standby),
+        Some(standby) => Operation::Prepared(Box::new(standby)),
         None => Operation::Still,
     };
     #[cfg(not(target_os = "windows"))]
@@ -1888,7 +1885,7 @@ mod tests {
             let standby = start_standby(command(STANDBY_ARGUMENT))?;
             // The measured time the graphics need to attach after the shortcut.
             std::thread::sleep(Duration::from_millis(25));
-            samples[2].push(run(request.clone(), Operation::Prepared(standby))?.1);
+            samples[2].push(run(request.clone(), Operation::Prepared(Box::new(standby)))?.1);
         }
         let mut report = serde_json::json!({"width": display.width, "height": display.height});
         for (name, values) in ["displays", "capture", "prepared_capture"].iter().zip(&mut samples) {

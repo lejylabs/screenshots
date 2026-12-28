@@ -71,7 +71,7 @@ fn reduce(
                     }
                     let count = (row.len() / 4).min(until_check);
                     let (chunk, rest) = row.split_at(count * 4);
-                    for pixel in chunk.chunks_exact(4) {
+                    for pixel in chunk.as_chunks::<4>().0 {
                         sums[0] += u64::from(pixel[0]);
                         sums[1] += u64::from(pixel[1]);
                         sums[2] += u64::from(pixel[2]);

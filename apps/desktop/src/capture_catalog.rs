@@ -102,7 +102,7 @@ fn bind(args: &[OsString], mut catalog: CaptureCatalog) -> Result<()> {
     let mut profile = None;
     let mut hotkey = None;
     let mut defaults = None;
-    for pair in args[7..].chunks_exact(2) {
+    for pair in args[7..].as_chunks::<2>().0 {
         match text(&pair[0])? {
             "--connector" => {
                 ensure!(connector.is_none(), "Duplicate --connector option");

@@ -200,7 +200,7 @@ fn values(base: &str, executable: &Path) -> Result<Vec<Value>> {
 }
 fn manage(action: &str, entries: &[Value]) -> Result<&'static str> {
     let states = entries.iter().map(inspect).collect::<Result<Vec<_>>>()?;
-    if states.iter().any(|state| *state == State::Conflict)
+    if states.contains(&State::Conflict)
         || (states[0] == State::Missing && states.iter().any(|state| *state != State::Missing))
     {
         if action == "status" {
@@ -435,8 +435,10 @@ mod tests {
         let command = String::from_utf16(
             &expected[2]
                 .bytes
-                .chunks_exact(2)
-                .map(|bytes| u16::from_le_bytes(bytes.try_into().unwrap()))
+                .as_chunks()
+                .0
+                .iter()
+                .map(|bytes| u16::from_le_bytes(*bytes))
                 .collect::<Vec<_>>(),
         )
         .unwrap();

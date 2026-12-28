@@ -2,7 +2,6 @@
 //! logs, comparisons and tests do not depend on the language. A text without a translation is
 //! shown in English.
 use gpui::SharedString;
-use gpui_kit as gpui;
 use std::{
     borrow::Cow,
     collections::HashMap,
@@ -154,15 +153,7 @@ pub(crate) fn choose(language: app_core::Language) -> bool {
         // Tests must not depend on the computer they run on.
         app_core::Language::System => !cfg!(test) && app_core::system_uses_german(),
     };
-    let changed = USE_GERMAN.swap(german, Ordering::Relaxed) != german;
-    use_for_components();
-    changed
-}
-
-/// Menus and fields of the component library have their own texts.
-pub(crate) fn use_for_components() {
-    let german = USE_GERMAN.load(Ordering::Relaxed);
-    gpui::component::set_locale(if german { "de" } else { "en" });
+    USE_GERMAN.swap(german, Ordering::Relaxed) != german
 }
 
 #[cfg(test)]

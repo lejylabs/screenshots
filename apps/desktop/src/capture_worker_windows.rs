@@ -9,11 +9,11 @@ use std::{
 };
 use windows_sys::Win32::{Foundation::HANDLE, System::JobObjects::*};
 
-pub(super) struct Process {
+pub(crate) struct Process {
     child: Child,
 }
-pub(super) struct Container(pub OwnedHandle);
-pub(super) fn container() -> Result<Container> {
+pub(crate) struct Container(pub OwnedHandle);
+pub(crate) fn container() -> Result<Container> {
     Ok(Container(windows_child::job(
         None,
         Some(1024 * 1024 * 1024),
@@ -42,7 +42,7 @@ fn native_worker_job_has_an_explicit_commit_ceiling() -> Result<()> {
     assert_eq!(information.ProcessMemoryLimit, 1024 * 1024 * 1024);
     Ok(())
 }
-pub(super) fn spawn(
+pub(crate) fn spawn(
     command: &Command,
     container: &Container,
     inherited: &[HANDLE],
@@ -63,8 +63,7 @@ pub(super) fn spawn(
     Ok(Process { child })
 }
 #[cfg(test)]
-#[allow(dead_code)] // The clipboard fixtures include this same source.
-pub(super) fn spawn_fixture_diagnostic(
+pub(crate) fn spawn_fixture_diagnostic(
     command: &Command,
     container: &Container,
 ) -> Result<(Process, std::fs::File)> {
@@ -87,8 +86,7 @@ pub(super) fn spawn_fixture_diagnostic(
 }
 impl Process {
     #[cfg(test)]
-    #[allow(dead_code)] // The clipboard fixtures include this same source.
-    pub(super) fn fixture_status(&mut self) -> Result<Option<std::process::ExitStatus>> {
+    pub(crate) fn fixture_status(&mut self) -> Result<Option<std::process::ExitStatus>> {
         Ok(self.child.try_wait()?)
     }
     pub fn wait_ready(&self, duration: Duration) {

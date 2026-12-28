@@ -1,4 +1,4 @@
-//! Kit-based workspace presentation; jobs, persistence and pixels belong to the controller.
+//! Workspace presentation; jobs, persistence and pixels belong to the controller.
 mod commands;
 #[cfg(target_os = "windows")]
 mod cut;
@@ -29,18 +29,12 @@ pub(super) use updates::Updates;
 
 use super::*;
 use commands::{Cmd, commands};
-use gpui::TestSupportExt as _;
-use gpui::component::{
-    ActiveTheme as _, Disableable as _, Icon, Selectable as _, Sizable as _, TitleBar,
-    button::{Button, ButtonVariants as _},
-    input::Input,
-    menu::{DropdownMenu as _, PopupMenuItem},
-    radio::RadioGroup,
-    popover::Popover,
-    scroll::ScrollableElement as _,
-    status_bar::StatusBar,
-    switch::Switch,
+use crate::ui::{
+    ActiveTheme as _, Button, Disableable as _, DropdownMenu as _, Icon, Input, Popover,
+    PopupMenuItem, RadioGroup, ScrollableElement as _, Selectable as _, Sizable as _, StatusBar,
+    Switch, TitleBar,
 };
+use gpui_base::TestSupportExt as _;
 
 const NAV_WIDTH: f32 = 196.;
 
@@ -223,7 +217,7 @@ impl Render for CaptureWorkspace {
             if self.upload_form_inputs.is_none() {
                 self.upload_form_inputs = Some(std::array::from_fn(|index| {
                     cx.new(|cx| {
-                        gpui::component::input::InputState::new(window, cx)
+                        crate::ui::InputState::new(window, cx)
                             .default_value(["", "file", "/url"][index])
                             .placeholder(["https://host.example/upload", "file", "/url"][index])
                             .validate(move |value, _| {
@@ -246,7 +240,7 @@ impl Render for CaptureWorkspace {
                     .to_string();
                 self.upload_credential_inputs = Some([
                     cx.new(|cx| {
-                        gpui::component::input::InputState::new(window, cx)
+                        crate::ui::InputState::new(window, cx)
                             .default_value(reference.clone())
                             .placeholder("main")
                             .validate(|value, _| {
@@ -254,14 +248,14 @@ impl Render for CaptureWorkspace {
                             })
                     }),
                     cx.new(|cx| {
-                        gpui::component::input::InputState::new(window, cx)
+                        crate::ui::InputState::new(window, cx)
                             .placeholder(tr("username"))
                             .validate(|value, _| {
                                 value.len() <= 256 && !value.chars().any(char::is_control)
                             })
                     }),
                     cx.new(|cx| {
-                        gpui::component::input::InputState::new(window, cx)
+                        crate::ui::InputState::new(window, cx)
                             .masked(true)
                             .placeholder(tr("token or password"))
                             .validate(|value, _| {
@@ -276,7 +270,7 @@ impl Render for CaptureWorkspace {
         if self.page == ControlPage::Settings && self.upload_named_open {
             if self.upload_named_input.is_none() {
                 self.upload_named_input = Some(cx.new(|cx| {
-                    gpui::component::input::InputState::new(window, cx)
+                    crate::ui::InputState::new(window, cx)
                         .placeholder(tr("Host"))
                         .validate(|value, _| {
                             value.len() <= 64 && !value.chars().any(char::is_control)
@@ -289,7 +283,7 @@ impl Render for CaptureWorkspace {
         if self.page == ControlPage::Settings {
             if !self.settings_loading && self.capture_delay_input.is_none() {
                 self.capture_delay_input = Some(cx.new(|cx| {
-                    gpui::component::input::InputState::new(window, cx)
+                    crate::ui::InputState::new(window, cx)
                         .default_value(self.capture_delay_seconds.to_string())
                         .validate(|value, _| {
                             value.len() <= 2 && value.bytes().all(|byte| byte.is_ascii_digit())
@@ -308,7 +302,7 @@ impl Render for CaptureWorkspace {
             {
                 if self.export_dimension_input.is_none() {
                     self.export_dimension_input = Some(cx.new(|cx| {
-                        gpui::component::input::InputState::new(window, cx)
+                        crate::ui::InputState::new(window, cx)
                             .default_value(value.to_string())
                             .validate(|value, _| {
                                 value.len() <= 10 && value.bytes().all(|byte| byte.is_ascii_digit())
@@ -326,7 +320,7 @@ impl Render for CaptureWorkspace {
         {
             if self.export_height_input.is_none() {
                 self.export_height_input = Some(cx.new(|cx| {
-                    gpui::component::input::InputState::new(window, cx)
+                    crate::ui::InputState::new(window, cx)
                         .default_value(height.to_string())
                         .validate(|value, _| {
                             value.len() <= 10 && value.bytes().all(|byte| byte.is_ascii_digit())
@@ -341,7 +335,7 @@ impl Render for CaptureWorkspace {
             && self.jpeg_quality_input.is_none()
         {
             self.jpeg_quality_input = Some(cx.new(|cx| {
-                gpui::component::input::InputState::new(window, cx)
+                crate::ui::InputState::new(window, cx)
                     .default_value(self.jpeg_quality.to_string())
                     .validate(|value, _| {
                         value.len() <= 3 && value.bytes().all(|byte| byte.is_ascii_digit())
@@ -356,7 +350,7 @@ impl Render for CaptureWorkspace {
             && self.filename_template_input.is_none()
         {
             self.filename_template_input = Some(cx.new(|cx| {
-                gpui::component::input::InputState::new(window, cx)
+                crate::ui::InputState::new(window, cx)
                     .default_value(self.filename_template.clone())
                     .placeholder(tr("Default names"))
                     .validate(|value, _| value.len() <= 96 && !value.chars().any(char::is_control))
@@ -371,7 +365,7 @@ impl Render for CaptureWorkspace {
                 _ => String::new(),
             };
             self.proxy_input = Some(cx.new(|cx| {
-                gpui::component::input::InputState::new(window, cx)
+                crate::ui::InputState::new(window, cx)
                     .default_value(address)
                     .placeholder("proxy.example:8080")
                     .validate(|value, _| value.len() <= 256 && !value.chars().any(char::is_control))
@@ -388,7 +382,7 @@ impl Render for CaptureWorkspace {
         {
             self.exact_region_inputs = Some(std::array::from_fn(|index| {
                 cx.new(|cx| {
-                    gpui::component::input::InputState::new(window, cx)
+                    crate::ui::InputState::new(window, cx)
                         .default_value(["0", "0", "400", "300"][index])
                         .validate(|value, _| {
                             value.len() <= 10 && value.bytes().all(|byte| byte.is_ascii_digit())
@@ -396,7 +390,7 @@ impl Render for CaptureWorkspace {
                 })
             }));
             self.region_preset_name = Some(cx.new(|cx| {
-                gpui::component::input::InputState::new(window, cx)
+                crate::ui::InputState::new(window, cx)
                     .placeholder(tr("Preset name"))
                     .validate(|value, _| value.len() <= 64 && !value.chars().any(char::is_control))
             }));
@@ -747,7 +741,7 @@ impl CaptureWorkspace {
 
 }
 
-fn key_hint(key: &str, cx: &App) -> gpui::component::kbd::Kbd {
+fn key_hint(key: &str, cx: &App) -> crate::ui::Kbd {
     let key = format!(
         "{}-{key}",
         if cfg!(target_os = "macos") {
@@ -756,7 +750,7 @@ fn key_hint(key: &str, cx: &App) -> gpui::component::kbd::Kbd {
             "ctrl"
         }
     );
-    gpui::component::kbd::Kbd::new(
+    crate::ui::Kbd::new(
         gpui::Keystroke::parse_with_os(&key, cx.platform_info().os)
             .expect("fixed application shortcut"),
     )
@@ -772,7 +766,7 @@ fn page_title(page: ControlPage) -> &'static str {
 }
 
 pub(super) fn ui_icon(cx: &App, id: &'static str, edge: f32) -> Icon {
-    use gpui::assets::IconName as Glyph;
+    use crate::ui::IconName as Glyph;
     let glyph = match id {
         "select-region" | "repeat-region" | "workspace-annotate" => Glyph::Crop,
         "select-region-to-edit" | "capture-options" => Glyph::Camera,

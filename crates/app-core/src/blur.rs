@@ -82,21 +82,9 @@ fn visit_blurred(
                     x,
                     y,
                     [
-                        if sum[3] > 0 {
-                            (sum[0] / sum[3]) as u8
-                        } else {
-                            0
-                        },
-                        if sum[3] > 0 {
-                            (sum[1] / sum[3]) as u8
-                        } else {
-                            0
-                        },
-                        if sum[3] > 0 {
-                            (sum[2] / sum[3]) as u8
-                        } else {
-                            0
-                        },
+                        sum[0].checked_div(sum[3]).unwrap_or(0) as u8,
+                        sum[1].checked_div(sum[3]).unwrap_or(0) as u8,
+                        sum[2].checked_div(sum[3]).unwrap_or(0) as u8,
                         (sum[3] / u64::from(rows * columns)) as u8,
                     ],
                 );
@@ -255,21 +243,9 @@ mod tests {
             }
         }
         [
-            if sum[3] > 0 {
-                (sum[0] / sum[3]) as u8
-            } else {
-                0
-            },
-            if sum[3] > 0 {
-                (sum[1] / sum[3]) as u8
-            } else {
-                0
-            },
-            if sum[3] > 0 {
-                (sum[2] / sum[3]) as u8
-            } else {
-                0
-            },
+            sum[0].checked_div(sum[3]).unwrap_or(0) as u8,
+            sum[1].checked_div(sum[3]).unwrap_or(0) as u8,
+            sum[2].checked_div(sum[3]).unwrap_or(0) as u8,
             (sum[3] / count) as u8,
         ]
     }

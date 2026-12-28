@@ -86,14 +86,13 @@ impl Native {
             if ready == 0 {
                 break;
             }
-            if message.message == WM_HOTKEY {
-                if let Some(entry) = message
+            if message.message == WM_HOTKEY
+                && let Some(entry) = message
                     .wParam
                     .checked_sub(1)
                     .and_then(|index| self.host.config.keys.get(index))
-                {
-                    let _ = self.host.trigger(entry.profile);
-                }
+            {
+                let _ = self.host.trigger(entry.profile);
             }
         }
         Ok(())

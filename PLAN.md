@@ -77,7 +77,7 @@ Dependencies are initial candidates, not unconditional commitments. Check mainte
 
 ### Stack constraints
 
-- Pin an exact GPUI source in Phase 0, either a Zed revision or a reviewed crates.io snapshot. The UI uses `gpui-kit` 1.1.0 and Zed's published `gpui` 0.3.0 family that it pins, replacing the earlier `gpui-pre-*` packages. Cargo.lock freezes the resolved application graph. Record source provenance, packaging/platform patches, licenses and maintenance ownership; a version label is not proof of an unmodified or officially maintained upstream build. Forks that bundle tray/hotkeys/overlays are not adopted solely for those features.
+- Pin an exact GPUI source in Phase 0, either a Zed revision or a reviewed crates.io snapshot. The UI uses Zed's published `gpui` 0.3.0 family directly, `gpui-base` 1.1.0 for control behavior without a look, and its own controls in `crates/app-ui/src/ui`; `gpui-kit` and `gpui-component` are gone. Cargo.lock freezes the resolved application graph. Record source provenance, packaging/platform patches, licenses and maintenance ownership; a version label is not proof of an unmodified or officially maintained upstream build. Forks that bundle tray/hotkeys/overlays are not adopted solely for those features.
 - System tray, global hotkeys, clipboard, notifications, and file dialogs are platform crates. They are not GPUI features.
 - GPUI's foreground executor is the UI runtime. Tokio is not. See the execution model below.
 - Still-image codecs/CPU operations use the `image` crate. tiny-skia is a vector rasterization candidate; text requires a shaping/font pipeline. Blur and pixelate have an immediate bounded-resolution preview and are flattened in document order during export.
@@ -333,7 +333,7 @@ commands are unchanged. The running countdown snapshots the duration, blocks
 preference changes and retains existing cancellation/Quit behavior. UI and tray
 labels no longer promise a fixed three seconds.
 
-Resource cost is one resident byte, one two-digit page-local Kit input and one
+Resource cost is one resident byte, one two-digit page-local text input and one
 countdown snapshot. The input is released on page exit/UI close. The existing
 operation-scoped once-per-second timer now runs at most 60 ticks, with no timer
 when idle; no new worker, runtime, queue, cache, image buffer or dependency is added.
@@ -1289,7 +1289,7 @@ Tasks:
 
 ### Production verification and release engineering
 
-- Pin the Rust toolchain and release dependency resolution. Cargo.lock is now versioned and CI uses `--locked`. Keep the exact resolved graph with release inputs and update the Kit/GPUI snapshot family together. Exact GPUI/XCap pins alone do not freeze transitive dependencies. Document repeatable dependency/toolchain builds separately from any unproven bit-for-bit build claim.
+- Pin the Rust toolchain and release dependency resolution. Cargo.lock is now versioned and CI uses `--locked`. Keep the exact resolved graph with release inputs and update the GPUI family and `gpui-base` together. Exact GPUI/XCap pins alone do not freeze transitive dependencies. Document repeatable dependency/toolchain builds separately from any unproven bit-for-bit build claim.
 - CI runs formatting, linting, deterministic unit/component tests, migration/recovery tests, dependency vulnerability/license checks and builds for each declared target. Isolate hardware tests as explicit jobs; skipped hardware tests must not count as platform validation. Package/install/upgrade/uninstall smoke tests use the actual artifacts, with published checksums, version and dependency/license notices. Audit the real dependency graph, including GPUI packaging, not just top-level crate names.
 - Treat imported images, clipboard images, portal-returned files, IPC messages and uploader responses as untrusted boundaries. Enforce dimension/decoded-byte/stride/path/response limits before allocation or use. Fuzz coordinate/size parsing and uploader response extraction; maintain deterministic regression fixtures. No shell execution from user-provided filenames, URLs or upload response text.
 - Test cancellation and failures at every asynchronous boundary with fake backends and controlled faults: permission revocation, hung/failed capture, renderer/device loss, stale callbacks, full disk, database busy/corruption and shutdown while exporting/uploading. Keep UI available and ownership bounded. Recovery must preserve user-owned files and explain what was or was not saved.

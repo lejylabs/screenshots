@@ -388,7 +388,7 @@ mod tests {
                                 x >= r.x && x < r.x + r.width && y >= r.y && y < r.y + r.height
                             })
                             .count();
-                        let inside = x >= 10 && x < 30 && y >= 8 && y < 24;
+                        let inside = (10..30).contains(&x) && (8..24).contains(&y);
                         assert_eq!(hits, usize::from(inside != outside));
                     }
                 }
@@ -482,7 +482,7 @@ mod tests {
             &source,
             &redactions,
             None,
-            &[spotlight.clone()],
+            std::slice::from_ref(&spotlight),
             &[],
             None,
             &[],

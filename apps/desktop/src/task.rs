@@ -925,6 +925,87 @@ fn expand_argument(
     Ok(result)
 }
 
+fn result_line(value: serde_json::Value) -> Result<()> {
+    let mut stdout = std::io::stdout().lock();
+    writeln!(stdout, "{value}")
+        .and_then(|_| stdout.flush())
+        .context("Could not write task result")
+}
+
+fn task_upload_link(value: &serde_json::Value) -> Result<Option<UploadOutcome>> {
+    value
+        .get("url")
+        .and_then(serde_json::Value::as_str)
+        .map(|url| {
+            UploadOutcome {
+                url: url.into(),
+                thumbnail: value
+                    .get("thumbnail")
+                    .and_then(serde_json::Value::as_str)
+                    .map(str::to_owned),
+                deletion: value
+                    .get("deletion")
+                    .and_then(serde_json::Value::as_str)
+                    .map(str::to_owned),
+            }
+            .validate_links()
+        })
+        .transpose()
+}
+
+fn task_confirm_upload(
+    value: &serde_json::Value,
+    index: usize,
+    total: usize,
+    before_output: impl FnOnce(),
+) -> Result<()> {
+    if value.get("success").and_then(serde_json::Value::as_bool) == Some(false) {
+        before_output();
+        result_line(
+            serde_json::json!({"type":"action_failed","index":index+1,"total":total,"result":value}),
+        )?;
+    }
+    crate::sharex::confirmed(value)
+}
+
+pub(crate) fn run(args: &[OsString]) -> Result<()> {
+    ensure!(
+        args.len() == 2 && matches!(args[0].to_str(), Some("run" | "validate")),
+        "Usage: screenshots task run|validate PROFILE.json"
+    );
+    let bridge = crate::task_clipboard::Client::from_env()?;
+    let task = Task::read(Path::new(&args[1]))?;
+    if args[0] == "validate" {
+        result_line(serde_json::json!({"valid":true,"version":1,"actions":task.actions.len()}))
+    } else {
+        task.execute(bridge)
+    }
+}
+
+pub(crate) fn validate_profile(path: &Path) -> Result<()> {
+    Task::read(path).map(|_| ())
+}
+
+pub(crate) fn validate_template_profile(profile: &Path, catalog: &Path, name: &str) -> Result<()> {
+    let selected = selected_template(catalog, name)?;
+    Task::read_selected(profile, Some(selected)).map(|_| ())
+}
+fn selected_template(catalog: &Path, name: &str) -> Result<SelectedTemplate> {
+    let catalog = std::fs::canonicalize(catalog)?;
+    let template = app_core::PreparedRegionTemplate::read(&catalog, name)?;
+    Ok(SelectedTemplate {
+        catalog,
+        name: name.into(),
+        template,
+    })
+}
+pub(crate) fn prepare_template_task(catalog: &Path, name: &str) -> Result<PreparedTemplateTask> {
+    // Accept inherited clipboard handles before any later task command can run.
+    let bridge = crate::task_clipboard::Client::from_env()?;
+    let selected = selected_template(catalog, name)?;
+    PreparedTemplateTask::read(selected, bridge)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1078,85 +1159,4 @@ mod tests {
             format!("{url}:/tmp/{{url}}")
         );
     }
-}
-
-fn result_line(value: serde_json::Value) -> Result<()> {
-    let mut stdout = std::io::stdout().lock();
-    writeln!(stdout, "{value}")
-        .and_then(|_| stdout.flush())
-        .context("Could not write task result")
-}
-
-fn task_upload_link(value: &serde_json::Value) -> Result<Option<UploadOutcome>> {
-    value
-        .get("url")
-        .and_then(serde_json::Value::as_str)
-        .map(|url| {
-            UploadOutcome {
-                url: url.into(),
-                thumbnail: value
-                    .get("thumbnail")
-                    .and_then(serde_json::Value::as_str)
-                    .map(str::to_owned),
-                deletion: value
-                    .get("deletion")
-                    .and_then(serde_json::Value::as_str)
-                    .map(str::to_owned),
-            }
-            .validate_links()
-        })
-        .transpose()
-}
-
-fn task_confirm_upload(
-    value: &serde_json::Value,
-    index: usize,
-    total: usize,
-    before_output: impl FnOnce(),
-) -> Result<()> {
-    if value.get("success").and_then(serde_json::Value::as_bool) == Some(false) {
-        before_output();
-        result_line(
-            serde_json::json!({"type":"action_failed","index":index+1,"total":total,"result":value}),
-        )?;
-    }
-    crate::sharex::confirmed(value)
-}
-
-pub(crate) fn run(args: &[OsString]) -> Result<()> {
-    ensure!(
-        args.len() == 2 && matches!(args[0].to_str(), Some("run" | "validate")),
-        "Usage: screenshots task run|validate PROFILE.json"
-    );
-    let bridge = crate::task_clipboard::Client::from_env()?;
-    let task = Task::read(Path::new(&args[1]))?;
-    if args[0] == "validate" {
-        result_line(serde_json::json!({"valid":true,"version":1,"actions":task.actions.len()}))
-    } else {
-        task.execute(bridge)
-    }
-}
-
-pub(crate) fn validate_profile(path: &Path) -> Result<()> {
-    Task::read(path).map(|_| ())
-}
-
-pub(crate) fn validate_template_profile(profile: &Path, catalog: &Path, name: &str) -> Result<()> {
-    let selected = selected_template(catalog, name)?;
-    Task::read_selected(profile, Some(selected)).map(|_| ())
-}
-fn selected_template(catalog: &Path, name: &str) -> Result<SelectedTemplate> {
-    let catalog = std::fs::canonicalize(catalog)?;
-    let template = app_core::PreparedRegionTemplate::read(&catalog, name)?;
-    Ok(SelectedTemplate {
-        catalog,
-        name: name.into(),
-        template,
-    })
-}
-pub(crate) fn prepare_template_task(catalog: &Path, name: &str) -> Result<PreparedTemplateTask> {
-    // Accept inherited clipboard handles before any later task command can run.
-    let bridge = crate::task_clipboard::Client::from_env()?;
-    let selected = selected_template(catalog, name)?;
-    PreparedTemplateTask::read(selected, bridge)
 }

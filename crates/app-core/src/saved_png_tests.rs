@@ -773,7 +773,7 @@ fn saved_png_parser_scratch_scales_with_rows_without_lowering_raster_admission()
     assert!(guarded.fill_buf().is_err());
     assert!(guarded.fill_buf().is_err());
     assert!(guarded.seek(SeekFrom::Start(0)).is_err());
-    assert_eq!(guarded.seek(SeekFrom::Current(0)).unwrap(), 33);
+    assert_eq!(guarded.stream_position().unwrap(), 33);
 }
 
 #[test]

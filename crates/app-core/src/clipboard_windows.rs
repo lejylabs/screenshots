@@ -226,7 +226,7 @@ mod tests {
         dib[4..8].copy_from_slice(&3840_u32.to_le_bytes());
         dib[8..12].copy_from_slice(&2160_u32.to_le_bytes());
         dib.resize(124 + 3840 * 2160 * 4, 0);
-        for pixel in dib[124..].chunks_exact_mut(4) {
+        for pixel in dib[124..].as_chunks_mut::<4>().0 {
             pixel.copy_from_slice(&[30, 20, 10, 255]);
         }
         let source = image::RgbaImage::from_pixel(3840, 2160, image::Rgba([10, 20, 30, 255]));

@@ -21,7 +21,7 @@ pub(crate) fn color(value: &OsString) -> Result<Rgba<u8>> {
         "Background must be RRGGBB or RRGGBBAA hexadecimal"
     );
     let mut channels = [0, 0, 0, 255];
-    for (index, pair) in value.as_bytes().chunks_exact(2).enumerate() {
+    for (index, pair) in value.as_bytes().as_chunks::<2>().0.iter().enumerate() {
         channels[index] = u8::from_str_radix(std::str::from_utf8(pair)?, 16)?;
     }
     Ok(Rgba(channels))

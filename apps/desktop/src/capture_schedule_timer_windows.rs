@@ -166,10 +166,10 @@ impl Drop for Native {
                 CancelWaitableTimer(a.as_raw_handle());
             }
         }
-        if let Some(slot) = CONTROL.get() {
-            if let Ok(mut slot) = slot.lock() {
-                *slot = None;
-            }
+        if let Some(slot) = CONTROL.get()
+            && let Ok(mut slot) = slot.lock()
+        {
+            *slot = None;
         }
     }
 }

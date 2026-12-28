@@ -15,15 +15,10 @@ use std::{
     time::{Duration, Instant},
 };
 #[cfg(target_os = "macos")]
-#[path = "../../../crates/app-core/src/clipboard_input_budget.rs"]
-mod image_budget;
-#[path = "capture_worker_transport.rs"]
-#[allow(dead_code)] // Reuse the bounded transport without unused-operation warnings.
-mod transport;
+use crate::native_worker::budget;
+use crate::native_worker::transport;
 #[cfg(unix)]
-#[path = "capture_worker_unix.rs"]
-#[allow(dead_code)]
-mod unix;
+use crate::native_worker::unix;
 
 const WORKER: &str = "__print-image-worker";
 const HANDSHAKE: &[u8; 8] = b"PRINTv1\n";
@@ -62,7 +57,7 @@ fn parse(args: &[OsString]) -> Result<Options> {
     let mut printer = None;
     let mut paper = None;
     let mut server = None;
-    for pair in args[1..].chunks_exact(2) {
+    for pair in args[1..].as_chunks::<2>().0 {
         match text(&pair[0])? {
             "--printer" if printer.is_none() => {
                 let value = text(&pair[1])?;
@@ -466,7 +461,7 @@ fn worker(args: &[OsString]) -> i32 {
         #[cfg(target_os = "macos")]
         {
             // Install against this fresh executable's VM, not the forked GUI's mappings.
-            let mut budget = image_budget::Budget::enter()?;
+            let mut budget = budget::Budget::enter()?;
             budget.decoding()?;
         }
         let pixels = app_core::load_editor_image(&options.input)?;

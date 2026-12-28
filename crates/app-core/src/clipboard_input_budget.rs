@@ -3,7 +3,7 @@ use anyhow::{Result, ensure};
 const NATIVE_GROWTH: u64 = 96 * 1024 * 1024;
 const DECODE_GROWTH: u64 = 1024 * 1024 * 1024;
 #[cfg(unix)]
-pub(super) struct Budget {
+pub(crate) struct Budget {
     baseline: u64,
     hard: libc::rlim_t,
 }

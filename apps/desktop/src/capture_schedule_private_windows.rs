@@ -202,17 +202,17 @@ fn validate_inner(file: &File, user: &User, expected: &Descriptor) -> Result<u64
     Ok(u64::from(info.nFileSizeLow))
 }
 
-pub(super) fn validate(file: &File) -> Result<()> {
+pub(crate) fn validate(file: &File) -> Result<()> {
     let user = User::current()?;
     let descriptor = Descriptor::new(&user)?;
     validate_inner(file, &user, &descriptor)?;
     Ok(())
 }
-pub(super) fn open(path: &Path, create: bool) -> Result<File> {
+pub(crate) fn open(path: &Path, create: bool) -> Result<File> {
     open_impl(path, create, true, true)
 }
 /// SQLite's file handles share read/write access, so admission must not request DELETE.
-pub(super) fn open_access(path: &Path, create: bool, writable: bool) -> Result<File> {
+pub(crate) fn open_access(path: &Path, create: bool, writable: bool) -> Result<File> {
     open_impl(path, create, writable, false)
 }
 fn open_impl(path: &Path, create: bool, writable: bool, delete: bool) -> Result<File> {
@@ -250,7 +250,7 @@ fn open_impl(path: &Path, create: bool, writable: bool, delete: bool) -> Result<
     Ok(file)
 }
 /// Protect SQLite sidecars through a private inheritable parent DACL.
-pub(super) fn directory(path: &Path, create: bool) -> Result<()> {
+pub(crate) fn directory(path: &Path, create: bool) -> Result<()> {
     let user = User::current()?;
     let sddl: Vec<u16> = format!("O:{}D:P(A;OICI;FA;;;{})", user.text, user.text)
         .encode_utf16()

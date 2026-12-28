@@ -251,13 +251,13 @@ mod tests {
             "failure" => std::process::exit(9),
             "descendant" => {
                 let mut command = fixture("hold");
-                let child = command.stdin(Stdio::null()).spawn().unwrap();
+                let mut child = command.stdin(Stdio::null()).spawn().unwrap();
                 std::fs::write(
                     std::env::var_os("SCREENSHOTS_OCR_PID").unwrap(),
                     child.id().to_string(),
                 )
                 .unwrap();
-                std::thread::sleep(Duration::from_secs(60));
+                child.wait().unwrap();
             }
             _ => panic!("unknown synthetic fixture mode"),
         }

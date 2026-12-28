@@ -20,7 +20,7 @@ Active display is a sixth command, disabled by default. Three-, four- and
 five-binding files preserve their values and gain empty slots. Its hotkey captures
 immediately from the foreground application's monitor, while menu/tray keep the
 saved countdown. Resource cost adds one at-most-64-byte binding and one page-local
-Kit input; staged native ownership is now bounded to twelve keys. No new worker,
+input; staged native ownership is now bounded to twelve keys. No new worker,
 runtime, timer, watcher or image allocation is added. Original measurements below
 do not measure this six-command build. Native focus/topology/DPI/presentation and
 reference-hardware resource gates remain open.
@@ -63,8 +63,8 @@ until restart, bounding ownership to at most twelve keys. Drop retries release.
 
 There is no new dependency, runtime, thread, polling timer, cache or startup UI.
 Retained configuration is six strings of at most 64 bytes plus small native
-registration metadata. Six Kit inputs exist only on Settings and release on
-page exit/window close. Their text is bounded before insertion; Kit's existing
+registration metadata. Six inputs exist only on Settings and release on
+page exit/window close. Their text is bounded before insertion; the existing
 bounded input undo engine is reused. Capture, source pixels and output choices
 are unchanged. Non-Windows settings explain that this integration is unavailable.
 

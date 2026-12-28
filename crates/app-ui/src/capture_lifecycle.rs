@@ -1,5 +1,5 @@
 //! Metadata-only fences for a frozen native selection; no polling or pixel copies.
-use gpui_kit::{Bounds, DisplayChanges, DisplayEvent, DisplayId, Pixels, Size, Window, px};
+use gpui::{Bounds, DisplayChanges, DisplayEvent, DisplayId, Pixels, Size, Window, px};
 
 pub(super) fn invalidates_selection(event: DisplayEvent) -> bool {
     match event {
@@ -92,7 +92,7 @@ impl SelectionFence {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use gpui_kit::{point, px, size};
+    use gpui::{point, px, size};
 
     #[test]
     fn topology_invalidates_added_removed_bounds_and_unknown_changes_but_not_refresh_alone() {

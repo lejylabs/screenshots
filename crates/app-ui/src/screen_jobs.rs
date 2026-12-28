@@ -63,7 +63,7 @@ impl CaptureWorkspace {
             tools::notify(title, error.clone(), cx);
         }
         self.show_notification(
-            gpui::component::notification::Notification::error(tr(error)).title(tr(title)),
+            crate::ui::Notification::error(tr(error)).title(tr(title)),
             cx,
         );
     }
@@ -147,7 +147,7 @@ impl CaptureWorkspace {
                                 tools::notify("Scrolling capture", note.clone(), cx);
                             }
                             this.show_notification(
-                                gpui::component::notification::Notification::warning(tr(note)),
+                                crate::ui::Notification::warning(tr(note)),
                                 cx,
                             );
                         }
@@ -427,7 +427,7 @@ impl RecordingBar {
 
 impl Render for RecordingBar {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        use gpui::component::ActiveTheme as _;
+        use crate::ui::ActiveTheme as _;
         use workspace::ui_button;
         let colors = cx.theme().colors;
         let ended = self.control.ended();

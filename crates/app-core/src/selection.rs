@@ -929,7 +929,7 @@ mod tests {
         let exported = image::open(&redacted.png_path)?.into_rgba8();
         for y in 0..3 {
             for x in 0..4 {
-                let expected = if x >= 1 && x < 3 && y >= 1 {
+                let expected = if (1..3).contains(&x) && y >= 1 {
                     image::Rgba([0, 0, 0, 255])
                 } else {
                     *original.get_pixel(x, y)

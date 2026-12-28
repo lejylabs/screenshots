@@ -9,8 +9,8 @@ use std::{
     time::Instant,
 };
 
-pub(super) const ENV: &str = "SCREENSHOTS_NATIVE_CAPTURE_PIPE";
-pub(super) const CHUNK: usize = 64 * 1024;
+pub(crate) const ENV: &str = "SCREENSHOTS_NATIVE_CAPTURE_PIPE";
+pub(crate) const CHUNK: usize = 64 * 1024;
 
 #[cfg(unix)]
 pub(crate) struct Transport {
@@ -481,12 +481,12 @@ impl Read for Transport {
 }
 #[cfg(all(test, target_os = "windows"))]
 #[derive(Default)]
-pub(super) struct WriteProbe {
+pub(crate) struct WriteProbe {
     pub entered: std::sync::atomic::AtomicUsize,
     pub finished: std::sync::atomic::AtomicUsize,
 }
 #[cfg(all(test, target_os = "windows"))]
-pub(super) static WRITE_PROBE: std::sync::Mutex<Option<std::sync::Arc<WriteProbe>>> =
+pub(crate) static WRITE_PROBE: std::sync::Mutex<Option<std::sync::Arc<WriteProbe>>> =
     std::sync::Mutex::new(None);
 #[cfg(all(test, target_os = "windows"))]
 struct WriteCompleted(Option<std::sync::Arc<WriteProbe>>);
@@ -523,7 +523,7 @@ impl Write for Transport {
     }
 }
 
-pub(super) struct ActiveIo<'a> {
+pub(crate) struct ActiveIo<'a> {
     pub transport: Transport,
     pub deadline: Instant,
     pub check: &'a NativeCaptureCheck<'a>,
@@ -573,7 +573,7 @@ impl Write for ActiveIo<'_> {
 }
 
 #[cfg(target_os = "macos")]
-pub(super) struct Lifeline {
+pub(crate) struct Lifeline {
     queue: std::os::fd::OwnedFd,
     thread: Option<std::thread::JoinHandle<()>>,
 }

@@ -33,7 +33,7 @@ impl ArrowAnnotation {
         } else {
             let reverse: [bool; 2] =
                 std::array::from_fn(|axis| arrow.end[axis] < arrow.start[axis]);
-            let mut side = ((u64::from(dx) + u64::from(dy) + 1) / 2) as u32;
+            let mut side = (u64::from(dx) + u64::from(dy)).div_ceil(2) as u32;
             for axis in 0..2 {
                 side = side.min(if reverse[axis] {
                     arrow.start[axis]

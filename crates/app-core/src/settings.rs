@@ -1183,7 +1183,7 @@ mod tests {
                 .save_at(&config)?;
             let loaded = CaptureSettings::load_at(&config, root.clone())?;
             assert_eq!(loaded.jpeg_quality, quality);
-            assert_eq!(loaded.region_presets, [preset.clone()]);
+            assert_eq!(loaded.region_presets, std::slice::from_ref(&preset));
             assert_eq!(loaded.output_profile, CaptureOutputProfile::CopyOnly);
             loaded.with_theme(UiTheme::Dark).save_at(&config)?;
             assert_eq!(
@@ -1243,7 +1243,7 @@ mod tests {
             .with_region_presets(vec![preset.clone()])?
             .save_at(&config)?;
         let loaded = CaptureSettings::load_at(&config, root.clone())?;
-        assert_eq!(loaded.region_presets, [preset.clone()]);
+        assert_eq!(loaded.region_presets, std::slice::from_ref(&preset));
         assert_eq!(loaded.output_profile, CaptureOutputProfile::CopyOnly);
         let presets = loaded.region_presets.clone();
         loaded

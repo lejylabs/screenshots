@@ -168,7 +168,7 @@ impl VideoReader {
                     .map(|pixels| Piece::Picture(pixels, at))
             } else {
                 let samples = bytes
-                    .chunks_exact(2)
+                    .as_chunks::<2>().0.iter()
                     .map(|pair| i16::from_le_bytes([pair[0], pair[1]]))
                     .collect();
                 Ok(Piece::Sound(samples, at))
@@ -197,7 +197,7 @@ fn tight(data: &[u8], stride: i32, rows: u32, (width, height): (u32, u32)) -> Re
 
 /// Swaps between the byte order of videos and of images.
 fn swapped(mut pixels: Vec<u8>) -> Vec<u8> {
-    for pixel in pixels.chunks_exact_mut(4) {
+    for pixel in pixels.as_chunks_mut::<4>().0 {
         pixel.swap(0, 2);
         pixel[3] = 255;
     }

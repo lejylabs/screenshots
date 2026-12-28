@@ -1,10 +1,8 @@
 //! One list of commands for the menus, the search and the keyboard, so none of them can drift.
 use super::*;
 use crate::tools::{self, ScreenTool};
-use gpui::component::{
-    WindowExt as _,
-    command::{Command as Palette, CommandGroup, CommandItem, CommandState},
-    menu::PopupMenu,
+use crate::ui::{
+    Command as Palette, CommandGroup, CommandItem, CommandState, PopupMenu, WindowExt as _,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -461,33 +459,32 @@ impl Finder {
                     let keys = cmd.shortcut(app);
                     let icon = cmd.icon();
                     let enabled = cmd.enabled(app);
-                    let item = CommandItem::new()
-                        .label(label.clone())
-                        // English names are found in every language.
-                        .keywords(
-                            cmd.keywords()
-                                .iter()
-                                .copied()
-                                .map(gpui::SharedString::from)
-                                .chain([name])
-                                .chain(language::keywords(cmd.keywords())),
+                    let text = label.clone();
+                    let item = CommandItem::new(label, move |_, cx| {
+                        choice_row(
+                            cx,
+                            icon,
+                            text.clone(),
+                            keys.clone().unwrap_or_default(),
+                            enabled,
                         )
-                        .disabled(!enabled)
-                        .child(move |_, cx| {
-                            choice_row(
-                                cx,
-                                icon,
-                                label.clone(),
-                                keys.clone().unwrap_or_default(),
-                                enabled,
-                            )
-                        });
+                    })
+                    // English names are found in every language.
+                    .keywords(
+                        cmd.keywords()
+                            .iter()
+                            .copied()
+                            .map(gpui::SharedString::from)
+                            .chain([name])
+                            .chain(language::keywords(cmd.keywords())),
+                    )
+                    .disabled(!enabled);
                     (item, Choice::Run(*cmd))
                 })
                 .collect();
             (title, items)
         })
-        .to_vec()
+        .into()
     }
 
     fn sources(app: &CaptureWorkspace, mode: PaletteMode) -> Vec<Section> {
@@ -497,13 +494,12 @@ impl Finder {
                 gpui::SharedString::from(label),
                 gpui::SharedString::from(detail),
             );
-            let item = CommandItem::new()
-                .label(label.clone())
-                .keywords([detail.clone()])
-                .disabled(!enabled)
-                .child(move |_, cx| {
-                    choice_row(cx, icon, label.clone(), detail.clone(), enabled)
-                });
+            let (name, keyword) = (label.clone(), detail.clone());
+            let item = CommandItem::new(name, move |_, cx| {
+                choice_row(cx, icon, label.clone(), detail.clone(), enabled)
+            })
+            .keywords([keyword])
+            .disabled(!enabled);
             (item, Choice::Capture(job))
         };
         if mode == PaletteMode::Displays {
@@ -596,20 +592,12 @@ impl Render for Finder {
                 PaletteMode::Windows => "Which window?",
                 PaletteMode::Displays => "Which display?",
             }))
-            .bordered(false)
             .max_h(px(380.))
-            .empty(move |_, _, cx| {
-                div()
-                    .py_6()
-                    .text_center()
-                    .text_sm()
-                    .text_color(cx.theme().muted_foreground)
-                    .child(tr(empty.clone()))
-            });
+            .empty(tr(empty));
         for (title, items) in sections {
             let (items, section): (Vec<_>, Vec<_>) = items.into_iter().unzip();
             choices.push(section);
-            palette = palette.group(CommandGroup::new().label(tr(title)).items(items));
+            palette = palette.group(CommandGroup::new(tr(title), items));
         }
         let owner = self.owner.clone();
         palette

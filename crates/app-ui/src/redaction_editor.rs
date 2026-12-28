@@ -2,16 +2,15 @@ use crate::language::tr;
 use crate::caption::{CaptionFonts, CaptionInput, TextAsset};
 use crate::{CaptureWorkspace, CloseOverlay, capture_button};
 use app_core::{ArrowAnnotation, CaptureOutputProfile, CapturedImage, FrameAnnotation, HighlightAnnotation, PixelRegion};
-use gpui::TestSupportExt as _;
-use gpui::component::{
-    ActiveTheme as _, Disableable as _, Selectable as _, Sizable as _, TITLE_BAR_HEIGHT, TitleBar,
-    button::{Button, ButtonVariants as _},
+use crate::ui::{
+    ActiveTheme as _, Button, Disableable as _, Selectable as _, Sizable as _, TITLE_BAR_HEIGHT,
+    TitleBar,
 };
 use gpui::{
     App, Context, FocusHandle, IntoElement, KeyBinding, Render, Window, actions, div, img,
     prelude::*, px, rgb, rgba,
 };
-use gpui_kit as gpui;
+use gpui_base::TestSupportExt as _;
 use std::sync::Arc;
 
 mod toolbar;
@@ -235,7 +234,7 @@ fn oriented_source(
     }
     let (width, height) = original.pixels.dimensions();
     app_core::validate_image_size(width, height).map_err(|e| e.to_string())?;
-    let (out_width, out_height) = if orientation.turns % 2 == 0 {
+    let (out_width, out_height) = if orientation.turns.is_multiple_of(2) {
         (width, height)
     } else {
         (height, width)
@@ -423,13 +422,13 @@ impl EditState {
             .map(|(handle, _)| handle)
     }
     fn handles(&self, selected: Selected) -> Vec<(ResizeHandle, [f32; 2])> {
-        if let Selected::Pen(i) = selected {
-            if let Some(pen) = self.pens.get(i).filter(|pen| pen.points.len() == 2) {
-                return [ResizeHandle::StrokeStart, ResizeHandle::StrokeEnd]
-                    .into_iter()
-                    .zip(pen.positions())
-                    .collect();
-            }
+        if let Selected::Pen(i) = selected
+            && let Some(pen) = self.pens.get(i).filter(|pen| pen.points.len() == 2)
+        {
+            return [ResizeHandle::StrokeStart, ResizeHandle::StrokeEnd]
+                .into_iter()
+                .zip(pen.positions())
+                .collect();
         }
         if let Selected::Arrow(i) = selected {
             return self.arrows.get(i).map_or_else(Vec::new, |arrow| {
@@ -466,41 +465,41 @@ impl EditState {
         if image.contains(&0) || delta.iter().any(|v| !v.is_finite()) {
             return false;
         }
-        if let Selected::Pen(i) = selected {
-            if matches!(handle, ResizeHandle::StrokeStart | ResizeHandle::StrokeEnd) {
-                let Some(pen) = self.pens.get(i).filter(|pen| pen.points.len() == 2) else {
-                    return false;
-                };
-                let mut endpoints = [[0u32; 2]; 2];
-                for (output, point) in endpoints.iter_mut().zip(pen.positions()) {
-                    *output = std::array::from_fn(|axis| {
-                        (point[axis] - 0.5)
-                            .round()
-                            .clamp(0.0, (image[axis] - 1) as f32) as u32
-                    });
-                }
-                let moving = if handle == ResizeHandle::StrokeStart {
-                    0
-                } else {
-                    1
-                };
-                let next = std::array::from_fn(|axis| {
-                    i64::from(endpoints[moving][axis])
-                        .saturating_add(delta[axis].round() as i64)
-                        .clamp(0, i64::from(image[axis]) - 1) as u32
+        if let Selected::Pen(i) = selected
+            && matches!(handle, ResizeHandle::StrokeStart | ResizeHandle::StrokeEnd)
+        {
+            let Some(pen) = self.pens.get(i).filter(|pen| pen.points.len() == 2) else {
+                return false;
+            };
+            let mut endpoints = [[0u32; 2]; 2];
+            for (output, point) in endpoints.iter_mut().zip(pen.positions()) {
+                *output = std::array::from_fn(|axis| {
+                    (point[axis] - 0.5)
+                        .round()
+                        .clamp(0.0, (image[axis] - 1) as f32) as u32
                 });
-                if next == endpoints[moving] || next == endpoints[1 - moving] {
-                    return false;
-                }
-                endpoints[moving] = next;
-                let Some(mut updated) = app_core::PenAnnotation::from_trace(&endpoints, pen.color)
-                else {
-                    return false;
-                };
-                updated.width = pen.width;
-                self.pens[i] = updated;
-                return true;
             }
+            let moving = if handle == ResizeHandle::StrokeStart {
+                0
+            } else {
+                1
+            };
+            let next = std::array::from_fn(|axis| {
+                i64::from(endpoints[moving][axis])
+                    .saturating_add(delta[axis].round() as i64)
+                    .clamp(0, i64::from(image[axis]) - 1) as u32
+            });
+            if next == endpoints[moving] || next == endpoints[1 - moving] {
+                return false;
+            }
+            endpoints[moving] = next;
+            let Some(mut updated) = app_core::PenAnnotation::from_trace(&endpoints, pen.color)
+            else {
+                return false;
+            };
+            updated.width = pen.width;
+            self.pens[i] = updated;
+            return true;
         }
         if let Selected::Arrow(i) = selected {
             let Some(arrow) = self.arrows.get_mut(i) else {
@@ -1209,7 +1208,7 @@ const TOOLBAR_TOOLS: [(Tool, &str, &str, bool); 14] = [
     (Tool::Blur, "tool-blur", "Blur (B)", false),
 ];
 
-fn tool_icon(cx: &App, tool: Tool) -> gpui::component::Icon {
+fn tool_icon(cx: &App, tool: Tool) -> crate::ui::Icon {
     let id = TOOLBAR_TOOLS
         .iter()
         .find(|(candidate, _, _, _)| *candidate == tool)
@@ -2340,27 +2339,26 @@ impl RedactionEditor {
         {
             return;
         }
-        if let Some(selected) = self.selected {
-            if let Ok(copy) = self
+        if let Some(selected) = self.selected
+            && let Ok(copy) = self
                 .edits
                 .duplicate(selected, [self.source.width, self.source.height])
-            {
-                self.selected = Some(copy);
-                self.resize_handle = None;
-                cx.notify();
-            }
+        {
+            self.selected = Some(copy);
+            self.resize_handle = None;
+            cx.notify();
         }
     }
     fn delete_selection(&mut self, cx: &mut Context<Self>) {
         if self.text_draft.is_some() || self.text_loading {
             return;
         }
-        if self.tool == Tool::Select {
-            if let Some(selected) = self.selected.take() {
-                self.edits.delete_selected(selected);
-                self.drag = None;
-                cx.notify();
-            }
+        if self.tool == Tool::Select
+            && let Some(selected) = self.selected.take()
+        {
+            self.edits.delete_selected(selected);
+            self.drag = None;
+            cx.notify();
         }
     }
     fn export(&self, mode: OutputMode, cx: &mut Context<Self>) {
@@ -2954,18 +2952,18 @@ impl Render for RedactionEditor {
             && self.tool == Tool::Crop
             && (self.edits.crop.is_none() || self.drag.is_some());
         let mut displayed = self.edits.snapshot();
-        if self.tool == Tool::Select {
-            if let (Some(start), Some(selected)) = (self.drag, self.selected) {
-                displayed.transform(
-                    selected,
-                    self.resize_handle,
-                    [
-                        (self.end[0] - start[0]) / scale,
-                        (self.end[1] - start[1]) / scale,
-                    ],
-                    [dimensions.0, dimensions.1],
-                );
-            }
+        if self.tool == Tool::Select
+            && let (Some(start), Some(selected)) = (self.drag, self.selected)
+        {
+            displayed.transform(
+                selected,
+                self.resize_handle,
+                [
+                    (self.end[0] - start[0]) / scale,
+                    (self.end[1] - start[1]) / scale,
+                ],
+                [dimensions.0, dimensions.1],
+            );
         }
         let selected_bounds = if self.tool == Tool::Select {
             self.selected
@@ -3151,30 +3149,30 @@ impl Render for RedactionEditor {
                 }
                 if modifiers.control || modifiers.alt || modifiers.platform || modifiers.function || event.prefer_character_input { return; }
                 let key = event.keystroke.key.as_str();
-                if !modifiers.shift {
-                    if let Some(tool) = Tool::shortcut(key) {
-                        this.keep_open();
-                        this.select_tool(tool, cx);
-                        cx.stop_propagation(); return;
-                    }
+                if !modifiers.shift
+                    && let Some(tool) = Tool::shortcut(key)
+                {
+                    this.keep_open();
+                    this.select_tool(tool, cx);
+                    cx.stop_propagation(); return;
                 }
-                if in_overlay && this.tool == Tool::Crop && this.focus.is_focused(window) {
-                    if let Some(delta) = nudge_delta(key, modifiers.shift) {
-                        match this.edits.crop.filter(|_| this.drag.is_none()) {
-                            Some(area) => {
-                                this.edits.set_crop(Some(crate::selection::adjust(area, [0, 0], delta, [this.source.width, this.source.height])));
-                                cx.notify();
-                            }
-                            None => crate::selection::step_pointer(delta),
+                if in_overlay && this.tool == Tool::Crop && this.focus.is_focused(window)
+                    && let Some(delta) = nudge_delta(key, modifiers.shift)
+                {
+                    match this.edits.crop.filter(|_| this.drag.is_none()) {
+                        Some(area) => {
+                            this.edits.set_crop(Some(crate::selection::adjust(area, [0, 0], delta, [this.source.width, this.source.height])));
+                            cx.notify();
                         }
-                        cx.stop_propagation(); return;
+                        None => crate::selection::step_pointer(delta),
                     }
+                    cx.stop_propagation(); return;
                 }
-                if this.tool == Tool::Select && this.drag.is_none() {
-                    if let (Some(selected),Some(delta)) = (this.selected,nudge_delta(key,modifiers.shift)) {
-                        this.edits.transform_selected(selected,None,delta,[this.source.width,this.source.height]);
-                        cx.stop_propagation(); cx.notify();
-                    }
+                if this.tool == Tool::Select && this.drag.is_none()
+                    && let (Some(selected),Some(delta)) = (this.selected,nudge_delta(key,modifiers.shift))
+                {
+                    this.edits.transform_selected(selected,None,delta,[this.source.width,this.source.height]);
+                    cx.stop_propagation(); cx.notify();
                 }
             }))
             .on_key_up(cx.listener(|this, event: &gpui::KeyUpEvent, _, _| {
@@ -3433,7 +3431,7 @@ impl Render for RedactionEditor {
                                             f32::from(event.position.y) - origin[1],
                                         ];
                                         if this.tool == Tool::Line {
-                                            if let Some(line)=line_from_drag(start,end,size,[dimensions.0,dimensions.1],this.frame_color,this.stroke_width,event.modifiers.shift) {this.pen_limit_hit=!this.edits.add_pen(line);}
+                                            if let Some(line)=line_from_drag(start,end,size,[dimensions.0,dimensions.1],this.frame_color,this.stroke_width,event.modifiers.shift) {this.pen_limit_hit = !this.edits.add_pen(line);}
                                         } else if this.tool == Tool::Arrow {
                                             if let Some(mut arrow) = ArrowAnnotation::from_drag_constrained(
                                                 start,
@@ -3728,7 +3726,7 @@ mod tests {
         cx: &mut gpui::TestAppContext,
     ) {
         use crate::window::OpenKitWindow as _;
-        use gpui::test::TestWindowExt as _;
+        use crate::ui::test::TestWindowExt as _;
         let original = orientation_fixture(3, 2);
         let handle = cx.update(|cx| {
             cx.open_kit_window(
@@ -3853,7 +3851,7 @@ mod tests {
     #[gpui::test]
     fn frozen_selection_takes_windows_and_stays_adjustable(cx: &mut gpui::TestAppContext) {
         use crate::window::OpenKitWindow as _;
-        use gpui::test::TestWindowExt as _;
+        use crate::ui::test::TestWindowExt as _;
         use gpui::{MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, PlatformInput};
         let mut source = orientation_fixture(400, 300);
         source.display_geometry = Some(app_core::DisplayGeometry {

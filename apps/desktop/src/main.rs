@@ -30,6 +30,7 @@ mod image_tools;
 mod image_url;
 mod metadata_jpeg;
 mod metadata_webp;
+mod native_worker;
 mod oauth_provider;
 mod ocr;
 #[cfg(target_os = "windows")]

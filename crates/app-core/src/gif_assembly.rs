@@ -243,7 +243,7 @@ mod tests {
             assert_eq!(frame.delay, 12);
             assert_eq!(frame.dispose, gif::DisposalMethod::Background);
             assert_eq!((frame.width, frame.height), (3, 2));
-            for (actual, expected) in frame.buffer.chunks_exact(4).zip(expected.pixels()) {
+            for (actual, expected) in frame.buffer.as_chunks::<4>().0.iter().zip(expected.pixels()) {
                 assert_eq!(actual[3], expected[3]);
                 if expected[3] == 255 {
                     assert_eq!(actual, &expected.0);
@@ -269,7 +269,7 @@ mod tests {
                 assemble_gif(&[a.clone(), a.clone()], &fixture.path("bad.gif"), delay).is_err()
             );
         }
-        assert!(assemble_gif(&[a.clone()], &fixture.path("bad.gif"), 10).is_err());
+        assert!(assemble_gif(std::slice::from_ref(&a), &fixture.path("bad.gif"), 10).is_err());
         assert!(assemble_gif(&vec![a.clone(); 17], &fixture.path("bad.gif"), 10).is_err());
         std::fs::write(&b, b"invalid").unwrap();
         assert!(assemble_gif(&paths, &fixture.path("bad.gif"), 10).is_err());
@@ -347,10 +347,10 @@ mod tests {
         let frame = decoder.read_next_frame().unwrap().unwrap();
         assert_eq!(frame.delay, 6000);
         assert_ne!(frame.buffer.as_ref(), pattern.as_raw());
-        assert!(frame.buffer.chunks_exact(4).all(|pixel| pixel[3] == 255));
+        assert!(frame.buffer.as_chunks::<4>().0.iter().all(|pixel| pixel[3] == 255));
         assert!(!fixture.path("mismatch.gif").exists());
         assert!(!fixture.path("wide.gif").exists());
-        assert_eq!(std::fs::read(small).unwrap().len() > 0, true);
+        assert!(!std::fs::read(small).unwrap().is_empty());
     }
 
     #[test]
@@ -376,7 +376,7 @@ mod tests {
                     assert!(
                         frame
                             .buffer
-                            .chunks_exact(4)
+                            .as_chunks::<4>().0.iter()
                             .zip(pixels.pixels())
                             .all(|(actual, expected)| actual[3] == expected[3])
                     );

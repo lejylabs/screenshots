@@ -2,7 +2,7 @@
 //! version, then only a hint in the status bar. Never a download or restart nobody asked for.
 use super::{settings::row, *};
 use app_core::{AvailableUpdate, ReadyUpdate, UpdateChannel, UpdateOutcome, UpdateState};
-use gpui::component::{WindowExt as _, progress::Progress, text::TextView};
+use crate::ui::{Progress, TextView, WindowExt as _};
 use std::sync::{
     Arc,
     atomic::{AtomicBool, Ordering},
@@ -633,7 +633,7 @@ mod tests {
 
     #[gpui::test]
     fn an_update_opens_one_dialog_and_then_stays_in_the_status_bar(cx: &mut gpui::TestAppContext) {
-        use gpui::test::TestWindowExt as _;
+        use crate::ui::test::TestWindowExt as _;
         let handle = crate::ui_tests::open_workspace(cx);
         handle
             .update(cx, |this, _, _| {

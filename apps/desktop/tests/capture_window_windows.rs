@@ -71,14 +71,16 @@ fn paint(hwnd: HWND, dc: HDC) {
             bytes.extend_from_slice(&[p[2], p[1], p[0], 255]);
         }
     }
-    let mut info = BITMAPINFO::default();
-    info.bmiHeader = BITMAPINFOHEADER {
-        biSize: size_of::<BITMAPINFOHEADER>() as u32,
-        biWidth: width,
-        biHeight: -height,
-        biPlanes: 1,
-        biBitCount: 32,
-        biCompression: BI_RGB,
+    let info = BITMAPINFO {
+        bmiHeader: BITMAPINFOHEADER {
+            biSize: size_of::<BITMAPINFOHEADER>() as u32,
+            biWidth: width,
+            biHeight: -height,
+            biPlanes: 1,
+            biBitCount: 32,
+            biCompression: BI_RGB,
+            ..Default::default()
+        },
         ..Default::default()
     };
     unsafe {
@@ -291,12 +293,11 @@ fn child() -> Result<(FixtureChild, HWND, u32)> {
             let Ok(line) = line else {
                 break;
             };
-            if let Some(start) = line.find('{').filter(|_| line.len() <= 4096) {
-                if let Ok(value) = serde_json::from_str::<serde_json::Value>(&line[start..]) {
-                    if value["fixture"] == true {
-                        let _ = tx.try_send(value);
-                    }
-                }
+            if let Some(start) = line.find('{').filter(|_| line.len() <= 4096)
+                && let Ok(value) = serde_json::from_str::<serde_json::Value>(&line[start..])
+                && value["fixture"] == true
+            {
+                let _ = tx.try_send(value);
             }
         }
     });
@@ -414,14 +415,16 @@ fn visible_reference(hwnd: HWND, raw: RECT, visible: RECT) -> Result<image::Rgba
         !destination.0.is_null(),
         "Fixture bitmap context unavailable"
     );
-    let mut info = BITMAPINFO::default();
-    info.bmiHeader = BITMAPINFOHEADER {
-        biSize: size_of::<BITMAPINFOHEADER>() as u32,
-        biWidth: width,
-        biHeight: -height,
-        biPlanes: 1,
-        biBitCount: 32,
-        biCompression: BI_RGB,
+    let info = BITMAPINFO {
+        bmiHeader: BITMAPINFOHEADER {
+            biSize: size_of::<BITMAPINFOHEADER>() as u32,
+            biWidth: width,
+            biHeight: -height,
+            biPlanes: 1,
+            biBitCount: 32,
+            biCompression: BI_RGB,
+            ..Default::default()
+        },
         ..Default::default()
     };
     let mut data = null_mut();
@@ -467,7 +470,7 @@ fn visible_reference(hwnd: HWND, raw: RECT, visible: RECT) -> Result<image::Rgba
     );
     ensure!(unsafe { GdiFlush() } != 0, "Fixture reference flush failed");
     let mut output = bytes.to_vec();
-    for pixel in output.chunks_exact_mut(4) {
+    for pixel in output.as_chunks_mut::<4>().0 {
         pixel.swap(0, 2);
         pixel[3] = 255;
     }

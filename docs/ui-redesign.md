@@ -1,22 +1,26 @@
-# GPUI Kit workspace rewrite
+# Workspace on native GPUI
 
-The full presentation layer now uses GPUI Kit 1.1.0 and the GPUI 0.3.0 family
-that it pins. Dark is the minimal appearance; Oldschool retains compact navigation
+The presentation layer uses the GPUI 0.3.0 family directly, with the app's own controls in
+`crates/app-ui/src/ui`. It started on GPUI Kit and left it on 2026-12-28; layout and
+behavior stayed. Dark is the minimal appearance; Oldschool retains compact navigation
 and colorful function icons; Classic, the default since 0.1.0-alpha.4, is a One Dark chrome mapping. The Rust capture/image/storage/upload core and its
 explicit output/cancellation contracts are reused.
 
 ## Ownership
 
 - `workspace.rs`: window composition, form state, running-work banners and status bar.
-- `window.rs`: every window has a Kit Base Root; native jobs address its typed
-  content without bypassing the Root. Decorated windows open with Kit
+- `window.rs`: every window has a `gpui-base` Root; native jobs address its typed
+  content without bypassing the Root. Decorated windows open with the
   `TitleBar` options so the caption follows the appearance. Quit still waits
   for active work.
-- `theme.rs`: product colors/density synchronized through Kit `Theme::update`.
-- `assets.rs`: default Kit assets plus selected capture/editor Lucide icons.
+- `ui/`: the controls, one file each. `ui/tokens.rs` holds every design value,
+  `ui/theme.rs` the colors GPUI draws with, `ui/root.rs` dialogs, messages and tooltips,
+  `ui/test.rs` the helper that drives a window in tests.
+- `theme.rs`: the chosen appearance. The controls are set up with the first window.
+- `assets.rs`: serves the Lucide icons listed in `ui/icon.rs`.
 - `workspace/commands.rs`: the one command list behind menus, command search and pickers.
 - `workspace/nav.rs`: left column; `library.rs`: grid and detail panel; `sources.rs`: exact
-  region; `uploads.rs`: upload history and destinations; `settings.rs`: Kit Settings pages.
+  region; `uploads.rs`: upload history and destinations; `settings.rs`: the settings pages.
 - `tools.rs`: screen text, QR, color and measuring; the desktop app installs the workers.
 - `selection.rs`: window and control targets, crop grips, dimming, magnifier and size label shared
   by the screen tools and the editor.
@@ -56,7 +60,7 @@ synthetic 2560×1440 pixels. On 2026-12-26 (development build, one display, 20 r
 second frame came after 9.7 ms without and 10.1 ms with the toolbar (medians). This is not an
 end-to-end capture measurement.
 
-The application has one UI-framework dependency. Optional JavaScript extensions,
+The application has one UI framework, GPUI, and `gpui-base` on top. Optional JavaScript extensions,
 speech, syntax engines, profilers and capture streams are not enabled. Cargo.lock
 freezes the matched dependency family. The Windows teardown safety fix is part
 of upstream GPUI since 0.3.0; other local changes to the backend, its license and
@@ -64,14 +68,14 @@ provenance are in `vendor/gpui_platform_windows`.
 
 ## Behavior and verification
 
-Kit owns keyboard/pointer/disabled/selection behavior, menu placement/dismissal,
-input editing and window-level facilities. Library search is created at page entry
+`gpui-base` owns text editing, focus and the states for screen readers; `ui/` owns menu
+placement/dismissal, dialogs, messages and everything drawn. Library search is created at page entry
 and released with its subscription at exit; obsolete jobs and popup commands are
 rejected by revision/identity. Theme changes keep the existing background save
 and rollback behavior. UI appearance does not change annotations or exported
 pixels. Linux image-label fonts now resolve independently of the UI theme.
 
-Headless Kit integration tests drive the production workspace: disabled capture,
+Headless integration tests drive the production workspace: disabled capture,
 keyboard navigation, search Unicode/byte bounds/Escape, scoped menu safety,
 controlled checkbox state, transparent overlay surfaces, Escape cancellation and
 waiting for work during Quit.
@@ -98,7 +102,7 @@ below are generated from the isolated probe, with metadata removed.
 
 Three interleaved launches per version used an empty 1060×760 production window
 with isolated settings on the same Linux X11/XWayland session. Median process
-private mappings were 216.0 MiB before and 226.7 MiB with Kit (+10.7 MiB, +5.0%).
+private mappings were 216.0 MiB before and 226.7 MiB with the former GPUI Kit (+10.7 MiB, +5.0%).
 Median short idle CPU samples were 0.20% of one core for both; 0–0.40% readings
 and a five-second sample are too coarse for the five-minute idle gate. No sampled
 physical disk I/O occurred. The release binary grew from 58.1 to 74.5 MiB.
@@ -106,7 +110,7 @@ physical disk I/O occurred. The release binary grew from 58.1 to 74.5 MiB.
 Both versions exceed the existing 100 MiB visible-shell private-memory target on
 this development host. These figures include private driver mappings; app-owned
 GPU allocations were not isolated. The rewrite adds component/root/input/icon
-facilities while keeping optional Kit runtimes off. This is a relative regression
+facilities while keeping its optional runtimes off. This is a relative regression
 check, not reference-hardware or full resource acceptance. Exact samples and the
 compared binary hashes are in the verification JSON.
 

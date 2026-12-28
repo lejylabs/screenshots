@@ -150,7 +150,7 @@ fn split(args: &[OsString]) -> Result<()> {
         "Usage: screenshots image split INPUT DIRECTORY --columns N --rows N"
     );
     let (mut columns, mut rows) = (None, None);
-    for pair in args[3..].chunks_exact(2) {
+    for pair in args[3..].as_chunks::<2>().0 {
         let field = match text(&pair[0])? {
             "--columns" => &mut columns,
             "--rows" => &mut rows,

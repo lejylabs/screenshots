@@ -346,7 +346,7 @@ mod tests {
             attributes: FileAttributes,
         ) -> Result<protocol::Handle, Self::Error> {
             let mut seen = self.seen.lock().unwrap();
-            seen.path = format!("{path}");
+            seen.path = path;
             seen.mode = attributes.permissions;
             Ok(protocol::Handle {
                 id,

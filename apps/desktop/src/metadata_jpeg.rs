@@ -149,7 +149,7 @@ pub(crate) fn inventory(bytes: &[u8], started: Instant) -> Result<serde_json::Va
                     "Invalid JPEG frame components"
                 );
                 app_core::validate_image_size(width, height)?;
-                for component in data[6..].chunks_exact(3) {
+                for component in data[6..].as_chunks::<3>().0 {
                     ensure!(
                         !ids.contains(&component[0])
                             && (1..=4).contains(&(component[1] >> 4))
@@ -171,7 +171,7 @@ pub(crate) fn inventory(bytes: &[u8], started: Instant) -> Result<serde_json::Va
                     "Invalid JPEG scan components"
                 );
                 let mut scanned = Vec::new();
-                for component in data[1..1 + 2 * count].chunks_exact(2) {
+                for component in data[1..1 + 2 * count].as_chunks::<2>().0 {
                     ensure!(
                         ids.contains(&component[0])
                             && !scanned.contains(&component[0])

@@ -44,7 +44,7 @@ fn options(args: &[OsString]) -> Result<Options<'_>> {
         _ => bail!(USAGE),
     };
     ensure!(
-        args.len() >= positional && (args.len() - positional) % 2 == 0,
+        args.len() >= positional && (args.len() - positional).is_multiple_of(2),
         USAGE
     );
     let label = if args[0] == "window" {
@@ -97,7 +97,7 @@ fn options(args: &[OsString]) -> Result<Options<'_>> {
     let mut webp_quality = None;
     let mut upload_path = None;
     let mut capture_options = None;
-    for pair in args[positional..].chunks_exact(2) {
+    for pair in args[positional..].as_chunks::<2>().0 {
         match pair[0].to_str() {
             Some("--capture-options") => {
                 ensure!(

@@ -13,9 +13,7 @@ mod native;
 #[path = "capture_schedule_timer_macos.rs"]
 mod native;
 #[cfg(target_os = "windows")]
-#[path = "capture_schedule_private_windows.rs"]
-#[allow(dead_code)] // The provider CA staging includes this same source.
-mod private_file;
+use crate::native_worker::private_file;
 #[path = "capture_schedule_store.rs"]
 mod store;
 use model::{Decision, Missed, Spec};

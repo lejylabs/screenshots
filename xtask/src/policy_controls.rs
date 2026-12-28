@@ -84,7 +84,6 @@ struct Controls {
     results: Vec<Value>,
 }
 impl Controls {
-    #[allow(clippy::too_many_arguments)]
     fn run(&mut self, name: &str, metadata: &Path, policy: &Path, checks: &[&str], expected: i32, required: &[&str], offline: bool, timeout: u64) -> Result<()> {
         let mut command = Command::new(&self.tool);
         if offline {

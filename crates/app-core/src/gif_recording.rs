@@ -74,7 +74,7 @@ impl<W: Write> GifRecording<W> {
         self.write_pending(at)?;
         let mut rgb = Vec::with_capacity((right - left) * (bottom - top) * 3);
         for row in picture.chunks_exact(stride).take(bottom).skip(top) {
-            for pixel in row[left * 4..right * 4].chunks_exact(4) {
+            for pixel in row[left * 4..right * 4].as_chunks::<4>().0 {
                 rgb.extend_from_slice(&[pixel[2], pixel[1], pixel[0]]);
             }
         }

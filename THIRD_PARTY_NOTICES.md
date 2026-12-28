@@ -78,14 +78,19 @@ The archive includes Google's BSD license and patent grant as
 `licenses/libwebp-sys-0.14.4/COPYING` and `PATENTS`, together with dependency
 metadata. The full source notices reside in the crate's `vendor` directory.
 
-The application uses GPUI Kit (Apache-2.0) and Zed's published GPUI 0.3.0
+The application uses GPUI Base 1.1.0 (Apache-2.0) and Zed's published GPUI 0.3.0
 (Apache-2.0). Their source, license and provenance are available through Cargo.lock:
 https://github.com/longbridge/gpui-kit and https://github.com/zed-industries/gpui.
 
-The vendored GPUI Component 1.1.0 crate retains its Apache-2.0 license. Its
-local changes are documented in `vendor/gpui-component/LOCAL-PATCH.md`.
+Several files in `crates/app-ui/src/ui` contain code adapted from GPUI Component 1.1.0,
+and `crates/app-ui/src/ui/test.rs` from GPUI Kit 1.1.0, both by Longbridge under the
+Apache License, Version 2.0: https://github.com/longbridge/gpui-kit, revision
+`69b14e8f8481e4e675b179c38dfff33e29b304f5`. The files were shortened and changed for
+this application; each one names its origin at the top. The license text is that of GPUI
+and GPUI Base and at https://www.apache.org/licenses/LICENSE-2.0.
 
-The selected embedded UI icons are provided by Lucide. Their notices follow.
+The embedded UI icons in `crates/app-ui/assets/icons` are provided by Lucide. Their
+notices follow.
 
 ISC License
 

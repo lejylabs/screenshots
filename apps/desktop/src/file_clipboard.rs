@@ -13,33 +13,23 @@ use std::{
     },
     time::{Duration, Instant},
 };
+use crate::native_worker::transport;
+#[cfg(target_os = "windows")]
+use crate::native_worker::windows;
 #[cfg(unix)]
-#[allow(dead_code)]
-#[path = "../../../crates/app-core/src/clipboard_input_budget.rs"]
-mod budget;
+use crate::native_worker::{budget, unix};
 #[cfg(target_os = "linux")]
 #[path = "file_clipboard_linux.rs"]
 mod linux;
 #[cfg(target_os = "macos")]
 #[path = "file_clipboard_macos.rs"]
 mod macos;
-#[allow(dead_code)]
-#[path = "capture_worker_transport.rs"]
-mod transport;
-#[cfg(unix)]
-#[allow(dead_code)]
-#[path = "capture_worker_unix.rs"]
-mod unix;
 
 #[cfg(target_os = "windows")]
 #[path = "file_clipboard_image_windows.rs"]
 mod image_windows;
 #[path = "file_clipboard_output.rs"]
 mod output;
-#[cfg(target_os = "windows")]
-#[allow(dead_code)]
-#[path = "capture_worker_windows.rs"]
-mod windows;
 #[cfg(unix)]
 const CHILD: &str = "__native-file-clipboard-worker";
 #[cfg(unix)]

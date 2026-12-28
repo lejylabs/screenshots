@@ -43,7 +43,7 @@ fn options(args: &[OsString], now: Timestamp, monotonic_now: Instant) -> Result<
     let mut format = None;
     let mut jpeg_quality = None;
     let mut webp_quality = None;
-    for pair in args[3..].chunks_exact(2) {
+    for pair in args[3..].as_chunks::<2>().0 {
         let value = pair[1].to_str().context("Option value must be UTF-8")?;
         match pair[0].to_str() {
             Some("--count") => {
@@ -963,7 +963,7 @@ mod tests {
                     Ok(())
                 },
             );
-            let failure = result.err().expect("fixture must fail");
+            let failure = result.expect_err("fixture must fail");
             assert_eq!(failure.files, ["1.png"]);
             assert_eq!(saves.get(), 1);
             assert_eq!(captures.get(), if stage == "wait" { 1 } else { 2 });
@@ -1060,8 +1060,7 @@ mod tests {
             },
             |_| Ok(()),
         )
-        .err()
-        .expect("collision must stop sequence");
+        .expect_err("collision must stop sequence");
         assert_eq!(captures.get(), 2);
         assert_eq!(failure.files, ["frame-1.png"]);
         assert_eq!(

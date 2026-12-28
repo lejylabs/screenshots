@@ -158,11 +158,11 @@ impl Server {
                 }
                 assert!(all.len() + count <= 65536);
                 all.extend_from_slice(&chunk[..count]);
-                if !sent {
-                    if let Some(end) = all.iter().position(|byte| *byte == b'\n') {
-                        sender.send(all[..=end].to_vec()).unwrap();
-                        sent = true;
-                    }
+                if !sent
+                    && let Some(end) = all.iter().position(|byte| *byte == b'\n')
+                {
+                    sender.send(all[..=end].to_vec()).unwrap();
+                    sent = true;
                 }
             }
             all

@@ -26,15 +26,19 @@ refuses to replace it.
    or `0.1.0`. Other forms are not recognized. Run `cargo check` so `Cargo.lock` follows and commit,
    best together with the last change of the release.
 2. Tag the commit and push both at once: `git tag v<version>`, then
-   `git push origin main v<version>`. The "Windows build" workflow builds while the Rust workflow
-   tests the same commit. It fails if the tag does not match the version, or if the tests or the
-   dependency policy did not pass on `main` for the same code.
-3. Only when the whole run is green, download the program and its setup and try both:
-   `gh run download <run id> --name screenshots-v<version> --dir target/ci-release`
+   `git push origin main v<version>`. The **Release build** workflow (`.github/workflows/release.yml`)
+   builds Windows, Linux and macOS (Apple Silicon) in parallel while the Rust workflow tests the
+   same commit. It fails if the tag does not match the version, or if the tests or the dependency
+   policy did not pass on `main` for the same code.
+3. Only when the whole run is green, download the artifacts and try them:
+   `gh run download <run id> --name screenshots-windows-v<version> --dir target/ci-release`
+   `gh run download <run id> --name screenshots-linux-v<version> --dir target/ci-linux`
+   `gh run download <run id> --name screenshots-macos-v<version> --dir target/ci-macos`
 4. With the tagged commit checked out, `cargo xtask update-release --binary target/ci-release/screenshots.exe`
-   signs the program and writes it, the setup beside it and the signature files to `target/update-release/v<version>/`. It publishes
+   signs the Windows program and writes it, the setup beside it and the signature files to `target/update-release/v<version>/`. It publishes
    nothing and never replaces an existing folder.
-5. Create the GitHub release `v<version>` with exactly these files; the command prints the call.
+5. Create the GitHub release `v<version>` with the signed Windows files plus the downloaded Linux
+   and macOS packages; the command prints the call.
    Do not change a file afterwards, its signature or checksum would no longer match.
 
 This private key is deliberately not a GitHub secret: access to the repository alone must not be
@@ -46,6 +50,27 @@ being uploaded is never offered.
 To build locally instead: `cargo build --locked --release -p screenshots`, then
 `cargo xtask windows-setup` (needs Inno Setup 6) and `cargo xtask update-release`.
 `packaging/windows/check-setup.ps1` installs and uninstalls a setup as a test.
+
+## Linux and macOS packages & provenance attestations
+
+The **Release build** workflow (`.github/workflows/release.yml`) builds:
+
+- **Linux (`x86_64-unknown-linux-gnu`, on `ubuntu-24.04` / glibc 2.39 baseline):** portable
+  `.tar.gz`, Debian `.deb`, and `.sha256` sidecars via `cargo xtask`, verified with
+  `cargo xtask package-smoke` against Ubuntu 24.04's stock `libpipewire-0.3.so.0`.
+- **macOS (`aarch64-apple-darwin`, on `macos-15`):** portable `.tar.gz`, `.app.tar.gz`, `.pkg`, and
+  `.sha256` sidecars via `cargo xtask`, verified with `cargo xtask package-smoke`. macOS builds are
+  currently unsigned (no Apple Developer ID), so testers may need to clear Gatekeeper quarantine
+  (`xattr -cr /Applications/Screenshots.app`).
+
+Once the test and dependency checks pass, the `attest` job signs SLSA build provenance for the
+Linux and macOS packages via GitHub Artifact Attestations (Sigstore). Users can verify any
+downloaded package without importing a manual key:
+
+```sh
+sha256sum -c screenshots-<version>-x86_64-unknown-linux-gnu.deb.sha256
+gh attestation verify screenshots-<version>-x86_64-unknown-linux-gnu.deb --repo lejylabs/screenshots
+```
 
 ## Nightly builds
 

@@ -42,7 +42,10 @@ app-core = { path = "crates/app-core" }
 app-ui = { path = "crates/app-ui" }
 shared = { path = "crates/shared" }
 
-gpui-kit = "=1.1.0" # Kit pins a matching GPUI family; optional JS, speech and syntax engines stay disabled.
+# One matching GPUI family. gpui-base supplies text input, focus and accessibility; the look is in crates/app-ui/src/ui.
+gpui = "=0.3.0"
+gpui-base = "=1.1.0"
+gpui_platform = { version = "=0.3.0", default-features = false, features = ["font-kit", "wayland", "x11", "runtime_shaders"] }
 anyhow = "1.0.105"
 base64 = "0.23.1"
 # The TLS stack already contains it; here it checks update signatures.
@@ -103,7 +106,6 @@ atspi = { path = "vendor/atspi" }
 accesskit_atspi_common = { path = "vendor/accesskit_atspi_common" }
 accesskit_unix = { path = "vendor/accesskit_unix" }
 cosmic-text = { path = "vendor/cosmic-text" }
-gpui-component = { path = "vendor/gpui-component" }
 
 [profile.release]
 debug = "limited"

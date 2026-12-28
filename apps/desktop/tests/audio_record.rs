@@ -434,13 +434,15 @@ fn installed_engine_synthetic_audio_has_exact_mono_stereo_pcm_frames() {
         assert_eq!(&bytes[..4], b"RIFF");
         assert_eq!(u32::from_le_bytes(bytes[24..28].try_into().unwrap()), 48000);
         let samples = bytes[44..]
-            .chunks_exact(2)
-            .map(|bytes| i16::from_le_bytes(bytes.try_into().unwrap()))
+            .as_chunks()
+            .0
+            .iter()
+            .map(|bytes| i16::from_le_bytes(*bytes))
             .collect::<Vec<_>>();
         assert!(samples.iter().any(|sample| sample.unsigned_abs() > 100));
         assert!(samples.iter().any(|sample| *sample < -100));
         if channels == 2 {
-            assert!(samples.chunks_exact(2).all(|pair| pair[0] == pair[1]));
+            assert!(samples.as_chunks::<2>().0.iter().all(|pair| pair[0] == pair[1]));
         }
     }
     fixture.no_state_or_staging();
@@ -486,8 +488,10 @@ fn installed_engine_combined_recording_has_exact_video_frames_and_audio_samples(
         let pcm = std::fs::read(decoded).unwrap();
         assert_eq!(pcm.len(), 48000 * usize::from(channels) * 2);
         assert!(
-            pcm.chunks_exact(2)
-                .any(|sample| i16::from_le_bytes(sample.try_into().unwrap()).unsigned_abs() > 100)
+            pcm.as_chunks()
+                .0
+                .iter()
+                .any(|sample| i16::from_le_bytes(*sample).unsigned_abs() > 100)
         );
 
         let mut command = Command::new(if cfg!(target_os = "windows") {

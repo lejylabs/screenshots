@@ -105,12 +105,14 @@ pub(super) fn color(monitor: &xcap::Monitor) -> Result<Option<Color>> {
     let name = monitor.name()?;
     let mut matches = Vec::new();
     for path in paths.iter().take(paths_len as usize) {
-        let mut source = DISPLAYCONFIG_SOURCE_DEVICE_NAME::default();
-        source.header = DISPLAYCONFIG_DEVICE_INFO_HEADER {
-            r#type: DISPLAYCONFIG_DEVICE_INFO_GET_SOURCE_NAME,
-            size: size_of::<DISPLAYCONFIG_SOURCE_DEVICE_NAME>() as u32,
-            adapterId: path.sourceInfo.adapterId,
-            id: path.sourceInfo.id,
+        let mut source = DISPLAYCONFIG_SOURCE_DEVICE_NAME {
+            header: DISPLAYCONFIG_DEVICE_INFO_HEADER {
+                r#type: DISPLAYCONFIG_DEVICE_INFO_GET_SOURCE_NAME,
+                size: size_of::<DISPLAYCONFIG_SOURCE_DEVICE_NAME>() as u32,
+                adapterId: path.sourceInfo.adapterId,
+                id: path.sourceInfo.id,
+            },
+            ..Default::default()
         };
         ensure!(
             unsafe { DisplayConfigGetDeviceInfo(&mut source.header) } == 0,
@@ -120,12 +122,14 @@ pub(super) fn color(monitor: &xcap::Monitor) -> Result<Option<Color>> {
             continue;
         }
 
-        let mut info = DISPLAYCONFIG_GET_ADVANCED_COLOR_INFO::default();
-        info.header = DISPLAYCONFIG_DEVICE_INFO_HEADER {
-            r#type: DISPLAYCONFIG_DEVICE_INFO_GET_ADVANCED_COLOR_INFO,
-            size: size_of::<DISPLAYCONFIG_GET_ADVANCED_COLOR_INFO>() as u32,
-            adapterId: path.targetInfo.adapterId,
-            id: path.targetInfo.id,
+        let mut info = DISPLAYCONFIG_GET_ADVANCED_COLOR_INFO {
+            header: DISPLAYCONFIG_DEVICE_INFO_HEADER {
+                r#type: DISPLAYCONFIG_DEVICE_INFO_GET_ADVANCED_COLOR_INFO,
+                size: size_of::<DISPLAYCONFIG_GET_ADVANCED_COLOR_INFO>() as u32,
+                adapterId: path.targetInfo.adapterId,
+                id: path.targetInfo.id,
+            },
+            ..Default::default()
         };
         let status = unsafe { DisplayConfigGetDeviceInfo(&mut info.header) };
         // This query predates Windows HDR. Preserve the prior SDR capture path
@@ -147,12 +151,14 @@ pub(super) fn color(monitor: &xcap::Monitor) -> Result<Option<Color>> {
                 || output_space == DXGI_COLOR_SPACE_RGB_FULL_G10_NONE_P709.0,
             "Unsupported native desktop output color space"
         );
-        let mut white = DISPLAYCONFIG_SDR_WHITE_LEVEL::default();
-        white.header = DISPLAYCONFIG_DEVICE_INFO_HEADER {
-            r#type: DISPLAYCONFIG_DEVICE_INFO_GET_SDR_WHITE_LEVEL,
-            size: size_of::<DISPLAYCONFIG_SDR_WHITE_LEVEL>() as u32,
-            adapterId: path.targetInfo.adapterId,
-            id: path.targetInfo.id,
+        let mut white = DISPLAYCONFIG_SDR_WHITE_LEVEL {
+            header: DISPLAYCONFIG_DEVICE_INFO_HEADER {
+                r#type: DISPLAYCONFIG_DEVICE_INFO_GET_SDR_WHITE_LEVEL,
+                size: size_of::<DISPLAYCONFIG_SDR_WHITE_LEVEL>() as u32,
+                adapterId: path.targetInfo.adapterId,
+                id: path.targetInfo.id,
+            },
+            ..Default::default()
         };
         if hdr {
             ensure!(

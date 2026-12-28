@@ -188,7 +188,7 @@ fn records(mut bytes: &[u8]) -> Vec<(String, bool)> {
     {
         if let Some(name) = bytes.get(12..12 + length as usize) {
             let name: Vec<u16> =
-                name.chunks_exact(2).map(|pair| u16::from_le_bytes([pair[0], pair[1]])).collect();
+                name.as_chunks::<2>().0.iter().map(|pair| u16::from_le_bytes([pair[0], pair[1]])).collect();
             let new = match action {
                 FILE_ACTION_ADDED | FILE_ACTION_RENAMED_NEW_NAME => Some(true),
                 FILE_ACTION_MODIFIED => Some(false),

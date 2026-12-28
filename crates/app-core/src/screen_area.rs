@@ -163,7 +163,7 @@ impl Grabber {
     fn picture(&mut self) -> Result<RgbaImage> {
         let (width, height) = (self.area.width, self.area.height);
         let mut pixels = self.grab(false)?.to_vec();
-        for pixel in pixels.chunks_exact_mut(4) {
+        for pixel in pixels.as_chunks_mut::<4>().0 {
             pixel.swap(0, 2);
             pixel[3] = 255;
         }

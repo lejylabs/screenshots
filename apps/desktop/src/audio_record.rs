@@ -191,7 +191,7 @@ fn options(args: &[OsString]) -> Result<Options<'_>> {
     let mut seconds = None;
     let mut channels = None;
     let mut source = None;
-    for pair in args[2..].chunks_exact(2) {
+    for pair in args[2..].as_chunks::<2>().0 {
         match pair[0].to_str() {
             Some("--seconds") => {
                 ensure!(seconds.is_none(), "Duplicate --seconds option");

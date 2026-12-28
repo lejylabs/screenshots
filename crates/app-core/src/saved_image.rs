@@ -266,7 +266,7 @@ fn jpeg_dimensions(
             return Ok(oriented(width, height, orientation));
         }
         ensure!(
-            !matches!(marker[1], 0xd8 | 0xd9 | 0xd0..=0xd7),
+            !matches!(marker[1], 0xd0..=0xd9),
             "Unexpected JPEG standalone marker"
         );
         if marker[1] == 0x01 {
@@ -515,7 +515,7 @@ pub fn export_saved_image_as(
         let pixels = if dimensions == pixels.dimensions() {
             &pixels
         } else {
-            scaled = crate::downscale_export_with_cancel(&pixels, size, &stop)?;
+            scaled = crate::downscale_export_with_cancel(&pixels, size, stop)?;
             &scaled
         };
         crate::capture::write_output_checked(

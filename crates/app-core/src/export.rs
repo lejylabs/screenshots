@@ -281,7 +281,7 @@ mod tests {
         let mut encoded = vec![137, 80, 78, 71, 13, 10, 26, 10];
         encoded.resize(256 * 1024, 0);
         std::fs::write(&large, &encoded)?;
-        let report = export_saved_pngs(&[large.clone()], &directory, || {
+        let report = export_saved_pngs(std::slice::from_ref(&large), &directory, || {
             std::fs::read_dir(&directory)
                 .unwrap()
                 .filter_map(Result::ok)

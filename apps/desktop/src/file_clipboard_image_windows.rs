@@ -356,7 +356,7 @@ impl Publishing {
                 let start = HEADER + (self.height as usize - 1 - source_y) * row;
                 for chunk in bytes[start..start + row].chunks_mut(64 * 1024) {
                     reader.read_exact(chunk)?;
-                    for pixel in chunk.chunks_exact_mut(4) {
+                    for pixel in chunk.as_chunks_mut::<4>().0 {
                         pixel.swap(0, 2);
                     }
                 }

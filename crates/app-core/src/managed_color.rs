@@ -159,8 +159,8 @@ fn trc(bytes: &[u8]) -> Result<()> {
                 "ICC TRC exceeds 4096 entries or has an invalid extent"
             );
             let mut previous = 0;
-            for value in bytes[12..].chunks_exact(2) {
-                let value = u16::from_be_bytes(value.try_into()?);
+            for value in bytes[12..].as_chunks().0 {
+                let value = u16::from_be_bytes(*value);
                 ensure!(count < 2 || value >= previous, "ICC TRC must be monotonic");
                 previous = value;
             }
@@ -183,8 +183,8 @@ fn trc(bytes: &[u8]) -> Result<()> {
                 "Invalid ICC parametric curve extent"
             );
             let mut p = [0.0f64; 7];
-            for (index, value) in bytes[12..].chunks_exact(4).enumerate() {
-                p[index] = f64::from(i32::from_be_bytes(value.try_into()?)) / 65536.0;
+            for (index, value) in bytes[12..].as_chunks().0.iter().enumerate() {
+                p[index] = f64::from(i32::from_be_bytes(*value)) / 65536.0;
             }
             ensure!(
                 p[..count]
@@ -296,7 +296,7 @@ fn icc(bytes: &[u8], cancelled: &impl Fn() -> bool) -> Result<ColorProfile> {
     let mut tags: Vec<([u8; 4], usize, usize)> = Vec::with_capacity(count);
     let mut retained = Vec::with_capacity(9);
     let mut required = 0u8;
-    for entry in bytes[132..table_end].chunks_exact(12) {
+    for entry in bytes[132..table_end].as_chunks::<12>().0 {
         check(cancelled)?;
         let signature: [u8; 4] = entry[..4].try_into()?;
         let offset = be32(entry, 4)? as usize;
@@ -376,7 +376,7 @@ fn icc(bytes: &[u8], cancelled: &impl Fn() -> bool) -> Result<ColorProfile> {
     append(&mut bounded, bytes, cancelled)?;
     bounded[128..132].copy_from_slice(&(retained.len() as u32).to_be_bytes());
     for (index, entry) in retained.iter().enumerate() {
-        bounded[132 + index * 12..144 + index * 12].copy_from_slice(entry);
+        bounded[132 + index * 12..144 + index * 12].copy_from_slice(*entry);
     }
     let profile = ColorProfile::new_from_slice_with_options(
         &bounded,
@@ -527,9 +527,11 @@ fn png<'a, C: Fn() -> bool>(bytes: &'a [u8], cancelled: &'a C) -> Result<(Input<
                 );
                 let canonical = [31270u32, 32900, 64000, 33000, 30000, 60000, 15000, 6000];
                 ensure!(
-                    data.chunks_exact(4)
+                    data.as_chunks()
+                        .0
+                        .iter()
                         .zip(canonical)
-                        .all(|(v, expected)| u32::from_be_bytes(v.try_into().unwrap()) == expected),
+                        .all(|(v, expected)| u32::from_be_bytes(*v) == expected),
                     "Unsupported PNG chromaticity; supply a supported ICC/CICP profile"
                 );
                 seen_chrm = true;

@@ -284,15 +284,15 @@ impl Staging {
         Ok(Self { directory, file })
     }
     pub(crate) fn cleanup(&self) -> Result<()> {
-        if let Err(error) = std::fs::remove_file(&self.file) {
-            if error.kind() != std::io::ErrorKind::NotFound {
-                return Err(error.into());
-            }
+        if let Err(error) = std::fs::remove_file(&self.file)
+            && error.kind() != std::io::ErrorKind::NotFound
+        {
+            return Err(error.into());
         }
-        if let Err(error) = std::fs::remove_dir(&self.directory) {
-            if error.kind() != std::io::ErrorKind::NotFound {
-                return Err(error.into());
-            }
+        if let Err(error) = std::fs::remove_dir(&self.directory)
+            && error.kind() != std::io::ErrorKind::NotFound
+        {
+            return Err(error.into());
         }
         Ok(())
     }
@@ -794,13 +794,13 @@ mod tests {
             "hold" => std::thread::sleep(Duration::from_secs(60)),
             "failure" => std::process::exit(9),
             "descendant" => {
-                let child = fixture("hold").spawn().unwrap();
+                let mut child = fixture("hold").spawn().unwrap();
                 std::fs::write(
                     std::env::var_os("SCREENSHOTS_RECORD_PID").unwrap(),
                     child.id().to_string(),
                 )
                 .unwrap();
-                std::thread::sleep(Duration::from_secs(60));
+                child.wait().unwrap();
             }
             _ => panic!("unknown fixture mode"),
         }

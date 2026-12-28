@@ -80,7 +80,7 @@ pub(crate) fn linear_rgba_to_sdr(
     // when this frame actually exceeds reference white (with float noise slack).
     let mut extended_content = false;
     if hdr {
-        for pixel in pixels.chunks_exact(4) {
+        for pixel in pixels.as_chunks::<4>().0 {
             work.charge(16)?;
             let alpha = f64::from(pixel[3]);
             if alpha > 0.0
@@ -98,9 +98,9 @@ pub(crate) fn linear_rgba_to_sdr(
     let hdr = hdr && extended_content;
     let mut output = image::RgbaImage::new(width, height);
     let target: &mut [u8] = output.as_mut();
-    for (source, target) in pixels.chunks_exact(4).zip(target.chunks_exact_mut(4)) {
+    for (source, target) in pixels.as_chunks().0.iter().zip(target.as_chunks_mut().0) {
         work.charge(16)?;
-        target.copy_from_slice(&linear_pixel(source.try_into().unwrap(), hdr)?);
+        *target = linear_pixel(*source, hdr)?;
     }
     work.check().map_err(anyhow::Error::from)?;
     Ok(output)
@@ -157,7 +157,7 @@ pub(crate) fn half_rgba_to_sdr(
     let mut extended_content = false;
     if hdr {
         'rows: for source in bytes.chunks(stride).take(height as usize) {
-            for pixel in source[..width as usize * 8].chunks_exact(8) {
+            for pixel in source[..width as usize * 8].as_chunks::<8>().0 {
                 work.charge(8)?;
                 let pixel = decode_half_pixel(pixel, white);
                 let alpha = f64::from(pixel[3]);
@@ -181,12 +181,14 @@ pub(crate) fn half_rgba_to_sdr(
         .zip(target.chunks_mut(width as usize * 4))
     {
         for (pixel, target) in source[..width as usize * 8]
-            .chunks_exact(8)
-            .zip(target.chunks_exact_mut(4))
+            .as_chunks::<8>()
+            .0
+            .iter()
+            .zip(target.as_chunks_mut::<4>().0)
         {
             work.charge(8)?;
             let rgba = decode_half_pixel(pixel, white);
-            target.copy_from_slice(&linear_pixel(rgba, hdr)?);
+            *target = linear_pixel(rgba, hdr)?;
         }
     }
     work.check()?;
@@ -260,7 +262,7 @@ impl<'a> HalfRows<'a> {
             check()?;
             for block in row[..self.width as usize * 8].chunks(64 * 1024) {
                 check()?;
-                for pixel in block.chunks_exact(8) {
+                for pixel in block.as_chunks::<8>().0 {
                     let p = decode_half_pixel(pixel, self.white);
                     if p.iter().any(|v| !v.is_finite()) || !(0.0..=1.0).contains(&p[3]) {
                         return Err(crate::CaptureError::Unsupported(
@@ -315,7 +317,7 @@ impl<'a> HalfRows<'a> {
                 .zip(target[..row].chunks_mut(32 * 1024))
             {
                 check()?;
-                for (pixel, out) in block.chunks_exact(8).zip(out.chunks_exact_mut(4)) {
+                for (pixel, out) in block.as_chunks::<8>().0.iter().zip(out.as_chunks_mut::<4>().0) {
                     out.copy_from_slice(
                         &linear_pixel(decode_half_pixel(pixel, self.white), hdr).map_err(|_| {
                             crate::CaptureError::Unsupported(

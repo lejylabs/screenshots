@@ -197,12 +197,12 @@ fn batch_uploads_sniffed_png_jpeg_webp_as_finalized_png_without_local_outputs() 
     );
     let result = lines(&output);
     assert_eq!(result.len(), 4);
-    for index in 0..3 {
-        assert_eq!(result[index]["type"], "uploaded");
-        assert_eq!(result[index]["index"], index + 1);
-        assert_eq!(result[index]["total"], 3);
+    for (index, line) in result.iter().take(3).enumerate() {
+        assert_eq!(line["type"], "uploaded");
+        assert_eq!(line["index"], index + 1);
+        assert_eq!(line["total"], 3);
         assert_eq!(
-            result[index]["url"],
+            line["url"],
             format!("https://example.invalid/result/{}", index + 1)
         );
     }

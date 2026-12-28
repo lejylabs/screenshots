@@ -7,7 +7,8 @@ Downloads for every version are on the [releases page](https://github.com/lejyla
 - **New screenshot** and window captures now do what **After capture** says instead of always asking. Hold `Ctrl` while releasing the mouse, or take a tool first, to annotate.
 - **Nightly builds** under **Settings → General → Updates** offers the newest state of development.
 - **Report a bug** opens a new report that already contains your version.
-- Updated libraries, among them the user interface framework (GPUI Kit 1.1). Look and controls stay the same.
+- Buttons, fields, menus and dialogs are now the app's own and no longer come from a component library. Layout and controls stay the same; check boxes, switches and fields react more clearly to the pointer.
+- Updated libraries, among them the user interface framework GPUI.
 
 ## 0.1.0-alpha.5
 

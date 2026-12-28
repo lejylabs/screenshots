@@ -1,9 +1,6 @@
-//! Preferences in kit pages: one topic per page, searchable, every row saves on its own.
+//! Preferences in pages: one topic per page, searchable, every row saves on its own.
 use super::*;
-use gpui::component::{
-    group_box::GroupBoxVariant,
-    setting::{SelectIndex, SettingGroup, SettingItem, SettingPage, Settings},
-};
+use crate::ui::{SettingGroup, SettingItem, SettingPage, Settings};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SettingsSection {
@@ -74,14 +71,16 @@ pub(super) fn row(cx: &App, title: &'static str, note: impl Into<gpui::SharedStr
         )
 }
 
-/// One searchable row; the kit builds it after the workspace has rendered.
+/// One searchable row; it is built after the workspace has rendered.
 fn item<E: IntoElement>(
     owner: &gpui::WeakEntity<CaptureWorkspace>,
     keywords: &[&'static str],
     build: impl Fn(&CaptureWorkspace, Page, &mut Context<CaptureWorkspace>) -> E + 'static,
 ) -> SettingItem {
     let owner = owner.clone();
-    SettingItem::render(move |_, window, cx| {
+    let words =
+        keywords.iter().copied().map(gpui::SharedString::from).chain(language::keywords(keywords));
+    SettingItem::new(words, move |window, cx| {
         let width = f32::from(window.viewport_size().width);
         owner
             .update(cx, |this, cx| {
@@ -94,9 +93,6 @@ fn item<E: IntoElement>(
             })
             .unwrap_or_else(|_| div().into_any_element())
     })
-    .keywords(
-        keywords.iter().copied().map(gpui::SharedString::from).chain(language::keywords(keywords)),
-    )
 }
 
 impl CaptureWorkspace {
@@ -132,19 +128,20 @@ impl CaptureWorkspace {
             )
             .child(
                 div().flex_1().min_h_0().child(
-                    Settings::new(("workspace-settings", self.settings_visit))
-                        .sidebar_width(px(if compact { 180. } else { 220. }))
-                        .with_group_variant(GroupBoxVariant::Outline)
-                        .default_selected_index(SelectIndex {
-                            page_ix: selected,
-                            group_ix: None,
-                        })
-                        .pages(SettingsSection::ALL.map(|section| {
-                            SettingPage::new(tr(section.title()))
-                                .icon(ui_icon(cx, section.icon(), 16.))
-                                .resettable(false)
-                                .groups(section_groups(section, &owner))
-                        })),
+                    Settings::new(
+                        ("workspace-settings", self.settings_visit),
+                        SettingsSection::ALL
+                            .map(|section| {
+                                SettingPage::new(
+                                    tr(section.title()),
+                                    ui_icon(cx, section.icon(), 16.),
+                                    section_groups(section, &owner),
+                                )
+                            })
+                            .into(),
+                    )
+                    .sidebar_width(px(if compact { 180. } else { 220. }))
+                    .first_page(selected),
                 ),
             )
     }
@@ -1033,7 +1030,7 @@ fn section_groups(
     section: SettingsSection,
     owner: &gpui::WeakEntity<CaptureWorkspace>,
 ) -> Vec<SettingGroup> {
-    let group = |title: &'static str| SettingGroup::new().title(tr(title));
+    let group = |title: &'static str| SettingGroup::new(tr(title));
     match section {
         SettingsSection::General => vec![
             group("Appearance").item(item(

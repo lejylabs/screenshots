@@ -178,16 +178,16 @@ pub(crate) mod tests {
         ))
         .unwrap()
     }
-    pub(crate) fn pixel<'a>(
-        oracle: &'a Oracle,
+    pub(crate) fn pixel(
+        oracle: &Oracle,
         x: u32,
         y: u32,
         area: PixelRegion,
         late: bool,
-    ) -> &'a Sample {
-        if late && x == area.x + area.width - 1 && y == area.y + area.height - 1 {
-            &oracle.highlight
-        } else if area.x > 0 && x == 0 && y == 0 {
+    ) -> &Sample {
+        if (late && x == area.x + area.width - 1 && y == area.y + area.height - 1)
+            || (area.x > 0 && x == 0 && y == 0)
+        {
             &oracle.highlight
         } else {
             &oracle.samples[((u64::from(x) * 5

@@ -1225,3 +1225,15 @@ The path cannot be represented as Unicode text	Der Pfad lässt sich nicht als Te
 Only local file URLs can open images	Nur Adressen lokaler Dateien können Bilder öffnen
 Working…	In Arbeit…
 Recording paused	Aufnahme pausiert
+Cut	Ausschneiden
+Paste	Einfügen
+Clear text	Leeren
+Show password	Passwort zeigen
+Hide password	Passwort verbergen
+Search…	Suchen…
+No matching settings	Keine passenden Einstellungen
+Try a different keyword.	Versuch ein anderes Wort.
+Minimize	Minimieren
+Maximize	Maximieren
+Restore	Wiederherstellen
+Toggle {} submenu	Untermenü {} umschalten

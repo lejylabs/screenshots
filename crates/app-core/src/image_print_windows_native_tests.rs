@@ -202,7 +202,7 @@ impl MemoryPage {
             "owned DIB selection failed"
         );
         for pixel in unsafe { std::slice::from_raw_parts_mut(page.bits, WIDTH * HEIGHT * 4) }
-            .chunks_exact_mut(4)
+            .as_chunks_mut::<4>().0
         {
             pixel.copy_from_slice(&SENTINEL);
         }

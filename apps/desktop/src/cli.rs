@@ -519,7 +519,7 @@ fn history(args: &[OsString]) -> Result<()> {
     app_core::check_history_database(database)?;
     let mut before = None;
     let mut search = None;
-    for pair in args[1..].chunks_exact(2) {
+    for pair in args[1..].as_chunks::<2>().0 {
         match text(&pair[0])? {
             "--before" if before.is_none() => {
                 let value = number::<i64>(&pair[1])?;
@@ -568,7 +568,7 @@ fn history_query(args: &[OsString]) -> Result<()> {
     let mut chronological = false;
     let mut cursor_value = None;
     let mut seen = std::collections::HashSet::new();
-    for pair in args[2..].chunks_exact(2) {
+    for pair in args[2..].as_chunks::<2>().0 {
         let option = text(&pair[0])?;
         ensure!(seen.insert(option), "Duplicate history-query option");
         let value = text(&pair[1])?;

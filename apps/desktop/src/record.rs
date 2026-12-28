@@ -103,7 +103,7 @@ fn options(args: &[OsString]) -> Result<Options<'_>> {
     let mut audio_mode = None;
     let mut audio_device = None;
     let mut audio_channels = None;
-    for pair in args[2..].chunks_exact(2) {
+    for pair in args[2..].as_chunks::<2>().0 {
         match pair[0].to_str() {
             Some("--display") => {
                 ensure!(display.is_none(), "Duplicate --display option");

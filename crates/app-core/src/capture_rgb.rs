@@ -315,8 +315,10 @@ pub fn decode_native_rgb_with_cancel(
             .zip(target.chunks_mut(source.width as usize * 4))
         {
             for (p, out) in row[..source.width as usize * 4]
-                .chunks_exact(4)
-                .zip(target.chunks_exact_mut(4))
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .zip(target.as_chunks_mut::<4>().0)
             {
                 work.charge(4)?;
                 let a = if alpha { p[3] } else { 255 };
@@ -380,7 +382,7 @@ pub fn decode_native_rgb_with_cancel(
     {
         for (pixel, target) in row[..source.width as usize * bpp]
             .chunks_exact(bpp)
-            .zip(target.chunks_exact_mut(4))
+            .zip(target.as_chunks_mut::<4>().0)
         {
             work.charge(bpp)?;
             target.copy_from_slice(

@@ -1,6 +1,6 @@
 # screenshots design system
 
-A native GPUI Kit workbench with three appearances. The image is the work; the
+A native GPUI workbench with three appearances. The image is the work; the
 interface helps it move from capture to annotation to explicit output.
 
 ## Appearances
@@ -8,8 +8,8 @@ interface helps it move from capture to annotation to explicit output.
 | Appearance | Character | Geometry | UI fonts |
 | --- | --- | --- | --- |
 | Dark | Neutral charcoal, grayscale controls, restrained borders | 6px controls / 8px panels | Segoe UI / system / Cantarell |
-| Oldschool | Compact task menu, blue selection, colorful function icons | Square controls, Kit small tools | Segoe UI / DejaVu Sans |
-| Classic (default) | One Dark workbench: slim Kit TitleBar, dense controls; editor `#282c33`, panels `#2f343e`, accent `#74ade8` | 4px controls / 4px panels, 33px titlebar, 16px rem / 14px body | Segoe UI / system / Cantarell |
+| Oldschool | Compact task menu, blue selection, colorful function icons | Square controls, small tools | Segoe UI / DejaVu Sans |
+| Classic (default) | One Dark workbench: slim title bar, dense controls; editor `#282c33`, panels `#2f343e`, accent `#74ade8` | 4px controls / 4px panels, 33px titlebar, 16px rem / 14px body | Segoe UI / system / Cantarell |
 
 Classic is the startup and settings fallback, also for retired or unknown saved
 values; an explicit Dark or Oldschool choice remains that appearance. All
@@ -56,24 +56,34 @@ never changes annotation colors, masks or exported pixels.
 
 ## Components, tokens and interaction
 
-GPUI Kit 0.9.1 owns standard control behavior. Use its Settings, Command, Popover,
-PopupMenu, Button, Switch, Input, Checkbox, RadioGroup, Empty, StatusBar, Kbd and TitleBar components for application
-commands, forms and the window caption. Every native window mounts the Kit Base
-Root. Decorated windows use `TitleBar::window_options()` so the caption follows
+The controls are the app's own, in `crates/app-ui/src/ui`: Settings, Command, Popover,
+PopupMenu, Dialog, Notification, Tooltip, Button, Switch, Input, Checkbox, RadioGroup,
+Slider, Progress, Empty, StatusBar, Kbd, Icon and TitleBar. Use them for application
+commands, forms and the window caption, and add a new one only when the app needs it.
+Behavior without looks comes from `gpui-base`: text input, focus order, keys and the roles
+for screen readers. Every native window mounts its Root. Decorated windows use `TitleBar::window_options()` so the caption follows
 the appearance. Capture overlays stay undecorated. On Windows the tray popup and other process-owned `HMENU` menus opt into
 native dark mode with the (currently always-dark) appearance. Explorer jump
 lists still follow the system. The application retains
 explicit typed access to the content inside that Root for native lifecycle jobs.
 
-`theme.rs` applies product palettes through `Theme::update`, keeping styled tokens
-and Base projections synchronized. Dark, Oldschool and Classic remain app preferences;
-annotation colors are document data. Kit initialization is deferred until a UI
-window is needed, preserving resident startup readiness. Optional script, speech,
+`ui/tokens.rs` is the one place for colors, distances, text sizes, corners, control
+sizes, durations and curves. It uses plain numbers (hex colors, rem, px, milliseconds,
+`cubic-bezier`), so a website can take over the same values. `ui/theme.rs` turns the chosen palette
+into what GPUI draws with and hands it to `gpui-base`; `theme.rs` keeps the choice.
+Dark, Oldschool and Classic remain app preferences; annotation colors are document data.
+The controls are set up only when a UI window is needed, preserving resident startup readiness. Optional script, speech,
 syntax and profiling runtimes are not enabled.
 
 The custom image canvas, annotation metadata and pre-insert-bounded source-label
 editor remain domain code. Label raster fonts are independent of UI appearance.
-Search uses retained Kit Input state, admits at most 512 UTF-8 bytes and releases
+Every control shows when it is hovered, pressed, focused by keyboard and disabled. Buttons
+change their fill, boxes and switches react together with their label, and fields lift their border.
+Keyboard focus adds a colored border and a soft 3px band; a mouse press does not. Movement
+is short (120–280 ms), runs only while something visibly changes, and follows the
+system's "reduce motion".
+
+Search uses retained input state, admits at most 512 UTF-8 bytes and releases
 its input/subscription when the page closes. Menus dispatch revision-scoped
 commands so a stale popup cannot affect a newly loaded page.
 

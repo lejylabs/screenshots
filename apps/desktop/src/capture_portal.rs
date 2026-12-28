@@ -31,7 +31,7 @@ pub(crate) fn run(args: &[OsString]) -> Result<()> {
     let mut cursor = None;
     let mut delay = None;
     let mut recipe = None;
-    for pair in args[2..].chunks_exact(2) {
+    for pair in args[2..].as_chunks::<2>().0 {
         match pair[0].to_str() {
             Some("--cursor") => {
                 ensure!(cursor.is_none(), "Duplicate cursor option");
@@ -111,7 +111,7 @@ pub(crate) fn run_scroll(args: &[OsString]) -> Result<()> {
         "Manual scrolling output requires .png"
     );
     let mut values = [None; 5];
-    for pair in args[2..].chunks_exact(2) {
+    for pair in args[2..].as_chunks::<2>().0 {
         let index = match pair[0].to_str() {
             Some("--width") => 0,
             Some("--height") => 1,

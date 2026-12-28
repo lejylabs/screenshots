@@ -139,7 +139,7 @@ impl CaptureWorkspace {
                     .mb_2()
                     .icon(
                         ui_icon(cx, "capture-options", 16.)
-                            .text_color(colors.button_primary_foreground),
+                            .text_color(colors.primary_foreground),
                     )
                     .label(tr("New screenshot"))
                     .tooltip(tr("Freeze the screen, pick an area or window, then annotate, copy or save"))

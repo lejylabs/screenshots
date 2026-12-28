@@ -1,6 +1,6 @@
 //! Isolated GPUI lifecycle checks: synthetic pixels, no native registrations or user clipboard.
 use super::*;
-use gpui::test::TestWindowExt;
+use crate::ui::test::TestWindowExt;
 use gpui::{AppContext, TestAppContext};
 
 fn workspace(cx: &mut TestAppContext) -> WindowHandle<CaptureWorkspace> {

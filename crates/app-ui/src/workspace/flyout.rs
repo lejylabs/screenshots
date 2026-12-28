@@ -1,11 +1,11 @@
 //! Sidebar menus: resting on an entry opens its menu, moving on switches, leaving closes it.
 //! A click or a key opens it to stay. One pending one-shot timer at most, none while idle.
 use super::*;
-use gpui::component::WindowExt as _;
+use crate::ui::WindowExt as _;
 use gpui::{Entity, FocusHandle, Subscription, Task};
 use std::time::Duration;
 
-pub(super) type Menu = gpui::component::menu::PopupMenu;
+pub(super) type Menu = crate::ui::PopupMenu;
 type BuildMenu =
     fn(Menu, &gpui::WeakEntity<CaptureWorkspace>, &mut Window, &mut Context<Menu>) -> Menu;
 

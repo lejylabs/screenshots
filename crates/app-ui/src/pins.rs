@@ -274,7 +274,7 @@ impl Pin {
                 .background_spawn(async move {
                     let size = picture.size(0);
                     let mut pixels = picture.as_bytes(0).unwrap_or_default().to_vec();
-                    for pixel in pixels.chunks_exact_mut(4) {
+                    for pixel in pixels.as_chunks_mut::<4>().0 {
                         pixel.swap(0, 2);
                     }
                     let image =
@@ -302,7 +302,7 @@ impl Pin {
 
 impl Render for Pin {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        use gpui::component::ActiveTheme as _;
+        use crate::ui::ActiveTheme as _;
         use workspace::ui_button;
         let colors = cx.theme().colors;
         let this = cx.entity().downgrade();

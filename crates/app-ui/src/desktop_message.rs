@@ -386,7 +386,7 @@ impl DesktopMessage {
 
 impl Render for DesktopMessage {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        use gpui::component::ActiveTheme as _;
+        use crate::ui::ActiveTheme as _;
         use workspace::ui_button;
         let state = self.owner.read(cx);
         let running = self.content.upload && state.upload_cancel.is_some();

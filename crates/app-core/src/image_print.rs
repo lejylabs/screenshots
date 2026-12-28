@@ -67,7 +67,7 @@ pub fn write_print_postscript(
     )?;
     let mut bytes = Vec::with_capacity(64 * 1024);
     const HEX: &[u8; 16] = b"0123456789abcdef";
-    for (index, pixel) in image.as_raw().chunks_exact(4).enumerate() {
+    for (index, pixel) in image.as_raw().as_chunks::<4>().0.iter().enumerate() {
         if bytes.len() + 7 > 64 * 1024 {
             ensure!(!cancelled(), "Print canceled; spool outcome is unknown");
             output.write_all(&bytes)?;

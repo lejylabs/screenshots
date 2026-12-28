@@ -1,5 +1,18 @@
 # Maintained native dependency families
 
+Own controls instead of GPUI Kit (2026-12-28): gpui-kit and gpui-component are out of the build,
+together with the local copy of gpui-component. The app talks to `gpui` 0.3.0 directly and draws its
+controls in `crates/app-ui/src/ui`. 68 packages left Cargo.lock, among them the dormant `gpui-fast`
+platforms, rust-i18n and notify; none was added.
+
+`gpui-base` 1.1.0 stays, unchanged from crates.io. It does not depend on gpui-component and supplies
+what is costly and risky to write again: text input with selection, undo, clipboard, input methods
+and masked fields, focus order, and the roles, names and states for screen readers. It has no look of
+its own. Its license, Apache-2.0, is the one GPUI has. When GPUI is raised, `gpui-base` has to match.
+
+Windows and macOS keep the system's own edit menu in text fields. For that app-ui uses `windows-sys`
+and the `objc2` crates directly; both were already in the build.
+
 Move to GPUI Kit 1.1 (2026-12-27): the UI uses gpui-kit, gpui-base and gpui-component 1.1.0 on Zed's
 published `gpui` 0.3.0 family instead of the `gpui-pre` 0.3.12 snapshot. xcap 0.11.0, HarfRust
 0.16.2, Skrifa 0.50.0, moxcms 0.9.3, AccessKit 0.25.2 with its adapters, and AT-SPI 0.30.0 moved
@@ -14,15 +27,14 @@ became `gpui`, `gpui_platform_windows`, `gpui_platform_linux`, `gpui_platform_ma
 
 These stay behind the latest release, or stay as a copy, on purpose:
 
-- resvg/usvg 0.50 instead of 0.51 in GPUI and GPUI Component. 0.51 replaces the font selection
+- resvg/usvg 0.50 instead of 0.51 in GPUI. 0.51 replaces the font selection
   interface that GPUI's SVG renderer is built on. 0.50 needs HarfRust 0.15 and Skrifa 0.49, which
   are therefore in the build beside the editor's HarfRust 0.16.2 and Skrifa 0.50.
 - cosmic-text 0.19 uses HarfRust 0.5. The local copy only raises fontdb.
 - `image` 0.25.10 requires moxcms 0.8, so app-core's 0.9.3 is a second version. See
   `color-managed-input.md`.
 - atspi and accesskit_unix still require zbus 5 upstream, whose parts are unmaintained.
-- GPUI, GPUI Component and cosmic-text would otherwise bring in ttf-parser and paste, which are
-  unmaintained. With the published packages alone, `cargo deny check advisories` fails.
+- GPUI and cosmic-text would otherwise bring in ttf-parser, which is unmaintained. With the published packages alone, `cargo deny check advisories` fails.
 
 `App::open_window` is asynchronous since GPUI 0.3. The app opens its windows with
 `open_window_sync`, which the local GPUI copy makes public, so capture admission and error handling
@@ -100,9 +112,9 @@ is separate from AccessKit's existing dedicated thread. This source-derived
 bound is not an idle CPU, RAM or native-keyring measurement.
 
 The active application graph across supported native targets uses these
-maintained families. Cargo.lock also records GPUI Kit's dormant optional
+maintained families. Cargo.lock also records gpui-base's dormant optional
 `gpui-fast` backend and its older dependencies; the application does not select
-that backend. This is not an all-features claim for upstream Kit.
+that backend. This is not an all-features claim for upstream gpui-base.
 
 Current evidence: `cargo check --workspace` passed and `cargo deny check
 advisories` reports `advisories ok` with the default policy and no ignores.

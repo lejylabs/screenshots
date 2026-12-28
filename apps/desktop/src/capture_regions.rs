@@ -51,7 +51,7 @@ fn options(args: &[OsString]) -> Result<Options> {
     );
     let mut regions = Vec::with_capacity((args.len() - 1) / 5);
     let mut crop_bytes = 0u64;
-    for group in args[1..].chunks_exact(5) {
+    for group in args[1..].as_chunks::<5>().0 {
         let display = group[0].to_str().context("Display ID must be UTF-8")?;
         ensure!(
             !display.is_empty() && display.len() <= 64 && !display.chars().any(char::is_control),

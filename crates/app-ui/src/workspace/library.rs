@@ -1,10 +1,7 @@
 //! All images in one place: a picture grid and, for the chosen image, what to do with it.
 use super::*;
 use crate::upload_source::{CardUpload, UploadTarget};
-use gpui::component::{
-    empty::{Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyMediaVariant, EmptyTitle},
-    menu::{ContextMenuExt as _, PopupMenu},
-};
+use crate::ui::{ContextMenuExt as _, Empty, PopupMenu};
 
 const CARD_WIDTH: f32 = 176.;
 const THUMB_HEIGHT: f32 = 112.;
@@ -120,7 +117,7 @@ fn image_menu(
 impl CaptureWorkspace {
     /// Follows the entry in the detail panel, so a draft never lands on another image.
     pub(super) fn init_tags_input(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        use gpui::component::input::{InputEvent, InputState};
+        use crate::ui::{InputEvent, InputState};
         let focused = (self.page == ControlPage::History)
             .then(|| self.focused_entry())
             .flatten()
@@ -412,48 +409,34 @@ impl CaptureWorkspace {
     fn render_empty(&self, page: Page, cx: &mut Context<Self>) -> impl IntoElement {
         let searching = !self.history_query.trim().is_empty()
             || self.history_filter != app_core::HistoryFilter::All;
-        let empty = Empty::new().py_12().header(
-            EmptyHeader::new()
-                .media(
-                    EmptyMedia::new()
-                        .with_variant(EmptyMediaVariant::Icon)
-                        .child(ui_icon(
-                            cx,
-                            if searching { "search-commands" } else { "capture-options" },
-                            22.,
-                        )),
-                )
-                .title(EmptyTitle::new().child(tr(if searching {
-                    "No matching images"
-                } else {
-                    "No screenshots yet"
-                })))
-                .description(EmptyDescription::new().child(tr(if searching {
-                    "Try another word or show all images."
-                } else {
-                    "Pick an area or a window, then copy, save or annotate it. You can also drop an image here."
-                }))),
-        );
+        let empty = Empty::new(
+            ui_icon(cx, if searching { "search-commands" } else { "capture-options" }, 22.),
+            tr(if searching { "No matching images" } else { "No screenshots yet" }),
+            tr(if searching {
+                "Try another word or show all images."
+            } else {
+                "Pick an area or a window, then copy, save or annotate it. You can also drop an image here."
+            }),
+        )
+        .py_12();
         if searching {
             return empty;
         }
-        empty.content(
-            EmptyContent::new().child(
-                div()
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .gap_3()
-                    .child(ui_button(
-                        cx,
-                        "workspace-annotate",
-                        "New screenshot",
-                        page.unavailable,
-                        true,
-                        cx.listener(|this, _, _, cx| this.select_region_to_edit(cx)),
-                    ))
-                    .child(key_hint("n", cx)),
-            ),
+        empty.child(
+            div()
+                .flex()
+                .items_center()
+                .justify_center()
+                .gap_3()
+                .child(ui_button(
+                    cx,
+                    "workspace-annotate",
+                    "New screenshot",
+                    page.unavailable,
+                    true,
+                    cx.listener(|this, _, _, cx| this.select_region_to_edit(cx)),
+                ))
+                .child(key_hint("n", cx)),
         )
     }
 
@@ -634,7 +617,7 @@ impl CaptureWorkspace {
                                 view.opacity(0.).group_hover(group, |view| view.opacity(1.))
                             })
                             .child(
-                                gpui::component::checkbox::Checkbox::new("select-history-entry")
+                                crate::ui::Checkbox::new("select-history-entry")
                                     .accessibility_label(tr(format!("Select {name}")))
                                     .checked(selected)
                                     .small()
@@ -735,11 +718,11 @@ impl CaptureWorkspace {
                 .when(failed, |view| view.text_color(colors.danger))
                 .child(tr(text))
                 .children(percent.map(|percent| {
-                    gpui::component::progress::Progress::new("card-upload-progress").value(percent)
+                    crate::ui::Progress::new("card-upload-progress").value(percent)
                 }))
                 .when_some(error, |view, error| {
                     view.tooltip(move |window, cx| {
-                        gpui::component::tooltip::Tooltip::new(tr(error.clone())).build(window, cx)
+                        crate::ui::Tooltip::new(tr(error.clone())).build(window, cx)
                     })
                 }),
         )

@@ -915,7 +915,7 @@ mod tests {
         assert!(!plan.contains("TEMP B-TREE"), "{plan}");
         let png = root.join("Holiday-Grüße.png");
         image::RgbaImage::new(2, 3).save(&png)?;
-        import_capture_files(&database, &[png.clone()])?;
+        import_capture_files(&database, std::slice::from_ref(&png))?;
         let entry = search(&database, None, HistoryFilter::Imports, "HOLID grü")?
             .pop()
             .unwrap();
@@ -951,7 +951,7 @@ mod tests {
         image::RgbaImage::new(4, 5).save(&imported)?;
         image::RgbaImage::new(6, 7).save(&replacement)?;
         record_saved_capture(&database, &original)?;
-        import_capture_files(&database, &[imported.clone()])?;
+        import_capture_files(&database, std::slice::from_ref(&imported))?;
         let initial = capture_history_page(&database, None)?;
         let entry = initial
             .iter()
