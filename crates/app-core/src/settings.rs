@@ -448,6 +448,15 @@ impl CapturePreferences {
             })
     }
 
+    /// A backup never turns on sending pictures; that stays a decision made on this computer.
+    fn stop_automatic_uploads(&mut self) {
+        self.upload_after_capture = false;
+        self.upload_watched = false;
+        for shortcut in &mut self.shortcuts {
+            shortcut.upload = false;
+        }
+    }
+
     pub fn validated(mut self) -> Result<Self> {
         self.shortcuts = CustomShortcut::validated(self.shortcuts)?;
         self.themes = CustomTheme::validated(self.themes)?;
@@ -877,6 +886,7 @@ impl CaptureSettings {
         settings.validate_backup()?;
         settings.hotkeys = settings.hotkeys.validated()?;
         settings.preferences = settings.preferences.validated()?;
+        settings.preferences.stop_automatic_uploads();
         settings.filename_template = settings.filename_template.trim().to_owned();
         settings.upload_task_defaults =
             validate_upload_task_defaults(&settings.upload_task_defaults)?;
@@ -895,11 +905,7 @@ impl CaptureSettings {
     fn import_at(path: &Path, fallback: PathBuf) -> Result<(Self, bool)> {
         let mut settings = Self::read_file(path)?;
         settings.validate_backup()?;
-        // A backup never turns on sending pictures; that stays a decision made on this computer.
-        settings.preferences.upload_after_capture = false;
-        for shortcut in &mut settings.preferences.shortcuts {
-            shortcut.upload = false;
-        }
+        settings.preferences.stop_automatic_uploads();
         if settings.output_directory.is_dir() {
             return Ok((settings, false));
         }
@@ -1554,6 +1560,39 @@ mod tests {
                 CaptureSettings::load_at(&path, dir.clone())?.theme,
                 UiTheme::Classic
             );
+        }
+        fs::remove_dir_all(dir)?;
+        Ok(())
+    }
+
+    #[test]
+    fn no_import_turns_on_automatic_uploads() -> Result<()> {
+        let dir = std::env::temp_dir().join(format!("screenshots-import-{}", uuid::Uuid::new_v4()));
+        fs::create_dir_all(&dir)?;
+        let backup = dir.join("backup.json");
+        let preferences = CapturePreferences {
+            upload_after_capture: true,
+            upload_watched: true,
+            watched_folders: vec![dir.to_str().unwrap().into()],
+            shortcuts: vec![CustomShortcut {
+                keys: "Ctrl+Alt+U".into(),
+                action: ShortcutAction::Region,
+                output: None,
+                upload: true,
+            }],
+            ..Default::default()
+        };
+        assert!(preferences.uploads_by_itself());
+        CaptureSettings::for_directory(dir.clone())?
+            .with_preferences(preferences.clone())
+            .export_at(&backup)?;
+        let (plain, _) = CaptureSettings::import(&backup, dir.clone())?;
+        let (with_formats, _, _) = CaptureSettings::import_with_formats(&backup, dir.clone())?;
+        for imported in [plain.preferences, with_formats.preferences] {
+            assert!(!imported.uploads_by_itself() && !imported.upload_watched);
+            // Everything else is taken over.
+            assert_eq!(imported.watched_folders, preferences.watched_folders);
+            assert_eq!(imported.shortcuts[0].keys, preferences.shortcuts[0].keys);
         }
         fs::remove_dir_all(dir)?;
         Ok(())

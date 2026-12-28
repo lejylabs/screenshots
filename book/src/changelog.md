@@ -8,6 +8,7 @@ Already in the nightly builds.
 
 - 17 color themes, dark and light: Ayu, Catppuccin, Cobalt, Dracula, GitHub, Gruvbox, Monokai, Nord, One Light, Solarized and Tokyo Night. The appearance is now chosen from a menu.
 - [Themes of your own](settings.md#themes): change the colors in the app and share them as a small JSON file.
+- Fixed: importing a settings backup could turn on automatic uploads. They now always stay off until you turn them on.
 
 ## 0.1.0
 

@@ -7,7 +7,7 @@
 | Library | `%LOCALAPPDATA%\lejylabs\screenshots\data` |
 | Upload logins | Windows Credential Manager |
 
-**Settings → General → Backup** exports and imports settings, without destinations, history, pictures or logins.
+**Settings → General → Backup** exports and imports settings, without destinations, history, pictures or logins. An import never turns on automatic uploads; do that yourself afterwards if you want them.
 
 | Settings page | What you find there |
 | --- | --- |
