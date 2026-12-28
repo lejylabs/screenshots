@@ -16,7 +16,7 @@ use std::{
     sync::{
         Arc, Mutex,
         atomic::{AtomicBool, AtomicU8, AtomicU64, Ordering},
-        mpsc::{TrySendError, sync_channel},
+        mpsc::{Receiver, TrySendError, sync_channel},
     },
     time::{Duration, Instant},
 };
@@ -252,6 +252,36 @@ impl Staging {
 impl Drop for Staging {
     fn drop(&mut self) {
         let _ = std::fs::remove_file(&self.0);
+    }
+}
+
+/// Pictures on their way to the GIF writer: one being written and two waiting.
+const GIF_PICTURES: usize = 3;
+
+/// Copies pictures into buffers the writer has finished with.
+struct PictureCopies {
+    returned: Receiver<Vec<u8>>,
+    /// Buffers that are with the writer or on their way back.
+    away: usize,
+}
+
+impl PictureCopies {
+    /// `None` while the writer still has all buffers; nothing is copied then.
+    fn copy(&mut self, picture: &[u8]) -> Option<Vec<u8>> {
+        let mut buffer = None;
+        // Only one buffer is kept for reuse. Others were needed while the writer was behind.
+        while let Ok(returned) = self.returned.try_recv() {
+            self.away -= 1;
+            buffer = Some(returned);
+        }
+        if self.away == GIF_PICTURES {
+            return None;
+        }
+        self.away += 1;
+        let mut buffer = buffer.unwrap_or_default();
+        buffer.clear();
+        buffer.extend_from_slice(picture);
+        Some(buffer)
     }
 }
 
@@ -495,21 +525,31 @@ fn record(
             std::thread::scope(|scope| {
                 // Choosing colors takes longer than taking a picture. At most two wait; further
                 // ones are left out and the one before stays visible longer.
-                let (send, receive) = sync_channel::<(Vec<u8>, Duration)>(2);
+                let (send, receive) = sync_channel::<(Vec<u8>, Duration)>(GIF_PICTURES - 1);
+                let (give_back, returned) = sync_channel(GIF_PICTURES);
+                let mut copies = PictureCopies { returned, away: 0 };
                 let writer = scope.spawn(move || -> Result<GifRecording<_>> {
                     for (picture, at) in receive {
                         gif.push(&picture, at)?;
+                        let _ = give_back.try_send(picture);
                     }
                     Ok(gif)
                 });
                 let mut writing = true;
                 let length = take(&mut |step| {
-                    if let Step::Picture(picture, at) = step
-                        && let Err(TrySendError::Disconnected(_)) =
-                            send.try_send((picture.to_vec(), at))
-                    {
-                        writing = false;
-                        control.stop();
+                    if let Step::Picture(picture, at) = step {
+                        // A writer that failed gives nothing back, so ask it directly.
+                        let sent = match copies.copy(picture) {
+                            Some(picture) => !matches!(
+                                send.try_send((picture, at)),
+                                Err(TrySendError::Disconnected(_))
+                            ),
+                            None => !writer.is_finished(),
+                        };
+                        if !sent {
+                            writing = false;
+                            control.stop();
+                        }
                     }
                     Ok(())
                 });
@@ -850,6 +890,24 @@ fn pump() {
 mod tests {
     use super::*;
     use crate::recording_edit::video_picture;
+
+    #[test]
+    fn picture_copies_are_reused_bounded_and_dropped_after_a_backlog() {
+        let (give_back, returned) = sync_channel(GIF_PICTURES);
+        let mut copies = PictureCopies { returned, away: 0 };
+        let first = copies.copy(&[1; 64]).unwrap();
+        let address = first.as_ptr();
+        give_back.send(first).unwrap();
+        let again = copies.copy(&[2; 64]).unwrap();
+        assert_eq!((again.as_ptr(), again.as_slice()), (address, [2; 64].as_slice()));
+        let waiting = [copies.copy(&[3; 64]).unwrap(), copies.copy(&[4; 64]).unwrap()];
+        assert!(copies.copy(&[5; 64]).is_none());
+        for buffer in waiting.into_iter().chain([again]) {
+            give_back.send(buffer).unwrap();
+        }
+        assert_eq!(copies.copy(&[6; 64]).unwrap(), [6; 64]);
+        assert_eq!(copies.away, 1);
+    }
 
     #[test]
     fn a_drawn_video_is_encoded_upright_with_its_colors_and_times() -> Result<()> {

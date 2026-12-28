@@ -28,6 +28,14 @@ const MAX_VISIBLE: usize = 10;
 /// How often the list looks at its deadlines. It only does while a message is there.
 const ADVANCE: Duration = Duration::from_millis(50);
 
+fn stack_motion() -> ToastMotion {
+    ToastMotion {
+        duration: Duration::from_millis(motion::TOAST),
+        exit_duration: Duration::from_millis(motion::TOAST_EXIT),
+        ..ToastMotion::sonner()
+    }
+}
+
 #[derive(Clone, Copy)]
 enum Kind {
     Success,
@@ -190,7 +198,7 @@ pub(super) struct NotificationList {
 impl NotificationList {
     pub fn new(cx: &mut Context<Self>) -> Self {
         Self {
-            messages: ToastManager::new(ToastMotion::sonner()),
+            messages: ToastManager::new(stack_motion()),
             next_id: 0,
             stack: ToastStackState::default(),
             focus: cx.focus_handle().tab_stop(true),
@@ -278,6 +286,7 @@ impl Render for NotificationList {
                     ToastStack::new("notification-list", self.stack.clone()),
                     |stack, (id, message, _)| stack.item(("message", *id), message.clone()),
                 )
+                .motion(stack_motion())
                 .placement(Anchor::TopRight)
                 .focus_handle(self.focus.clone())
                 .v_flex()

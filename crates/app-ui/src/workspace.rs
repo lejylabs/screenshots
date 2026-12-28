@@ -455,30 +455,35 @@ impl Render for CaptureWorkspace {
         }
         // Beside the grid, the chosen image must stay in view while the grid scrolls.
         let fixed = self.page == ControlPage::History && library::side_by_side(page.width);
-        let content = div()
-            .flex()
-            .flex_col()
-            .gap_4()
-            .when(dense, |content| content.gap_2())
-            .p(px(padding))
-            .when(fixed, |content| content.size_full().pb_0())
-            .children(self.render_running_work(cx))
-            .child(match self.page {
-                ControlPage::Uploads => self.render_uploads(cx),
-                ControlPage::Sources => self.render_sources(page, cx),
-                ControlPage::History | ControlPage::Settings => self.render_library(page, cx),
-            });
-        let area = div()
-            .id("control-content")
-            .flex_1()
-            .min_w_0()
-            .min_h_0()
-            .h_full();
-        let content = if fixed {
-            area.child(content).into_any_element()
-        } else {
-            area.overflow_y_scrollbar().child(content).into_any_element()
+        let shown = match self.page {
+            ControlPage::Uploads => Some(self.render_uploads(cx)),
+            ControlPage::Sources => Some(self.render_sources(page, cx)),
+            ControlPage::History => Some(self.render_library(page, cx)),
+            // The settings have their own navigation and fill the window.
+            ControlPage::Settings => None,
         };
+        let content = shown.map(|shown| {
+            let content = div()
+                .flex()
+                .flex_col()
+                .gap_4()
+                .when(dense, |content| content.gap_2())
+                .p(px(padding))
+                .when(fixed, |content| content.size_full().pb_0())
+                .children(self.render_running_work(cx))
+                .child(shown);
+            let area = div()
+                .id("control-content")
+                .flex_1()
+                .min_w_0()
+                .min_h_0()
+                .h_full();
+            if fixed {
+                area.child(content).into_any_element()
+            } else {
+                area.overflow_y_scrollbar().child(content).into_any_element()
+            }
+        });
         let drop_owner = cx.entity().downgrade();
         div()
             .id("capture-home")
@@ -526,17 +531,16 @@ impl Render for CaptureWorkspace {
             .on_action(cx.listener(|this, _: &ShowSettings, window, cx| { window.focus(&this.focus_handle, cx); this.show_page(ControlPage::Settings, cx); }))
             .on_action(|_: &Quit, _, cx| cx.defer(close_application))
             .child(self.render_window_titlebar(cx))
-            .child(if self.page == ControlPage::Settings {
-                self.render_settings(page, cx).into_any_element()
-            } else {
-                div()
+            .child(match content {
+                None => self.render_settings(page, cx).into_any_element(),
+                Some(content) => div()
                     .flex()
                     .flex_1()
                     .min_h_0()
                     .min_w_0()
                     .child(self.render_nav(cx))
                     .child(content)
-                    .into_any_element()
+                    .into_any_element(),
             })
             .child(self.render_status(cx))
     }

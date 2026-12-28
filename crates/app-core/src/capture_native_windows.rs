@@ -324,8 +324,24 @@ pub(super) fn apply_cursor(image: &mut RgbaImage, origin_x: i32, origin_y: i32) 
     if cursor.flags & CURSOR_SHOWING == 0 {
         return Ok(());
     }
-    let icon = Icon(unsafe { CopyIcon(cursor.hCursor) });
-    ensure!(!icon.0.is_null(), "Cannot snapshot native cursor");
+    draw_cursor(
+        image,
+        cursor.hCursor,
+        [cursor.ptScreenPos.x, cursor.ptScreenPos.y],
+        [origin_x, origin_y],
+    )
+}
+fn draw_cursor(
+    image: &mut RgbaImage,
+    handle: HCURSOR,
+    [screen_x, screen_y]: [i32; 2],
+    [origin_x, origin_y]: [i32; 2],
+) -> Result<()> {
+    let icon = Icon(unsafe { CopyIcon(handle) });
+    if icon.0.is_null() {
+        // No pointer is set, or its program closed in the meantime: nothing to draw.
+        return Ok(());
+    }
     let mut info = ICONINFO::default();
     ensure!(
         unsafe { GetIconInfo(icon.0, &mut info) } != 0,
@@ -364,21 +380,25 @@ pub(super) fn apply_cursor(image: &mut RgbaImage, origin_x: i32, origin_y: i32) 
         .is_some_and(|pixels| pixels.pixels().any(|pixel| pixel[3] != 0))
     {
         let mut pixels = pixels.take().unwrap();
-        for pixel in pixels.pixels_mut().filter(|pixel| pixel[3] == 0) {
-            pixel.0[..3].fill(0);
+        // Windows keeps the colors of a pointer apart from its alpha.
+        for pixel in pixels.pixels_mut() {
+            let alpha = u16::from(pixel[3]);
+            for channel in &mut pixel.0[..3] {
+                *channel = ((u16::from(*channel) * alpha + 127) / 255) as u8;
+            }
         }
         return CaptureCursorImage {
             pixels,
-            screen_x: cursor.ptScreenPos.x,
-            screen_y: cursor.ptScreenPos.y,
+            screen_x,
+            screen_y,
             hotspot_x: info.xHotspot,
             hotspot_y: info.yHotspot,
         }
         .compose(image, origin_x, origin_y);
     }
     let (mask, stride) = mask_bitmap(dc.0, mask.0, width, mask_height)?;
-    let left = i64::from(cursor.ptScreenPos.x) - i64::from(info.xHotspot) - i64::from(origin_x);
-    let top = i64::from(cursor.ptScreenPos.y) - i64::from(info.yHotspot) - i64::from(origin_y);
+    let left = i64::from(screen_x) - i64::from(info.xHotspot) - i64::from(origin_x);
+    let top = i64::from(screen_y) - i64::from(info.yHotspot) - i64::from(origin_y);
     crate::capture_options::compose_mask_cursor(
         image,
         (left, top),
@@ -427,6 +447,25 @@ fn geometry(window: &xcap::Window) -> Result<([i32; 4], [i32; 4], u32)> {
         window.pid()?,
     ))
 }
+/// Moves the rows of `area` to the front of the same buffer; a window without its frame is nearly
+/// as large as the window, so a copy would need the memory twice.
+fn crop_in_place(image: RgbaImage, area: crate::PixelRegion) -> Result<RgbaImage> {
+    ensure!(
+        u64::from(area.x) + u64::from(area.width) <= u64::from(image.width())
+            && u64::from(area.y) + u64::from(area.height) <= u64::from(image.height()),
+        "The area is outside the captured window"
+    );
+    let source_row = image.width() as usize * 4;
+    let row = area.width as usize * 4;
+    let mut pixels = image.into_raw();
+    for y in 0..area.height as usize {
+        let start = (area.y as usize + y) * source_row + area.x as usize * 4;
+        pixels.copy_within(start..start + row, y * row);
+    }
+    pixels.truncate(area.height as usize * row);
+    RgbaImage::from_raw(area.width, area.height, pixels).context("The cropped window is incomplete")
+}
+
 pub(super) fn capture_window(
     window: &xcap::Window,
     options: &CaptureOptions,
@@ -473,14 +512,15 @@ pub(super) fn capture_window(
                 && client[1] < client[3],
             "Native client bounds do not fit captured frame"
         );
-        image = image::imageops::crop_imm(
-            &image,
-            (client[0] - full[0]) as u32,
-            (client[1] - full[1]) as u32,
-            (client[2] - client[0]) as u32,
-            (client[3] - client[1]) as u32,
-        )
-        .to_image();
+        image = crop_in_place(
+            image,
+            crate::PixelRegion {
+                x: (client[0] - full[0]) as u32,
+                y: (client[1] - full[1]) as u32,
+                width: (client[2] - client[0]) as u32,
+                height: (client[3] - client[1]) as u32,
+            },
+        )?;
         origin = (client[0], client[1]);
     }
     options.flatten_window(&mut image);
@@ -577,4 +617,114 @@ fn capture_area(
     check()?;
     cancel()?;
     Ok(output)
+}
+
+#[cfg(test)]
+mod crop_tests {
+    use super::*;
+
+    #[test]
+    fn cropping_in_place_equals_a_copy_and_keeps_the_buffer() {
+        let source = RgbaImage::from_fn(7, 5, |x, y| image::Rgba([x as u8, y as u8, 3, 4]));
+        for [x, y, width, height] in [[0, 0, 7, 5], [1, 2, 5, 3], [0, 4, 7, 1], [6, 0, 1, 5]] {
+            let image = source.clone();
+            let address = image.as_ptr();
+            let area = crate::PixelRegion {
+                x,
+                y,
+                width,
+                height,
+            };
+            let cropped = crop_in_place(image, area).unwrap();
+            assert_eq!(cropped.as_ptr(), address);
+            assert_eq!(
+                cropped,
+                image::imageops::crop_imm(&source, x, y, width, height).to_image()
+            );
+        }
+        let outside = crate::PixelRegion {
+            x: 3,
+            y: 0,
+            width: 5,
+            height: 5,
+        };
+        assert!(crop_in_place(source, outside).is_err());
+    }
+}
+
+#[cfg(test)]
+mod cursor_tests {
+    use super::*;
+
+    /// What Windows itself paints for this pointer on an area of one gray value.
+    fn painted_by_windows(handle: HCURSOR, size: u32, background: u8) -> Result<RgbaImage> {
+        let info = BITMAPINFO {
+            bmiHeader: BITMAPINFOHEADER {
+                biSize: size_of::<BITMAPINFOHEADER>() as u32,
+                biWidth: size as i32,
+                biHeight: -(size as i32),
+                biPlanes: 1,
+                biBitCount: 32,
+                biCompression: BI_RGB,
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        // The bitmap owns `bits`, which are only used while it lives.
+        unsafe {
+            let dc = CreateCompatibleDC(null_mut());
+            let mut bits = null_mut();
+            let bitmap =
+                CreateDIBSection(dc, &info, DIB_RGB_COLORS, &mut bits, null_mut(), 0);
+            ensure!(!dc.is_null() && !bitmap.is_null() && !bits.is_null());
+            let previous = SelectObject(dc, bitmap);
+            let pixels =
+                std::slice::from_raw_parts_mut(bits.cast::<u8>(), (size * size * 4) as usize);
+            pixels.fill(background);
+            let drawn = DrawIconEx(dc, 0, 0, handle, 0, 0, 0, null_mut(), DI_NORMAL);
+            GdiFlush();
+            let mut bytes = pixels.to_vec();
+            SelectObject(dc, previous);
+            DeleteObject(bitmap);
+            DeleteDC(dc);
+            ensure!(drawn != 0);
+            for pixel in bytes.as_chunks_mut::<4>().0 {
+                pixel.swap(0, 2);
+                pixel[3] = 255;
+            }
+            RgbaImage::from_raw(size, size, bytes).context("size")
+        }
+    }
+
+    #[test]
+    fn every_system_pointer_is_drawn_like_windows_draws_it() -> Result<()> {
+        for name in [
+            IDC_ARROW, IDC_HAND, IDC_IBEAM, IDC_WAIT, IDC_APPSTARTING, IDC_NO, IDC_CROSS,
+            IDC_SIZEALL, IDC_HELP,
+        ] {
+            let handle = unsafe { LoadCursorW(null_mut(), name) };
+            ensure!(!handle.is_null());
+            let mut info = ICONINFO::default();
+            ensure!(unsafe { GetIconInfo(handle, &mut info) } != 0);
+            let _bitmaps = (Bitmap(info.hbmMask), Bitmap(info.hbmColor));
+            let hotspot = [info.xHotspot as i32, info.yHotspot as i32];
+            for background in [0, 90, 255] {
+                let [r, g, b] = [background; 3];
+                let mut image = RgbaImage::from_pixel(64, 64, image::Rgba([r, g, b, 255]));
+                draw_cursor(&mut image, handle, hotspot, [0, 0])?;
+                let expected = painted_by_windows(handle, 64, background)?;
+                for (own, native) in image.as_raw().iter().zip(expected.as_raw()) {
+                    assert!(own.abs_diff(*native) <= 2, "{own} instead of {native}");
+                }
+            }
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn a_missing_pointer_keeps_the_picture() {
+        let mut image = RgbaImage::from_pixel(2, 2, image::Rgba([1, 2, 3, 255]));
+        draw_cursor(&mut image, null_mut(), [0, 0], [0, 0]).unwrap();
+        assert!(image.pixels().all(|pixel| pixel.0 == [1, 2, 3, 255]));
+    }
 }

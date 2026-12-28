@@ -1205,12 +1205,20 @@ fn raster(
     }
     Ok(())
 }
-fn clip_visible(spec: &DocumentSpec, point: [f64; 2]) -> Result<bool> {
-    Ok(if let Some(clip) = &spec.clip {
-        clip.bounds.contains(clip.transform.inverse()?.point(point))
-    } else {
-        true
-    })
+/// The clip with its inverse, which is the same for every pixel.
+struct ClipTest(Option<(Rect, Affine)>);
+impl ClipTest {
+    fn new(spec: &DocumentSpec) -> Result<Self> {
+        Ok(Self(match &spec.clip {
+            Some(clip) => Some((clip.bounds, clip.transform.inverse()?)),
+            None => None,
+        }))
+    }
+    fn visible(&self, point: [f64; 2]) -> bool {
+        self.0
+            .as_ref()
+            .is_none_or(|(bounds, inverse)| bounds.contains(inverse.point(point)))
+    }
 }
 fn export_scene(
     mut scene: RgbaImage,
@@ -1220,6 +1228,7 @@ fn export_scene(
     work: &mut ImageWork<'_, impl Fn() -> bool>,
 ) -> Result<RgbaImage> {
     let spec = &snapshot.spec;
+    let clip = ClipTest::new(spec)?;
     let crop = spec.crop.unwrap_or(PixelRegion {
         x: 0,
         y: 0,
@@ -1247,13 +1256,10 @@ fn export_scene(
             for y in 0..cropped.height() {
                 for x in 0..cropped.width() {
                     work.pixel()?;
-                    if !clip_visible(
-                        spec,
-                        [
-                            x as f64 + crop.x as f64 + 0.5,
-                            y as f64 + crop.y as f64 + 0.5,
-                        ],
-                    )? {
+                    if !clip.visible([
+                        x as f64 + crop.x as f64 + 0.5,
+                        y as f64 + crop.y as f64 + 0.5,
+                    ]) {
                         cropped.put_pixel(x, y, Rgba([0; 4]));
                     }
                 }
@@ -1375,13 +1381,10 @@ fn export_scene(
                     && x - left < crop.width
                     && y - top < crop.height
                     && shifted.intersects(x, y)
-                    && clip_visible(
-                        spec,
-                        [
-                            x as f64 - translation[0] + 0.5,
-                            y as f64 - translation[1] + 0.5,
-                        ],
-                    )?
+                    && clip.visible([
+                        x as f64 - translation[0] + 0.5,
+                        y as f64 - translation[1] + 0.5,
+                    ])
                 {
                     output.put_pixel(x, y, Rgba([0, 0, 0, 255]));
                 }

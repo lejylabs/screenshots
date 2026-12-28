@@ -48,11 +48,30 @@ fn horizontal(
     Ok(())
 }
 
+/// The sums around one pixel. The divisions wait until its color is really needed.
+#[derive(Clone, Copy)]
+struct Surroundings<'a> {
+    sum: &'a [u64; 4],
+    count: u32,
+}
+
+impl Surroundings<'_> {
+    fn color(self) -> [u8; 4] {
+        let [r, g, b, a] = *self.sum;
+        [
+            r.checked_div(a).unwrap_or(0) as u8,
+            g.checked_div(a).unwrap_or(0) as u8,
+            b.checked_div(a).unwrap_or(0) as u8,
+            (a / u64::from(self.count)) as u8,
+        ]
+    }
+}
+
 /// Source-aligned, alpha-weighted 17x17 box blur with less than 300 KiB scratch.
 fn visit_blurred(
     source: &image::RgbaImage,
     area: PixelRegion,
-    mut write: impl FnMut(u32, u32, [u8; 4]),
+    mut write: impl FnMut(u32, u32, Surroundings<'_>),
     work: &mut crate::image_cancel::ImageWork<'_, impl Fn() -> bool>,
 ) -> Result<()> {
     let mut ring = vec![[0u64; 4]; ROWS * TILE_WIDTH as usize];
@@ -81,12 +100,10 @@ fn visit_blurred(
                 write(
                     x,
                     y,
-                    [
-                        sum[0].checked_div(sum[3]).unwrap_or(0) as u8,
-                        sum[1].checked_div(sum[3]).unwrap_or(0) as u8,
-                        sum[2].checked_div(sum[3]).unwrap_or(0) as u8,
-                        (sum[3] / u64::from(rows * columns)) as u8,
-                    ],
+                    Surroundings {
+                        sum,
+                        count: rows * columns,
+                    },
                 );
             }
             if y + 1 == area.y + area.height {
@@ -130,6 +147,18 @@ pub fn blur_preview_bgra(
         let width = (source.width() as f64 * scale).round().max(1.0) as u32;
         let height = (source.height() as f64 * scale).round().max(1.0) as u32;
         let mut preview = image::RgbaImage::new(width, height);
+        // Most source pixels have no place in the smaller preview.
+        let places = |source: u32, preview: u32| -> Vec<Option<u32>> {
+            let (source, preview) = (u64::from(source), u64::from(preview));
+            (0..source)
+                .map(|position| {
+                    let place = ((position + 1) * preview - 1) / source;
+                    (place * source / preview == position).then_some(place as u32)
+                })
+                .collect()
+        };
+        let columns = places(source.width(), width);
+        let rows = places(source.height(), height);
         visit_blurred(
             source,
             PixelRegion {
@@ -138,17 +167,11 @@ pub fn blur_preview_bgra(
                 width: source.width(),
                 height: source.height(),
             },
-            |x, y, mut color| {
-                let px =
-                    ((u64::from(x + 1) * u64::from(width) - 1) / u64::from(source.width())) as u32;
-                let py = ((u64::from(y + 1) * u64::from(height) - 1) / u64::from(source.height()))
-                    as u32;
-                if u64::from(px) * u64::from(source.width()) / u64::from(width) != u64::from(x)
-                    || u64::from(py) * u64::from(source.height()) / u64::from(height)
-                        != u64::from(y)
-                {
+            |x, y, around| {
+                let (Some(px), Some(py)) = (columns[x as usize], rows[y as usize]) else {
                     return;
-                }
+                };
+                let mut color = around.color();
                 color.swap(0, 2);
                 preview.put_pixel(px, py, image::Rgba(color));
             },
@@ -218,7 +241,9 @@ pub(crate) fn paint_blur(
                     width: end - start,
                     height: band[1] - band[0],
                 },
-                |x, y, color| output.put_pixel(x - crop.x, y - crop.y, image::Rgba(color)),
+                |x, y, around| {
+                    output.put_pixel(x - crop.x, y - crop.y, image::Rgba(around.color()));
+                },
                 work,
             )?;
         }
@@ -270,6 +295,25 @@ mod tests {
             display_geometry: None,
         }
     }
+    #[test]
+    fn a_smaller_preview_shows_the_blur_of_the_pixels_it_stands_for() -> Result<()> {
+        for [width, height] in [[1700, 90], [70, 1300]] {
+            let source = fixture(width, height).pixels;
+            let preview = blur_preview_bgra(&source, || false)?;
+            assert_eq!(preview.width().max(preview.height()), 1024);
+            for (x, y, pixel) in preview.enumerate_pixels().step_by(41) {
+                let mut expected = reference(
+                    &source,
+                    x * width / preview.width(),
+                    y * height / preview.height(),
+                );
+                expected.swap(0, 2);
+                assert_eq!(pixel.0, expected, "{x} {y}");
+            }
+        }
+        Ok(())
+    }
+
     #[test]
     fn streaming_blur_matches_reference_at_edges_alpha_and_tile_boundaries() -> Result<()> {
         for (width, height) in [(531, 25), (1, 19), (19, 1), (1, 1)] {

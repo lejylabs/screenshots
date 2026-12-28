@@ -2,6 +2,16 @@
 
 Downloads for every version are on the [releases page](https://github.com/lejylabs/screenshots/releases).
 
+## 0.1.3
+
+- Less memory in the tray: an image that was only copied is released after 2 minutes instead of 10 if no window is open. Until then you can still edit, save or pin it; closing the window starts the wait again.
+- Less memory while pasting bitmaps, recognizing text, pinning the last screenshot and capturing a window without its frame.
+- The preview of **Blur** appears sooner on large screenshots.
+- One click on the tray icon freezes the screen at once instead of waiting for a second click. A double-click still opens the window.
+- A shortcut or a click on the tray icon right after closing the window or the selection is no longer lost.
+- Fixed: with **Include the mouse pointer**, a screenshot failed and the window opened instead while the pointer was a hand, a busy ring or a "not allowed" sign.
+- Dialogs, messages, switches and tooltips finish their movement in about half the time, and the menus at the side open sooner.
+
 ## 0.1.2
 
 - New tools in the editor and on the frozen screen: **Speech balloon**, **Magnify**, **Insert image** (also with `Ctrl+V`) and **Cut out a strip**.

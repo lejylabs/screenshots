@@ -10,7 +10,7 @@ type BuildMenu =
     fn(Menu, &gpui::WeakEntity<CaptureWorkspace>, &mut Window, &mut Context<Menu>) -> Menu;
 
 /// Long enough that crossing the sidebar opens nothing.
-const OPEN_DELAY: Duration = Duration::from_millis(150);
+const OPEN_DELAY: Duration = Duration::from_millis(100);
 /// Long enough to cross the gap, or cut a corner, on the way into the menu.
 const CLOSE_DELAY: Duration = Duration::from_millis(300);
 

@@ -735,6 +735,37 @@ fn privacy_outside_crop_and_rotated_mask_shape() -> Result<()> {
 }
 
 #[test]
+fn a_rotated_crop_clips_pixels_and_privacy_masks_at_its_edges() -> Result<()> {
+    for redacted in [false, true] {
+        let mut input = source(32, 32);
+        input.pixels = Arc::new(RgbaImage::from_pixel(32, 32, Rgba([0, 0, 255, 255])));
+        let mut document = EditorDocument::from_image(input)?;
+        if redacted {
+            document.insert(layer(
+                1,
+                Rect::new(0.0, 0.0, 32.0, 32.0),
+                LayerKind::Redaction,
+            ))?;
+        }
+        document.set_crop(Some(crate::PixelRegion {
+            x: 12,
+            y: 12,
+            width: 8,
+            height: 8,
+        }))?;
+        document.transform_document(Affine::rotate(45.0, [16.0, 16.0]), [32, 32])?;
+        let output = document.snapshot().render(|| false)?.pixels;
+        let (width, height) = output.dimensions();
+        let inside = if redacted { [0, 0, 0, 255] } else { [0, 0, 255, 255] };
+        assert_eq!(output.get_pixel(width / 2, height / 2).0, inside);
+        for (x, y) in [(0, 0), (width - 1, 0), (0, height - 1), (width - 1, height - 1)] {
+            assert_eq!(output.get_pixel(x, y).0, [0; 4], "{redacted} {x} {y}");
+        }
+    }
+    Ok(())
+}
+
+#[test]
 fn rotated_and_sheared_bilinear_source_secrets_cannot_escape_through_clone_or_lens() -> Result<()> {
     for shear in [0.0, 0.3] {
         let (sin, cos) = 30f64.to_radians().sin_cos();

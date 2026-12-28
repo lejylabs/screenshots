@@ -10,6 +10,7 @@ pub enum DesktopEvent {
     Reopen,
     /// One left click on the tray icon; a second one can still make it a double-click.
     TrayClick,
+    TrayDoubleClick,
     Hotkey(global_hotkey::GlobalHotKeyEvent),
     Menu(tray_icon::menu::MenuEvent),
 }
@@ -83,7 +84,7 @@ fn tray_click(event: &tray_icon::TrayIconEvent, double: &AtomicBool) -> Option<D
             ..
         } => {
             double.store(true, Ordering::Relaxed);
-            Some(DesktopEvent::Reopen)
+            Some(DesktopEvent::TrayDoubleClick)
         }
         _ => None,
     }
@@ -118,7 +119,7 @@ mod tests {
                 .filter_map(|event| tray_click(event, &state))
                 .map(|event| match event {
                     DesktopEvent::TrayClick => "click",
-                    DesktopEvent::Reopen => "open",
+                    DesktopEvent::TrayDoubleClick => "open",
                     _ => "other",
                 })
                 .collect::<Vec<_>>()

@@ -840,19 +840,70 @@ fn a_copied_image_is_released_only_without_an_open_window(cx: &mut TestAppContex
             this.expire_last_capture(cx);
         })
         .unwrap();
-    let kept_after = |minutes: u64, cx: &mut TestAppContext| {
+    let kept_after = |seconds: u64, cx: &mut TestAppContext| {
         cx.run_until_parked();
         cx.background_executor
-            .advance_clock(std::time::Duration::from_secs(minutes * 60));
+            .advance_clock(std::time::Duration::from_secs(seconds));
         cx.run_until_parked();
         handle
             .update(cx, |this, _, _| this.last_capture.is_some())
             .unwrap()
     };
-    assert!(kept_after(11, cx));
+    // Looks every 120 s: open at 120, closed at 130, so 240 only starts the last wait.
+    assert!(kept_after(130, cx));
     handle.update(cx, |this, _, _| this.control = None).unwrap();
-    assert!(kept_after(5, cx));
-    assert!(!kept_after(6, cx));
+    assert!(kept_after(120, cx));
+    assert!(kept_after(100, cx));
+    assert!(!kept_after(20, cx));
+}
+
+#[cfg(target_os = "windows")]
+#[gpui::test]
+fn events_wait_while_windows_change_and_a_double_click_replaces_its_screenshot(
+    cx: &mut TestAppContext,
+) {
+    use app_core::DesktopEvent::{Reopen, TrayClick, TrayDoubleClick};
+    let handle = open_workspace(cx);
+    handle
+        .update(cx, |this, _, cx| {
+            this.control = Some(handle.into());
+            this.capture_status = "before".into();
+            this.switching_graphics = true;
+            this.desktop_event(TrayClick, cx);
+            this.desktop_event(Reopen, cx);
+            this.run_waiting_event(cx);
+            assert!(matches!(this.waiting_event, Some(Reopen)));
+            this.switching_graphics = false;
+            this.run_waiting_event(cx);
+            assert!(this.waiting_event.is_none());
+
+            // A capture that the tray did not start goes on.
+            this.begin_capturing(cx);
+            this.desktop_event(TrayDoubleClick, cx);
+            assert!(this.capturing && !this.open_instead);
+            // The second click is let go over the icon.
+            this.desktop_event(TrayClick, cx);
+            assert!(this.tray_click.is_none());
+
+            this.tray_click = Some((std::time::Instant::now(), [0, 0]));
+            this.desktop_event(TrayDoubleClick, cx);
+            assert!(this.open_instead);
+            assert!(this.native_capture_cancel.as_ref().unwrap().check().is_err());
+            this.finish_capture_work(
+                CaptureCompletion {
+                    result: Err(app_core::CaptureError::NativeCanceled),
+                    outlines: None,
+                    preview: true,
+                    profile: this.output_profile_for_task(None),
+                    preset_region: None,
+                    repeating_region: false,
+                },
+                cx,
+            );
+            assert!(!this.capturing && !this.open_instead && !this.preview_active);
+            assert_eq!(this.capture_status, "before");
+        })
+        .unwrap();
 }
 
 #[cfg(target_os = "windows")]

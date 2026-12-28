@@ -28,7 +28,25 @@ struct Origin {
 }
 
 fn picture_bytes(picture: &gpui::RenderImage) -> usize {
-    picture.as_bytes(0).map_or(0, <[u8]>::len)
+    let size = picture.size(0);
+    size.width.0.max(0) as usize * size.height.0.max(0) as usize * 4
+}
+
+/// Pixels that something else still holds are shown without a second copy.
+fn pin_render_image(pixels: Arc<image::RgbaImage>) -> Arc<gpui::RenderImage> {
+    match Arc::try_unwrap(pixels) {
+        Ok(pixels) => thumbnail_render_image(pixels),
+        Err(shared) => Arc::new(gpui::RenderImage::from_shared_rgba(shared)),
+    }
+}
+
+fn picture_pixels(picture: &gpui::RenderImage) -> Option<image::RgbaImage> {
+    let size = picture.size(0);
+    let mut pixels = picture.bgra_bytes(0)?.into_owned();
+    for pixel in pixels.as_chunks_mut::<4>().0 {
+        pixel.swap(0, 2);
+    }
+    image::RgbaImage::from_raw(size.width.0 as u32, size.height.0 as u32, pixels)
 }
 
 impl CaptureWorkspace {
@@ -48,7 +66,7 @@ impl CaptureWorkspace {
                 let shot = app_core::crop_snapshot(&source, region)
                     .map_err(|error| format!("{error:#}"))?;
                 drop(source);
-                Ok(Arc::unwrap_or_clone(shot.pixels))
+                Ok(shot.pixels)
             },
             Some(origin),
             cx,
@@ -60,7 +78,9 @@ impl CaptureWorkspace {
     pub(super) fn pin_file(&mut self, path: PathBuf, cx: &mut Context<Self>) {
         self.prepare_pin(
             move || {
-                app_core::load_saved_image(&path, || false).map_err(|error| format!("{error:#}"))
+                app_core::load_saved_image(&path, || false)
+                    .map(Arc::new)
+                    .map_err(|error| format!("{error:#}"))
             },
             None,
             cx,
@@ -70,7 +90,7 @@ impl CaptureWorkspace {
     pub(super) fn pin_latest(&mut self, cx: &mut Context<Self>) {
         if let Some(shot) = &self.last_capture {
             let pixels = shot.pixels.clone();
-            self.prepare_pin(move || Ok(Arc::unwrap_or_clone(pixels)), None, cx);
+            self.prepare_pin(move || Ok(pixels), None, cx);
         } else if let Some(path) = self.last_saved.clone() {
             self.pin_file(path, cx);
         }
@@ -78,7 +98,7 @@ impl CaptureWorkspace {
 
     fn prepare_pin(
         &mut self,
-        load: impl FnOnce() -> Result<image::RgbaImage, String> + Send + 'static,
+        load: impl FnOnce() -> Result<Arc<image::RgbaImage>, String> + Send + 'static,
         origin: Option<Origin>,
         cx: &mut Context<Self>,
     ) {
@@ -93,7 +113,7 @@ impl CaptureWorkspace {
         self.pins.preparing += 1;
         cx.spawn(async move |this, cx| {
             let picture = cx
-                .background_spawn(async move { load().map(thumbnail_render_image) })
+                .background_spawn(async move { load().map(pin_render_image) })
                 .await;
             this.update(cx, |this, cx| match picture {
                 Ok(picture)
@@ -272,14 +292,7 @@ impl Pin {
         cx.spawn(async move |this, cx| {
             let copied = cx
                 .background_spawn(async move {
-                    let size = picture.size(0);
-                    let mut pixels = picture.as_bytes(0).unwrap_or_default().to_vec();
-                    for pixel in pixels.as_chunks_mut::<4>().0 {
-                        pixel.swap(0, 2);
-                    }
-                    let image =
-                        image::RgbaImage::from_raw(size.width.0 as u32, size.height.0 as u32, pixels)
-                            .ok_or("the picture is incomplete")?;
+                    let image = picture_pixels(&picture).ok_or("the picture is incomplete")?;
                     clipboard
                         .lock()
                         .map_err(|error| error.to_string())?
@@ -387,12 +400,26 @@ impl Render for Pin {
 mod tests {
     use super::*;
 
+    #[test]
+    fn a_pin_shares_a_held_capture_and_still_counts_and_copies_it() {
+        let pixels = Arc::new(image::RgbaImage::from_fn(3, 2, |x, y| {
+            image::Rgba([x as u8, y as u8, 9, 200])
+        }));
+        let shared = pin_render_image(pixels.clone());
+        assert_eq!(Arc::strong_count(&pixels), 2, "no second copy");
+        let own = pin_render_image(Arc::new((*pixels).clone()));
+        for picture in [shared, own] {
+            assert_eq!(picture_bytes(&picture), 24);
+            assert_eq!(picture_pixels(&picture).as_ref(), Some(&*pixels));
+        }
+    }
+
     #[gpui::test]
     fn a_pinned_file_opens_zooms_and_releases_the_graphics(cx: &mut gpui::TestAppContext) {
         let handle = ui_tests::open_workspace(cx);
         handle
             .update(cx, |this, _, cx| {
-                this.prepare_pin(|| Ok(image::RgbaImage::new(200, 100)), None, cx);
+                this.prepare_pin(|| Ok(Arc::new(image::RgbaImage::new(200, 100))), None, cx);
                 assert!(this.pins.active());
             })
             .unwrap();
@@ -411,7 +438,7 @@ mod tests {
             .update(cx, |this, _, cx| {
                 assert!(!this.pins.active() && this.pins.bytes == 0);
                 this.pins.bytes = MAX_BYTES - 79_999;
-                this.prepare_pin(|| Ok(image::RgbaImage::new(200, 100)), None, cx);
+                this.prepare_pin(|| Ok(Arc::new(image::RgbaImage::new(200, 100))), None, cx);
             })
             .unwrap();
         cx.run_until_parked();

@@ -314,6 +314,8 @@ impl CaptureWorkspace {
                     }
                     Err(error) => tracing::warn!(%error, "could not show the result message"),
                 }
+                #[cfg(target_os = "windows")]
+                this.run_waiting_event(cx);
                 this.finish_quit_if_idle(cx);
             });
         });

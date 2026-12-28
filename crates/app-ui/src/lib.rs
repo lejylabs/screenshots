@@ -270,7 +270,8 @@ pub struct CaptureWorkspace {
     // Native UI backend ready; Unix GPU resources themselves are created per live window.
     graphics: bool,
     switching_graphics: bool,
-    /// A global shortcut is being handled: no menu of this program is closing on the screen.
+    /// A global shortcut or a click on the tray icon is being handled: no menu of this program
+    /// is closing on the screen.
     #[cfg(target_os = "windows")]
     from_shortcut: bool,
     #[cfg(target_os = "windows")]
@@ -294,9 +295,18 @@ pub struct CaptureWorkspace {
     cutting: Option<workspace::Cutting>,
     #[cfg(target_os = "windows")]
     watched: watched_folders::WatchedFolders,
-    /// Waits for a possible second click on the tray icon; dropping it cancels the screenshot.
+    /// When and where a click on the tray icon started the current screenshot.
     #[cfg(target_os = "windows")]
-    tray_click: Option<gpui::Task<()>>,
+    tray_click: Option<(std::time::Instant, [i32; 2])>,
+    /// When a double-click on the tray icon was handled.
+    #[cfg(target_os = "windows")]
+    tray_opened: Option<std::time::Instant>,
+    /// The running capture was called off: its end opens the window.
+    #[cfg(target_os = "windows")]
+    open_instead: bool,
+    /// Arrived while windows were being opened or closed.
+    #[cfg(target_os = "windows")]
+    waiting_event: Option<app_core::DesktopEvent>,
     autostart: Option<&'static str>,
     autostart_busy: bool,
     settings_section: workspace::SettingsSection,
@@ -436,6 +446,8 @@ pub struct CaptureWorkspace {
     last_capture: Option<CapturedImage>,
     /// Releases an image that was only copied; see [`CaptureWorkspace::expire_last_capture`].
     last_capture_expiry: Option<gpui::Task<()>>,
+    /// A window was open during the current wait, so the image gets another full one.
+    last_capture_used: bool,
     failed_capture_saves: Vec<CapturedImage>,
     outputs: output_queue::Outputs,
     last_saved: Option<PathBuf>,
@@ -694,6 +706,8 @@ impl CaptureWorkspace {
                         this.finish_quit_if_idle(cx);
                     }
                 }
+                #[cfg(target_os = "windows")]
+                this.run_waiting_event(cx);
                 cx.notify();
             })
             .ok();
@@ -791,6 +805,8 @@ impl CaptureWorkspace {
                             this.retire_ui(cx);
                         }
                     }
+                    #[cfg(target_os = "windows")]
+                    this.run_waiting_event(cx);
                     this.finish_quit_if_idle(cx);
                 })
                 .ok();
@@ -883,6 +899,7 @@ impl CaptureWorkspace {
         self.hide_upload_history();
         self.last_render = None;
         let mut windows: Vec<AnyWindowHandle> = self.overlays.drain(..).map(Into::into).collect();
+        self.last_capture_used |= self.control.is_some();
         windows.extend(self.control.take());
         windows.extend(self.messages.drain());
         let owner = cx.entity().downgrade();
@@ -942,6 +959,8 @@ impl CaptureWorkspace {
                                 .collect();
                             this.capture_status = format!("Could not close UI: {error}");
                             this.restore_control(cx);
+                            #[cfg(target_os = "windows")]
+                            this.run_waiting_event(cx);
                         })
                         .ok();
                     return;
@@ -970,6 +989,7 @@ impl CaptureWorkspace {
                         .update(cx, |this, cx| {
                             this.switching_graphics = false;
                             this.capture_status = format!("Could not detach UI: {error}");
+                            this.run_waiting_event(cx);
                             this.finish_quit_if_idle(cx);
                         })
                         .ok();
@@ -1001,7 +1021,12 @@ impl CaptureWorkspace {
                             tracing::warn!(?result, "could not detach graphics");
                         }
                         #[cfg(target_os = "windows")]
-                        this.show_waiting_message(cx);
+                        if this.waiting_event.is_some() {
+                            this.hide_message(cx);
+                            this.run_waiting_event(cx);
+                        } else {
+                            this.show_waiting_message(cx);
+                        }
                         this.finish_quit_if_idle(cx);
                     })
                     .ok();
@@ -1132,6 +1157,12 @@ impl CaptureWorkspace {
             watched: Default::default(),
             #[cfg(target_os = "windows")]
             tray_click: None,
+            #[cfg(target_os = "windows")]
+            tray_opened: None,
+            #[cfg(target_os = "windows")]
+            open_instead: false,
+            #[cfg(target_os = "windows")]
+            waiting_event: None,
             autostart: None,
             autostart_busy: false,
             settings_section: workspace::SettingsSection::General,
@@ -1272,6 +1303,7 @@ impl CaptureWorkspace {
             capture_status: "Ready".into(),
             last_capture: None,
             last_capture_expiry: None,
+            last_capture_used: false,
             failed_capture_saves: Vec::new(),
             outputs: Default::default(),
             last_saved: None,
@@ -1414,109 +1446,7 @@ impl CaptureWorkspace {
 
                 cx.spawn(async move |this, cx| {
                     while let Some(event) = events.recv().await {
-                        if this
-                            .update(cx, |this, cx| match event {
-                                app_core::DesktopEvent::Reopen => {
-                                    this.tray_click = None;
-                                    this.show_control(cx)
-                                }
-                                app_core::DesktopEvent::TrayClick => this.tray_clicked(cx),
-                                app_core::DesktopEvent::Hotkey(event) => {
-                                    this.from_shortcut = true;
-                                    match this
-                                        .hotkey
-                                        .as_ref()
-                                        .and_then(|hotkey| hotkey.command(event))
-                                        .filter(|command| !this.record_active_shortcut(*command, cx))
-                                    {
-                                        Some(app_core::CaptureCommand::Primary) => {
-                                            this.capture_primary(cx)
-                                        }
-                                        Some(app_core::CaptureCommand::Region) => {
-                                            #[cfg(all(test, target_os = "windows"))]
-                                            if let Some(probe) =
-                                                cx.try_global::<RegionLatencyProbe>()
-                                            {
-                                                probe.mark("region_command_received");
-                                            }
-                                            this.open_overlays(OverlayMode::Fullscreen, cx)
-                                        }
-                                        Some(app_core::CaptureCommand::EditRegion) => {
-                                            this.select_region_to_edit(cx)
-                                        }
-                                        Some(app_core::CaptureCommand::ActiveWindow) => {
-                                            this.capture_active_window(cx)
-                                        }
-                                        Some(app_core::CaptureCommand::RepeatRegion) => {
-                                            this.repeat_last_region(cx)
-                                        }
-                                        Some(app_core::CaptureCommand::ActiveDisplay) => {
-                                            this.capture_active_display(cx)
-                                        }
-                                        Some(app_core::CaptureCommand::Custom(index)) => {
-                                            this.run_extra_shortcut(index.into(), cx)
-                                        }
-                                        None => {}
-                                    }
-                                    this.from_shortcut = false;
-                                }
-                                app_core::DesktopEvent::Menu(event) => {
-                                    match this.tray.as_ref().and_then(|tray| tray.command(event)) {
-                                        Some(app_core::TrayCommand::Capture) => {
-                                            this.capture_primary(cx)
-                                        }
-                                        Some(app_core::TrayCommand::Region) => {
-                                            this.open_overlays(OverlayMode::Fullscreen, cx)
-                                        }
-                                        Some(app_core::TrayCommand::EditRegion) => {
-                                            this.select_region_to_edit(cx)
-                                        }
-                                        Some(app_core::TrayCommand::ActiveWindow) => this
-                                            .start_delayed_capture(
-                                                DelayedCapture::ActiveWindow,
-                                                cx,
-                                            ),
-                                        Some(app_core::TrayCommand::ActiveDisplay) => this
-                                            .start_delayed_capture(
-                                                DelayedCapture::ActiveDisplay,
-                                                cx,
-                                            ),
-                                        Some(app_core::TrayCommand::RepeatRegion) => {
-                                            this.repeat_last_region(cx)
-                                        }
-                                        Some(app_core::TrayCommand::ScreenText) => {
-                                            this.start_screen_tool(tools::ScreenTool::Text, cx)
-                                        }
-                                        Some(app_core::TrayCommand::ScreenColor) => {
-                                            this.start_screen_tool(tools::ScreenTool::Color, cx)
-                                        }
-                                        Some(app_core::TrayCommand::Scroll) => {
-                                            this.start_screen_tool(tools::ScreenTool::Scroll, cx)
-                                        }
-                                        Some(app_core::TrayCommand::RecordVideo) => {
-                                            this.start_screen_tool(tools::ScreenTool::Video, cx)
-                                        }
-                                        Some(app_core::TrayCommand::RecordGif) => {
-                                            this.start_screen_tool(tools::ScreenTool::Gif, cx)
-                                        }
-                                        Some(app_core::TrayCommand::OpenFolder) => {
-                                            if let Some(folder) = &this.output_directory {
-                                                cx.open_with_system(folder);
-                                            }
-                                        }
-                                        Some(app_core::TrayCommand::UploadLatest) => {
-                                            this.upload_latest_from_tray(cx)
-                                        }
-                                        Some(app_core::TrayCommand::Show) => this.show_control(cx),
-                                        Some(app_core::TrayCommand::Quit) => {
-                                            cx.defer(close_application)
-                                        }
-                                        _ => {}
-                                    }
-                                }
-                            })
-                            .is_err()
-                        {
+                        if this.update(cx, |this, cx| this.desktop_event(event, cx)).is_err() {
                             break;
                         }
                     }
@@ -3156,17 +3086,148 @@ impl CaptureWorkspace {
             .ok();
     }
 
-    /// One click takes a screenshot, two open the window. The selection would cover the tray
-    /// icon, so it waits until no second click can follow.
+    /// Shortcuts and the tray icon also work while windows are being opened or closed: the
+    /// latest one runs right after that.
+    #[cfg(target_os = "windows")]
+    fn desktop_event(&mut self, event: app_core::DesktopEvent, cx: &mut Context<Self>) {
+        if self.switching_graphics && !matches!(event, app_core::DesktopEvent::Menu(_)) {
+            self.waiting_event = Some(event);
+            return;
+        }
+        match event {
+            app_core::DesktopEvent::Reopen => self.show_control(cx),
+            app_core::DesktopEvent::TrayClick => self.tray_clicked(cx),
+            app_core::DesktopEvent::TrayDoubleClick => self.tray_double_clicked(cx),
+            app_core::DesktopEvent::Hotkey(event) => {
+                self.from_shortcut = true;
+                match self
+                    .hotkey
+                    .as_ref()
+                    .and_then(|hotkey| hotkey.command(event))
+                    .filter(|command| !self.record_active_shortcut(*command, cx))
+                {
+                    Some(app_core::CaptureCommand::Primary) => self.capture_primary(cx),
+                    Some(app_core::CaptureCommand::Region) => {
+                        #[cfg(all(test, target_os = "windows"))]
+                        if let Some(probe) = cx.try_global::<RegionLatencyProbe>() {
+                            probe.mark("region_command_received");
+                        }
+                        self.open_overlays(OverlayMode::Fullscreen, cx)
+                    }
+                    Some(app_core::CaptureCommand::EditRegion) => self.select_region_to_edit(cx),
+                    Some(app_core::CaptureCommand::ActiveWindow) => self.capture_active_window(cx),
+                    Some(app_core::CaptureCommand::RepeatRegion) => self.repeat_last_region(cx),
+                    Some(app_core::CaptureCommand::ActiveDisplay) => {
+                        self.capture_active_display(cx)
+                    }
+                    Some(app_core::CaptureCommand::Custom(index)) => {
+                        self.run_extra_shortcut(index.into(), cx)
+                    }
+                    None => {}
+                }
+                self.from_shortcut = false;
+            }
+            app_core::DesktopEvent::Menu(event) => {
+                match self.tray.as_ref().and_then(|tray| tray.command(event)) {
+                    Some(app_core::TrayCommand::Capture) => self.capture_primary(cx),
+                    Some(app_core::TrayCommand::Region) => {
+                        self.open_overlays(OverlayMode::Fullscreen, cx)
+                    }
+                    Some(app_core::TrayCommand::EditRegion) => self.select_region_to_edit(cx),
+                    Some(app_core::TrayCommand::ActiveWindow) => {
+                        self.start_delayed_capture(DelayedCapture::ActiveWindow, cx)
+                    }
+                    Some(app_core::TrayCommand::ActiveDisplay) => {
+                        self.start_delayed_capture(DelayedCapture::ActiveDisplay, cx)
+                    }
+                    Some(app_core::TrayCommand::RepeatRegion) => self.repeat_last_region(cx),
+                    Some(app_core::TrayCommand::ScreenText) => {
+                        self.start_screen_tool(tools::ScreenTool::Text, cx)
+                    }
+                    Some(app_core::TrayCommand::ScreenColor) => {
+                        self.start_screen_tool(tools::ScreenTool::Color, cx)
+                    }
+                    Some(app_core::TrayCommand::Scroll) => {
+                        self.start_screen_tool(tools::ScreenTool::Scroll, cx)
+                    }
+                    Some(app_core::TrayCommand::RecordVideo) => {
+                        self.start_screen_tool(tools::ScreenTool::Video, cx)
+                    }
+                    Some(app_core::TrayCommand::RecordGif) => {
+                        self.start_screen_tool(tools::ScreenTool::Gif, cx)
+                    }
+                    Some(app_core::TrayCommand::OpenFolder) => {
+                        if let Some(folder) = &self.output_directory {
+                            cx.open_with_system(folder);
+                        }
+                    }
+                    Some(app_core::TrayCommand::UploadLatest) => self.upload_latest_from_tray(cx),
+                    Some(app_core::TrayCommand::Show) => self.show_control(cx),
+                    Some(app_core::TrayCommand::Quit) => cx.defer(close_application),
+                    _ => {}
+                }
+            }
+        }
+    }
+
+    #[cfg(target_os = "windows")]
+    fn run_waiting_event(&mut self, cx: &mut Context<Self>) {
+        if !self.switching_graphics
+            && let Some(event) = self.waiting_event.take()
+            && !self.quitting
+        {
+            self.desktop_event(event, cx);
+        }
+    }
+
+    /// One click takes a screenshot at once. A second one opens the window instead, no matter
+    /// whether it reaches the tray icon or the selection that covers it by then.
     #[cfg(target_os = "windows")]
     fn tray_clicked(&mut self, cx: &mut Context<Self>) {
-        self.tray_click = Some(cx.spawn(async move |this, cx| {
-            cx.background_executor()
-                .timer(app_core::double_click_time())
-                .await;
-            this.update(cx, |this, cx| this.select_region_to_edit(cx))
-                .ok();
-        }));
+        let now = std::time::Instant::now();
+        // Releasing the second click over the icon is not another click.
+        if self.tray_opened.is_some_and(|opened| now - opened < app_core::double_click_time()) {
+            return;
+        }
+        self.tray_click = None;
+        let idle = !self.capturing && !self.preview_active;
+        self.from_shortcut = true;
+        self.select_region_to_edit(cx);
+        self.from_shortcut = false;
+        if idle && (self.capturing || self.switching_graphics) {
+            self.tray_click = app_core::cursor_position().map(|pointer| (now, pointer));
+        }
+    }
+
+    /// Whether a press on the selection is the second click on the tray icon below it.
+    #[cfg(target_os = "windows")]
+    fn second_tray_click(&self) -> bool {
+        self.tray_click.is_some_and(|(at, [x, y])| {
+            at.elapsed() < app_core::double_click_time()
+                && app_core::cursor_position()
+                    .is_some_and(|now| now[0].abs_diff(x) <= 8 && now[1].abs_diff(y) <= 8)
+        })
+    }
+
+    #[cfg(target_os = "windows")]
+    fn tray_double_clicked(&mut self, cx: &mut Context<Self>) {
+        self.tray_opened = Some(std::time::Instant::now());
+        if self.tray_click.take().is_some() {
+            if self.capturing {
+                // `finish_capture_work` opens the window.
+                self.open_instead = true;
+                if let Some(cancellation) = &self.native_capture_cancel {
+                    cancellation.cancel();
+                }
+                return;
+            }
+            if self.preview_active {
+                // The graphics stay for the window.
+                self.preview_active = false;
+                self.close_overlays(cx);
+            }
+        }
+        self.show_control(cx);
     }
 
     fn select_region_to_edit(&mut self, cx: &mut Context<Self>) {
@@ -4686,6 +4747,10 @@ impl CaptureWorkspace {
         cx.cancel_pending_native_drop();
         self.capture_generation = self.capture_generation.wrapping_add(1);
         self.capture_display_generation = None;
+        #[cfg(target_os = "windows")]
+        {
+            self.open_instead = false;
+        }
         self.cancel_history_thumb_job();
         if let Some(cancellation) = &self.native_capture_cancel {
             cancellation.cancel();
@@ -4698,9 +4763,10 @@ impl CaptureWorkspace {
     }
 
     /// An image that was only copied stays ready for editing, pinning or saving for a while.
-    /// Then the tray gives its memory back. An open window or a failed save keeps it.
+    /// Then the tray gives its memory back. An open window or a failed save keeps it, and the
+    /// wait starts over after a window was open.
     fn expire_last_capture(&mut self, cx: &mut Context<Self>) {
-        const KEEP: std::time::Duration = std::time::Duration::from_secs(10 * 60);
+        const KEEP: std::time::Duration = std::time::Duration::from_secs(2 * 60);
         let Some(pixels) = self
             .last_capture
             .as_ref()
@@ -4708,6 +4774,7 @@ impl CaptureWorkspace {
         else {
             return;
         };
+        self.last_capture_used = false;
         self.last_capture_expiry = Some(cx.spawn(async move |this, cx| {
             loop {
                 cx.background_executor().timer(KEEP).await;
@@ -4719,8 +4786,11 @@ impl CaptureWorkspace {
                     if !current || !this.failed_capture_saves.is_empty() {
                         return true;
                     }
-                    if this.control.is_some() || this.editor.is_some() || this.copying || this.saving
-                    {
+                    let in_use = this.control.is_some()
+                        || this.editor.is_some()
+                        || this.copying
+                        || this.saving;
+                    if std::mem::replace(&mut this.last_capture_used, in_use) || in_use {
                         return false;
                     }
                     this.last_capture = None;
@@ -7600,6 +7670,14 @@ impl CaptureWorkspace {
             repeating_region,
         } = completion;
         let screen_tool = self.screen_tool.take();
+        #[cfg(target_os = "windows")]
+        if std::mem::take(&mut self.open_instead) && !self.quitting {
+            self.finish_capturing(cx);
+            self.edit_selection = false;
+            self.show_control(cx);
+            cx.notify();
+            return;
+        }
         let result = result.and_then(|value| {
             if let Some(cancellation) = &self.native_capture_cancel {
                 cancellation.check()?;
@@ -8403,7 +8481,25 @@ impl Focusable for Overlay {
 impl Render for Overlay {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         if let Some(editor) = &self.editor {
-            return div().size_full().child(editor.clone()).into_any_element();
+            return div()
+                .size_full()
+                .child(editor.clone())
+                .map(|view| {
+                    #[cfg(target_os = "windows")]
+                    let view = view.capture_any_mouse_down(cx.listener(|this, _, _, cx| {
+                        let Some(owner) = this.owner.upgrade() else {
+                            return;
+                        };
+                        if owner.read(cx).second_tray_click() {
+                            cx.stop_propagation();
+                            cx.defer(move |cx| {
+                                owner.update(cx, |owner, cx| owner.tray_double_clicked(cx))
+                            });
+                        }
+                    }));
+                    view
+                })
+                .into_any_element();
         }
         let theme = crate::theme::current(cx);
         let scale = window.scale_factor();

@@ -2,7 +2,7 @@
 use anyhow::{Context, Result, ensure};
 use windows::{
     Globalization::Language,
-    Graphics::Imaging::{BitmapPixelFormat, SoftwareBitmap},
+    Graphics::Imaging::{BitmapAlphaMode, BitmapPixelFormat, SoftwareBitmap},
     Media::Ocr::OcrEngine,
     Storage::Streams::DataWriter,
     core::HSTRING,
@@ -34,6 +34,30 @@ fn engine(tag: &str) -> Result<OcrEngine> {
         .with_context(|| format!("Windows text recognition for {tag} is not installed"))
 }
 
+/// The recognizer's own format from the start: a converted bitmap would be a second full copy
+/// for as long as the recognition runs.
+fn recognizer_bitmap(mut pixels: image::RgbaImage) -> Result<SoftwareBitmap> {
+    let (width, height) = (
+        i32::try_from(pixels.width())?,
+        i32::try_from(pixels.height())?,
+    );
+    for pixel in pixels.pixels_mut() {
+        let [r, g, b, a] = pixel.0;
+        let premultiplied = |value: u8| ((u32::from(value) * u32::from(a) + 127) / 255) as u8;
+        pixel.0 = [premultiplied(b), premultiplied(g), premultiplied(r), a];
+    }
+    let writer = DataWriter::new()?;
+    writer.WriteBytes(pixels.as_raw())?;
+    drop(pixels);
+    Ok(SoftwareBitmap::CreateCopyWithAlphaFromBuffer(
+        &writer.DetachBuffer()?,
+        BitmapPixelFormat::Bgra8,
+        width,
+        height,
+        BitmapAlphaMode::Premultiplied,
+    )?)
+}
+
 pub(crate) fn recognize(pixels: image::RgbaImage, tag: &str) -> Result<String> {
     ensure!(
         u64::from(pixels.width()) * u64::from(pixels.height()) * 4 <= MAX_RGBA_BYTES,
@@ -57,20 +81,7 @@ pub(crate) fn recognize(pixels: image::RgbaImage, tag: &str) -> Result<String> {
     } else {
         pixels
     };
-    let writer = DataWriter::new()?;
-    writer.WriteBytes(pixels.as_raw())?;
-    let bitmap = SoftwareBitmap::CreateCopyFromBuffer(
-        &writer.DetachBuffer()?,
-        BitmapPixelFormat::Rgba8,
-        i32::try_from(pixels.width())?,
-        i32::try_from(pixels.height())?,
-    )?;
-    drop(pixels);
-    let bitmap = SoftwareBitmap::ConvertWithAlpha(
-        &bitmap,
-        BitmapPixelFormat::Bgra8,
-        windows::Graphics::Imaging::BitmapAlphaMode::Premultiplied,
-    )?;
+    let bitmap = recognizer_bitmap(pixels)?;
     let result = engine.RecognizeAsync(&bitmap)?.join()?;
     let mut text = String::new();
     for line in result.Lines()? {
@@ -99,6 +110,49 @@ mod tests {
         let blank = image::RgbaImage::from_pixel(200, 80, image::Rgba([255; 4]));
         assert_eq!(recognize(blank.clone(), "").unwrap(), "");
         assert!(recognize(blank, "tlh").is_err());
+    }
+
+    #[test]
+    fn the_recognizer_gets_the_same_pixels_as_from_a_conversion() {
+        use windows::Storage::Streams::{Buffer, DataReader};
+        let bytes = |bitmap: &SoftwareBitmap| {
+            let buffer = Buffer::Create(256 * 256 * 4).unwrap();
+            bitmap.CopyToBuffer(&buffer).unwrap();
+            let mut bytes = vec![0; 256 * 256 * 4];
+            DataReader::FromBuffer(&buffer)
+                .unwrap()
+                .ReadBytes(&mut bytes)
+                .unwrap();
+            bytes
+        };
+        // Every value with every alpha.
+        let picture = image::RgbaImage::from_fn(256, 256, |x, y| {
+            image::Rgba([x as u8, 255 - x as u8, (x / 2) as u8, y as u8])
+        });
+        let writer = DataWriter::new().unwrap();
+        writer.WriteBytes(picture.as_raw()).unwrap();
+        let converted = SoftwareBitmap::ConvertWithAlpha(
+            &SoftwareBitmap::CreateCopyFromBuffer(
+                &writer.DetachBuffer().unwrap(),
+                BitmapPixelFormat::Rgba8,
+                256,
+                256,
+            )
+            .unwrap(),
+            BitmapPixelFormat::Bgra8,
+            BitmapAlphaMode::Premultiplied,
+        )
+        .unwrap();
+        let (direct, converted) = (bytes(&recognizer_bitmap(picture).unwrap()), bytes(&converted));
+        // Windows may round the other way; opaque pixels must be identical.
+        for (left, right) in direct.as_chunks::<4>().0.iter().zip(converted.as_chunks::<4>().0) {
+            let rounding = u8::from(left[3] != 255);
+            assert!(
+                left[3] == right[3]
+                    && left.iter().zip(right).all(|(left, right)| left.abs_diff(*right) <= rounding),
+                "{left:?} {right:?}"
+            );
+        }
     }
 
     /// Letters drawn as plain strokes, so the test needs no font file.

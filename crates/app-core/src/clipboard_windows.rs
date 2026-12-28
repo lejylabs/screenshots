@@ -68,6 +68,62 @@ pub(crate) fn read_payload_with_budget(
     }
 }
 
+/// A file header in front of a borrowed bitmap, read as one file without copying the bitmap.
+struct BmpFile<'a> {
+    header: [u8; 14],
+    bitmap: &'a [u8],
+    position: u64,
+}
+impl std::io::BufRead for BmpFile<'_> {
+    fn fill_buf(&mut self) -> std::io::Result<&[u8]> {
+        let position = usize::try_from(self.position).unwrap_or(usize::MAX);
+        Ok(match position.checked_sub(self.header.len()) {
+            None => &self.header[position..],
+            Some(position) => self.bitmap.get(position..).unwrap_or_default(),
+        })
+    }
+    fn consume(&mut self, count: usize) {
+        self.position += count as u64;
+    }
+}
+impl std::io::Read for BmpFile<'_> {
+    fn read(&mut self, output: &mut [u8]) -> std::io::Result<usize> {
+        use std::io::BufRead as _;
+        let count = self.fill_buf()?.read(output)?;
+        self.consume(count);
+        Ok(count)
+    }
+    /// The decoder reads single pixels; the general loop would make that three times slower.
+    #[inline]
+    fn read_exact(&mut self, output: &mut [u8]) -> std::io::Result<()> {
+        let start = (self.position as usize).wrapping_sub(self.header.len());
+        if let Some(bytes) = self.bitmap.get(start..start.wrapping_add(output.len())) {
+            output.copy_from_slice(bytes);
+            self.position += output.len() as u64;
+            return Ok(());
+        }
+        for byte in output {
+            if self.read(std::slice::from_mut(byte))? == 0 {
+                return Err(std::io::ErrorKind::UnexpectedEof.into());
+            }
+        }
+        Ok(())
+    }
+}
+impl std::io::Seek for BmpFile<'_> {
+    fn seek(&mut self, target: std::io::SeekFrom) -> std::io::Result<u64> {
+        use std::io::SeekFrom;
+        let length = (self.header.len() + self.bitmap.len()) as u64;
+        self.position = match target {
+            SeekFrom::Start(position) => Some(position),
+            SeekFrom::End(offset) => length.checked_add_signed(offset),
+            SeekFrom::Current(offset) => self.position.checked_add_signed(offset),
+        }
+        .ok_or(std::io::ErrorKind::InvalidInput)?;
+        Ok(self.position)
+    }
+}
+
 pub(crate) fn decode_payload(bytes: &[u8], png: bool) -> Result<image::RgbaImage> {
     validate_payload_size(bytes.len(), png)?;
     if png {
@@ -109,13 +165,16 @@ pub(crate) fn decode_payload(bytes: &[u8], png: bool) -> Result<image::RgbaImage
         ensure!(bytes.len() >= offset, "Truncated clipboard bitmap masks");
         // The pinned BMP decoder misplaces V4/V5 bitfield pixels in its DIB mode.
         // An explicit BMP offset preserves the native layout without a new decoder.
-        let mut bmp = Vec::with_capacity(14 + bytes.len());
-        bmp.extend_from_slice(b"BM");
-        bmp.extend_from_slice(&((14 + bytes.len()) as u32).to_le_bytes());
-        bmp.extend_from_slice(&[0; 4]);
-        bmp.extend_from_slice(&((14 + offset) as u32).to_le_bytes());
-        bmp.extend_from_slice(bytes);
-        let decoder = image::codecs::bmp::BmpDecoder::new(std::io::Cursor::new(bmp))
+        let mut header = [0; 14];
+        header[..2].copy_from_slice(b"BM");
+        header[2..6].copy_from_slice(&((14 + bytes.len()) as u32).to_le_bytes());
+        header[10..].copy_from_slice(&((14 + offset) as u32).to_le_bytes());
+        let bmp = BmpFile {
+            header,
+            bitmap: bytes,
+            position: 0,
+        };
+        let decoder = image::codecs::bmp::BmpDecoder::new(bmp)
             .context("Unsupported or invalid clipboard bitmap")?;
         crate::clipboard::decode_editor_pixels(decoder)
     }
@@ -192,6 +251,43 @@ mod tests {
         );
         assert_eq!(bytes, v5_bitmap());
         Ok(())
+    }
+
+    #[test]
+    fn a_bitmap_behind_its_file_header_reads_and_seeks_like_one_file() {
+        use std::io::{Cursor, Read, Seek, SeekFrom};
+        let bitmap: Vec<u8> = (100..140).collect();
+        let header = std::array::from_fn(|index| index as u8);
+        let mut whole = Cursor::new([header.as_slice(), &bitmap].concat());
+        let mut joined = BmpFile {
+            header,
+            bitmap: &bitmap,
+            position: 0,
+        };
+        for target in [
+            SeekFrom::Start(0),
+            SeekFrom::Start(10),
+            SeekFrom::Current(-3),
+            SeekFrom::Start(14),
+            SeekFrom::End(-5),
+            SeekFrom::End(3),
+        ] {
+            assert_eq!(joined.seek(target).unwrap(), whole.seek(target).unwrap());
+            let (mut left, mut right) = (Vec::new(), Vec::new());
+            joined.by_ref().take(9).read_to_end(&mut left).unwrap();
+            whole.by_ref().take(9).read_to_end(&mut right).unwrap();
+            assert_eq!(left, right, "{target:?}");
+        }
+        for start in [0, 12, 14, 20, 51, 60] {
+            joined.seek(SeekFrom::Start(start)).unwrap();
+            whole.seek(SeekFrom::Start(start)).unwrap();
+            let (mut left, mut right) = ([0; 4], [0; 4]);
+            let exact = joined.read_exact(&mut left).is_ok();
+            assert_eq!(exact, whole.read_exact(&mut right).is_ok(), "{start}");
+            assert!(!exact || left == right, "{start}");
+        }
+        joined.seek(SeekFrom::Start(0)).unwrap();
+        assert!(joined.seek(SeekFrom::Current(-1)).is_err());
     }
 
     #[test]

@@ -278,9 +278,9 @@ fn scrollbar_motion(mode: ScrollbarMode) -> gpui_base::ScrollbarMotion {
     use gpui_base::ScrollbarEntrance::{Fade, SlideAndFade};
     gpui_base::ScrollbarMotion::default()
         .with_idle(Duration::from_secs(2))
-        .with_enter(Duration::from_millis(300))
-        .with_exit(Duration::from_millis(500))
-        .with_expand(Duration::from_millis(300))
+        .with_enter(Duration::from_millis(motion::SCROLLBAR))
+        .with_exit(Duration::from_millis(motion::SCROLLBAR_EXIT))
+        .with_expand(Duration::from_millis(motion::SCROLLBAR))
         .with_entrance(Fade)
         .with_thumb_hover_entrance(if mode == ScrollbarMode::Hover {
             SlideAndFade

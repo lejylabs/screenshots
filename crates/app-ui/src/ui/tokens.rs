@@ -443,16 +443,19 @@ pub mod alpha {
 pub const FOCUS_RING_WIDTH: Pixels = px(3.);
 
 /// Durations in milliseconds and the curves (`cubic-bezier`) they run on.
+/// They only show where something came from; none may feel like waiting.
 /// "Reduce motion" of the system switches all movement off.
 pub mod motion {
-    pub const FAST: u64 = 120;
-    pub const NORMAL: u64 = 180;
-    pub const SLOW: u64 = 280;
-    pub const TOOLTIP: u64 = 150;
-    pub const TOOLTIP_MOVE: u64 = 200;
-    pub const DIALOG: u64 = 250;
-    pub const TOAST: u64 = 400;
-    pub const TOAST_EXIT: u64 = 200;
+    pub const FAST: u64 = 80;
+    pub const NORMAL: u64 = 120;
+    pub const SLOW: u64 = 180;
+    pub const TOOLTIP: u64 = 100;
+    pub const TOOLTIP_MOVE: u64 = 120;
+    pub const DIALOG: u64 = 120;
+    pub const TOAST: u64 = 180;
+    pub const TOAST_EXIT: u64 = 120;
+    pub const SCROLLBAR: u64 = 150;
+    pub const SCROLLBAR_EXIT: u64 = 300;
     /// How long a message stays.
     pub const TOAST_STAY: u64 = 5000;
     pub const EASE_DIALOG: [f32; 4] = [1. / 3., 0.72, 2. / 3., 1.];

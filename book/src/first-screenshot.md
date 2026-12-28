@@ -21,7 +21,7 @@ The icon shows what the app is doing. Hover over it to read the same as text.
 
 | Tray icon | Result |
 | --- | --- |
-| One click | New screenshot. It waits for the double-click time set in Windows |
+| One click | New screenshot, at once |
 | Double click | Opens the window |
 | Right click | Menu |
 
