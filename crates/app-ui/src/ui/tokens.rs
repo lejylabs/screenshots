@@ -42,6 +42,7 @@ pub struct Palette {
     pub status_border: u32,
     pub window_border: u32,
     pub list_edge: u32,
+    /// Also the filled part of sliders.
     pub link: u32,
     pub link_hover: u32,
     pub danger: u32,
@@ -51,9 +52,8 @@ pub struct Palette {
     pub success: u32,
     /// Track of a switch that is off.
     pub switch_off: u32,
+    /// Also the thumb of sliders.
     pub switch_thumb: u32,
-    pub slider: u32,
-    pub slider_thumb: u32,
     pub progress: u32,
     /// With alpha.
     pub scrollbar_thumb: u32,
@@ -104,8 +104,6 @@ const DARK: Palette = Palette {
     success: 0x4ade80,
     switch_off: 0x404040,
     switch_thumb: 0x0a0a0a,
-    slider: 0xfafafa,
-    slider_thumb: 0x0a0a0a,
     progress: 0xf5f5f5,
     scrollbar_thumb: 0x525252e6,
     scrollbar_thumb_hover: 0x525252,
@@ -183,8 +181,6 @@ const CLASSIC: Palette = Palette {
     // The off state must stay visible on panels, which share the control color.
     switch_off: 0x565c69,
     switch_thumb: 0xdce0e5,
-    slider: 0x74ade8,
-    slider_thumb: 0xdce0e5,
     progress: 0x74ade8,
     scrollbar_thumb: 0xc8ccd44c,
     scrollbar_thumb_hover: 0x363c46,
@@ -255,7 +251,9 @@ pub mod control {
     pub const SWITCH: (Pixels, Pixels) = (px(36.), px(20.));
     pub const SWITCH_THUMB: Pixels = px(16.);
     pub const SWITCH_INSET: Pixels = px(2.);
+    #[cfg(target_os = "windows")]
     pub const SLIDER_BAR: Rems = rems(0.375);
+    #[cfg(target_os = "windows")]
     pub const SLIDER_THUMB: Rems = rems(1.);
     pub const PROGRESS: Pixels = px(8.);
     pub const MENU_ROW: Rems = rems(1.625);

@@ -43,6 +43,9 @@ pub(crate) trait TestWindowExt {
     /// Looks only inside one element.
     fn within(&mut self, id: impl Into<ElementId>) -> ScopedWindow<'_>;
     fn click(&mut self, id: impl Into<ElementId>, cx: &mut App);
+    /// Clicks at a distance from the element's top left corner.
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    fn click_at(&mut self, id: impl Into<ElementId>, offset: Point<Pixels>, cx: &mut App);
     fn scroll(&mut self, id: impl Into<ElementId>, delta: ScrollDelta, cx: &mut App);
     fn press(&mut self, key: &str, cx: &mut App);
     /// Types into what has the focus.
@@ -55,6 +58,7 @@ pub(crate) trait TestWindowExt {
     );
     fn pointer_down(&mut self, position: Point<Pixels>, button: MouseButton, cx: &mut App);
     fn pointer_up(&mut self, position: Point<Pixels>, button: MouseButton, cx: &mut App);
+    #[cfg(target_os = "windows")]
     fn key_up(&mut self, key: &str, cx: &mut App);
 }
 
@@ -98,6 +102,18 @@ impl TestWindowExt for Window {
     fn click(&mut self, id: impl Into<ElementId>, cx: &mut App) {
         self.render_frame(cx);
         let position = center(self, &[], &id.into());
+        click_at(self, position, cx);
+    }
+
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    fn click_at(&mut self, id: impl Into<ElementId>, offset: Point<Pixels>, cx: &mut App) {
+        self.render_frame(cx);
+        let id = id.into();
+        let target = require(self, &[], &id);
+        assert!(target.visible(), "{id:?} is not visible at {:?}", target.path());
+        let bounds = target.bounds();
+        let position = bounds.origin + offset;
+        assert!(bounds.contains(&position), "{offset:?} is outside of {id:?}: {bounds:?}");
         click_at(self, position, cx);
     }
 
@@ -184,6 +200,7 @@ impl TestWindowExt for Window {
         self.render_frame(cx);
     }
 
+    #[cfg(target_os = "windows")]
     fn key_up(&mut self, key: &str, cx: &mut App) {
         let mut keystroke = keystroke(key, cx);
         self.render_frame(cx);

@@ -8,25 +8,25 @@ use gpui::{
 };
 
 macro_rules! icons {
-    ($($name:ident => $file:literal,)*) => {
+    ($($(#[$when:meta])* $name:ident => $file:literal,)*) => {
         #[derive(Clone, Copy, Debug, PartialEq, Eq)]
         pub enum IconName {
-            $($name,)*
+            $($(#[$when])* $name,)*
         }
 
         impl IconName {
             #[cfg(test)]
-            pub const ALL: &[Self] = &[$(Self::$name,)*];
+            pub const ALL: &[Self] = &[$($(#[$when])* Self::$name,)*];
 
             pub const fn path(self) -> &'static str {
                 match self {
-                    $(Self::$name => concat!("icons/", $file, ".svg"),)*
+                    $($(#[$when])* Self::$name => concat!("icons/", $file, ".svg"),)*
                 }
             }
         }
 
         /// The path every icon is loaded by, with its drawing.
-        pub(crate) const EMBEDDED: &[(&str, &[u8])] = &[$((
+        pub(crate) const EMBEDDED: &[(&str, &[u8])] = &[$($(#[$when])* (
             concat!("icons/", $file, ".svg"),
             include_bytes!(concat!("../../assets/icons/", $file, ".svg")),
         ),)*];
@@ -55,6 +55,7 @@ icons! {
     Copy => "copy",
     CopyPlus => "copy-plus",
     Crop => "crop",
+    #[cfg(target_os = "windows")] // Extra shortcuts exist only there.
     Delete => "delete",
     Droplet => "droplet",
     Ellipsis => "ellipsis",

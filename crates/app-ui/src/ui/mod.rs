@@ -16,9 +16,11 @@ mod menu;
 mod native_menu;
 mod notification;
 mod popover;
+mod progress;
 mod root;
 mod scroll;
 mod settings;
+#[cfg(target_os = "windows")]
 mod slider;
 mod status_bar;
 mod style;
@@ -45,10 +47,12 @@ pub use kbd::Kbd;
 pub use menu::{DropdownMenu, PopupMenu, PopupMenuItem};
 pub use notification::Notification;
 pub use popover::Popover;
+pub use progress::Progress;
 pub use root::WindowExt;
 pub use scroll::ScrollableElement;
 pub use settings::{SettingGroup, SettingItem, SettingPage, Settings};
-pub use slider::{Progress, Slider, SliderEvent, SliderState};
+#[cfg(target_os = "windows")]
+pub use slider::{Slider, SliderEvent, SliderState};
 pub use status_bar::StatusBar;
 pub use style::{Sizable, Size};
 pub use theme::{ActiveTheme, Theme};

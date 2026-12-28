@@ -1,19 +1,18 @@
-//! Sliders and progress bars. `gpui-base` supplies the drag, the keys and the values.
+//! Sliders, for cutting recordings. `gpui-base` supplies the drag, the keys and the values.
 //!
 //! Sizes and movement follow GPUI Component 1.1.0 (Apache-2.0, see
 //! THIRD_PARTY_NOTICES.md).
 use super::{
     ActiveTheme as _,
-    tokens::{FOCUS_RING_WIDTH, alpha, control, motion, space},
+    tokens::{FOCUS_RING_WIDTH, alpha, control, space},
 };
 use gpui::{
-    App, DefiniteLength, ElementId, Entity, InteractiveElement as _, IntoElement, MouseButton,
+    App, DefiniteLength, Entity, InteractiveElement as _, IntoElement, MouseButton,
     ParentElement as _, RenderOnce, SharedString, StatefulInteractiveElement as _, Styled as _,
     Window, div, prelude::FluentBuilder as _, px, relative, rems,
 };
 pub use gpui_base::slider::{SliderEvent, SliderState};
-use gpui_base::{SliderIndicator, SliderThumb, SliderTrack, Transition, spring, transition};
-use std::time::Duration;
+use gpui_base::{SliderIndicator, SliderThumb, SliderTrack, spring};
 
 /// Which thumb the pointer is on or drags.
 #[derive(Default)]
@@ -90,7 +89,7 @@ impl Slider {
             .size(control::SLIDER_THUMB)
             .p(px(1.))
             .rounded(round)
-            .bg(theme.slider_bar.opacity(0.5))
+            .bg(theme.link.opacity(0.5))
             .on_hover(move |over, _, cx| {
                 let over = *over;
                 pointer.update(cx, |pointer, cx| {
@@ -113,7 +112,7 @@ impl Slider {
                     .border(ring)
                     .border_color(theme.ring.alpha(alpha::FOCUS_RING * shown)),
             )
-            .child(div().size_full().flex_shrink_0().rounded(round).bg(theme.slider_thumb))
+            .child(div().size_full().flex_shrink_0().rounded(round).bg(theme.switch_thumb))
     }
 }
 
@@ -132,7 +131,7 @@ impl RenderOnce for Slider {
             .then(|| self.thumb(relative(part.start), true, false, window, cx).into_any_element());
         let end = self.thumb(relative(part.end), false, focused, window, cx);
         let theme = cx.theme();
-        let (bar, round) = (theme.slider_bar, theme.radius_full());
+        let (bar, round) = (theme.link, theme.radius_full());
         gpui_base::Slider::new(&self.state)
             .track_focus(&focus.tab_stop(true))
             .when_some(self.accessibility_label, |view, name| view.accessibility_label(name))
@@ -168,61 +167,6 @@ impl RenderOnce for Slider {
                             .children(start)
                             .child(end),
                     ),
-            )
-    }
-}
-
-/// How much of a known amount is done, in percent.
-#[derive(IntoElement)]
-pub struct Progress {
-    id: ElementId,
-    value: f32,
-}
-
-impl Progress {
-    pub fn new(id: impl Into<ElementId>) -> Self {
-        Self {
-            id: id.into(),
-            value: 0.,
-        }
-    }
-
-    pub fn value(mut self, percent: f32) -> Self {
-        self.value = percent;
-        self
-    }
-}
-
-impl RenderOnce for Progress {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let travel = Transition::new(Duration::from_millis(motion::NORMAL))
-            .easing(cx.theme().motion.travel.clone());
-        let shown = transition((self.id.clone(), "indicator"), self.value, travel, window, cx);
-        let theme = cx.theme();
-        let bar = theme.progress_bar;
-        let radius = theme.radius_full().min(control::PROGRESS / 2.);
-        gpui_base::Progress::new(self.id)
-            .value(self.value)
-            .relative()
-            .w_full()
-            .h(control::PROGRESS)
-            .rounded(radius)
-            .child(
-                gpui_base::ProgressTrack::new()
-                    .absolute()
-                    .size_full()
-                    .rounded(radius)
-                    .bg(bar.opacity(alpha::TRACK)),
-            )
-            .child(
-                gpui_base::ProgressIndicator::new()
-                    .absolute()
-                    .top_0()
-                    .left_0()
-                    .h_full()
-                    .w(relative((shown / 100.).clamp(0., 1.)))
-                    .rounded(radius)
-                    .bg(bar),
             )
     }
 }
