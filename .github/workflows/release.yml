@@ -19,6 +19,12 @@ concurrency:
   # Never stop in the middle of publishing.
   cancel-in-progress: false
 
+env:
+  # Keeps the checkout from printing Git's hint about the default branch name.
+  GIT_CONFIG_COUNT: "1"
+  GIT_CONFIG_KEY_0: init.defaultBranch
+  GIT_CONFIG_VALUE_0: main
+
 defaults:
   run:
     shell: bash
@@ -179,34 +185,33 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y \
-            build-essential clang cmake meson ninja-build pkg-config \
+            build-essential clang cmake gettext meson ninja-build pkg-config \
             libfontconfig1-dev libfreetype6-dev libdbus-1-dev \
             libx11-dev libxrandr-dev libxfixes-dev libxcb1-dev \
             libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libxcb-randr0-dev \
             libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev \
             libvulkan-dev libegl1-mesa-dev libgbm-dev libdrm-dev \
             libpipewire-0.3-dev libcups2-dev
-      # pipewire-rs 0.10 needs newer PipeWire/SPA headers than Ubuntu 24.04 ships (1.0.5).
-      # Build only the official upstream headers/client library into /opt/pipewire so the
-      # resulting binary still links against Ubuntu 24.04's glibc 2.39 and runs against the
-      # system libpipewire-0.3.so.0 (verified by package-smoke below).
-      - name: Install PipeWire 1.4.2 headers
+      # The capture code needs newer PipeWire/SPA headers than Ubuntu 24.04 ships (1.0.5). Take only
+      # the official headers, in the version the tests use, into /opt/pipewire. The program still
+      # links against Ubuntu's own library, so a function missing there fails the build.
+      - name: Install PipeWire 1.6.2 headers
         run: |
-          git clone --depth 1 --branch 1.4.2 https://gitlab.freedesktop.org/pipewire/pipewire.git "$RUNNER_TEMP/pipewire"
+          git clone --depth 1 --branch 1.6.2 -c advice.detachedHead=false \
+            https://gitlab.freedesktop.org/pipewire/pipewire.git "$RUNNER_TEMP/pipewire"
           meson setup "$RUNNER_TEMP/pipewire/build" "$RUNNER_TEMP/pipewire" \
             --prefix=/opt/pipewire \
             --libdir=lib \
-            --buildtype=release \
             -Dauto_features=disabled \
-            -Ddocs=disabled \
             -Dtests=disabled \
             -Dexamples=disabled \
-            -Dman=disabled \
-            -Dspa-plugins=disabled \
+            -Dflatpak=disabled \
+            -Dpipewire-jack=disabled \
+            -Dpipewire-v4l2=disabled \
             -Dsession-managers=[]
-          meson compile -C "$RUNNER_TEMP/pipewire/build"
-          sudo meson install -C "$RUNNER_TEMP/pipewire/build"
+          sudo meson install -C "$RUNNER_TEMP/pipewire/build" --no-rebuild --tags devel
           echo "PKG_CONFIG_PATH=/opt/pipewire/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}" >> "$GITHUB_ENV"
+          PKG_CONFIG_PATH=/opt/pipewire/lib/pkgconfig pkg-config --print-errors --exact-version=1.6.2 libpipewire-0.3
       - name: Install the pinned toolchain
         run: rustup toolchain install --no-self-update
       # No dependency cache: a release must not contain anything restored from another run.
