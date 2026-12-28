@@ -91,7 +91,11 @@ fn deny_provenance() -> Result<()> {
     }
     let provenance = json!({"source_commit": env("GITHUB_SHA")?, "rust_toolchain": toolchain, "cargo_deny": actual,
         "tool_source_sha256": expected, "tool_binary_sha256": sha_file(&binary)?, "tool_lock_sha256": sha_file(&source.join("Cargo.lock"))?,
-        "tool_cache": "none; compiled after exact registry archive checksum verification",
+        "tool_cache": if std::env::var_os("SCREENSHOTS_DENY_CACHED").is_some() {
+            "restored; compiled by an earlier run on main from the archive with this checksum"
+        } else {
+            "none; compiled after exact registry archive checksum verification"
+        },
         "advisory_cache": "none; fresh job checkout/fetch, commit recorded after check", "inputs": hashes});
     fs::write(evidence.join("provenance.json"), serde_json::to_string_pretty(&provenance)? + "\n")?;
     Ok(())

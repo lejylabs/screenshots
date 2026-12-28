@@ -118,69 +118,94 @@ fn patiently<T>(query: impl Fn() -> Result<T>) -> Result<T> {
     query().or_else(|_| query()).or_else(|_| query())
 }
 
+fn chronological_ids(count: i64, sort: HistorySort) -> Vec<i64> {
+    let mut ids = (1..=count).collect::<Vec<i64>>();
+    ids.sort_unstable_by_key(|id| {
+        (
+            match id % 8 {
+                4 | 6 => 0,
+                3 => 1,
+                1 => 2,
+                _ => 3,
+            },
+            *id,
+        )
+    });
+    if sort == HistorySort::Newest {
+        ids.reverse();
+    }
+    ids
+}
+
+/// The same page of captures and uploads: its IDs and where the next one starts.
+fn both_pages(
+    fixture: &Fixture,
+    sort: HistorySort,
+    cursor: Option<&HistoryDateCursor>,
+) -> Result<(Vec<i64>, Option<HistoryDateCursor>)> {
+    let query = HistoryQuery {
+        sort,
+        ..Default::default()
+    };
+    let page =
+        patiently(|| query_capture_history_by_date(&fixture.database, &query, cursor, active()))?;
+    let upload =
+        patiently(|| query_upload_history_by_date(&fixture.database, &query, cursor, active()))?;
+    let ids = page.entries.iter().map(|entry| entry.id).collect::<Vec<_>>();
+    assert_eq!(ids, upload.entries.iter().map(|entry| entry.id).collect::<Vec<_>>());
+    assert!(ids.len() <= 20);
+    assert_eq!(page.has_more, page.next_cursor.is_some());
+    assert_eq!(upload.next_cursor, page.next_cursor);
+    Ok((ids, page.next_cursor))
+}
+
+/// Every page sorts all rows, so walking through the complete largest history takes minutes on CI.
 #[test]
-fn chronological_ten_thousand_rows_page_exactly_in_both_directions() -> Result<()> {
-    let fixture = Fixture::new(10_000)?;
+fn chronological_rows_page_exactly_in_both_directions() -> Result<()> {
+    let count = 2_000;
+    let fixture = Fixture::new(count)?;
     let before = std::fs::read(&fixture.database)?;
     for sort in [HistorySort::Oldest, HistorySort::Newest] {
-        let mut expected = (1..=10_000).collect::<Vec<i64>>();
-        expected.sort_unstable_by_key(|id| {
-            (
-                match id % 8 {
-                    4 | 6 => 0,
-                    3 => 1,
-                    1 => 2,
-                    _ => 3,
-                },
-                *id,
-            )
-        });
-        if sort == HistorySort::Newest {
-            expected.reverse();
-        }
-        let mut insertion_order = (1..=10_000).collect::<Vec<i64>>();
-        if sort == HistorySort::Newest {
-            insertion_order.reverse();
-        }
-        assert_ne!(expected, insertion_order);
-        let query = HistoryQuery {
-            sort,
-            ..Default::default()
-        };
+        let expected = chronological_ids(count, sort);
+        assert!(!expected.is_sorted() && !expected.iter().rev().is_sorted());
         let mut cursor = None;
         let mut visited = Vec::new();
         loop {
-            let page = patiently(|| {
-                query_capture_history_by_date(&fixture.database, &query, cursor.as_ref(), active())
-            })?;
-            assert!(page.entries.len() <= 20);
-            let upload = patiently(|| {
-                query_upload_history_by_date(&fixture.database, &query, cursor.as_ref(), active())
-            })?;
-            assert_eq!(
-                page.entries
-                    .iter()
-                    .map(|entry| entry.id)
-                    .collect::<Vec<_>>(),
-                upload
-                    .entries
-                    .iter()
-                    .map(|entry| entry.id)
-                    .collect::<Vec<_>>()
-            );
-            visited.extend(page.entries.iter().map(|entry| entry.id));
-            assert_eq!(page.has_more, page.next_cursor.is_some());
-            assert_eq!(upload.next_cursor, page.next_cursor);
-            cursor = page.next_cursor;
-            if !page.has_more {
+            let (ids, next) = both_pages(&fixture, sort, cursor.as_ref())?;
+            visited.extend(ids);
+            cursor = next;
+            if cursor.is_none() {
                 break;
             }
-            assert!(visited.len() < 10_000);
+            assert!(visited.len() < expected.len());
         }
         assert_eq!(visited, expected);
     }
     assert_eq!(std::fs::read(&fixture.database)?, before);
     assert!(!fixture.root.join("capture-1.png").exists());
+    Ok(())
+}
+
+#[test]
+fn chronological_ten_thousand_rows_page_exactly_at_the_ends_and_between_dates() -> Result<()> {
+    let fixture = Fixture::new(10_000)?;
+    let before = std::fs::read(&fixture.database)?;
+    for sort in [HistorySort::Oldest, HistorySort::Newest] {
+        let expected = chronological_ids(10_000, sort);
+        // Equal dates change after 2500, 3750 and 5000 rows, or as many before the end.
+        for start in [0, 20, 2_490, 3_740, 4_990, 6_240, 7_490, 9_960, 9_980] {
+            let cursor = |end: usize| HistoryDateCursor {
+                created_at: stamp(expected[end - 1]).into(),
+                id: expected[end - 1],
+            };
+            let anchor = (start > 0).then(|| cursor(start));
+            let (ids, next) = both_pages(&fixture, sort, anchor.as_ref())?;
+            assert_eq!(ids, expected[start..start + 20], "{sort:?} {start}");
+            let end = start + 20;
+            assert_eq!(next, (end < expected.len()).then(|| cursor(end)), "{sort:?} {start}");
+        }
+    }
+    assert_eq!(std::fs::read(&fixture.database)?, before);
     Ok(())
 }
 
@@ -661,6 +686,8 @@ fn legacy_numeric_payload_guards_reject_foreign_ids_and_keep_exact_keyset_bounda
     for version in [1, 4, 10] {
         let database = fixture.root.join(format!("numeric-{version}.sqlite3"));
         let connection = Connection::open(&database)?;
+        // Only the queries are under test; waiting for the disk after every change is slow on CI.
+        connection.pragma_update(None, "synchronous", "OFF")?;
         // DESC prevents SQLite's INTEGER PRIMARY KEY rowid alias: affinity is not a type guarantee.
         connection.execute_batch("CREATE TABLE captures(id INTEGER PRIMARY KEY DESC,file_path TEXT,width INTEGER NOT NULL,height INTEGER NOT NULL,created_at TEXT,source TEXT,mime_type TEXT DEFAULT 'image/png',file_size INTEGER DEFAULT 1); CREATE INDEX captures_source_id ON captures(source,id DESC); CREATE TABLE uploads(id INTEGER PRIMARY KEY DESC,filename TEXT,origin TEXT,url TEXT,created_at TEXT);")?;
         connection.pragma_update(None, "user_version", version)?;
@@ -747,6 +774,7 @@ fn genuine_legacy_numeric_dimensions_fail_without_sorting_foreign_payloads() -> 
             .root
             .join(format!("rowid-numeric-{version}.sqlite3"));
         let connection = Connection::open(&database)?;
+        connection.pragma_update(None, "synchronous", "OFF")?;
         connection.execute_batch("CREATE TABLE captures(id INTEGER PRIMARY KEY,file_path TEXT,width INTEGER NOT NULL,height INTEGER NOT NULL,created_at TEXT,source TEXT,mime_type TEXT DEFAULT 'image/png',file_size INTEGER DEFAULT 1); CREATE INDEX captures_source_id ON captures(source,id DESC); CREATE TABLE uploads(id INTEGER PRIMARY KEY,filename TEXT,origin TEXT,url TEXT,created_at TEXT);")?;
         connection.pragma_update(None, "user_version", version)?;
         connection.execute(

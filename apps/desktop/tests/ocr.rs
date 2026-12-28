@@ -300,6 +300,7 @@ fn engine_with_descendant(parent_exits: bool) -> (Fixture, PathBuf, std::process
         .arg(&source)
         .env("PATH", engine)
         .env("OCR_TEST_MARKER", &marker)
+        .env("SCREENSHOTS_OCR_TEST_DEADLINE_MS", if parent_exits { "4000" } else { "30000" })
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
@@ -382,7 +383,7 @@ fn deadline_kills_descendant_held_pipes_after_the_engine_parent_exits() {
     let started = Instant::now();
     let output = wait_for_cli(child, group, Duration::from_secs(40));
     assert!(
-        started.elapsed() >= Duration::from_secs(27),
+        started.elapsed() >= Duration::from_secs(1),
         "Fixture did not exercise the engine deadline"
     );
     assert!(!output.status.success());

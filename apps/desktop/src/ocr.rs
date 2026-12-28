@@ -158,7 +158,17 @@ mod engine {
         time::{Duration, Instant},
     };
 
-    const DEADLINE: Duration = Duration::from_secs(30);
+    /// Tests of development builds need not wait for the whole time.
+    fn time_limit() -> Duration {
+        #[cfg(debug_assertions)]
+        if let Some(limit) = std::env::var("SCREENSHOTS_OCR_TEST_DEADLINE_MS")
+            .ok()
+            .and_then(|value| value.parse().ok())
+        {
+            return Duration::from_millis(limit);
+        }
+        Duration::from_secs(30)
+    }
     const CHECK_INTERVAL: Duration = Duration::from_millis(25);
 
     unsafe extern "C" {
@@ -313,7 +323,7 @@ mod engine {
     ) -> Result<String> {
         check()?;
         let cancellation = Cancellation::new()?;
-        let deadline = Instant::now() + DEADLINE;
+        let deadline = Instant::now() + time_limit();
         let mut command = Command::new("tesseract");
         command
             .args(["stdin", "stdout", "-l", language, "--psm", "6"])

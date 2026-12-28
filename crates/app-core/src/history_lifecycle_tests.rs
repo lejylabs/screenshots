@@ -1362,10 +1362,12 @@ fn identity_priming_commits_bounded_batches_and_resumes_after_cancellation() {
     crate::history::migrations()
         .to_version(&mut legacy, 7)
         .unwrap();
-    insert_legacy_capture(&legacy, &row, 1, &f.source);
+    let rows = legacy.transaction().unwrap();
+    insert_legacy_capture(&rows, &row, 1, &f.source);
     for id in 2..=351 {
-        insert_legacy_capture(&legacy, &row, id, &f.root.join(format!("missing-{id}.png")));
+        insert_legacy_capture(&rows, &row, id, &f.root.join(format!("missing-{id}.png")));
     }
+    rows.commit().unwrap();
     drop(legacy);
     let first = prime_history_file_identities(&database, None, || {
         Connection::open(&database)

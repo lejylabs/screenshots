@@ -69,8 +69,10 @@ dependency changes, and once a day, because new advisories appear without a comm
 
 The dedicated Ubuntu job pins Rust 1.100.0 and cargo-deny 0.20.2, verifies the tool
 archive before compilation, and records its source lock and compiled binary
-hashes. Checkout/artifact actions use pinned commits. No compiled-tool/advisory
-cache is restored. RustSec is fetched afresh and its origin/commit recorded.
+hashes. Checkout/artifact actions use pinned commits. Runs for a commit restore the
+compiled tools of an earlier run on `main`, keyed by the toolchain, the tool version
+and its source checksum; `provenance.json` says so. The daily run compiles them from
+source. RustSec is always fetched afresh and its origin/commit recorded.
 Logs, actual metadata, selected listings, advisory-only view and source
 verification are retained for 7 days, including failures. Input hashes are
 recorded; a successful combined gate must leave Cargo.lock unchanged.
