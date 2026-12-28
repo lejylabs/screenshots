@@ -649,9 +649,7 @@ fn wait_for_exit(_: u32, _: Duration) -> bool {
 #[serde(default)]
 pub struct UpdateState {
     pub automatic: bool,
-    /// None follows the installed version: previews stay on previews.
-    previews: Option<bool>,
-    /// None follows the installed version too.
+    /// None follows the installed version: nightlies stay on nightlies.
     nightlies: Option<bool>,
     last_check: i64,
     /// Declined in the app; an automatic check stays quiet about it.
@@ -664,7 +662,6 @@ impl Default for UpdateState {
     fn default() -> Self {
         Self {
             automatic: true,
-            previews: None,
             nightlies: None,
             last_check: 0,
             skipped: None,
@@ -689,14 +686,10 @@ impl UpdateState {
         let installed = Version::parse(installed).map_or(UpdateChannel::Release, |version| version.channel());
         if self.nightlies.unwrap_or(installed == UpdateChannel::Nightly) {
             UpdateChannel::Nightly
-        } else if self.previews.unwrap_or(installed >= UpdateChannel::Preview) {
-            UpdateChannel::Preview
         } else {
-            UpdateChannel::Release
+            // An installed alpha or nightly moves on to the next regular version or preview.
+            installed.min(UpdateChannel::Preview)
         }
-    }
-    pub fn set_previews(&mut self, previews: bool) {
-        self.previews = Some(previews);
     }
     pub fn set_nightlies(&mut self, nightlies: bool) {
         self.nightlies = Some(nightlies);

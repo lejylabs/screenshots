@@ -1066,12 +1066,7 @@ fn section_groups(
                 ))
                 .item(item(
                     owner,
-                    &["preview versions", "alpha", "beta"],
-                    |this, _, cx| this.render_update_previews(cx),
-                ))
-                .item(item(
-                    owner,
-                    &["nightly builds", "preview versions", "development"],
+                    &["nightly builds", "beta", "preview versions", "development"],
                     |this, _, cx| this.render_update_nightlies(cx),
                 )),
             group("Network").item(item(

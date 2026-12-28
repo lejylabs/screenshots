@@ -5589,7 +5589,7 @@ fn status_bar_shows_the_version_and_the_title_bar_opens_the_bug_reports(cx: &mut
 }
 
 #[gpui::test]
-fn the_nightly_switch_includes_previews(cx: &mut TestAppContext) {
+fn the_nightly_switch_can_be_turned_on_and_off(cx: &mut TestAppContext) {
     let handle = open_workspace(cx);
     // Tall enough to show the whole page without scrolling.
     cx.simulate_window_resize(handle.into(), size(px(1060.), px(1600.)));
@@ -5597,16 +5597,12 @@ fn the_nightly_switch_includes_previews(cx: &mut TestAppContext) {
     cx.update_window(handle.into(), |_, window, cx| {
         window.render_frame(cx);
         assert_eq!(window.find("update-nightlies").checked(), Some(false));
-        assert_ne!(window.find("update-previews").disabled(), Some(true));
         window.click("update-nightlies", cx);
         window.render_frame(cx);
         assert_eq!(window.find("update-nightlies").checked(), Some(true));
-        assert_eq!(window.find("update-previews").checked(), Some(true));
-        assert_eq!(window.find("update-previews").disabled(), Some(true));
         window.click("update-nightlies", cx);
         window.render_frame(cx);
         assert_eq!(window.find("update-nightlies").checked(), Some(false));
-        assert_ne!(window.find("update-previews").disabled(), Some(true));
     })
     .unwrap();
 }

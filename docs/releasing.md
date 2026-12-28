@@ -111,7 +111,8 @@ Installed nightlies accept the new key only after a regular version that contain
 
 - It asks GitHub when the first window opens after a start, then at most once a day; Settings → General → Updates turns that off.
   The request contains no user or device data beyond what any web request reveals.
-- Preview versions are offered to preview installations, or when switched on. Nightly builds work the same way.
+- Nightly builds are offered to nightly installations, or when switched on. Installed alpha versions
+  are also offered later previews; everyone else gets regular versions only.
 - A new version opens a dialog once. After **Later** only a hint beside the version in the status bar
   remains. **Update now** downloads and then restarts if the dialog is still open; otherwise the status
   bar offers the restart. Nothing restarts while captures, uploads or the editor are in use.

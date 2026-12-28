@@ -521,25 +521,6 @@ impl CaptureWorkspace {
         )
     }
 
-    pub(super) fn render_update_previews(&self, cx: &mut Context<Self>) -> gpui::Div {
-        row(
-            cx,
-            "Preview versions",
-            "Also offer alpha and beta versions. They come earlier and break more often.",
-        )
-        .child(
-            Switch::new("update-previews")
-                // Nightly builds include them.
-                .checked(self.updates.state.channel() >= UpdateChannel::Preview)
-                .disabled(self.updates.state.channel() == UpdateChannel::Nightly)
-                .accessibility_label(tr("Offer preview versions"))
-                .on_change(cx.listener(|this, on: &bool, _, cx| {
-                    let on = *on;
-                    this.change_update_state(cx, move |state| state.set_previews(on))
-                })),
-        )
-    }
-
     pub(super) fn render_update_nightlies(&self, cx: &mut Context<Self>) -> gpui::Div {
         row(
             cx,

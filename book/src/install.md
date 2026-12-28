@@ -13,10 +13,7 @@ Both contain the same program and use the same settings. The files do not have a
 
 The app looks for a new version when its window first opens after a start, then at most once a day. A dialog shows what is new; **Update now** downloads the update and restarts the app. After **Later**, a hint beside the version at the bottom left opens the dialog again. If you close the dialog during the download, the app restarts only when you ask it to. An update is accepted only if it is signed with the key built into the app. If a new version crashes before its window appears, the previous one is restored.
 
-**Settings → General → Updates** switches the automatic check off. Two more switches there decide what is offered:
-
-- **Preview versions**: alpha and beta versions.
-- **Nightly builds**: the newest state of development, up to once a day. The tests have passed, but nobody has tried the build. After switching this off, you keep the installed build until a newer regular version appears.
+**Settings → General → Updates** switches the automatic check off. **Nightly builds** there also offers the newest state of development, up to once a day. The tests have passed, but nobody has tried the build. After switching this off, you keep the installed build until a newer regular version appears.
 
 ## Uninstall
 

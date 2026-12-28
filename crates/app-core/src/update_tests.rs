@@ -110,8 +110,7 @@ fn the_channel_follows_the_installed_version_until_it_is_chosen() {
     assert_eq!(state.channel_for(nightly), UpdateChannel::Nightly);
     state.set_nightlies(false);
     assert_eq!(state.channel_for(nightly), UpdateChannel::Preview);
-    state.set_previews(false);
-    assert_eq!(state.channel_for(nightly), UpdateChannel::Release);
+    assert_eq!(state.channel_for("0.1.0"), UpdateChannel::Release);
     state.set_nightlies(true);
     assert_eq!(state.channel_for("0.1.0"), UpdateChannel::Nightly);
 }
@@ -172,11 +171,11 @@ fn a_broken_version_is_not_offered_again_and_state_survives_damage() {
     assert!(UpdateState::load_at(&state).is_due(false));
     let saved = UpdateState::change_at(&state, |state| {
         state.checked();
-        state.set_previews(true);
+        state.set_nightlies(true);
     })
     .unwrap();
     // Until tomorrow only a new program start asks again.
-    assert!(!saved.is_due(false) && saved.is_due(true) && saved.channel() >= UpdateChannel::Preview);
+    assert!(!saved.is_due(false) && saved.is_due(true) && saved.channel() == UpdateChannel::Nightly);
     assert_eq!(UpdateState::load_at(&state), saved);
     // A clock set back must not silence checks for long.
     UpdateState::change_at(&state, |state| state.last_check += 10 * DAY).unwrap();
