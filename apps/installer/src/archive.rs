@@ -358,6 +358,9 @@ impl<W: Write> TarWriter<W> {
         self.out.write_all(&vec![0; padding(size) as usize])?;
         Ok(())
     }
+    pub fn directory(&mut self, name: &str, mtime: u64) -> Result<()> {
+        self.header(&format!("{name}/"), 0, 0o755, mtime, b'5', "")
+    }
     pub fn symlink(&mut self, name: &str, target: &str, mtime: u64) -> Result<()> {
         self.header(name, 0, 0o777, mtime, b'2', target)
     }

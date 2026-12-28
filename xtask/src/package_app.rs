@@ -178,6 +178,7 @@ fn sdk_makeappx() -> Result<PathBuf> {
 }
 
 /// tar.gz of a tree, keeping symlinks as links (Debian control/data members).
+/// Lists folders too, before their content: dpkg does not create a missing one by itself.
 fn tar_gzip(directory: &Path, output: &Path, epoch: u64) -> Result<()> {
     let file = fs::OpenOptions::new().write(true).create_new(true).open(output)?;
     let mut writer = archive::TarWriter::new(archive::gzip_writer(file, epoch as u32));
@@ -187,13 +188,18 @@ fn tar_gzip(directory: &Path, output: &Path, epoch: u64) -> Result<()> {
         for entry in fs::read_dir(folder)? {
             let path = entry?.path();
             let metadata = fs::symlink_metadata(&path)?;
-            if metadata.is_dir() { stack.push(path) } else { entries.push((path, metadata)) }
+            if metadata.is_dir() {
+                stack.push(path.clone());
+            }
+            entries.push((path, metadata));
         }
     }
     entries.sort_by(|a, b| a.0.cmp(&b.0));
     for (path, metadata) in entries {
         let name = path.strip_prefix(directory)?.components().map(|c| c.as_os_str().to_string_lossy()).collect::<Vec<_>>().join("/");
-        if metadata.file_type().is_symlink() {
+        if metadata.is_dir() {
+            writer.directory(&name, epoch)?;
+        } else if metadata.file_type().is_symlink() {
             writer.symlink(&name, &fs::read_link(&path)?.to_string_lossy().replace('\\', "/"), epoch)?;
         } else {
             let mode = if is_executable(&metadata) { 0o755 } else { 0o644 };
@@ -540,7 +546,6 @@ mod tests {
     }
 
     /// Minimal tar walker for assertions: (name, mode, kind, link, body).
-    #[cfg(unix)]
     fn tar_entries(gz: &[u8]) -> Vec<(String, u32, u8, String, Vec<u8>)> {
         let mut raw = Vec::new();
         flate2::read::GzDecoder::new(gz).read_to_end(&mut raw).unwrap();
@@ -553,7 +558,7 @@ mod tests {
             let body = raw[at + 512..at + 512 + size].to_vec();
             let kind = header[156];
             if kind == b'x' {
-                let record = String::from_utf8(body.clone()).unwrap();
+                let record = String::from_utf8(body).unwrap();
                 pax_path = record.split_once(" path=").map(|(_, v)| v.trim_end().to_owned());
             } else {
                 let name = pax_path.take().unwrap_or_else(|| {
@@ -565,6 +570,19 @@ mod tests {
             at += 512 + size.div_ceil(512) * 512;
         }
         out
+    }
+
+    #[test]
+    fn folders_come_before_their_content() {
+        let dir = TempDir::new("xtask-tar-").unwrap();
+        let source = dir.path().join("data");
+        fs::create_dir_all(source.join("usr/lib/app")).unwrap();
+        fs::write(source.join("usr/lib/app/program"), "x").unwrap();
+        let output = dir.path().join("data.tar.gz");
+        tar_gzip(&source, &output, 17).unwrap();
+        let entries: Vec<_> = tar_entries(&fs::read(output).unwrap()).into_iter().map(|e| (e.0, e.2)).collect();
+        let expected = [("usr/", b'5'), ("usr/lib/", b'5'), ("usr/lib/app/", b'5'), ("usr/lib/app/program", b'0')];
+        assert_eq!(entries, expected.map(|(name, kind)| (name.to_owned(), kind)));
     }
 
     #[cfg(unix)]
