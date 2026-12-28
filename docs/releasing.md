@@ -15,37 +15,47 @@ if `release.json` is signed with the key whose public half is compiled in from
 
 ## The signing key
 
-`release-keys/update-private.pk8` is ignored by Git and exists only on the release computer. Keep
-an offline backup. If it is lost, installed copies can never be updated again; if it leaks, whoever
-has it and access to the releases can ship code to every user. `cargo xtask update-key` created it and
-refuses to replace it.
+`release-keys/update-private.pk8` is ignored by Git. Keep an offline backup. If it is lost, installed
+copies can never be updated again; if it leaks, whoever has it and access to the releases can ship
+code to every user. `cargo xtask update-key` created it and refuses to replace it.
+
+GitHub holds the same key as the secret `UPDATE_KEY` of the environment `release`. Only a run for a
+version tag can ask for it, and only after an admin approved that run. It must never be a secret of
+the whole repository, because every workflow could read it there.
 
 ## Publishing a version
 
 1. Raise `version` in `crates/app-core/Cargo.toml`: `0.1.0-alpha.2`, `0.1.0-beta.1`, `0.1.0-rc.1`
-   or `0.1.0`. Other forms are not recognized. Run `cargo check` so `Cargo.lock` follows and commit,
-   best together with the last change of the release.
+   or `0.1.0`. Other forms are not recognized. Run `cargo check` so `Cargo.lock` follows. Rename
+   **Unreleased** in `book/src/changelog.md` to the version: that section becomes the release notes.
+   Commit, best together with the last change of the release.
 2. Tag the commit and push both at once: `git tag v<version>`, then
    `git push origin main v<version>`. The **Release build** workflow (`.github/workflows/release.yml`)
    builds Windows, Linux and macOS (Apple Silicon) in parallel while the Rust workflow tests the
-   same commit. It fails if the tag does not match the version, or if the tests or the dependency
-   policy did not pass on `main` for the same code.
-3. Only when the whole run is green, download the artifacts and try them:
+   same commit. It fails if the tag does not match the version, if the changelog has no section for
+   it, or if the tests or the dependency policy did not pass on `main` for the same code.
+3. The run then waits for approval. Download the artifacts first and try them:
    `gh run download <run id> --name screenshots-windows-v<version> --dir target/ci-release`
    `gh run download <run id> --name screenshots-linux-v<version> --dir target/ci-linux`
    `gh run download <run id> --name screenshots-macos-v<version> --dir target/ci-macos`
-4. With the tagged commit checked out, `cargo xtask update-release --binary target/ci-release/screenshots.exe`
-   signs the Windows program and writes it, the setup beside it and the signature files to `target/update-release/v<version>/`. It publishes
-   nothing and never replaces an existing folder.
-5. Create the GitHub release `v<version>` with the signed Windows files plus the downloaded Linux
-   and macOS packages; the command prints the call.
-   Do not change a file afterwards, its signature or checksum would no longer match.
+4. Approve the environment `release` on the page of the run. It signs the Windows program and
+   publishes all files. Installed copies offer the version from then on, and nobody can change the
+   files or move the tag any more.
 
-This private key is deliberately not a GitHub secret: access to the repository alone must not be
-enough to ship an update to everyone.
+A release without `release.json` and `release.json.sig` is ignored.
 
-A release without `release.json` and `release.json.sig` is ignored, so a release that is still
-being uploaded is never offered.
+If GitHub cannot sign, `cargo xtask update-release --binary target/ci-release/screenshots.exe` does
+it on the computer with the key, with the tagged commit checked out. It writes the files to
+`target/update-release/v<version>/`, publishes nothing and prints the command that does.
+
+## Protection of the repository
+
+- Only admins can create version tags. Nightly tags are created by the workflow.
+- `main` cannot be deleted or overwritten with a force push.
+- Published releases are immutable.
+- The environment `release` admits only tags `v*` and needs the approval of an admin, which admins
+  cannot skip. The environment `nightly` admits only `main`.
+- Secret scanning rejects pushes that contain a known kind of key.
 
 To build locally instead: `cargo build --locked --release -p screenshots`, then
 `cargo xtask windows-setup` (needs Inno Setup 6) and `cargo xtask update-release`.
