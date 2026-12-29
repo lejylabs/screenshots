@@ -46,7 +46,7 @@ The search field covers all pages, including the titles of rows and groups.
 
 ## Themes
 
-**Settings → General → Appearance** offers Classic, Dark and Oldschool, and well-known dark and light color themes such as Ayu, Cobalt or Nord.
+**Settings → General → Appearance** offers Classic, Shotlet, Dark and Oldschool, and well-known dark and light color themes such as Ayu, Cobalt or Nord.
 
 **New…** makes a theme of your own out of the colors of the chosen one. Click a color and choose it with the pointer or the arrow keys, or type its code. The app shows every change at once, and closing the dialog without saving discards it. **Export…** writes the chosen theme into a file to share, **Import…** adds and selects one. Up to 32 own themes are kept in the settings and are part of their backup.
 

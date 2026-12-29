@@ -17,7 +17,7 @@ fn theme_menu(
     let mut groups = [const { Vec::new() }; 4];
     for choice in UiTheme::BUILT_IN {
         let group = match choice {
-            UiTheme::Classic | UiTheme::Dark | UiTheme::Oldschool => 0,
+            UiTheme::Classic | UiTheme::Shotlet | UiTheme::Dark | UiTheme::Oldschool => 0,
             _ if crate::ui::tokens::palette(*choice, &[]).is_dark() => 1,
             _ => 2,
         };

@@ -31,7 +31,7 @@ fn main() {
     let icon = fs::read(ICON).unwrap();
     let count = u16::from_le_bytes([icon[4], icon[5]]);
     let mut group = icon[..6].to_vec();
-    for (index, listed) in icon[6..].chunks_exact(16).take(count.into()).enumerate() {
+    for (index, listed) in icon[6..].as_chunks::<16>().0.iter().take(count.into()).enumerate() {
         let number = |at: usize| u32::from_le_bytes(listed[at..at + 4].try_into().unwrap()) as usize;
         let (id, size, offset) = (index as u16 + 1, number(8), number(12));
         group.extend(&listed[..12]);

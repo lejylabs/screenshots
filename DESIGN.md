@@ -1,6 +1,6 @@
 # Shotlet design system
 
-A native GPUI workbench with three appearances and color themes. The image is the work; the
+A native GPUI workbench with four appearances and color themes. The image is the work; the
 interface helps it move from capture to annotation to explicit output.
 
 ## Appearances
@@ -10,6 +10,7 @@ interface helps it move from capture to annotation to explicit output.
 | Dark | Neutral charcoal, grayscale controls, restrained borders | 6px controls / 8px panels | Segoe UI / system / Cantarell |
 | Oldschool | Compact task menu, blue selection, colorful function icons | Square controls, small tools | Segoe UI / DejaVu Sans |
 | Classic (default) | One Dark workbench: slim title bar, dense controls; editor `#282c33`, panels `#2f343e`, accent `#74ade8` | 4px controls / 4px panels, 33px titlebar, 16px rem / 14px body | Segoe UI / system / Cantarell |
+| Shotlet | Classic in the logo colors: editor `#23272e`, panels `#2f343e`, accent `#f0603a`; links in a lighter coral, errors toward pink | As Classic | As Classic |
 
 Color themes have the geometry of Classic. Each names eleven colors
 (`ThemeColors`); `Palette::from_colors` derives all others and moves texts and signs
@@ -19,7 +20,7 @@ Users can make, import and export themes as JSON; they live in the settings
 (`CapturePreferences::themes`).
 
 Classic is the startup and settings fallback, also for retired or unknown saved
-values; an explicit Dark or Oldschool choice remains that appearance. All
+values; an explicit Shotlet, Dark or Oldschool choice remains that appearance. All
 options share the same capture, history, editor and output behavior. UI appearance
 never changes annotation colors, masks or exported pixels.
 

@@ -200,7 +200,7 @@ fn unpublished_transfer_stage_is_reserved_and_never_taken_from_another_row() {
 
         // Reproduce a row from an older version, which had no insert guards. They call functions
         // that only the app registers.
-        const GUARDS: &str = "FROM sqlite_schema WHERE type='trigger' AND tbl_name='captures' AND sql LIKE '% INSERT ON captures%' AND sql LIKE '%shotlet\\_%(%' ESCAPE '\\'";
+        const GUARDS: &str = "FROM sqlite_schema WHERE type='trigger' AND tbl_name='captures' AND sql LIKE '% INSERT ON captures%' AND sql LIKE '%screenshots\\_%(%' ESCAPE '\\'";
         let guards = library.query::<String>(&format!("SELECT sql {GUARDS}"), []);
         assert_eq!(guards.len(), 3);
         for name in library.query::<String>(&format!("SELECT name {GUARDS}"), []) {

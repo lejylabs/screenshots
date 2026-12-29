@@ -190,6 +190,41 @@ const CLASSIC: Palette = Palette {
     window_radius: 10.,
 };
 
+/// Classic in the colors of the logo: coral `#f0603a`, slate `#2f343e`, ink `#23272e`.
+const SHOTLET: Palette = Palette {
+    background: 0x23272e,
+    hover: 0x373d48,
+    // Dark enough that the unchanged coral of the logo stands out from it.
+    pressed: 0x3d434e,
+    text: 0xe6e9ee,
+    muted: 0xb2b8c4,
+    icon: 0xe6e9ee,
+    accent: 0xf0603a,
+    primary: 0xf0603a,
+    primary_hover: 0xf4795a,
+    primary_pressed: 0xe65a35,
+    primary_text: 0x1c1f25,
+    focus: 0xf0603a,
+    selection: 0x4d3634,
+    selection_fill: 0xf0603a3d,
+    text_selection: 0xf0603a3d,
+    capture: 0xf0603a,
+    title_bar: 0x1c1f25,
+    status_bar: 0x1c1f25,
+    list_edge: 0xf0603a,
+    // Small text needs a lighter coral on panels.
+    link: 0xf58466,
+    link_hover: 0xf8a48d,
+    // Toward pink, so that errors do not look like the accent.
+    danger: 0xf08098,
+    danger_pressed: 0xd0677f,
+    danger_text: 0x1c1f25,
+    switch_thumb: 0xe6e9ee,
+    progress: 0xf0603a,
+    scrollbar_thumb_hover: 0x565c69,
+    ..CLASSIC
+};
+
 /// Colors of a color theme, in the order of [`ThemeColors::KEYS`].
 const fn colors(values: [u32; ThemeColors::LEN]) -> ThemeColors {
     ThemeColors::from_values(values)
@@ -218,7 +253,7 @@ const fn theme_colors(theme: UiTheme) -> Option<ThemeColors> {
         UiTheme::SolarizedDark => colors([0x002b36, 0x073642, 0x00212b, 0x2a4f58, 0x93a1a1, 0x839496, 0x268bd2, 0x0d4a5a, 0xdc322f, 0xb58900, 0x859900]),
         UiTheme::SolarizedLight => colors([0xfdf6e3, 0xeee8d5, 0xe4ddc8, 0xd3cbb7, 0x586e75, 0x657b83, 0x268bd2, 0xd5e3e1, 0xdc322f, 0xb58900, 0x859900]),
         UiTheme::TokyoNight => colors([0x1a1b26, 0x16161e, 0x101014, 0x2f334d, 0xc0caf5, 0x9aa5ce, 0x7aa2f7, 0x283457, 0xf7768e, 0xe0af68, 0x9ece6a]),
-        UiTheme::Classic | UiTheme::Dark | UiTheme::Oldschool | UiTheme::Custom(_) => return None,
+        UiTheme::Classic | UiTheme::Shotlet | UiTheme::Dark | UiTheme::Oldschool | UiTheme::Custom(_) => return None,
     })
 }
 
@@ -231,6 +266,7 @@ pub fn starting_colors(theme: UiTheme) -> ThemeColors {
 pub fn palette(theme: UiTheme, own: &[CustomTheme]) -> Palette {
     let own = |id| own.iter().find(|theme| theme.id == id).map(|theme| theme.colors);
     match theme {
+        UiTheme::Shotlet => SHOTLET,
         UiTheme::Dark => DARK,
         UiTheme::Oldschool => OLDSCHOOL,
         UiTheme::Custom(id) => own(id).map_or(CLASSIC, Palette::from_colors),

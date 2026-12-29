@@ -38,6 +38,7 @@ macro_rules! ui_themes {
 
 ui_themes! {
     Classic "classic" "Classic",
+    Shotlet "shotlet" "Shotlet",
     // Saved as "default" since it was the default once, so whoever uses it keeps it.
     Dark "default" "Dark",
     Oldschool "oldschool" "Oldschool",
