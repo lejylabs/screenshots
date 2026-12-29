@@ -10,6 +10,20 @@ pub(super) fn bi_rgb32_to_rgba(mut bytes: Vec<u8>) -> Vec<u8> {
     bytes
 }
 
+/// Same as [`bi_rgb32_to_rgba`] for pixels that belong to a bitmap. One pass, no zeroed buffer.
+pub(super) fn copy_bi_rgb32_to_rgba(source: &[u8]) -> Vec<u8> {
+    let pixels = source.as_chunks::<4>().0;
+    let length = pixels.len() * 4;
+    let mut output = Vec::with_capacity(length);
+    let target = output.spare_capacity_mut()[..length].as_chunks_mut::<4>().0;
+    for (target, [blue, green, red, _]) in target.iter_mut().zip(pixels) {
+        *target = [*red, *green, *blue, 255].map(std::mem::MaybeUninit::new);
+    }
+    // Every byte up to `length` was written above.
+    unsafe { output.set_len(length) };
+    output
+}
+
 pub(super) fn bitmap_bytes(width: i32, height: i32) -> Result<usize, &'static str> {
     let width = u32::try_from(width).map_err(|_| "Invalid GDI bitmap width")?;
     let height = u32::try_from(height).map_err(|_| "Invalid GDI bitmap height")?;
@@ -87,6 +101,8 @@ mod tests {
             bi_rgb32_to_rgba(vec![3, 5, 7, 0, 11, 13, 17, 19, 23, 29, 31, 255]),
             vec![7, 5, 3, 255, 17, 13, 11, 255, 31, 29, 23, 255]
         );
+        let source: Vec<u8> = (0..4 * 1031).map(|value| (value * 7) as u8).collect();
+        assert_eq!(copy_bi_rgb32_to_rgba(&source), bi_rgb32_to_rgba(source));
     }
     #[test]
     fn native_bitmap_admission_rejects_changed_oversize_before_allocation() {

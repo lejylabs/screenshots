@@ -1126,6 +1126,13 @@ fn serve(standby: bool) -> Result<()> {
     #[cfg(target_os = "macos")]
     drop(lifeline);
     drop(io);
+    // The complete reply is in the pipe, and the parent waits for this process to be gone. Windows
+    // releases everything it owns; saying goodbye to every loaded library first only takes time.
+    #[cfg(target_os = "windows")]
+    unsafe {
+        use windows_sys::Win32::System::Threading::{GetCurrentProcess, TerminateProcess};
+        TerminateProcess(GetCurrentProcess(), 0);
+    }
     Ok(())
 }
 

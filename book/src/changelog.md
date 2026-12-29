@@ -2,6 +2,16 @@
 
 Downloads for every version are on the [releases page](https://github.com/lejylabs/shotlet/releases).
 
+## Unreleased
+
+- Fixed: the frozen screen lay 4 pixels too high on Windows, so the frame at the top was cut off and a thin strip at the bottom stayed uncovered. The frame now also stays visible around maximized windows.
+- Fixed: a right click that cancels a selection no longer opens the menu of the program below.
+- A double-click on the tray icon opens the window without showing the selection first. One click therefore waits for the double-click time set in Windows.
+- The **Shotlet** theme is now dark throughout: panels, fields and lines match the dark background.
+- GIF recordings stay smoother when most of the picture changes.
+- Screenshots on Windows are taken a little faster.
+- The library shows its previews sooner, and saving a screenshot takes less work.
+
 ## 0.1.4
 
 - The app is now called **Shotlet** and has a new icon. Settings, library, saved logins and the shortcut keys stay as they are.

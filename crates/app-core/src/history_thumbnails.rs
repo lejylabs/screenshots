@@ -3,7 +3,7 @@
 //! They live next to the entries, outside the numbered schema like the capture details, and leave
 //! with their entry. Backups do not contain them.
 
-use super::HistoryEntry;
+use super::{HistoryEntry, HistoryLibrary};
 use anyhow::{Context, Result, ensure};
 use image::{ImageFormat, RgbaImage};
 use rusqlite::{Connection, OptionalExtension, params};
@@ -81,16 +81,13 @@ fn decode(bytes: &[u8]) -> Result<RgbaImage> {
 }
 
 fn store(
-    database: &Path,
+    connection: &mut Connection,
     path: &Path,
     stamp: (i64, i64),
-    (picture, length): (&RgbaImage, Option<Duration>),
+    bytes: &[u8],
+    length: Option<Duration>,
 ) -> Result<()> {
-    let Some(bytes) = encode(picture)? else {
-        return Ok(());
-    };
     let length = length.and_then(|length| i64::try_from(length.as_millis()).ok());
-    let mut connection = super::open_existing(database)?;
     let transaction = connection.transaction()?;
     // Nothing is stored for an entry that left in the meantime.
     transaction.execute(
@@ -112,16 +109,29 @@ fn store(
     Ok(transaction.commit()?)
 }
 
-fn stored(database: &Path, entry: &HistoryEntry, stamp: (i64, i64)) -> Result<Option<HistoryPicture>> {
-    let connection = super::open_existing(database)?;
-    let row = connection
+type StoredPicture = (Vec<u8>, Option<i64>);
+
+fn read(
+    connection: &Connection,
+    entry: &HistoryEntry,
+    stamp: (i64, i64),
+) -> Result<Option<StoredPicture>> {
+    Ok(connection
         .query_row(
             "SELECT picture,length_ms FROM capture_thumbnails
              WHERE capture_id=?1 AND file_size=?2 AND modified=?3",
             params![entry.id, stamp.0, stamp.1],
-            |row| Ok((row.get::<_, Vec<u8>>(0)?, row.get::<_, Option<i64>>(1)?)),
+            |row| Ok((row.get(0)?, row.get(1)?)),
         )
-        .optional()?;
+        .optional()?)
+}
+
+fn stored(
+    library: &HistoryLibrary,
+    entry: &HistoryEntry,
+    stamp: (i64, i64),
+) -> Result<Option<HistoryPicture>> {
+    let row = library.with(|connection| read(connection, entry, stamp))?;
     row.map(|(bytes, length)| {
         let length = length.and_then(|length| u64::try_from(length).ok());
         Ok((decode(&bytes)?, length.map(Duration::from_millis)))
@@ -130,24 +140,31 @@ fn stored(database: &Path, entry: &HistoryEntry, stamp: (i64, i64)) -> Result<Op
 }
 
 /// Keeps the small picture of an image that was just saved, from the pixels still in memory.
-pub fn record_capture_thumbnail(database: &Path, path: &Path, pixels: &RgbaImage) -> Result<()> {
+pub fn record_capture_thumbnail(
+    library: &HistoryLibrary,
+    path: &Path,
+    pixels: &RgbaImage,
+) -> Result<()> {
     let stamp = stamp(path)?;
     let picture = crate::history_thumbnail::history_thumbnail_rgba(pixels, || false)?;
-    store(database, path, stamp, (&picture, None))
+    let Some(bytes) = encode(&picture)? else {
+        return Ok(());
+    };
+    library.with(|connection| store(connection, path, stamp, &bytes, None))
 }
 
 /// Runs on a worker. Reads the file only when no picture of its current content is stored.
 pub fn load_history_picture(
-    database: Option<&Path>,
+    library: Option<&HistoryLibrary>,
     entry: &HistoryEntry,
     cancelled: impl Fn() -> bool,
 ) -> Result<HistoryPicture> {
-    let known = match database {
-        Some(database) => Some((database, stamp(&entry.path)?)),
+    let known = match library {
+        Some(library) => Some((library, stamp(&entry.path)?)),
         None => None,
     };
-    if let Some((database, stamp)) = known {
-        match stored(database, entry, stamp) {
+    if let Some((library, stamp)) = known {
+        match stored(library, entry, stamp) {
             Ok(Some(picture)) => return Ok(picture),
             Ok(None) => {}
             Err(error) => tracing::warn!(%error, "a stored preview could not be read"),
@@ -160,8 +177,12 @@ pub fn load_history_picture(
     } else {
         (crate::load_image_thumbnail(&entry.path, &cancelled)?, None)
     };
-    if let Some((database, stamp)) = known
-        && let Err(error) = store(database, &entry.path, stamp, (&picture, length))
+    if let Some((library, stamp)) = known
+        && let Err(error) = encode(&picture).and_then(|bytes| match bytes {
+            Some(bytes) => library
+                .with(|connection| store(connection, &entry.path, stamp, &bytes, length)),
+            None => Ok(()),
+        })
     {
         // Only the next view takes longer.
         tracing::warn!(%error, "a preview could not be stored");
@@ -184,7 +205,7 @@ mod tests {
         let pixels = RgbaImage::from_pixel(800, 480, image::Rgba([10, 20, 30, 255]));
         pixels.save(&path)?;
         record_saved_capture(&database, &path)?;
-        record_capture_thumbnail(&database, &path, &pixels)?;
+        record_capture_thumbnail(&HistoryLibrary::new(database.clone()), &path, &pixels)?;
         let find = || -> Result<HistoryEntry> {
             search_capture_history(&database, None, HistoryFilter::All, "", Default::default())?
                 .pop()
@@ -198,15 +219,16 @@ mod tests {
             )?)
         };
         let entry = find()?;
-        let kept = stored(&database, &entry, stamp(&path)?)?.context("stored while saving")?;
+        let library = HistoryLibrary::new(database.clone());
+        let kept = stored(&library, &entry, stamp(&path)?)?.context("stored while saving")?;
         assert_eq!(kept.0.dimensions(), (400, 240));
         assert_eq!(kept.0.get_pixel(9, 9).0, [10, 20, 30, 255]);
 
         // Changed outside the app.
         RgbaImage::from_pixel(80, 48, image::Rgba([200, 0, 0, 255])).save(&path)?;
-        let (picture, length) = load_history_picture(Some(&database), &entry, || false)?;
+        let (picture, length) = load_history_picture(Some(&library), &entry, || false)?;
         assert_eq!(picture.get_pixel(1, 1).0, [200, 0, 0, 255]);
-        assert!(length.is_none() && stored(&database, &entry, stamp(&path)?)?.is_some());
+        assert!(length.is_none() && stored(&library, &entry, stamp(&path)?)?.is_some());
 
         let backup = root.join("backup.sqlite3");
         crate::backup_history_database(&database, &backup, || false)?;
@@ -219,8 +241,10 @@ mod tests {
         assert_eq!(count()?, 1);
         remove_history_entry(&database, entry.id)?;
         assert_eq!(count()?, 0);
-        store(&database, &path, stamp(&path)?, (&picture, None))?;
+        let bytes = encode(&picture)?.context("a small picture")?;
+        library.with(|connection| store(connection, &path, stamp(&path)?, &bytes, None))?;
         assert_eq!(count()?, 0, "the entry is gone");
+        drop(library);
         std::fs::remove_dir_all(root)?;
         Ok(())
     }

@@ -1435,6 +1435,8 @@ pub(super) struct RedactionEditor {
     text_bold: bool,
     text_italic: bool,
     text_loading: bool,
+    /// The right button was pressed to cancel; see `right_released`.
+    close_on_release: bool,
     text_error: Option<String>,
     text_job: u64,
     text_cancel: Option<Arc<std::sync::atomic::AtomicBool>>,
@@ -3269,6 +3271,7 @@ impl RedactionEditor {
             text_bold: false,
             text_italic: false,
             text_loading: false,
+            close_on_release: false,
             text_error: None,
             text_job: 0,
             text_cancel: None,
@@ -3394,6 +3397,14 @@ impl RedactionEditor {
             self.hovered_grip = None;
             cx.notify();
         } else {
+            self.close_on_release = true;
+        }
+    }
+
+    /// Closing on the press would leave the release to the program below, which then opens its
+    /// own menu.
+    fn right_released(&mut self, cx: &mut Context<Self>) {
+        if std::mem::take(&mut self.close_on_release) {
             self.cancel(cx);
         }
     }
@@ -3429,7 +3440,7 @@ impl RedactionEditor {
                 |_, _, _| (),
                 move |bounds, _, window, cx| {
                     let scale = f32::from(bounds.size.width) / width;
-                    crate::selection::paint_area(window, cx, bounds, area, scale, false);
+                    crate::selection::paint_area(window, cx, bounds, area, scale, false, true);
                 },
             )
             .absolute()
@@ -3923,6 +3934,7 @@ impl Render for RedactionEditor {
         });
         self.offered = outlined.filter(|_| picking && self.edits.crop.is_none() && self.drag.is_none());
         let adjustable = self.tool == Tool::Crop && self.edits.crop.is_some();
+        let spans = self.spanning.is_some();
         let result = crop_preview.unwrap_or(whole);
         let view_state = toolbar::ViewState {
             scale,
@@ -4034,7 +4046,9 @@ impl Render for RedactionEditor {
             }))
             .on_action(cx.listener(|this, _: &UndoRedaction, window, cx| this.change_history(false, window, cx)))
             .on_action(cx.listener(|this, _: &RedoRedaction, window, cx| this.change_history(true, window, cx)))
-            .when(in_overlay, |view| view.on_mouse_down(gpui::MouseButton::Right, cx.listener(move |this, event: &gpui::MouseDownEvent, window, cx| this.clear_or_cancel([(f32::from(event.position.x)-origin[0])/scale,(f32::from(event.position.y)-origin[1])/scale], scale, window, cx))))
+            .when(in_overlay, |view| view.on_mouse_down(gpui::MouseButton::Right, cx.listener(move |this, event: &gpui::MouseDownEvent, window, cx| this.clear_or_cancel([(f32::from(event.position.x)-origin[0])/scale,(f32::from(event.position.y)-origin[1])/scale], scale, window, cx)))
+                .on_mouse_up(gpui::MouseButton::Right, cx.listener(|this, _, _, cx| this.right_released(cx)))
+                .on_mouse_up_out(gpui::MouseButton::Right, cx.listener(|this, _, _, cx| this.right_released(cx))))
             .on_mouse_move(cx.listener(|this, event: &gpui::MouseMoveEvent, _, cx| {
                 if this.drag.is_some() && !event.dragging() {
                     #[cfg(target_os = "windows")]
@@ -4421,7 +4435,7 @@ impl Render for RedactionEditor {
                             })
                             .children(outlined.map(|area| {
                                 gpui::canvas(|_, _, _| (), move |bounds, _, window, cx| {
-                                    crate::selection::paint_area(window, cx, bounds, area, scale, adjustable);
+                                    crate::selection::paint_area(window, cx, bounds, area, scale, adjustable, spans);
                                 })
                                 .absolute().top_0().left_0().size_full()
                             }))

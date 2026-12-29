@@ -326,7 +326,7 @@ fn windows_locked_writer_allows_metadata_reopen_and_hashes_its_own_handle() -> R
     verify_ready(&held, &intent)?;
     directory.publish(stage, target, &held)?;
     assert_eq!(
-        finish(&f.database, &intent, &directory, &held, true)?.status,
+        finish(&crate::HistoryLibrary::new(f.database.clone()), &intent, &directory, &held, true)?.status,
         "indexed"
     );
     assert!(pending_capture_save(&f.database)?.is_none());

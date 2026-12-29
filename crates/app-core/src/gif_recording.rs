@@ -94,17 +94,18 @@ impl<W: Write> GifRecording<W> {
         let Some(pending) = self.pending.take() else {
             return Ok(());
         };
-        let mut frame = gif::Frame::from_rgb_speed(
-            pending.width as u16,
-            pending.height as u16,
-            &pending.rgb,
-            10,
-        );
-        frame.left = pending.left as u16;
-        frame.top = pending.top as u16;
-        frame.dispose = gif::DisposalMethod::Keep;
-        frame.delay = until.saturating_sub(pending.at).clamp(2, u16::MAX.into()) as u16;
-        frame.buffer = Cow::Owned(frame.buffer.into_owned());
+        let (indexes, palette) = crate::gif_colors::choose(&pending.rgb);
+        let frame = gif::Frame {
+            width: pending.width as u16,
+            height: pending.height as u16,
+            left: pending.left as u16,
+            top: pending.top as u16,
+            dispose: gif::DisposalMethod::Keep,
+            delay: until.saturating_sub(pending.at).clamp(2, u16::MAX.into()) as u16,
+            buffer: Cow::Owned(indexes),
+            palette: Some(palette),
+            ..gif::Frame::default()
+        };
         self.encoder
             .write_frame(&frame)
             .context("Could not write the GIF")

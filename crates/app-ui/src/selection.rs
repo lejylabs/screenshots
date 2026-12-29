@@ -178,7 +178,19 @@ fn fills(area: Bounds<Pixels>, image: Bounds<Pixels>) -> bool {
         && area.bottom() >= image.bottom() - px(1.)
 }
 
-/// Dim everything outside `area`, then frame it. `handles` marks an adjustable selection.
+/// A frame line around `area`, `distance` outside of it. At an edge of the display it moves inside,
+/// where `room` leaves space for the lines beyond it.
+fn frame_line(
+    area: Bounds<Pixels>,
+    image: Bounds<Pixels>,
+    distance: Pixels,
+    room: Pixels,
+) -> Bounds<Pixels> {
+    area.inset(-distance).intersect(&image.inset(room))
+}
+
+/// Dim everything outside `area`, then frame it. `handles` marks an adjustable selection and
+/// `spans` one that goes on over another display, which has no line where the displays meet.
 pub(super) fn paint_area(
     window: &mut Window,
     cx: &App,
@@ -186,12 +198,13 @@ pub(super) fn paint_area(
     area: PixelRegion,
     scale: f32,
     handles: bool,
+    spans: bool,
 ) {
     let dim = rgba(DIM);
     let inner = area_bounds(area, image.origin, scale).intersect(&image);
     let (left, top, right, bottom) = (inner.left(), inner.top(), inner.right(), inner.bottom());
     // With no window under the pointer the whole display is offered. Nothing is outside it to
-    // dim and its frame would be off screen, so without this the overlay looks absent.
+    // dim, so without this the overlay looks absent.
     let whole = !handles && fills(inner, image);
     if whole {
         window.paint_quad(gpui::fill(image, dim));
@@ -208,12 +221,16 @@ pub(super) fn paint_area(
     }
     let theme = crate::theme::current(cx);
     // A dark companion line keeps the frame visible on any content.
-    for (inset, width, color) in [
-        (px(-3.), px(1.), rgba(0x000000a0)),
-        (px(-2.), px(2.), rgb(theme.capture)),
+    for (distance, width, room, color) in [
+        (px(3.), px(1.), px(0.), rgba(0x000000a0)),
+        (px(2.), px(2.), px(1.), rgb(theme.capture)),
     ] {
-        let inset = if whole { inset + px(3.) } else { inset };
-        window.paint_quad(gpui::outline(inner.inset(inset), color, gpui::BorderStyle::Solid).border_widths(width));
+        let line = if spans && !whole {
+            inner.inset(-distance)
+        } else {
+            frame_line(inner, image, distance, room)
+        };
+        window.paint_quad(gpui::outline(line, color, gpui::BorderStyle::Solid).border_widths(width));
     }
     if handles {
         for grip in GRIPS {
@@ -465,6 +482,23 @@ mod tests {
             assert!(fills(area_bounds(area(0, 0, width, height), image.origin, scale), image));
             assert!(!fills(area_bounds(area(0, 0, width, height - 40), image.origin, scale), image));
         }
+    }
+
+    #[test]
+    fn the_frame_stays_on_the_display_at_every_edge() {
+        let image = Bounds { origin: Point::default(), size: size(px(1000.), px(500.)) };
+        let lines = |x, y, width, height| {
+            let area = area_bounds(area(x, y, width, height), image.origin, 1.);
+            [(px(3.), px(0.)), (px(2.), px(1.))].map(|(distance, room)| {
+                let line = frame_line(area, image, distance, room);
+                [line.left(), line.top(), line.right(), line.bottom()].map(f32::from)
+            })
+        };
+        assert_eq!(lines(100, 100, 50, 50), [[97., 97., 153., 153.], [98., 98., 152., 152.]]);
+        // The whole display, and a maximized window above a taskbar.
+        assert_eq!(lines(0, 0, 1000, 500), [[0., 0., 1000., 500.], [1., 1., 999., 499.]]);
+        assert_eq!(lines(0, 0, 1000, 450), [[0., 0., 1000., 453.], [1., 1., 999., 452.]]);
+        assert_eq!(lines(1, 1, 100, 100)[1], [1., 1., 103., 103.]);
     }
 
     fn area(x: u32, y: u32, width: u32, height: u32) -> PixelRegion {

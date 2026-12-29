@@ -13,6 +13,8 @@ license files are kept. Cargo's lock file, original manifest and cache markers a
   exactly once.
 - **`VK_SNAPSHOT` is named `printscreen`**, so a shortcut field can record it. Windows sends only its
   key-up to applications.
+- **Border above the content:** `WindowBorderOffset` measures it instead of assuming half of the
+  height. Pop-ups have none, so a fullscreen one sat 4 pixels too high.
 - AccessKit 0.25.2 / accesskit_windows 0.35.3, and two features of the `windows` crate for the helper.
 
 Dropped with 0.3.0, because upstream has it: the synchronous close notification in WM_DESTROY.

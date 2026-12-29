@@ -859,7 +859,7 @@ fn a_copied_image_is_released_only_without_an_open_window(cx: &mut TestAppContex
 
 #[cfg(target_os = "windows")]
 #[gpui::test]
-fn events_wait_while_windows_change_and_a_double_click_replaces_its_screenshot(
+fn events_wait_while_windows_change_and_a_double_click_takes_no_screenshot(
     cx: &mut TestAppContext,
 ) {
     use app_core::DesktopEvent::{Reopen, TrayClick, TrayDoubleClick};
@@ -867,7 +867,6 @@ fn events_wait_while_windows_change_and_a_double_click_replaces_its_screenshot(
     handle
         .update(cx, |this, _, cx| {
             this.control = Some(handle.into());
-            this.capture_status = "before".into();
             this.switching_graphics = true;
             this.desktop_event(TrayClick, cx);
             this.desktop_event(Reopen, cx);
@@ -877,31 +876,22 @@ fn events_wait_while_windows_change_and_a_double_click_replaces_its_screenshot(
             this.run_waiting_event(cx);
             assert!(this.waiting_event.is_none());
 
-            // A capture that the tray did not start goes on.
+            this.desktop_event(TrayClick, cx);
+            assert!(this.tray_click.is_some() && !this.edit_selection);
+            this.desktop_event(TrayDoubleClick, cx);
+            assert!(this.tray_click.is_none());
+        })
+        .unwrap();
+    let wait = app_core::double_click_time();
+    cx.executor().advance_clock(wait * 2);
+    cx.run_until_parked();
+    handle
+        .update(cx, |this, _, cx| {
+            assert!(!this.capturing && !this.edit_selection, "the double-click took a screenshot");
+            // A capture that is running goes on.
             this.begin_capturing(cx);
             this.desktop_event(TrayDoubleClick, cx);
-            assert!(this.capturing && !this.open_instead);
-            // The second click is let go over the icon.
-            this.desktop_event(TrayClick, cx);
-            assert!(this.tray_click.is_none());
-
-            this.tray_click = Some((std::time::Instant::now(), [0, 0]));
-            this.desktop_event(TrayDoubleClick, cx);
-            assert!(this.open_instead);
-            assert!(this.native_capture_cancel.as_ref().unwrap().check().is_err());
-            this.finish_capture_work(
-                CaptureCompletion {
-                    result: Err(app_core::CaptureError::NativeCanceled),
-                    outlines: None,
-                    preview: true,
-                    profile: this.output_profile_for_task(None),
-                    preset_region: None,
-                    repeating_region: false,
-                },
-                cx,
-            );
-            assert!(!this.capturing && !this.open_instead && !this.preview_active);
-            assert_eq!(this.capture_status, "before");
+            assert!(this.capturing);
         })
         .unwrap();
 }
@@ -2563,6 +2553,7 @@ fn library_decodes_visible_page_thumbnails_and_releases_them(cx: &mut TestAppCon
             assert!(this.history_preview.is_none());
         })
         .unwrap();
+    cx.run_until_parked();
     std::fs::remove_dir_all(root).unwrap();
 }
 
@@ -2666,6 +2657,7 @@ fn library_thumbnail_admission_survives_refresh_hide_and_reopen(cx: &mut TestApp
             this.hide_history(cx);
         })
         .unwrap();
+    cx.run_until_parked();
     std::fs::remove_dir_all(root).unwrap();
 }
 
@@ -6290,19 +6282,33 @@ impl Selection {
     }
 
     fn right_click(&self, cx: &mut TestAppContext, at: [f32; 2]) {
+        self.right_button(cx, at, true);
+        self.right_button(cx, at, false);
+    }
+
+    fn right_button(&self, cx: &mut TestAppContext, at: [f32; 2], down: bool) {
         cx.update_window(self.overlay.into(), |_, window, cx| {
             window.render_frame(cx);
             let scale = f32::from(window.viewport_size().width) / 192.;
-            window.dispatch_event(
+            let position = point(px(at[0] * scale), px(at[1] * scale));
+            let (button, modifiers) = (gpui::MouseButton::Right, Default::default());
+            let event = if down {
                 gpui::PlatformInput::MouseDown(gpui::MouseDownEvent {
-                    button: gpui::MouseButton::Right,
-                    position: point(px(at[0] * scale), px(at[1] * scale)),
-                    modifiers: Default::default(),
+                    button,
+                    position,
+                    modifiers,
                     click_count: 1,
                     first_mouse: false,
-                }),
-                cx,
-            );
+                })
+            } else {
+                gpui::PlatformInput::MouseUp(gpui::MouseUpEvent {
+                    button,
+                    position,
+                    modifiers,
+                    click_count: 1,
+                })
+            };
+            window.dispatch_event(event, cx);
         })
         .unwrap();
         cx.run_until_parked();
@@ -6564,8 +6570,10 @@ fn right_click_removes_mark_then_area_then_cancels(cx: &mut TestAppContext) {
     assert_eq!(selection.editor(cx, |editor, _| editor.contents()), (0, Some(area)));
     selection.right_click(cx, [35., 45.]);
     assert_eq!(selection.editor(cx, |editor, _| editor.contents()), (0, None));
+    // Closing before the release would hand the release to the program below.
+    selection.right_button(cx, [35., 45.], true);
     assert!(selection.is_open(cx));
-    selection.right_click(cx, [35., 45.]);
+    selection.right_button(cx, [35., 45.], false);
     assert!(!selection.is_open(cx));
     selection
         .control

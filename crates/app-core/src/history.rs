@@ -22,6 +22,9 @@ pub use save::{
 #[path = "history_details.rs"]
 mod details;
 pub use details::{CaptureDetails, record_capture_window, set_capture_tags};
+#[path = "history_library.rs"]
+mod library;
+pub use library::HistoryLibrary;
 #[path = "history_thumbnails.rs"]
 pub(crate) mod thumbnails;
 pub use thumbnails::{HistoryPicture, load_history_picture, record_capture_thumbnail};
@@ -525,7 +528,15 @@ pub fn capture_history_page_filtered(
     cancelled: impl Fn() -> bool,
 ) -> Result<Vec<HistoryEntry>> {
     ensure!(!cancelled(), "History request canceled");
-    let connection = open(database)?;
+    history_page(&open(database)?, before, filter, cancelled)
+}
+
+fn history_page(
+    connection: &Connection,
+    before: Option<i64>,
+    filter: HistoryFilter,
+    cancelled: impl Fn() -> bool,
+) -> Result<Vec<HistoryEntry>> {
     ensure!(!cancelled(), "History request canceled");
     let source = filter.source();
     let sql = if source.is_some() {
@@ -545,7 +556,7 @@ pub fn capture_history_page_filtered(
         ensure!(!cancelled(), "History request canceled");
         entries.push(row?);
     }
-    details::attach(&connection, &mut entries)?;
+    details::attach(connection, &mut entries)?;
     Ok(entries)
 }
 
@@ -576,18 +587,47 @@ pub fn search_capture_history(
     query: &str,
     cancel: std::sync::Arc<std::sync::atomic::AtomicBool>,
 ) -> Result<Vec<HistoryEntry>> {
+    search_with(before, filter, query, cancel, |work| work(&mut open(database)?))
+}
+
+type SearchWork<'a> = &'a mut dyn FnMut(&mut Connection) -> Result<Vec<HistoryEntry>>;
+
+/// `run` lends the connection; it is not asked for one when no query is needed.
+fn search_with(
+    before: Option<i64>,
+    filter: HistoryFilter,
+    query: &str,
+    cancel: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    run: impl FnOnce(SearchWork<'_>) -> Result<Vec<HistoryEntry>>,
+) -> Result<Vec<HistoryEntry>> {
     use std::sync::atomic::Ordering;
     ensure!(!cancel.load(Ordering::Relaxed), "History request canceled");
     let expression = search_expression(query)?;
     if query.trim().is_empty() {
-        return capture_history_page_filtered(database, before, filter, || {
-            cancel.load(Ordering::Relaxed)
+        return run(&mut |connection| {
+            history_page(connection, before, filter, || cancel.load(Ordering::Relaxed))
         });
     }
     if expression.is_empty() {
         return Ok(Vec::new());
     }
-    let mut connection = open(database)?;
+    run(&mut |connection| {
+        let entries = search_page(connection, before, filter, query, &expression, &cancel)?;
+        // The limits belong to this search, not to later work on the connection.
+        connection.progress_handler(0, None::<fn() -> bool>)?;
+        Ok(entries)
+    })
+}
+
+fn search_page(
+    connection: &mut Connection,
+    before: Option<i64>,
+    filter: HistoryFilter,
+    text: &str,
+    expression: &str,
+    cancel: &std::sync::Arc<std::sync::atomic::AtomicBool>,
+) -> Result<Vec<HistoryEntry>> {
+    use std::sync::atomic::Ordering;
     let flag = cancel.clone();
     let started = std::time::Instant::now();
     connection.progress_handler(
@@ -598,7 +638,6 @@ pub fn search_capture_history(
     )?;
     ensure!(!cancel.load(Ordering::Relaxed), "History request canceled");
     let source = filter.source();
-    let text = query;
     let mut query = connection.prepare(SEARCH_PAGE_SQL)?;
     let rows = query.query_map(
         params![expression, before.unwrap_or(i64::MAX), source],
@@ -611,11 +650,11 @@ pub fn search_capture_history(
     }
     drop(query);
     let before = before.unwrap_or(i64::MAX);
-    entries.extend(details::search(&connection, before, source, text)?);
+    entries.extend(details::search(connection, before, source, text)?);
     entries.sort_by_key(|entry: &HistoryEntry| std::cmp::Reverse(entry.id));
     entries.dedup_by_key(|entry| entry.id);
     entries.truncate(21);
-    details::attach(&connection, &mut entries)?;
+    details::attach(connection, &mut entries)?;
     Ok(entries)
 }
 

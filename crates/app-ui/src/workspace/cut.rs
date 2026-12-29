@@ -354,7 +354,10 @@ impl CaptureWorkspace {
                             file.height,
                             file.bytes,
                         )
-                        .map(|()| origin.record(&backend, database, &file.path))
+                        .map(|()| {
+                            let library = app_core::HistoryLibrary::new(database.clone());
+                            origin.record(&backend, &library, &file.path)
+                        })
                         .map_err(|error| format!("{error:#}")),
                         None => Err("History storage is unavailable".to_owned()),
                     };

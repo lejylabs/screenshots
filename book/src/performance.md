@@ -27,16 +27,28 @@ Ten seconds at 2560×1440 with a moving band, drawn pictures, no display capture
 
 The memory that stays belongs to the graphics driver. Videos are therefore recorded in a process of their own, which ends with the recording. The table above still shows the recorder before this change.
 
+### Region selection, 2026-12-29
+
+`release-fast` build, one 2560×1440 display, medians. The capture runs in a helper process and discards the picture; the overlay test captures inside its own process, so the shipped app needs longer than its number.
+
+| | Before | After |
+| --- | --- | --- |
+| Capture with a new helper process, 100 runs | 47.2 ms | 42.8 ms |
+| Capture with a helper started 25 ms earlier, 100 runs | 33.2 ms | 28.8 ms |
+| Shortcut to overlay, capture inside the test, 100 runs | 49.2 ms | 50.4 ms |
+
+The last row did not change because the graphics startup takes longer than the capture there. Over 501 captures that were canceled, the lowest private memory of each tenth of the run stayed between 116 and 122 MiB after the start, and handles and threads did not grow. This is the test program with graphics starting and stopping without a pause, not the memory in the tray.
+
 ## Known costs
 
 - Scrolling capture needs a little more memory than its result while the parts are put together. This was not measured again after the change.
-- A GIF whose whole picture changes reaches about 3 instead of 12 pictures per second at 1440p.
+- A GIF picture that changes completely takes about 90 ms at 1440p, so a recording can reach at most about 11 of the 12 pictures per second. This was calculated from single synthetic pictures, not from a recording.
 
 ## Not measured
 
 - Shortcut to visible overlay in the shipped app
 - GPU memory and wakeups, several displays, other scaling, real uploads
-- Growth over hundreds of repeated captures
+- Growth over hundreds of repeated captures in the shipped app
 - Linux and macOS
 
 The full report, in German, is in the [archive](https://github.com/lejylabs/shotlet/blob/main/docs/archive/performance-audit.md), together with older measurements.

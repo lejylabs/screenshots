@@ -21,7 +21,7 @@ The icon shows what the app is doing. Hover over it to read the same as text.
 
 | Tray icon | Result |
 | --- | --- |
-| One click | New screenshot, at once |
+| One click | New screenshot, as soon as no second click can follow |
 | Double click | Opens the window |
 | Right click | Menu |
 

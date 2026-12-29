@@ -295,15 +295,9 @@ pub struct CaptureWorkspace {
     cutting: Option<workspace::Cutting>,
     #[cfg(target_os = "windows")]
     watched: watched_folders::WatchedFolders,
-    /// When and where a click on the tray icon started the current screenshot.
+    /// A click on the tray icon that can still become a double-click.
     #[cfg(target_os = "windows")]
-    tray_click: Option<(std::time::Instant, [i32; 2])>,
-    /// When a double-click on the tray icon was handled.
-    #[cfg(target_os = "windows")]
-    tray_opened: Option<std::time::Instant>,
-    /// The running capture was called off: its end opens the window.
-    #[cfg(target_os = "windows")]
-    open_instead: bool,
+    tray_click: Option<gpui::Task<()>>,
     /// Arrived while windows were being opened or closed.
     #[cfg(target_os = "windows")]
     waiting_event: Option<app_core::DesktopEvent>,
@@ -379,6 +373,8 @@ pub struct CaptureWorkspace {
     preferences: app_core::CapturePreferences,
     shortcuts: workspace::ShortcutFields,
     history_database: Option<PathBuf>,
+    /// Exists only while the library is open.
+    history_library: Option<Arc<app_core::HistoryLibrary>>,
     history_visible: bool,
     history_filter: app_core::HistoryFilter,
     history_query: String,
@@ -592,11 +588,16 @@ impl CaptureOrigin {
     }
 
     /// Title and program are a help for searching, so a failure never affects the image.
-    fn record(self, backend: &XcapBackend, database: &std::path::Path, path: &std::path::Path) {
+    fn record(
+        self,
+        backend: &XcapBackend,
+        library: &app_core::HistoryLibrary,
+        path: &std::path::Path,
+    ) {
         let Self::Named { title, app } = self.resolve(backend) else {
             return;
         };
-        if let Err(error) = app_core::record_capture_window(database, path, &title, &app) {
+        if let Err(error) = app_core::record_capture_window(library, path, &title, &app) {
             tracing::warn!(%error, "the window of this capture was not remembered");
         }
     }
@@ -1158,10 +1159,6 @@ impl CaptureWorkspace {
             #[cfg(target_os = "windows")]
             tray_click: None,
             #[cfg(target_os = "windows")]
-            tray_opened: None,
-            #[cfg(target_os = "windows")]
-            open_instead: false,
-            #[cfg(target_os = "windows")]
             waiting_event: None,
             autostart: None,
             autostart_busy: false,
@@ -1238,6 +1235,7 @@ impl CaptureWorkspace {
             } else {
                 app_core::history_database_path().ok()
             },
+            history_library: None,
             history_visible: false,
             history_filter: app_core::HistoryFilter::All,
             history_query: String::new(),
@@ -2519,7 +2517,23 @@ impl CaptureWorkspace {
         self.history_search_input = Some(input);
         cx.notify();
     }
+    /// The connection of the open library; a running job keeps it until it ends.
+    fn history_library(&mut self) -> Option<Arc<app_core::HistoryLibrary>> {
+        let database = self.history_database.as_ref()?;
+        if let Some(library) = &self.history_library
+            && library.database() == database
+        {
+            return Some(library.clone());
+        }
+        let library = Arc::new(app_core::HistoryLibrary::new(database.clone()));
+        self.history_library = Some(library.clone());
+        Some(library)
+    }
     fn hide_history(&mut self, cx: &mut Context<Self>) {
+        if let Some(library) = self.history_library.take() {
+            // Closing writes to the disk.
+            cx.background_spawn(async move { drop(library) }).detach();
+        }
         self.clear_history_preview(cx);
         self.clear_history_thumbs(cx);
         self.history_visible = false;
@@ -2644,7 +2658,7 @@ impl CaptureWorkspace {
             self.history_refresh_pending = true;
             return;
         }
-        let Some(database) = self.history_database.clone() else {
+        let Some(library) = self.history_library() else {
             self.history_status = "History storage is unavailable".into();
             cx.notify();
             return;
@@ -2663,7 +2677,7 @@ impl CaptureWorkspace {
         cx.spawn(async move |this, cx| {
             let result = cx
                 .background_spawn(async move {
-                    app_core::search_capture_history(&database, before, filter, &query, cancel)
+                    library.search(before, filter, &query, cancel)
                 })
                 .await;
             this.update(cx, |this, cx| {
@@ -3094,10 +3108,13 @@ impl CaptureWorkspace {
             self.waiting_event = Some(event);
             return;
         }
+        // Whatever comes next replaces a click that is still waiting.
+        self.tray_click = None;
         match event {
-            app_core::DesktopEvent::Reopen => self.show_control(cx),
+            app_core::DesktopEvent::Reopen | app_core::DesktopEvent::TrayDoubleClick => {
+                self.show_control(cx)
+            }
             app_core::DesktopEvent::TrayClick => self.tray_clicked(cx),
-            app_core::DesktopEvent::TrayDoubleClick => self.tray_double_clicked(cx),
             app_core::DesktopEvent::Hotkey(event) => {
                 self.from_shortcut = true;
                 match self
@@ -3180,54 +3197,19 @@ impl CaptureWorkspace {
         }
     }
 
-    /// One click takes a screenshot at once. A second one opens the window instead, no matter
-    /// whether it reaches the tray icon or the selection that covers it by then.
+    /// One click takes a screenshot, a double-click opens the window. Windows reports the first
+    /// click of both alike, so the screenshot waits until no second one can follow.
     #[cfg(target_os = "windows")]
     fn tray_clicked(&mut self, cx: &mut Context<Self>) {
-        let now = std::time::Instant::now();
-        // Releasing the second click over the icon is not another click.
-        if self.tray_opened.is_some_and(|opened| now - opened < app_core::double_click_time()) {
-            return;
-        }
-        self.tray_click = None;
-        let idle = !self.capturing && !self.preview_active;
-        self.from_shortcut = true;
-        self.select_region_to_edit(cx);
-        self.from_shortcut = false;
-        if idle && (self.capturing || self.switching_graphics) {
-            self.tray_click = app_core::cursor_position().map(|pointer| (now, pointer));
-        }
-    }
-
-    /// Whether a press on the selection is the second click on the tray icon below it.
-    #[cfg(target_os = "windows")]
-    fn second_tray_click(&self) -> bool {
-        self.tray_click.is_some_and(|(at, [x, y])| {
-            at.elapsed() < app_core::double_click_time()
-                && app_core::cursor_position()
-                    .is_some_and(|now| now[0].abs_diff(x) <= 8 && now[1].abs_diff(y) <= 8)
-        })
-    }
-
-    #[cfg(target_os = "windows")]
-    fn tray_double_clicked(&mut self, cx: &mut Context<Self>) {
-        self.tray_opened = Some(std::time::Instant::now());
-        if self.tray_click.take().is_some() {
-            if self.capturing {
-                // `finish_capture_work` opens the window.
-                self.open_instead = true;
-                if let Some(cancellation) = &self.native_capture_cancel {
-                    cancellation.cancel();
-                }
-                return;
-            }
-            if self.preview_active {
-                // The graphics stay for the window.
-                self.preview_active = false;
-                self.close_overlays(cx);
-            }
-        }
-        self.show_control(cx);
+        self.tray_click = Some(cx.spawn(async move |this, cx| {
+            cx.background_executor().timer(app_core::double_click_time()).await;
+            this.update(cx, |this, cx| {
+                this.from_shortcut = true;
+                this.select_region_to_edit(cx);
+                this.from_shortcut = false;
+            })
+            .ok();
+        }));
     }
 
     fn select_region_to_edit(&mut self, cx: &mut Context<Self>) {
@@ -4747,10 +4729,6 @@ impl CaptureWorkspace {
         cx.cancel_pending_native_drop();
         self.capture_generation = self.capture_generation.wrapping_add(1);
         self.capture_display_generation = None;
-        #[cfg(target_os = "windows")]
-        {
-            self.open_instead = false;
-        }
         self.cancel_history_thumb_job();
         if let Some(cancellation) = &self.native_capture_cancel {
             cancellation.cancel();
@@ -4860,15 +4838,12 @@ impl CaptureWorkspace {
         let cancel = Arc::new(std::sync::atomic::AtomicBool::new(false));
         self.history_thumb_cancel = Some(cancel.clone());
         self.history_thumb_loading = Some(id);
+        let library = self.history_library();
         cx.spawn(async move |this, cx| {
             let flag = cancel.clone();
-            let database = this
-                .update(cx, |this, _| this.history_database.clone())
-                .ok()
-                .flatten();
             let result = cx
                 .background_spawn(async move {
-                    load_card_picture(database.as_deref(), &entry, &flag)
+                    load_card_picture(library.as_deref(), &entry, &flag)
                 })
                 .await;
             this.update(cx, |this, cx| {
@@ -4973,15 +4948,12 @@ impl CaptureWorkspace {
         self.history_preview_cancel = Some(cancel.clone());
         self.history_preview_status = "Loading preview…".into();
         self.begin_capture_work(cx);
+        let library = self.history_library();
         cx.spawn(async move |this, cx| {
             let flag = cancel.clone();
-            let database = this
-                .update(cx, |this, _| this.history_database.clone())
-                .ok()
-                .flatten();
             let result = cx
                 .background_spawn(async move {
-                    load_card_picture(database.as_deref(), &entry, &flag)
+                    load_card_picture(library.as_deref(), &entry, &flag)
                 })
                 .await;
             this.update(cx, |this, cx| {
@@ -7670,14 +7642,6 @@ impl CaptureWorkspace {
             repeating_region,
         } = completion;
         let screen_tool = self.screen_tool.take();
-        #[cfg(target_os = "windows")]
-        if std::mem::take(&mut self.open_instead) && !self.quitting {
-            self.finish_capturing(cx);
-            self.edit_selection = false;
-            self.show_control(cx);
-            cx.notify();
-            return;
-        }
         let result = result.and_then(|value| {
             if let Some(cancellation) = &self.native_capture_cancel {
                 cancellation.check()?;
@@ -8142,11 +8106,11 @@ type CardPicture = (Arc<gpui::RenderImage>, Option<std::time::Duration>);
 
 /// Runs on a worker; the length exists only for recordings.
 fn load_card_picture(
-    database: Option<&std::path::Path>,
+    library: Option<&app_core::HistoryLibrary>,
     entry: &app_core::HistoryEntry,
     cancel: &std::sync::atomic::AtomicBool,
 ) -> Result<CardPicture, String> {
-    app_core::load_history_picture(database, entry, || {
+    app_core::load_history_picture(library, entry, || {
         cancel.load(std::sync::atomic::Ordering::Relaxed)
     })
     .map(|(pixels, length)| (thumbnail_render_image(pixels), length))
@@ -8214,6 +8178,8 @@ struct Overlay {
     drag_end: gpui::Point<Pixels>,
     /// Space is held while an area is drawn: the area moves instead of growing.
     carrying: bool,
+    /// The right button was pressed to cancel. Its release must not reach the program below.
+    close_on_release: bool,
     pointer: Option<gpui::Point<Pixels>>,
     targets: Vec<app_core::PixelRegion>,
     /// Set while several areas are chosen.
@@ -8259,6 +8225,7 @@ impl Overlay {
             drag_start: None,
             drag_end: point(px(0.0), px(0.0)),
             carrying: false,
+            close_on_release: false,
             pointer: overlay_pointer(_window),
             targets: Vec::new(),
             #[cfg(target_os = "windows")]
@@ -8313,6 +8280,7 @@ impl Overlay {
     /// Give back the session's pixels and textures; the native window may be kept for reuse.
     fn release(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.drag_start = None;
+        self.close_on_release = false;
         self.pointer = None;
         self.targets = Vec::new();
         #[cfg(target_os = "windows")]
@@ -8367,6 +8335,12 @@ impl Overlay {
         cx.defer(move |cx| {
             owner.update(cx, |this, cx| this.cancel_overlays(cx)).ok();
         });
+    }
+
+    fn right_released(&mut self, cx: &mut Context<Self>) {
+        if std::mem::take(&mut self.close_on_release) {
+            self.cancel(cx);
+        }
     }
 
     fn check_geometry(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
@@ -8484,21 +8458,6 @@ impl Render for Overlay {
             return div()
                 .size_full()
                 .child(editor.clone())
-                .map(|view| {
-                    #[cfg(target_os = "windows")]
-                    let view = view.capture_any_mouse_down(cx.listener(|this, _, _, cx| {
-                        let Some(owner) = this.owner.upgrade() else {
-                            return;
-                        };
-                        if owner.read(cx).second_tray_click() {
-                            cx.stop_propagation();
-                            cx.defer(move |cx| {
-                                owner.update(cx, |owner, cx| owner.tray_double_clicked(cx))
-                            });
-                        }
-                    }));
-                    view
-                })
                 .into_any_element();
         }
         let theme = crate::theme::current(cx);
@@ -8564,17 +8523,23 @@ impl Render for Overlay {
                     }
                     #[cfg(target_os = "windows")]
                     if this.pick.is_some() {
-                        if !this.undo_pick(cx) {
-                            this.cancel(cx);
-                        }
+                        this.close_on_release = !this.undo_pick(cx);
                         return;
                     }
                     if this.drag_start.take().is_some() {
                         cx.notify();
                     } else {
-                        this.cancel(cx);
+                        this.close_on_release = true;
                     }
                 }),
+            )
+            .on_mouse_up(
+                gpui::MouseButton::Right,
+                cx.listener(|this, _, _, cx| this.right_released(cx)),
+            )
+            .on_mouse_up_out(
+                gpui::MouseButton::Right,
+                cx.listener(|this, _, _, cx| this.right_released(cx)),
             )
             .on_hover(cx.listener(|this, hovered: &bool, _, cx| {
                 if !*hovered && this.drag_start.is_none() && this.pointer.take().is_some() {
@@ -8687,7 +8652,7 @@ impl Render for Overlay {
                         |_, _, _| (),
                         move |bounds, _, window, cx| match area {
                             Some(area) => {
-                                selection::paint_area(window, cx, bounds, area, image_scale, false)
+                                selection::paint_area(window, cx, bounds, area, image_scale, false, false)
                             }
                             None => window.paint_quad(gpui::fill(bounds, rgba(selection::DIM))),
                         },

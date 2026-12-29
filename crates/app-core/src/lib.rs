@@ -254,7 +254,7 @@ pub use history::{
     HistoryEntry, HistoryFilter, ImportReport, MoveOutcome, MoveRecovery, PendingMove,
     UploadHistoryEntry, capture_history_page, capture_history_page_filtered, history_database_path,
     import_capture_files, lookup_history_entry, move_history_file, pending_history_move,
-    CaptureDetails, HistoryPicture, load_history_picture, record_capture_thumbnail,
+    CaptureDetails, HistoryLibrary, HistoryPicture, load_history_picture, record_capture_thumbnail,
     record_capture_window, set_capture_tags,
     record_saved_capture, record_saved_recording, record_uploaded_png, recover_history_move, relink_history_entry,
     remove_history_entries, remove_history_entry, remove_upload_history_entry,
@@ -368,6 +368,7 @@ mod tray;
 #[cfg(any(target_os = "windows", target_os = "macos"))]
 pub use tray::SpikeTray;
 
+mod gif_colors;
 mod gif_recording;
 pub use gif_recording::GifRecording;
 mod scroll_join;

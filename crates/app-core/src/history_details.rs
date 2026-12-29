@@ -111,8 +111,16 @@ fn read(connection: &Connection, id: i64) -> Result<CaptureDetails> {
 }
 
 /// Remembers the captured window of an entry that was just saved.
-pub fn record_capture_window(database: &Path, path: &Path, title: &str, app: &str) -> Result<()> {
-    let mut connection = super::open_existing(database)?;
+pub fn record_capture_window(
+    library: &super::HistoryLibrary,
+    path: &Path,
+    title: &str,
+    app: &str,
+) -> Result<()> {
+    library.with(|connection| record(connection, path, title, app))
+}
+
+fn record(connection: &mut Connection, path: &Path, title: &str, app: &str) -> Result<()> {
     let transaction = connection.transaction()?;
     let id = transaction
         .query_row(
@@ -174,7 +182,9 @@ mod tests {
             image::RgbaImage::new(2, 3).save(path)?;
             record_saved_capture(&database, path)?;
         }
-        record_capture_window(&database, &paths[0], "Übersicht – Rechnung\n", "Firefox")?;
+        let library = HistoryLibrary::new(database.clone());
+        record_capture_window(&library, &paths[0], "Übersicht – Rechnung\n", "Firefox")?;
+        drop(library);
         let find = |text: &str| {
             search_capture_history(&database, None, HistoryFilter::All, text, Default::default())
         };

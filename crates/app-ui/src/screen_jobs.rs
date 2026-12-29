@@ -261,7 +261,8 @@ impl CaptureWorkspace {
                             )
                             .map(|()| {
                                 if remember_window {
-                                    origin.record(&backend, database, &file.path);
+                                    let library = app_core::HistoryLibrary::new(database.clone());
+                                    origin.record(&backend, &library, &file.path);
                                 }
                             })
                             .map_err(|error| format!("{error:#}")),

@@ -1526,6 +1526,8 @@ type Color = (u8, u8, u8, u8);
 pub(crate) struct WindowBorderOffset {
     pub(crate) width_offset: Cell<i32>,
     pub(crate) height_offset: Cell<i32>,
+    /// The part of `height_offset` above the content. Without a title bar it is all below.
+    pub(crate) top_offset: Cell<i32>,
 }
 
 impl WindowBorderOffset {
@@ -1544,6 +1546,9 @@ impl WindowBorderOffset {
             .set((window_rect.right - window_rect.left) - (client_rect.right - client_rect.left));
         self.height_offset
             .set((window_rect.bottom - window_rect.top) - (client_rect.bottom - client_rect.top));
+        let mut content = POINT::default();
+        unsafe { ClientToScreen(hwnd, &mut content) }.ok()?;
+        self.top_offset.set(content.y - window_rect.top);
         Ok(())
     }
 }
@@ -1683,7 +1688,7 @@ fn calculate_window_rect(bounds: Bounds<DevicePixels>, border_offset: &WindowBor
         bottom: bounds.bottom().0,
     };
     let left_offset = border_offset.width_offset.get() / 2;
-    let top_offset = border_offset.height_offset.get() / 2;
+    let top_offset = border_offset.top_offset.get();
     let right_offset = border_offset.width_offset.get() - left_offset;
     let bottom_offset = border_offset.height_offset.get() - top_offset;
     rect.left -= left_offset;
@@ -1699,7 +1704,7 @@ fn calculate_client_rect(
     scale_factor: f32,
 ) -> Bounds<Pixels> {
     let left_offset = border_offset.width_offset.get() / 2;
-    let top_offset = border_offset.height_offset.get() / 2;
+    let top_offset = border_offset.top_offset.get();
     let right_offset = border_offset.width_offset.get() - left_offset;
     let bottom_offset = border_offset.height_offset.get() - top_offset;
     let left = rect.left + left_offset;
@@ -1864,9 +1869,24 @@ fn is_cloaked(hwnd: HWND) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::ClickState;
-    use gpui::{DevicePixels, MouseButton, point};
+    use super::{ClickState, WindowBorderOffset, calculate_client_rect, calculate_window_rect};
+    use gpui::{Bounds, DevicePixels, MouseButton, point, size};
     use std::time::Duration;
+
+    #[test]
+    fn content_starts_where_it_was_asked_to_without_a_border_above() {
+        // As measured for a pop-up: 8 pixels left, right and below, none above.
+        let offset = WindowBorderOffset::default();
+        offset.width_offset.set(16);
+        offset.height_offset.set(8);
+        let display = Bounds {
+            origin: point(DevicePixels(0), DevicePixels(0)),
+            size: size(DevicePixels(2560), DevicePixels(1440)),
+        };
+        let rect = calculate_window_rect(display, &offset);
+        assert_eq!((rect.left, rect.top, rect.right, rect.bottom), (-8, 0, 2568, 1448));
+        assert_eq!(calculate_client_rect(rect, &offset, 1.0), display.to_pixels(1.0));
+    }
 
     #[test]
     fn test_double_click_interval() {

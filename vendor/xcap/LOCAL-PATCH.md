@@ -100,6 +100,12 @@ resource acceptance.
 `macos/display_inventory.rs` asks for the number of active displays first and
 repeats the query when it changes, instead of stopping at 16 displays.
 
+## Windows display capture
+
+`gdi::capture_monitor` copies the screen into a DIB section and converts it in one pass. The upstream
+way copied into a device bitmap, then with `GetDIBits` into a zeroed buffer. Size limits, the opaque
+alpha and the number of image buffers (one bitmap, one result) are unchanged.
+
 ## Lint policy
 
 `Cargo.toml` allows `deprecated`, `dead_code` and `unused_imports`, because path

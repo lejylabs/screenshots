@@ -541,13 +541,21 @@ impl SaveWork {
                 .map(|settings| settings.capture)
                 .map_err(|error| format!("{error:#}"))
         };
+        // One connection for everything this job writes; it closes with the job, on this worker.
+        let library = self.database.clone().map(app_core::HistoryLibrary::new);
+        if policy.is_ok()
+            && let Some(Err(error)) = library.as_ref().map(app_core::HistoryLibrary::keep_open)
+        {
+            // The save itself reports what went wrong.
+            tracing::debug!(%error, "the library could not be opened ahead of the save");
+        }
         let results: Vec<_> = std::mem::take(&mut self.saves)
             .into_iter()
             .map(|mut capture| {
                 let saved = policy
                     .clone()
                     .map_err(anyhow::Error::msg)
-                    .and_then(|policy| self.save(&mut capture, policy));
+                    .and_then(|policy| self.save(library.as_ref(), &mut capture, policy));
                 let (result, history_warning) = match saved {
                     Ok(warning) => (Ok(()), warning),
                     Err(error) => (Err(format!("{error:#}")), None),
@@ -571,13 +579,11 @@ impl SaveWork {
 
     fn save(
         &mut self,
+        library: Option<&app_core::HistoryLibrary>,
         shot: &mut CapturedImage,
         policy: app_core::CaptureFormatPolicy,
     ) -> anyhow::Result<Option<String>> {
-        let database = self
-            .database
-            .as_ref()
-            .context("History storage is unavailable; image was not saved")?;
+        let library = library.context("History storage is unavailable; image was not saved")?;
         shot.png_path = policy.destination(&shot.png_path);
         if !self.retry {
             if self.naming.needs_window() {
@@ -594,7 +600,7 @@ impl SaveWork {
             let extension = app_core::upload_extension(&shot.png_path);
             let folder = self.folder.as_deref().or(shot.png_path.parent());
             let folder = folder.context("Save folder is missing")?;
-            let path = self.naming.path(folder, details, &extension, Some(database))?;
+            let path = self.naming.path(folder, details, &extension, Some(library.database()))?;
             if !self.naming.folder.is_empty() {
                 app_core::CaptureSettings::ensure_output_directory(
                     path.parent().context("Save folder is missing")?,
@@ -602,25 +608,19 @@ impl SaveWork {
             }
             shot.png_path = path;
         }
-        let report = app_core::save_capture_with_history_policy(
-            database,
-            shot,
-            &shot.png_path,
-            policy,
-            || false,
-        )?;
+        let report = library.save_capture(shot, &shot.png_path, policy, || false)?;
         shot.png_path = report.path;
         // Without it the library reads the file once more.
         if report.warning.is_none()
             && let Err(error) =
-                app_core::record_capture_thumbnail(database, &shot.png_path, &shot.pixels)
+                app_core::record_capture_thumbnail(library, &shot.png_path, &shot.pixels)
         {
             tracing::warn!(%error, "the preview for the library was not stored");
         }
         if self.remember_window {
             self.origin
                 .clone()
-                .record(&self.backend, database, &shot.png_path);
+                .record(&self.backend, library, &shot.png_path);
         }
         Ok(report.warning)
     }

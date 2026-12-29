@@ -190,27 +190,35 @@ const CLASSIC: Palette = Palette {
     window_radius: 10.,
 };
 
-/// Classic in the colors of the logo: coral `#f0603a`, slate `#2f343e`, ink `#23272e`.
+/// The shape of Classic, but dark throughout, in the colors of the logo: coral `#f0603a`,
+/// slate `#2f343e`, ink `#23272e`. Every surface has the hue of the slate and is a small step
+/// lighter than the one below: bars, background, panels, controls, hover, pressed.
 const SHOTLET: Palette = Palette {
-    background: 0x23272e,
-    hover: 0x373d48,
+    background: 0x1b1e24,
+    surface: 0x23272e,
+    control: 0x2b3039,
+    hover: 0x333944,
     // Dark enough that the unchanged coral of the logo stands out from it.
     pressed: 0x3d434e,
+    border: 0x3a404b,
+    border_soft: 0x2f343e,
     text: 0xe6e9ee,
-    muted: 0xb2b8c4,
-    icon: 0xe6e9ee,
+    muted: 0xadb3bf,
+    icon: 0xd3d8e0,
     accent: 0xf0603a,
     primary: 0xf0603a,
     primary_hover: 0xf4795a,
     primary_pressed: 0xe65a35,
-    primary_text: 0x1c1f25,
+    primary_text: 0x16191e,
     focus: 0xf0603a,
-    selection: 0x4d3634,
+    selection: 0x452f2d,
     selection_fill: 0xf0603a3d,
     text_selection: 0xf0603a3d,
     capture: 0xf0603a,
-    title_bar: 0x1c1f25,
-    status_bar: 0x1c1f25,
+    title_bar: 0x16191e,
+    status_bar: 0x16191e,
+    status_border: 0x2f343e,
+    window_border: 0x3a404b,
     list_edge: 0xf0603a,
     // Small text needs a lighter coral on panels.
     link: 0xf58466,
@@ -218,10 +226,13 @@ const SHOTLET: Palette = Palette {
     // Toward pink, so that errors do not look like the accent.
     danger: 0xf08098,
     danger_pressed: 0xd0677f,
-    danger_text: 0x1c1f25,
+    danger_text: 0x16191e,
+    switch_off: 0x4b515d,
     switch_thumb: 0xe6e9ee,
     progress: 0xf0603a,
+    scrollbar_thumb: 0xadb3bf40,
     scrollbar_thumb_hover: 0x565c69,
+    overlay: 0x00000080,
     ..CLASSIC
 };
 

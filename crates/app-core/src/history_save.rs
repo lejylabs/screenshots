@@ -406,7 +406,8 @@ fn cleanup_failed_save(
 }
 #[cfg(test)]
 fn prepare(database: &Path, destination: &Path) -> Result<(Intent, native::Directory, File)> {
-    prepare_format(database, destination, crate::ImageExportFormat::Png)
+    let library = super::HistoryLibrary::new(database.into());
+    prepare_format(&library, destination, crate::ImageExportFormat::Png)
 }
 /// Whether an entry of the library or its trash holds this path, even without its file.
 fn path_is_known(connection: &rusqlite::Connection, path: &Path) -> Result<bool> {
@@ -447,7 +448,7 @@ pub(crate) fn known_capture_paths(
 }
 
 fn prepare_format(
-    database: &Path,
+    library: &super::HistoryLibrary,
     destination: &Path,
     format: crate::ImageExportFormat,
 ) -> Result<(Intent, native::Directory, File)> {
@@ -498,34 +499,35 @@ fn prepare_format(
             directory.open_file(names(&intent)?.1, false)?.is_none(),
             "Capture destination already exists; preserved"
         );
-        let mut connection = super::open(database)?;
-        let transaction = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
-        ensure!(
-            load(&transaction)?.is_none(),
-            "Capture save recovery is pending; recover it first"
-        );
-        ensure!(
-            !path_is_known(&transaction, &intent.target)?,
-            "Capture destination is already referenced by history or trash; preserved"
-        );
-        let mut largest = intent.clone();
-        largest.ready = Some(Ready {
-            sha256: "f".repeat(64),
-            bytes: crate::capture_format::encoded_limit(format),
-            width: u32::MAX,
-            height: u32::MAX,
-        });
-        largest.canceling = Some(CancelStamp {
-            bytes: MAX_ENCODED,
-            sha256: "f".repeat(64),
-            zero_flushed: false,
-        });
-        encoded_intent(&largest)?;
-        let payload = encoded_intent(&intent)?;
-        transaction.execute("INSERT INTO pending_capture_save(singleton,operation_id,target_path,stage_path,payload) VALUES(1,?1,?2,?3,?4)",params![intent.operation_id,text_path(&intent.target)?,text_path(&intent.stage)?,payload])?;
-        directory.sync()?;
-        transaction.commit()?;
-        Ok(())
+        library.with(|connection| {
+            let transaction = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
+            ensure!(
+                load(&transaction)?.is_none(),
+                "Capture save recovery is pending; recover it first"
+            );
+            ensure!(
+                !path_is_known(&transaction, &intent.target)?,
+                "Capture destination is already referenced by history or trash; preserved"
+            );
+            let mut largest = intent.clone();
+            largest.ready = Some(Ready {
+                sha256: "f".repeat(64),
+                bytes: crate::capture_format::encoded_limit(format),
+                width: u32::MAX,
+                height: u32::MAX,
+            });
+            largest.canceling = Some(CancelStamp {
+                bytes: MAX_ENCODED,
+                sha256: "f".repeat(64),
+                zero_flushed: false,
+            });
+            encoded_intent(&largest)?;
+            let payload = encoded_intent(&intent)?;
+            transaction.execute("INSERT INTO pending_capture_save(singleton,operation_id,target_path,stage_path,payload) VALUES(1,?1,?2,?3,?4)",params![intent.operation_id,text_path(&intent.target)?,text_path(&intent.stage)?,payload])?;
+            directory.sync()?;
+            transaction.commit()?;
+            Ok(())
+        })
     })();
     if let Err(error) = result {
         let cleaned = directory.remove_owned(names(&intent)?.0, file);
@@ -574,7 +576,7 @@ fn save(
     encode: impl FnOnce(&mut dyn Write) -> Result<(u32, u32)>,
 ) -> Result<CaptureSaveOutcome> {
     save_format(
-        database,
+        &super::HistoryLibrary::new(database.into()),
         destination,
         crate::ImageExportFormat::Png,
         cancelled,
@@ -582,15 +584,17 @@ fn save(
     )
 }
 fn save_format(
-    database: &Path,
+    library: &super::HistoryLibrary,
     destination: &Path,
     format: crate::ImageExportFormat,
     cancelled: impl Fn() -> bool,
     encode: impl FnOnce(&mut dyn Write) -> Result<(u32, u32)>,
 ) -> Result<CaptureSaveOutcome> {
     let start = Instant::now();
+    // Failed saves clean up over connections of their own.
+    let database = library.database();
     checked(&cancelled, start)?;
-    let (mut intent, directory, mut file) = prepare_format(database, destination, format)?;
+    let (mut intent, directory, mut file) = prepare_format(library, destination, format)?;
     let written: Result<crate::FileIdentity> = (|| {
         let mut writer = HashWriter {
             limit: crate::capture_format::encoded_limit(format),
@@ -629,10 +633,12 @@ fn save_format(
         file.sync_all()?;
         directory.sync()?;
         let admitted = crate::FileIdentity::from_file(&file)?;
-        let connection = super::open_existing(database)?;
-        let old = matching_payload(&connection, &intent)?;
-        intent.ready = Some(ready);
-        ensure!(connection.execute("UPDATE pending_capture_save SET payload=?1 WHERE singleton=1 AND operation_id=?2 AND payload=?3",params![serde_json::to_string(&intent)?,intent.operation_id,old])?==1,"Capture save intent changed before publication");
+        library.with(|connection| {
+            let old = matching_payload(connection, &intent)?;
+            intent.ready = Some(ready);
+            ensure!(connection.execute("UPDATE pending_capture_save SET payload=?1 WHERE singleton=1 AND operation_id=?2 AND payload=?3",params![serde_json::to_string(&intent)?,intent.operation_id,old])?==1,"Capture save intent changed before publication");
+            Ok(())
+        })?;
         Ok(admitted)
     })();
     let admitted = match written {
@@ -658,7 +664,7 @@ fn save_format(
         return Err(error).context("Capture not published; existing destination preserved");
     }
     checkpoint("published")?;
-    match finish(database, &intent, &directory, &file, false) {
+    match finish(library, &intent, &directory, &file, false) {
         Ok(report) => Ok(report),
         Err(error) => {
             let mut report = outcome(&intent, "saved_unindexed", true);
@@ -699,11 +705,22 @@ pub fn save_capture_with_history_policy(
     policy: crate::CaptureFormatPolicy,
     cancelled: impl Fn() -> bool,
 ) -> Result<CaptureSaveOutcome> {
+    let library = super::HistoryLibrary::new(database.into());
+    save_capture(&library, image, destination, policy, cancelled)
+}
+
+pub(super) fn save_capture(
+    library: &super::HistoryLibrary,
+    image: &crate::CapturedImage,
+    destination: &Path,
+    policy: crate::CaptureFormatPolicy,
+    cancelled: impl Fn() -> bool,
+) -> Result<CaptureSaveOutcome> {
     let cancelled = crate::image_cancel::latch(cancelled);
     policy.validate_destination(destination)?;
     policy.validate_pixels(&image.pixels, &cancelled)?;
     save_format(
-        database,
+        library,
         destination,
         policy.format(),
         &cancelled,
@@ -739,7 +756,7 @@ pub fn save_saved_image_with_history_policy(
     admitted.verify_file(&file)?;
     policy.validate_pixels(&pixels, &cancelled)?;
     save_format(
-        database,
+        &super::HistoryLibrary::new(database.into()),
         destination,
         policy.format(),
         &cancelled,
@@ -792,7 +809,8 @@ pub fn copy_saved_image_with_history(
         crate::ImageExportFormat::from_path(destination)? == info.format,
         "Copy destination extension does not match source contents"
     );
-    save_format(database, destination, info.format, &cancelled, |writer| {
+    let library = super::HistoryLibrary::new(database.into());
+    save_format(&library, destination, info.format, &cancelled, |writer| {
         crate::saved_image::copy_saved_image_to(&mut source, &admitted, info, writer, &cancelled)?;
         Ok((info.width, info.height))
     })
@@ -916,7 +934,7 @@ fn verify_ready(mut file: &File, intent: &Intent) -> Result<()> {
     Ok(())
 }
 fn finish(
-    database: &Path,
+    library: &super::HistoryLibrary,
     intent: &Intent,
     directory: &native::Directory,
     file: &File,
@@ -945,35 +963,37 @@ fn finish(
         verify_ready(file, intent)?;
     }
     checkpoint("before_metadata")?;
-    let mut connection = super::open_existing(database)?;
-    let transaction = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
-    clear(&transaction, intent)?;
-    let changed = super::insert_capture(
-        &transaction,
-        &intent.target,
-        (
-            ready.width,
-            ready.height,
-            i64::try_from(ready.bytes)?,
-            crate::capture_format::image_mime_type(intent.format),
-        ),
-        "capture",
-    )?;
-    ensure!(
-        changed == 1,
-        "Capture path is already indexed; existing history preserved"
-    );
-    transaction.execute(
-        "UPDATE captures SET created_at=?1 WHERE file_path=?2",
-        params![intent.created_at, text_path(&intent.target)?],
-    )?;
-    let id = transaction.query_row(
-        "SELECT id FROM captures WHERE file_path=?1",
-        [text_path(&intent.target)?],
-        |r| r.get(0),
-    )?;
-    directory.verify()?;
-    transaction.commit()?;
+    let id = library.with(|connection| {
+        let transaction = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        clear(&transaction, intent)?;
+        let changed = super::insert_capture(
+            &transaction,
+            &intent.target,
+            (
+                ready.width,
+                ready.height,
+                i64::try_from(ready.bytes)?,
+                crate::capture_format::image_mime_type(intent.format),
+            ),
+            "capture",
+        )?;
+        ensure!(
+            changed == 1,
+            "Capture path is already indexed; existing history preserved"
+        );
+        transaction.execute(
+            "UPDATE captures SET created_at=?1 WHERE file_path=?2",
+            params![intent.created_at, text_path(&intent.target)?],
+        )?;
+        let id = transaction.query_row(
+            "SELECT id FROM captures WHERE file_path=?1",
+            [text_path(&intent.target)?],
+            |r| r.get(0),
+        )?;
+        directory.verify()?;
+        transaction.commit()?;
+        Ok(id)
+    })?;
     checkpoint("metadata_committed")?;
     let mut report = outcome(intent, "indexed", false);
     report.capture_id = Some(id);
@@ -1055,7 +1075,8 @@ pub fn recover_capture_save(
             if !target_exists {
                 directory.publish(stage, target, &file)?;
             }
-            finish(database, &intent, &directory, &file, true)
+            let library = super::HistoryLibrary::new(database.into());
+            finish(&library, &intent, &directory, &file, true)
         }
         super::MoveRecovery::Cancel => {
             if target_exists {

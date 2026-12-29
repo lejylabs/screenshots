@@ -8,7 +8,8 @@ use windows::Win32::{
         Dwm::DwmIsCompositionEnabled,
         Gdi::{
             BITMAPINFO, BITMAPINFOHEADER, BLACKNESS, BitBlt, CreateCompatibleBitmap,
-            CreateCompatibleDC, DIB_RGB_COLORS, DeleteDC, DeleteObject, GetDIBits, GetWindowDC,
+            CreateCompatibleDC, CreateDIBSection, DIB_RGB_COLORS, DeleteDC, DeleteObject, GdiFlush,
+            GetDIBits, GetWindowDC,
             HBITMAP, HDC, PatBlt, ReleaseDC, SRCCOPY, SelectObject,
         },
     },
@@ -29,6 +30,23 @@ use crate::{
 
 use super::utils::get_os_major_version;
 
+/// Top-down 32-bit pixels without row padding.
+fn bitmap_info(width: i32, height: i32, bytes: usize) -> BITMAPINFO {
+    BITMAPINFO {
+        bmiHeader: BITMAPINFOHEADER {
+            biSize: mem::size_of::<BITMAPINFOHEADER>() as u32,
+            biWidth: width,
+            biHeight: -height,
+            biPlanes: 1,
+            biBitCount: 32,
+            biSizeImage: bytes as u32,
+            biCompression: 0,
+            ..Default::default()
+        },
+        ..Default::default()
+    }
+}
+
 fn to_rgba_image(
     hdc_mem: HDC,
     h_bitmap: HBITMAP,
@@ -36,19 +54,7 @@ fn to_rgba_image(
     height: i32,
 ) -> XCapResult<RgbaImage> {
     let buffer_size = super::window_crop::bitmap_bytes(width, height).map_err(XCapError::new)?;
-    let mut bitmap_info = BITMAPINFO {
-        bmiHeader: BITMAPINFOHEADER {
-            biSize: mem::size_of::<BITMAPINFOHEADER>() as u32,
-            biWidth: width,
-            biHeight: -height,
-            biPlanes: 1,
-            biBitCount: 32,
-            biSizeImage: buffer_size as u32,
-            biCompression: 0,
-            ..Default::default()
-        },
-        ..Default::default()
-    };
+    let mut bitmap_info = bitmap_info(width, height, buffer_size);
 
     let mut buffer = vec![0u8; buffer_size];
 
@@ -87,7 +93,7 @@ fn delete_bitmap_object(val: HBITMAP) {
 }
 
 pub(super) fn capture_monitor(x: i32, y: i32, width: i32, height: i32) -> XCapResult<RgbaImage> {
-    super::window_crop::bitmap_bytes(width, height).map_err(XCapError::new)?;
+    let bytes = super::window_crop::bitmap_bytes(width, height).map_err(XCapError::new)?;
     if x.checked_add(width).is_none() || y.checked_add(height).is_none() {
         return Err(XCapError::new("GDI monitor coordinates overflow"));
     }
@@ -114,11 +120,21 @@ pub(super) fn capture_monitor(x: i32, y: i32, width: i32, height: i32) -> XCapRe
             return Err(XCapError::new("Monitor bitmap DC is unavailable"));
         }
 
+        // Windows copies the screen straight into memory this process can read, which saves the
+        // second copy that GetDIBits would make.
+        let mut pixels = std::ptr::null_mut();
         let scope_guard_h_bitmap = guard(
-            CreateCompatibleBitmap(*scope_guard_hdc_desktop_window, width, height),
+            CreateDIBSection(
+                Some(*scope_guard_hdc_desktop_window),
+                &bitmap_info(width, height, bytes),
+                DIB_RGB_COLORS,
+                &mut pixels,
+                None,
+                0,
+            )?,
             delete_bitmap_object,
         );
-        if scope_guard_h_bitmap.0.is_null() {
+        if scope_guard_h_bitmap.0.is_null() || pixels.is_null() {
             return Err(XCapError::new("Monitor bitmap allocation failed"));
         }
 
@@ -142,8 +158,19 @@ pub(super) fn capture_monitor(x: i32, y: i32, width: i32, height: i32) -> XCapRe
             SRCCOPY,
         )?;
 
+        // GDI may still hold the copy back; only after this the memory is complete.
+        if !GdiFlush().as_bool() {
+            return Err(XCapError::new("Cannot finish the monitor copy"));
+        }
         drop(selection);
-        to_rgba_image(*scope_guard_mem, *scope_guard_h_bitmap, width, height)
+        // The section has exactly `bytes` bytes and lives until its guard deletes the bitmap.
+        let source = std::slice::from_raw_parts(pixels.cast::<u8>(), bytes);
+        RgbaImage::from_raw(
+            width as u32,
+            height as u32,
+            super::window_crop::copy_bi_rgb32_to_rgba(source),
+        )
+        .ok_or_else(|| XCapError::new("RgbaImage::from_raw failed"))
     }
 }
 
