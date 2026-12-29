@@ -2,7 +2,7 @@
 
 Downloads for every version are on the [releases page](https://github.com/lejylabs/shotlet/releases).
 
-## Unreleased
+## 0.1.5
 
 - Fixed: the frozen screen lay 4 pixels too high on Windows, so the frame at the top was cut off and a thin strip at the bottom stayed uncovered. The frame now also stays visible around maximized windows.
 - Fixed: a right click that cancels a selection no longer opens the menu of the program below.
