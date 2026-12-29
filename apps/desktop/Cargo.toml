@@ -76,4 +76,4 @@ accesskit = "=0.25.2"
 accesskit_unix = { path = "../../vendor/accesskit_unix" }
 accesskit_atspi_common = { path = "../../vendor/accesskit_atspi_common" }
 atspi-common = { path = "../../vendor/atspi-common" }
-zbus = { version = "=6.9.0", default-features = false, features = ["default-rt", "proxy", "service"] }
+zbus = { version = "=6.10.0", default-features = false, features = ["default-rt", "proxy", "service"] }
