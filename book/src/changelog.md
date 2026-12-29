@@ -2,7 +2,7 @@
 
 Downloads for every version are on the [releases page](https://github.com/lejylabs/shotlet/releases).
 
-## Unreleased
+## 0.1.4
 
 - The app is now called **Shotlet** and has a new icon. Settings, library, saved logins and the shortcut keys stay as they are.
   - The program is now `shotlet.exe`, on Linux and macOS `shotlet`. Change scripts that call `screenshots`.
