@@ -33,13 +33,12 @@ the whole repository, because every workflow could read it there.
    Commit, best together with the last change of the release.
 2. Tag the commit and push both at once: `git tag v<version>`, then
    `git push origin main v<version>`. The **Release build** workflow (`.github/workflows/release.yml`)
-   builds Windows, Linux and macOS (Apple Silicon) in parallel while the Rust workflow tests the
+   builds Windows and Linux in parallel while the Rust workflow tests the
    same commit. It fails if the tag does not match the version, if the changelog has no section for
    it, or if the tests or the dependency policy did not pass on `main` for the same code.
 3. The run then waits for approval. Download the artifacts first and try them:
    `gh run download <run id> --name screenshots-windows-v<version> --dir target/ci-release`
    `gh run download <run id> --name screenshots-linux-v<version> --dir target/ci-linux`
-   `gh run download <run id> --name screenshots-macos-v<version> --dir target/ci-macos`
 4. Approve the environment `release` on the page of the run. It signs the Windows program and
    publishes all files. Installed copies offer the version from then on, and nobody can change the
    files or move the tag any more.
@@ -73,10 +72,14 @@ The **Release build** workflow (`.github/workflows/release.yml`) builds:
   `.deb` into an Arch `.pkg.tar.zst` and an `.rpm`, without compiling again. Every package is installed
   and started once on a fresh Ubuntu 24.04, Debian 13, Arch, Fedora and openSUSE Tumbleweed; if one
   fails, nothing is published. All files have `.sha256` sidecars.
-- **macOS (`aarch64-apple-darwin`, on `macos-15`):** portable `.tar.gz`, `.app.tar.gz`, `.pkg`, and
+- **macOS (`aarch64-apple-darwin`, on `macos-15`), nightly builds only:** portable `.tar.gz`, `.app.tar.gz`, `.pkg`, and
   `.sha256` sidecars via `cargo xtask`, verified with `cargo xtask package-smoke`. macOS builds are
   currently unsigned (no Apple Developer ID), so testers may need to clear Gatekeeper quarantine
   (`xattr -cr /Applications/Screenshots.app`).
+
+GitHub often has no free macOS runner and then cancels the job. Versions therefore contain no macOS
+files, and a nightly is published without them if the macOS build failed. Such a night counts as
+failed and is tried again the next night. The macOS tests and Clippy also run only at night.
 
 Once the test and dependency checks pass, the `attest` job signs SLSA build provenance for the
 Linux and macOS packages via GitHub Artifact Attestations (Sigstore). Users can verify any

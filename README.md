@@ -61,7 +61,7 @@ The tray icon takes a new screenshot with one click, opens the window with a dou
 | --- | --- |
 | Windows x64 | Supported, with releases |
 | Linux (X11, Wayland) | Packages for x64. Compiled and tested automatically, little tested on real desktops |
-| macOS | Packages for Apple Silicon, not signed by Apple. Compiled and tested automatically, little tested on real Macs |
+| macOS | Nightly builds for Apple Silicon, not signed by Apple. Compiled and tested automatically, little tested on real Macs |
 
 Scrolling capture and recording in the app are available on Windows only.
 

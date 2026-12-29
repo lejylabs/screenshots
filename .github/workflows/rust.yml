@@ -18,6 +18,12 @@ on:
   pull_request:
     paths: *code
   workflow_dispatch:
+  # The nightly build tests macOS: GitHub often has no free macOS runner, so nothing else waits for one.
+  workflow_call:
+    inputs:
+      macos:
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -25,7 +31,7 @@ permissions:
 # A new push replaces the run of its pull request. On main every commit finishes: a release needs
 # the result of its own commit, and only finished runs save the dependency cache.
 concurrency:
-  group: rust-${{ github.event.pull_request.number || github.sha }}
+  group: rust-${{ inputs.macos && 'macos-' || '' }}${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # Every step uses the test profile and selects the whole workspace, so one build serves them all.
@@ -47,9 +53,7 @@ jobs:
       fail-fast: false
       matrix:
         # The app needs newer PipeWire headers than Ubuntu 24.04 provides.
-        # GitHub sometimes has no free macOS runner and cancels that job; run it again then. A release
-        # does not wait for it.
-        os: [windows-latest, ubuntu-26.04, macos-15]
+        os: ${{ fromJSON(inputs.macos && '["macos-15"]' || '["windows-latest", "ubuntu-26.04"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:

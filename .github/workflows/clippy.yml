@@ -16,12 +16,18 @@ on:
   pull_request:
     paths: *code
   workflow_dispatch:
+  # The nightly build tests macOS: GitHub often has no free macOS runner, so nothing else waits for one.
+  workflow_call:
+    inputs:
+      macos:
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: clippy-${{ github.event.pull_request.number || github.ref }}
+  group: clippy-${{ inputs.macos && 'macos-' || '' }}${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 # The same as in rust.yml, or its cache would not fit.
@@ -42,7 +48,7 @@ jobs:
       fail-fast: false
       matrix:
         # Each system has code that the others never compile.
-        os: [windows-latest, ubuntu-26.04, macos-15]
+        os: ${{ fromJSON(inputs.macos && '["macos-15"]' || '["windows-latest", "ubuntu-26.04"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:
