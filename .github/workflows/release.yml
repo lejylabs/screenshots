@@ -196,7 +196,8 @@ jobs:
             libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libxcb-randr0-dev \
             libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev \
             libvulkan-dev libegl1-mesa-dev libgbm-dev libdrm-dev \
-            libpipewire-0.3-dev libcups2-dev
+            libpipewire-0.3-dev libcups2-dev \
+            libarchive-tools rpm zstd
       # The capture code needs newer PipeWire/SPA headers than Ubuntu 24.04 ships (1.0.5). Take only
       # the official headers, in the version the tests use, into /opt/pipewire. The program still
       # links against Ubuntu's own library, so a function missing there fails the build.
@@ -235,7 +236,7 @@ jobs:
             echo "::error::Unexpected version: $reported"
             exit 1
           fi
-      - name: Package portable archive and Debian package
+      - name: Package portable archive and packages for Debian, Arch and Fedora
         run: |
           archive=$(target/debug/xtask package \
             --target x86_64-unknown-linux-gnu \
@@ -244,19 +245,12 @@ jobs:
             --output target/linux-release)
           target/debug/xtask package-smoke "$archive"
           target/debug/xtask package-app --package "$archive" --output target/linux-release
+          bash packaging/linux/packages.sh target/linux-release/*.deb
       # This machine has every library already; a fresh system has only what the package asks for.
-      - name: Install the Debian package on a fresh Ubuntu
+      - name: Install the packages on fresh systems
         env:
           VERSION: ${{ needs.check.outputs.version }}
-        run: |
-          reported=$(docker run --rm -e DEBIAN_FRONTEND=noninteractive -v "$PWD/target/linux-release:/packages:ro" ubuntu:24.04 sh -c '
-            apt-get -qq update >/dev/null
-            apt-get -qq install -y --no-install-recommends /packages/*.deb >/dev/null || exit 1
-            screenshots --version')
-          if [ "$reported" != "screenshots $VERSION" ]; then
-            echo "::error::Unexpected version: $reported"
-            exit 1
-          fi
+        run: bash packaging/linux/check-packages.sh target/linux-release "$VERSION"
       - name: Print checksums
         run: (cd target/linux-release && cat *.sha256) | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -267,6 +261,10 @@ jobs:
             target/linux-release/*.tar.gz.sha256
             target/linux-release/*.deb
             target/linux-release/*.deb.sha256
+            target/linux-release/*.pkg.tar.zst
+            target/linux-release/*.pkg.tar.zst.sha256
+            target/linux-release/*.rpm
+            target/linux-release/*.rpm.sha256
           if-no-files-found: error
           retention-days: ${{ github.ref_type == 'tag' && 90 || 14 }}
 
@@ -351,6 +349,8 @@ jobs:
           subject-path: |
             linux/*.tar.gz
             linux/*.deb
+            linux/*.pkg.tar.zst
+            linux/*.rpm
             macos/*.tar.gz
             macos/*.pkg
 
@@ -407,7 +407,7 @@ jobs:
           {
             echo "Automatic build of $GITHUB_SHA. Nobody has tried it yet."
             echo
-            echo "Includes Windows (\`.exe\`), Linux (\`.tar.gz\`, \`.deb\`) and macOS Apple Silicon (\`.app.tar.gz\`, \`.pkg\`, \`.tar.gz\`)."
+            echo "Includes Windows (\`.exe\`), Linux (\`.deb\`, \`.pkg.tar.zst\`, \`.rpm\`, \`.tar.gz\`) and macOS Apple Silicon (\`.app.tar.gz\`, \`.pkg\`, \`.tar.gz\`)."
             echo "macOS builds are currently unsigned; remove quarantine with \`xattr -cr /Applications/Screenshots.app\` if Gatekeeper blocks launch."
             echo
             echo "Changes since $previous:"

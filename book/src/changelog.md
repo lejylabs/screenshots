@@ -5,6 +5,8 @@ Downloads for every version are on the [releases page](https://github.com/lejyla
 ## Unreleased
 
 - Fixed: on Linux the program ended right at the start on some desktops, such as KDE on a CachyOS live stick. If a start still fails, it tries X11 and software graphics and then says what is missing.
+- Linux packages for Arch, CachyOS and Manjaro (`.pkg.tar.zst`) and for Fedora and openSUSE (`.rpm`), beside the one for Debian and Ubuntu.
+- Fixed: the entry in the Linux application menu did not open the program. It now also has an icon.
 
 ## 0.1.3
 

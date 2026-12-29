@@ -222,6 +222,14 @@ fn is_executable(metadata: &fs::Metadata) -> bool {
     }
 }
 
+/// A nightly is newer than the last version and older than the next one: `~` sorts before the end.
+fn package_version(info: &Value) -> String {
+    match std::env::var("SCREENSHOTS_BUILD_VERSION") {
+        Ok(version) if !version.is_empty() => version.replacen('-', "~", 1),
+        _ => info["version"].as_str().unwrap_or_default().to_owned(),
+    }
+}
+
 fn deb_package(portable: &Path, output: &Path, info: &Value) -> Result<()> {
     let target = info["target"].as_str().unwrap_or_default();
     let architecture = match target.split('-').next() {
@@ -264,12 +272,15 @@ fn deb_package(portable: &Path, output: &Path, info: &Value) -> Result<()> {
     }
     fs::write(
         data.join("usr/share/applications/me.lejy.screenshots.desktop"),
-        "[Desktop Entry]\nType=Application\nVersion=1.0\nName=Screenshots\nExec=/usr/bin/screenshots --open %f\nTerminal=false\nCategories=Graphics;Utility;\nMimeType=image/png;image/jpeg;image/webp;image/bmp;image/tiff;\n",
+        "[Desktop Entry]\nType=Application\nVersion=1.0\nName=Screenshots\nComment=Capture and annotate screenshots\nIcon=me.lejy.screenshots\nExec=/usr/bin/screenshots --open %f\nTerminal=false\nCategories=Graphics;Utility;\nMimeType=image/png;image/jpeg;image/webp;image/bmp;image/tiff;\n",
     )?;
+    let icons = data.join("usr/share/icons/hicolor/64x64/apps");
+    fs::create_dir_all(&icons)?;
+    fs::write(icons.join("me.lejy.screenshots.png"), include_bytes!("../../packaging/linux/screenshots.png"))?;
     fs::create_dir(&control)?;
     fs::write(control.join("control"), format!(
         "Package: screenshots\nVersion: {}\nArchitecture: {architecture}\nMaintainer: Screenshots contributors <noreply@github.com>\nSection: graphics\nPriority: optional\nDepends: libc6 (>= {abi}), libgcc-s1, libstdc++6, libpipewire-0.3-0t64 | libpipewire-0.3-0, libx11-6, libwayland-client0, libwayland-egl1, libegl1, libxkbcommon0, libxkbcommon-x11-0, libxcb1, libdbus-1-3, libgbm1, libfontconfig1, libfreetype6, ca-certificates, libssl3t64 | libssl3, zlib1g, libgssapi-krb5-2, libicu72 | libicu74 | libicu76 | libicu78\nHomepage: https://github.com/lejylabs/screenshots\nDescription: Native screenshot capture and sharing application\n",
-        info["version"].as_str().unwrap_or_default()
+        package_version(info)
     ))?;
     fs::write(temporary.path().join("debian-binary"), b"2.0\n")?;
     tar_gzip(&control, &temporary.path().join("control.tar.gz"), epoch)?;
@@ -619,6 +630,7 @@ mod tests {
         assert_eq!(find("usr/lib/screenshots/BUILD-INFO.json").4, b"build info");
         assert_eq!(find("usr/share/doc/screenshots/LICENSE").4, b"license retained");
         assert!(String::from_utf8_lossy(&find("usr/share/applications/me.lejy.screenshots.desktop").4).contains("--open %f"));
+        assert!(find("usr/share/icons/hicolor/64x64/apps/me.lejy.screenshots.png").4.starts_with(b"\x89PNG"));
     }
 
     #[test]

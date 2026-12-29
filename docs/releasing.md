@@ -68,8 +68,11 @@ To build locally instead: `cargo build --locked --release -p screenshots`, then
 The **Release build** workflow (`.github/workflows/release.yml`) builds:
 
 - **Linux (`x86_64-unknown-linux-gnu`, on `ubuntu-24.04` / glibc 2.39 baseline):** portable
-  `.tar.gz`, Debian `.deb`, and `.sha256` sidecars via `cargo xtask`, verified with
-  `cargo xtask package-smoke` against Ubuntu 24.04's stock `libpipewire-0.3.so.0`.
+  `.tar.gz` and Debian `.deb` via `cargo xtask`, verified with `cargo xtask package-smoke` against
+  Ubuntu 24.04's stock `libpipewire-0.3.so.0`. `packaging/linux/packages.sh` puts the files of the
+  `.deb` into an Arch `.pkg.tar.zst` and an `.rpm`, without compiling again. Every package is installed
+  and started once on a fresh Ubuntu 24.04, Debian 13, Arch, Fedora and openSUSE Tumbleweed; if one
+  fails, nothing is published. All files have `.sha256` sidecars.
 - **macOS (`aarch64-apple-darwin`, on `macos-15`):** portable `.tar.gz`, `.app.tar.gz`, `.pkg`, and
   `.sha256` sidecars via `cargo xtask`, verified with `cargo xtask package-smoke`. macOS builds are
   currently unsigned (no Apple Developer ID), so testers may need to clear Gatekeeper quarantine

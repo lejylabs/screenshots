@@ -145,14 +145,11 @@ fn main() {
         cli::run,
         || {
             let mut args = std::env::args_os().skip(1);
-            let open_image = if args.next().is_some_and(|arg| arg == "--open") {
-                Some(
-                    std::path::absolute(args.next().unwrap())
-                        .expect("Could not resolve image path"),
-                )
-            } else {
-                None
-            };
+            let open_image = args
+                .next()
+                .filter(|arg| arg == "--open")
+                .and_then(|_| args.next())
+                .map(|path| std::path::absolute(path).expect("Could not resolve image path"));
             let desktop = move || app_ui::run_desktop(open_image, file_logging::init);
             #[cfg(target_os = "linux")]
             linux_start::run(desktop);

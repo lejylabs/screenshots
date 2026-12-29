@@ -141,9 +141,13 @@ pub fn run(args: Vec<OsString>) -> Result<bool> {
         "formats" => crate::capture_format_command::run(&args[1..])?,
         "print-image" => crate::print_image::run(&args[1..])?,
         "--open" => {
+            // A desktop menu starts the entry for images without a file.
             ensure!(
-                args.len() == 2 && !args[1].is_empty() && args[1].as_encoded_bytes().len() <= 4096,
-                "Usage: screenshots --open FILE (path at most 4096 bytes)"
+                args.len() == 1
+                    || args.len() == 2
+                        && !args[1].is_empty()
+                        && args[1].as_encoded_bytes().len() <= 4096,
+                "Usage: screenshots --open [FILE] (path at most 4096 bytes)"
             );
             return Ok(false);
         }
