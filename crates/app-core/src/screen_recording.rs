@@ -51,7 +51,7 @@ impl RecordingFormat {
     pub(crate) fn frames_per_second(self) -> u32 {
         match self {
             Self::Video => 30,
-            Self::Gif => 12,
+            Self::Gif => 30,
         }
     }
 
@@ -72,7 +72,7 @@ pub struct RecordingOptions {
     pub computer_sound: bool,
     pub microphone: bool,
     pub camera: bool,
-    /// Twice as many pictures. Videos only.
+    /// More pictures: 60 instead of 30 a second, or 50 in a GIF.
     pub smooth: bool,
     /// Waits this long before the first picture.
     pub countdown: Duration,
@@ -95,8 +95,12 @@ impl RecordingOptions {
     }
 
     pub(crate) fn frames_per_second(&self) -> u32 {
-        let smooth = self.smooth && self.format == RecordingFormat::Video;
-        self.format.frames_per_second() * if smooth { 2 } else { 1 }
+        match (self.smooth, self.format) {
+            (true, RecordingFormat::Video) => 60,
+            // Browsers play a GIF with more pictures than this at 10 a second.
+            (true, RecordingFormat::Gif) => 50,
+            (false, format) => format.frames_per_second(),
+        }
     }
 
     pub fn longest(&self) -> Duration {
@@ -111,6 +115,8 @@ struct ControlState {
     paused: AtomicBool,
     /// Recorded time in milliseconds plus one; zero before the first picture.
     recorded: AtomicU64,
+    /// Percent of the work after the end, plus one; zero before.
+    finished: AtomicU8,
     /// Why something was done differently, for the log.
     note: Mutex<Option<String>>,
 }
@@ -145,6 +151,10 @@ impl RecordingControl {
     pub fn recorded(&self) -> Option<Duration> {
         let value = self.0.recorded.load(Ordering::Relaxed);
         value.checked_sub(1).map(Duration::from_millis)
+    }
+    /// How much of a GIF is written after its recording ended, in percent.
+    pub fn finished(&self) -> Option<u8> {
+        self.0.finished.load(Ordering::Relaxed).checked_sub(1)
     }
     pub(crate) fn take_note(&self) -> Option<String> {
         self.0.note.lock().ok()?.take()
@@ -255,8 +265,9 @@ impl Drop for Staging {
     }
 }
 
-/// Pictures on their way to the GIF writer: one being written and two waiting.
-const GIF_PICTURES: usize = 3;
+/// Pictures on their way to the GIF writer: one being compared and one waiting. The writer keeps
+/// a few more while it compresses them.
+const GIF_PICTURES: usize = 2;
 
 /// Copies pictures into buffers the writer has finished with.
 struct PictureCopies {
@@ -411,7 +422,7 @@ fn record(
 ) -> Result<Duration> {
     let format = options.format;
     let _pixels = PhysicalPixels::enter();
-    let _frame = AreaFrame::show(area);
+    let frame = AreaFrame::show(area);
     let camera = options
         .camera
         .then(|| Camera::open((area.width, area.height), &|| control.ended()))
@@ -521,10 +532,12 @@ fn record(
                 return Ok(Duration::ZERO);
             }
             let file = BufWriter::new(File::create_new(path)?);
-            let mut gif = GifRecording::new(file, area.width, area.height)?;
-            std::thread::scope(|scope| {
-                // Choosing colors takes longer than taking a picture. At most two wait; further
-                // ones are left out and the one before stays visible longer.
+            let folder = path.parent().context("The recording has no folder")?;
+            let mut gif =
+                GifRecording::new(file, area.width, area.height)?.while_recording(folder);
+            let (gif, length) = std::thread::scope(|scope| -> Result<_> {
+                // Compressing takes longer than taking a picture, so the writer stores what it
+                // cannot do yet. Pictures are left out only when that is not possible either.
                 let (send, receive) = sync_channel::<(Vec<u8>, Duration)>(GIF_PICTURES - 1);
                 let (give_back, returned) = sync_channel(GIF_PICTURES);
                 let mut copies = PictureCopies { returned, away: 0 };
@@ -558,13 +571,21 @@ fn record(
                     .join()
                     .map_err(|_| anyhow::anyhow!("The GIF ended unexpectedly"))??;
                 ensure!(writing, "The GIF could not be written");
-                let length = length?;
-                gif.finish(length)?
-                    .into_inner()
+                Ok((gif, length?))
+            })?;
+            // The rest can take a while, and nothing is recorded any more.
+            drop(frame);
+            drop(camera);
+            let file = gif.finish_watched(length, &mut |percent| {
+                control.0.finished.store(percent + 1, Ordering::Relaxed);
+                !control.discarded()
+            })?;
+            if let Some(file) = file {
+                file.into_inner()
                     .map_err(|error| error.into_error())?
                     .sync_all()?;
-                Ok(length)
-            })
+            }
+            Ok(length)
         }
     }
 }
@@ -900,7 +921,7 @@ mod tests {
         give_back.send(first).unwrap();
         let again = copies.copy(&[2; 64]).unwrap();
         assert_eq!((again.as_ptr(), again.as_slice()), (address, [2; 64].as_slice()));
-        let waiting = [copies.copy(&[3; 64]).unwrap(), copies.copy(&[4; 64]).unwrap()];
+        let waiting = [copies.copy(&[3; 64]).unwrap()];
         assert!(copies.copy(&[5; 64]).is_none());
         for buffer in waiting.into_iter().chain([again]) {
             give_back.send(buffer).unwrap();

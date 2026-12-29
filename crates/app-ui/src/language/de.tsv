@@ -106,6 +106,7 @@ GIF saved	GIF gespeichert
 Not added to the library: {}	Nicht in die Bibliothek aufgenommen: {}
 Recording discarded	Aufnahme verworfen
 Finishing…	Wird abgeschlossen…
+Finishing… {} %	Wird abgeschlossen… {} %
 Paused	Pausiert
 Paused {} / {}	Pausiert {} / {}
 Starts in {}	Start in {}
@@ -539,8 +540,8 @@ Camera	Kamera
 Shows your camera in the lower right corner of the recording.	Zeigt deine Kamera unten rechts in der Aufnahme.
 Mouse pointer	Mauszeiger
 Shows the pointer in recordings.	Zeigt den Zeiger in Aufnahmen.
-Smooth video	Flüssiges Video
-Records 60 instead of 30 pictures per second. The file gets larger. Videos only.	Nimmt 60 statt 30 Bilder pro Sekunde auf. Die Datei wird größer. Nur bei Videos.
+Smooth recording	Flüssige Aufnahme
+Records 60 instead of 30 pictures per second, or 50 in a GIF. The file gets larger.	Nimmt 60 statt 30 Bilder pro Sekunde auf, bei GIFs 50. Die Datei wird größer.
 Not captured · Earlier screenshots are still being saved	Nicht aufgenommen · Frühere Screenshots werden noch gespeichert
 Not uploaded · Too many uploads are waiting	Nicht hochgeladen · Es warten zu viele Uploads
 The video could not be finished	Das Video konnte nicht abgeschlossen werden

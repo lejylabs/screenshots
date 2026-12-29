@@ -39,6 +39,7 @@ flate2 = "=1.1.11"
 moxcms = "=0.9.3"
 gif = "=0.14.2"
 color_quant = "1.1"
+lz4_flex = { version = "=1.0.1", default-features = false, features = ["std"] }
 hmac = "=0.13.0"
 sha2 = "0.11.3"
 libwebp-sys = { version = "=0.14.5", default-features = false }

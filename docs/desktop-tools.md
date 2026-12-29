@@ -47,15 +47,18 @@ Pointer, computer sound, microphone, camera, delay and length are set under Sett
 only the pointer is on by default. Files go to the screenshot folder and are
 listed in the library with a preview and their length. Trash, move and retention skip or reject them.
 
-- **Video**: MP4 with H.264 from Windows (Media Foundation), up to 30 pictures per second, optional sound (WASAPI, AAC),
+- **Video**: MP4 with H.264 from Windows (Media Foundation), up to 30 pictures per second (60 with **Smooth recording**), optional sound (WASAPI, AAC),
   64 × 64 to 4096 × 2304 pixels, at most 60 minutes. Windows N editions need the Media Feature Pack.
-- **GIF**: up to 12 pictures per second, at most 60 seconds, repeats forever. Only changed parts are
-  stored. If choosing colors falls behind, pictures are left out and the timing stays right.
+- **GIF**: up to 30 pictures per second, or 50 with **Smooth recording** (browsers slow down faster ones), at most 60 seconds, repeats forever. Only changed parts are
+  stored. If choosing colors falls behind, pictures wait in a temporary file of at most 2 GB beside the
+  recording and are finished after **Stop**; the bar shows how far this is and can still discard it. Only when that
+  file is full are pictures left out, and the timing stays right.
 
 One worker thread runs during a recording and none otherwise. A video keeps one picture plus the encoder's
-own queue in memory; a GIF keeps the last picture and at most two waiting ones. The file is written under a
+own queue in memory; a GIF keeps the last picture, one waiting picture and
+the changed parts of up to three more while they are compressed, each on a thread that ends with it. The file is written under a
 temporary name in the same folder and renamed when it is complete. A crash can leave a
-`.recording-*.mp4` or `.recording-*.gif` file behind. Quitting the app stops and saves the recording.
+`.recording-*.mp4` or `.recording-*.gif` file behind; the temporary file with waiting pictures is removed by Windows. Quitting the app stops and saves the recording.
 
 **Trim or convert** reads the file again with Media Foundation, or picture by picture for a GIF, and always
 writes a new one. It works in the background and can be canceled.

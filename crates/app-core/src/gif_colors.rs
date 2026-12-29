@@ -5,8 +5,10 @@
 
 use color_quant::NeuQuant;
 
-/// Pixels the palette is chosen from. More hardly improve it and take much longer.
+/// Pixels the palette is chosen from. More improve it a little and take much longer.
 const MOST_SAMPLES: usize = 120_000;
+/// The same while a recording runs.
+const QUICK_SAMPLES: usize = 40_000;
 /// Remembered colors per thread, 256 KiB.
 const REMEMBERED: usize = 1 << 16;
 const MOST_THREADS: usize = 4;
@@ -14,7 +16,7 @@ const MOST_THREADS: usize = 4;
 const PIXELS_PER_THREAD: usize = 100_000;
 
 /// Takes red, green and blue bytes; returns one index per pixel and the palette.
-pub(crate) fn choose(rgb: &[u8]) -> (Vec<u8>, Vec<u8>) {
+pub(crate) fn choose(rgb: &[u8], quick: bool) -> (Vec<u8>, Vec<u8>) {
     let pixels = rgb.as_chunks::<3>().0;
     if let Some(colors) = few_colors(pixels) {
         let palette = colors
@@ -24,7 +26,8 @@ pub(crate) fn choose(rgb: &[u8]) -> (Vec<u8>, Vec<u8>) {
         let index = |pixel| colors.binary_search(&number(pixel)).unwrap_or(0) as u8;
         return (indexes(pixels, index), palette);
     }
-    let network = NeuQuant::new(1, 256, &samples(pixels));
+    let most = if quick { QUICK_SAMPLES } else { MOST_SAMPLES };
+    let network = NeuQuant::new(1, 256, &samples(pixels, most));
     let index = |[red, green, blue]: [u8; 3]| network.index_of(&[red, green, blue, 255]) as u8;
     (indexes(pixels, index), network.color_map_rgb())
 }
@@ -58,8 +61,8 @@ fn few_colors(pixels: &[[u8; 3]]) -> Option<Vec<u32>> {
 }
 
 /// Pixels from all over the picture, as red, green, blue and full opacity.
-fn samples(pixels: &[[u8; 3]]) -> Vec<u8> {
-    let count = (pixels.len() / 10).clamp(1_000, MOST_SAMPLES).min(pixels.len());
+fn samples(pixels: &[[u8; 3]], most: usize) -> Vec<u8> {
+    let count = (pixels.len() / 10).clamp(1_000, most).min(pixels.len());
     let mut samples = Vec::with_capacity(count * 4);
     for number in 0..count as u64 {
         // Steps of the golden ratio cover the picture evenly without following its columns.
@@ -135,13 +138,13 @@ mod tests {
                 let color = (x / 3 + y * 7) % count;
                 [255 - color as u8, (color * 5) as u8, 9]
             });
-            let (indexes, palette) = choose(&rgb);
+            let (indexes, palette) = choose(&rgb, true);
             assert_eq!(palette.len(), count * 3);
             for (pixel, index) in rgb.as_chunks::<3>().0.iter().zip(&indexes) {
                 assert_eq!(pixel, &palette[usize::from(*index) * 3..][..3]);
             }
         }
-        assert_eq!(choose(&[]), (Vec::new(), Vec::new()));
+        assert_eq!(choose(&[], true), (Vec::new(), Vec::new()));
     }
 
     #[test]
@@ -150,9 +153,9 @@ mod tests {
             [(x * 255 / 900) as u8, (y * 255 / 500) as u8, ((x * y) >> 5) as u8]
         });
         let pixels = rgb.as_chunks::<3>().0;
-        let network = NeuQuant::new(1, 256, &samples(pixels));
+        let network = NeuQuant::new(1, 256, &samples(pixels, MOST_SAMPLES));
         let palette = network.color_map_rgb();
-        let (indexes, chosen) = choose(&rgb);
+        let (indexes, chosen) = choose(&rgb, false);
         assert_eq!(palette, chosen);
         let mut error = 0u64;
         for (pixel, index) in pixels.iter().zip(&indexes) {
@@ -211,7 +214,7 @@ mod tests {
                 let old = gif::Frame::from_rgb_speed(width, height, &rgb, 10);
                 times[0].push(start.elapsed());
                 let start = Instant::now();
-                let (indexes, palette) = choose(&rgb);
+                let (indexes, palette) = choose(&rgb, true);
                 times[1].push(start.elapsed());
                 results = [
                     quality(&rgb, &old.buffer, old.palette.as_deref().unwrap()),

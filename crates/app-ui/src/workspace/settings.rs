@@ -743,8 +743,8 @@ impl CaptureWorkspace {
             ),
             3 => self.preference(
                 "record-smooth",
-                "Smooth video",
-                "Records 60 instead of 30 pictures per second. The file gets larger. Videos only.",
+                "Smooth recording",
+                "Records 60 instead of 30 pictures per second, or 50 in a GIF. The file gets larger.",
                 recording.smooth,
                 |preferences, on| preferences.recording.smooth = on,
                 cx,
@@ -1310,7 +1310,7 @@ fn section_groups(
                 ))
                 .item(item(
                     owner,
-                    &["Smooth video", "frames per second", "fps", "60"],
+                    &["Smooth recording", "frames per second", "fps", "60", "gif", "video"],
                     |this, _, cx| this.recording_switch(3, cx),
                 )),
             group("Start and length")

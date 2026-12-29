@@ -292,6 +292,7 @@ dependencies = [
  "jiff 1.1.1",
  "libc",
  "libwebp-sys",
+ "lz4_flex",
  "moxcms 0.9.3",
  "objc2 0.6.5",
  "objc2-app-kit 0.3.2",
@@ -4236,6 +4237,12 @@ dependencies = [
  "lyon_geom",
  "num-traits",
 ]
+
+[[package]]
+name = "lz4_flex"
+version = "1.0.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8c3c60ef283d6bf3869b85affecc9245a1ea7ca0c428df9a4e201c2a8bf06d8c"
 
 [[package]]
 name = "mac"

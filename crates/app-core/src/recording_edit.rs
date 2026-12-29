@@ -302,7 +302,7 @@ pub fn recording_picture(
 
 enum Output {
     Video(VideoFile),
-    Gif(GifRecording<BufWriter<File>>),
+    Gif(Box<GifRecording<BufWriter<File>>>),
 }
 
 struct Cutter<'a> {
@@ -317,6 +317,15 @@ struct Cutter<'a> {
     held: Option<Vec<u8>>,
     begun: bool,
     control: &'a RecordingControl,
+}
+
+/// When the picture after the one at `at` is due, or `None` when this one comes too early.
+fn after(at: Duration, due: Duration, pause: Duration) -> Option<Duration> {
+    // Times in a file are rounded and vary a little; that must not cost every second picture.
+    if at + pause / 4 < due {
+        return None;
+    }
+    Some(if at < due + pause { due + pause } else { at + pause })
 }
 
 impl Cutter<'_> {
@@ -357,9 +366,9 @@ impl Cutter<'_> {
                     self.begin()?;
                     let at = if self.begun { at - self.cut.start } else { Duration::ZERO };
                     self.control.set_recorded(at);
-                    if at >= self.next {
+                    if let Some(next) = after(at, self.next, self.pause) {
                         self.write(&pixels, at)?;
-                        self.next = at + self.pause;
+                        self.next = next;
                     }
                 }
                 self.held = Some(pixels);
@@ -453,7 +462,7 @@ pub fn cut_recording(
         )?),
         RecordingFormat::Gif => {
             let file = BufWriter::new(File::create_new(&staging.0)?);
-            Output::Gif(GifRecording::new(file, width, height)?)
+            Output::Gif(Box::new(GifRecording::new(file, width, height)?))
         }
     };
     let mut cutter = Cutter {
@@ -490,6 +499,26 @@ pub fn cut_recording(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_gif_keeps_thirty_pictures_of_every_second() {
+        let pause = Duration::from_secs(1) / 30;
+        for rate in [30u64, 60] {
+            let mut due = Duration::ZERO;
+            let kept = (0..rate)
+                .filter(|number| {
+                    // Early and late by turns.
+                    let at = Duration::from_micros(number * 1_000_000 / rate + number % 3 * 900);
+                    after(at, due, pause).inspect(|next| due = *next).is_some()
+                })
+                .count();
+            assert_eq!(kept, 30, "{rate}");
+        }
+        // Slower pictures all stay, and without a pause nothing is left out.
+        let at = Duration::from_millis(500);
+        assert_eq!(after(at, pause, pause), Some(at + pause));
+        assert_eq!(after(at, at, Duration::ZERO), Some(at));
+    }
 
     #[test]
     fn a_part_is_cut_out_and_turned_into_the_other_format() -> Result<()> {

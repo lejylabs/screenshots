@@ -384,7 +384,7 @@ pub struct RecordingPreferences {
     pub microphone: bool,
     pub camera: bool,
     pub pointer: bool,
-    /// 60 instead of 30 pictures per second; videos only.
+    /// 60 instead of 30 pictures per second, 50 in a GIF.
     pub smooth: bool,
     pub countdown_seconds: u8,
     /// Zero records until it is stopped.

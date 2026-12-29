@@ -445,7 +445,10 @@ impl Render for RecordingBar {
         let ended = self.control.ended();
         let paused = self.control.paused();
         let recorded = self.control.recorded();
-        let text = if ended {
+        let finished = self.control.finished().filter(|_| !self.control.discarded());
+        let text = if let Some(percent) = finished {
+            format!("Finishing… {percent} %")
+        } else if ended {
             "Finishing…".to_owned()
         } else if let Some(recorded) = recorded {
             let kind = match (paused, self.options.format) {
@@ -498,7 +501,7 @@ impl Render for RecordingBar {
                 cx,
                 "recording-discard",
                 "Discard",
-                ended,
+                ended && finished.is_none(),
                 false,
                 cx.listener(|this, _: &gpui::ClickEvent, _, cx| {
                     this.control.discard();
