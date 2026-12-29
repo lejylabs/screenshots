@@ -1,11 +1,16 @@
 # Native dependency policy
 
-CI has two advisory checks and one actual-source license check. Cargo Deny
-0.20.2 skips advisory matching for packages whose metadata source is `None`;
-its registry advisory pass alone does not cover our vendored patches. The
-original metadata checkpoint contained 996 packages, including 27 vendored
-third-party packages and 4 first-party workspace packages without a registry
-source. Counts describe that snapshot, not an assumed permanent graph size.
+| Check | Where | When | Blocks a release |
+| --- | --- | --- | --- |
+| Licenses | job `licenses` in `ci.yml` | every change except documentation | yes |
+| Fingerprints of `vendor/` | `cargo xtask check vendor`, in `ci.yml` after the tests | every change except documentation | yes |
+| Security advisories | `advisories.yml` | daily, and when `Cargo.lock` or the policy changes | no, the release run shows a warning |
+
+Advisories appear without a change here, so they are a message and not a gate: the run fails, GitHub
+mails it, and whoever approves a release has to read it first.
+
+Cargo Deny skips advisory matching for packages whose metadata source is `None`; its registry
+advisory pass alone does not cover our vendored patches. They have a second check of their own.
 
 `deny.toml` selects exactly the existing Linux x86_64/aarch64, Windows x86_64
 MSVC and macOS ARM64/x86_64 targets, normal/build dependencies and default
@@ -23,11 +28,9 @@ unmaintained/unsound matches and yanked versions fail.
 
 ## Vendored upstream advisory coverage
 
-The job retains one actual locked default-feature Cargo metadata snapshot.
-The main check uses it for registry advisories and licenses on actual local
-source. Cargo Deny's own filtered crate listing identifies selected native
-packages. The explicit `--exclude-dev` flag is used for listings and checks:
-the pinned listing route does not merge every graph flag from configuration
+The job uses one actual locked default-feature Cargo metadata snapshot for both checks. Cargo Deny's
+own filtered crate listing identifies selected native packages. The explicit `--exclude-dev` flag is
+used for listings and checks: the listing route does not merge every graph flag from configuration
 like the check route.
 
 `cargo xtask vendored-advisory-view` creates a separately labeled published-base
@@ -62,20 +65,22 @@ RUSTSEC-2024-0429 for a patched GLib 0.18.5, was removed on 2026-12-27 together 
 GTK/GLib itself. Any advisory that matches a vendored package's published base
 fails until the package is updated, replaced or removed.
 
-## Provenance, obligations and cost
+## Changing a vendored crate
 
-The job runs when a manifest, `Cargo.lock`, the policy, `vendor`, `xtask` or its installer
-dependency changes, and once a day, because new advisories appear without a commit.
+`cargo xtask check vendor` fails as soon as a file in `vendor/` changes and prints the new
+fingerprint. Review the change, then copy the value to `local_source` in
+`config/vendored-upstream-advisories.json`. `.gitattributes` keeps the bytes of these files the same on
+every system, so the fingerprint does not depend on where it was computed.
 
-The dedicated Ubuntu job pins Rust 1.100.0 and cargo-deny 0.20.2, verifies the tool
-archive before compilation, and records its source lock and compiled binary
-hashes. Checkout/artifact actions use pinned commits. Runs for a commit restore the
-compiled tools of an earlier run on `main`, keyed by the toolchain, the tool version
-and its source checksum; `provenance.json` says so. The daily run compiles them from
-source. RustSec is always fetched afresh and its origin/commit recorded.
-Logs, actual metadata, selected listings, advisory-only view and source
-verification are retained for 7 days, including failures. Input hashes are
-recorded; a successful combined gate must leave Cargo.lock unchanged.
+## Obligations and cost
+
+cargo-deny 0.20.2 is installed as a prebuilt program whose checksum the pinned install action
+verifies. The RustSec database is always fetched afresh.
+
+Until 2026-12-30 one job compiled cargo-deny from source, recorded evidence for every run and tested
+the tool with artificial advisories and licenses (`dependency-policy-controls`). It failed often,
+blocked releases for reasons unrelated to them and was replaced by the checks above. The controls are
+in the Git history, for instance to try a new version of cargo-deny.
 
 This machine compatibility policy does not establish legal approval or complete
 distribution compliance. Preserve original copyright/license/patent notices,
@@ -91,44 +96,8 @@ are at most 8 MiB each and 64 MiB in total, processed sequentially with fixed pu
 URLs and checksum checks. Each unpacked tar is capped at 64 MiB/4096 members;
 reader/container copies add bounded CI memory.
 Metadata is capped at 16 MiB, provenance at 1 MiB and selected listings at 4 MiB.
-This is CI-only work: no application dependency, startup action, resident worker,
+This is work for CI and development only: no application dependency, startup action, resident worker,
 runtime/timer, background network check, pixel allocation or PLAN budget change.
-
-After the normal checks and selected-list comparison, CI runs
-`cargo xtask dependency-policy-controls` with the installed pinned engine and
-already checked metadata/policies. In one private bounded copy of the freshly
-fetched database it requires actual/projected baselines to pass and an added
-test vulnerability for a vendored package (xcap) to fail in the projected view. It
-also requires license rejection for private metadata copies carrying AGPL-3.0-only
-on app-core and option-ext 0.2.1 with its original MPL-2.0 license. The latter is
-an artificial version-scope probe, not a claim about a published future release.
-A fresh empty private database root and one owned HTTPS localhost endpoint prove
-fetch failure remains a failure; endpoint contact and the exact fetch diagnostic
-are required. No production database, metadata, vendor source or lockfile is
-changed. Expected advisory/fetch exits are 1 and license rejection exits are 4;
-unrelated errors cannot satisfy the specific negative predicates.
-
-Controls retain individual logs, input hashes and results under the evidence
-artifact, including failures; temporary database/metadata copies are removed.
-The database copy admits at most 32768 entries/256 MiB, individual files 64 MiB;
-each subprocess has a 180-second deadline (40 seconds for fetch failure), process
-group cleanup and an 8 MiB log cap. Controls run sequentially and add no package
-resolution, download of production archives or application build. The one
-operation-scoped loopback listener/thread is bounded to 45 seconds. These are
-CI resource limits, not application resource acceptance measurements.
-
-Dated evidence from before the GLib removal, when there were seven controls
-including the mitigation control: local execution passed the online primary advisory/license gate, verified
-published-base advisory view, exact selected-list equality and all seven actual
-engine controls. Expected exits are 0,0,1,1,4,4,1; each negative also requires its
-specific advisory/license/fetch evidence. RustSec snapshot:
-`472a4c9a785030434f15d7da84964d60fbe789ab`. Cargo.lock and protected inputs remain
-unchanged. Two fresh source reviews are clean. Hosted run44317516920 on source
-`12c6f97` also passes the complete workflow. Its downloaded evidence archive
-`14434050589` was verified against SHA256
-`9b9a0e3ffa5c742e5fe750799d5d1ff7f9a8f4e60cd883dee994c19806fce7a2`;
-the success marker, source-commit provenance and all seven actual-engine results
-were checked. Earlier local-only results are retained separately.
 
 References: [Cargo Deny configuration](https://embarkstudios.github.io/cargo-deny/checks/cfg.html),
 [pinned advisory matching](https://github.com/EmbarkStudios/cargo-deny/blob/bca0dde53651ee946720e4540b5ce2610bec8f06/src/advisories/helpers/db.rs),

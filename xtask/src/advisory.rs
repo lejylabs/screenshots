@@ -61,7 +61,7 @@ fn source_tree(folder: &Path) -> Result<Value> {
     Ok(json!({"sha256": sha_bytes(encoded.as_bytes()), "files": rows.len(), "bytes": total}))
 }
 
-pub(crate) fn selected_ids(metadata: &Value, selection: &Value) -> Result<BTreeSet<String>> {
+fn selected_ids(metadata: &Value, selection: &Value) -> Result<BTreeSet<String>> {
     let selection = selection.as_object().filter(|m| !m.is_empty() && m.len() <= 4096).context("Invalid selected graph")?;
     let mut ids = BTreeMap::new();
     for package in metadata["packages"].as_array().into_iter().flatten() {
@@ -240,6 +240,26 @@ fn prepare_bounded(metadata: &Value, selection: &Value, provenance: &Value, root
         "source_bytes_hashed": source_bytes, "published_archive_bytes": archived_bytes});
     let configuration = advisory_policy(policy, db_root)?;
     Ok((projected, configuration, report))
+}
+
+/// Compare every vendored folder with its reviewed fingerprint, without network access.
+pub(crate) fn check_vendored(root: &Path) -> Result<()> {
+    let provenance = load(&root.join("config/vendored-upstream-advisories.json"), 1 << 20)?;
+    let packages = provenance["packages"].as_array().filter(|p| !p.is_empty()).context("No vendored packages are listed")?;
+    let mut changed = Vec::new();
+    for entry in packages {
+        let actual = source_tree(&root.join(relative(s(entry, "path"))?)).with_context(|| s(entry, "path").to_owned())?;
+        if actual != entry["local_source"] {
+            changed.push(format!("  {}: {actual}", s(entry, "path")));
+        }
+    }
+    ensure!(
+        changed.is_empty(),
+        "Vendored sources changed. Review them, then set local_source in config/vendored-upstream-advisories.json to:\n{}",
+        changed.join("\n")
+    );
+    println!("{} vendored sources match their reviewed fingerprints", packages.len());
+    Ok(())
 }
 
 fn load(path: &Path, limit: u64) -> Result<Value> {

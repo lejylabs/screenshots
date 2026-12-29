@@ -18,7 +18,6 @@ shotlet-install = { path = "../apps/installer" }
 serde_json.workspace = true
 tokio.workspace = true
 toml.workspace = true
-regex.workspace = true
 
 [dev-dependencies]
 flate2 = "=1.1.11"

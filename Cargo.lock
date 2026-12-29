@@ -9766,7 +9766,6 @@ dependencies = [
  "flate2",
  "jiff 1.1.1",
  "libc",
- "regex",
  "reqwest",
  "serde_json",
  "shotlet-install",

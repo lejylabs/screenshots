@@ -1,0 +1,72 @@
+name: Security advisories
+
+# Reports known vulnerabilities, abandoned and withdrawn dependencies. New ones appear without a
+# commit, so this runs every day. It blocks nothing: a failed run is the message, GitHub mails it,
+# and a release prints a warning. See docs/dependency-policy.md.
+on:
+  schedule:
+    - cron: "43 1 * * *"
+  push:
+    branches: [main]
+    paths: &inputs
+      - "Cargo.lock"
+      - "deny.toml"
+      - "config/vendored-upstream-advisories.json"
+      - ".github/workflows/advisories.yml"
+  pull_request:
+    paths: *inputs
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: advisories-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  advisories:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DENY: cargo-deny --locked --workspace --exclude-dev
+    steps:
+      # Vendored fonts are Git LFS objects and part of the source fingerprint.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          lfs: true
+          persist-credentials: false
+      - name: Install the pinned toolchain
+        run: rustup toolchain install --no-self-update
+      - uses: taiki-e/install-action@ab49d3c64680143e184118bed66a46419fc15519 # v2.90.5
+        with:
+          tool: cargo-deny@0.20.2
+      - name: Check the published dependencies
+        run: |
+          # Outside the repository, so that its Cargo settings do not apply to the probe below.
+          OUT="$RUNNER_TEMP/advisories"
+          echo "OUT=$OUT" >> "$GITHUB_ENV"
+          mkdir "$OUT"
+          cargo metadata --format-version 1 --locked > "$OUT/metadata.json"
+          $DENY --config deny.toml --metadata-path "$OUT/metadata.json" \
+            list --format json --layout crate --threshold 0.93 > "$OUT/selected.json"
+          $DENY --config deny.toml --metadata-path "$OUT/metadata.json" check -D warnings advisories
+      # cargo-deny skips crates that come from a folder. This checks the releases they are based on.
+      - name: Check the releases behind the vendored crates
+        if: ${{ !cancelled() }}
+        run: |
+          cargo xtask vendored-advisory-view prepare \
+            --metadata "$OUT/metadata.json" --selected "$OUT/selected.json" \
+            --provenance config/vendored-upstream-advisories.json --root "$PWD" --policy deny.toml \
+            --advisory-db-root target/dependency-audit/advisory-dbs --output "$OUT/upstream"
+          # Load the index entries of the published bases, so that yanked ones are found.
+          cargo generate-lockfile --manifest-path "$OUT/upstream/index-probe/Cargo.toml"
+          upstream=(--offline --config "$OUT/upstream/upstream-advisory-policy.toml"
+            --metadata-path "$OUT/upstream/upstream-advisory-only-view.json")
+          $DENY "${upstream[@]}" list --format json --layout crate --threshold 0.93 > "$OUT/projected.json"
+          cargo xtask vendored-advisory-view verify-selection "$OUT/selected.json" "$OUT/projected.json"
+          $DENY "${upstream[@]}" check -D warnings advisories

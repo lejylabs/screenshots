@@ -633,7 +633,8 @@ fn search_page(
     connection.progress_handler(
         1000,
         Some(move || {
-            flag.load(Ordering::Relaxed) || started.elapsed() > Duration::from_millis(250)
+            flag.load(Ordering::Relaxed)
+                || started.elapsed() > crate::history_query::QUERY_DEADLINE
         }),
     )?;
     ensure!(!cancel.load(Ordering::Relaxed), "History request canceled");

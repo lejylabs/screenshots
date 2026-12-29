@@ -1,0 +1,193 @@
+name: CI
+
+# Everything a commit has to pass. `check` sums it up. Pull requests run through their own event,
+# so a branch push never runs twice.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  # The release workflow tests macOS: GitHub often has no free macOS runner, so nothing else waits for one.
+  workflow_call:
+    inputs:
+      macos:
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# A new push replaces the run of its pull request. On main every commit finishes: a release needs
+# the result of its own commit, and only finished runs save the dependency cache.
+concurrency:
+  group: ci-${{ inputs.macos && 'macos-' || '' }}${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_INCREMENTAL: "0"
+  CARGO_PROFILE_DEV_DEBUG: "0"
+  # Keeps the checkout from printing Git's hint about the default branch name.
+  GIT_CONFIG_COUNT: "1"
+  GIT_CONFIG_KEY_0: init.defaultBranch
+  GIT_CONFIG_VALUE_0: main
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  # Documentation skips the other jobs. If the comparison fails, everything runs.
+  changes:
+    name: changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.compare.outputs.code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          sparse-checkout: .github
+          persist-credentials: false
+      - id: compare
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          code=true
+          if [ -n "$BASE" ] && files=$(.github/scripts/changes.sh "$BASE" HEAD); then
+            printf '%s\n' "$files"
+            if [ -z "$files" ]; then code=false; fi
+          fi
+          echo "code=$code" | tee -a "$GITHUB_OUTPUT"
+
+  # Every step uses the test profile and selects the whole workspace, so one build serves them all.
+  test:
+    name: test (${{ matrix.name }})
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        # The app needs newer PipeWire headers than Ubuntu 24.04 provides.
+        include: ${{ fromJSON(inputs.macos && '[{"name":"macos","os":"macos-15"}]' || '[{"name":"windows","os":"windows-latest"},{"name":"linux","os":"ubuntu-26.04"}]') }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      # The vendored cosmic-text fonts are Git LFS objects.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          lfs: true
+          persist-credentials: false
+      - id: setup
+        uses: ./.github/actions/setup
+        with:
+          cache: test
+          os: ${{ matrix.os }}
+          packages: xvfb ffmpeg openssl openssh-server dbus gnome-keyring
+      - name: Build all tests
+        id: build
+        run: cargo test --locked --workspace --no-run
+      - name: Run all tests
+        run: |
+          # The system LibreSSL cannot sign the installer's Ed25519 manifests.
+          if [ "$RUNNER_OS" = macOS ]; then
+            PATH="$(brew --prefix openssl@3)/bin:$PATH"
+          fi
+          cargo test --locked --workspace --no-fail-fast
+      # The steps below also run after a failed test, but not after a failed build.
+      - name: Compare the vendored sources with their reviewed fingerprints
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && runner.os == 'Linux' }}
+        run: target/debug/xtask check vendor
+      - name: Print to a private loopback IPP server
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && runner.os != 'Windows' }}
+        run: cargo test --locked --workspace --test print_image_ipp -- --ignored
+      - name: Upload over private loopback TLS
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && runner.os == 'Linux' }}
+        run: cargo test --locked --workspace --test upload_profiles -- --ignored
+      - name: Upload to a real OpenSSH server
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && runner.os == 'Linux' }}
+        run: cargo test --locked --workspace --bin shotlet uploads_to_a_real_openssh_server -- --ignored
+      - name: Filter formats through the installed SPA
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && runner.os == 'Linux' }}
+        run: cargo test --locked --workspace --test capture_portal managed_format_offers_use_real_spa_mandatory_filtering -- --ignored
+      - name: Decode exported images with FFmpeg
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && runner.os == 'Linux' }}
+        run: cargo test --locked --workspace --test independent_decode -- --ignored
+      - name: Capture on private X servers
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && runner.os == 'Linux' }}
+        run: |
+          cargo test --locked --workspace --test x11_capture -- --ignored
+          target/debug/xtask native-tests x11
+      - name: Upload to private servers with a private keyring
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && runner.os == 'Linux' }}
+        run: target/debug/xtask native-tests uploads
+      # Only main saves: nobody else can read the cache of a pull request, and it would push out
+      # those of main. A failed build is not saved: this key could never be completed later.
+      - if: ${{ !cancelled() && steps.build.outcome == 'success' && github.ref == 'refs/heads/main' && steps.setup.outputs.hit != 'true' }}
+        uses: ./.github/actions/save-cache
+        with:
+          key: ${{ steps.setup.outputs.key }}
+
+  clippy:
+    name: clippy (${{ matrix.name }})
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        # Each system has code that the others never compile.
+        include: ${{ fromJSON(inputs.macos && '[{"name":"macos","os":"macos-15"}]' || '[{"name":"windows","os":"windows-latest"},{"name":"linux","os":"ubuntu-26.04"}]') }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          lfs: true
+          persist-credentials: false
+      - id: setup
+        uses: ./.github/actions/setup
+        with:
+          cache: clippy
+          os: ${{ matrix.os }}
+      - name: Refuse every warning
+        run: cargo clippy --locked --workspace --all-targets -- -D warnings
+      - if: ${{ github.ref == 'refs/heads/main' && steps.setup.outputs.hit != 'true' }}
+        uses: ./.github/actions/save-cache
+        with:
+          key: ${{ steps.setup.outputs.key }}
+
+  # Security advisories are checked in advisories.yml: they appear without a change here.
+  licenses:
+    name: licenses
+    needs: changes
+    if: needs.changes.outputs.code == 'true' && !inputs.macos
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: taiki-e/install-action@ab49d3c64680143e184118bed66a46419fc15519 # v2.90.5
+        with:
+          tool: cargo-deny@0.20.2
+      - run: cargo-deny --locked --workspace --exclude-dev --config deny.toml check -D warnings licenses
+
+  # The one result to look at. A skipped job is fine only if there was nothing to test.
+  check:
+    name: check
+    if: always()
+    needs: [changes, test, clippy, licenses]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          RESULTS: ${{ toJSON(needs) }}
+          MACOS: ${{ inputs.macos || false }}
+        run: |
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$RESULTS"
+          jq -e --argjson macos "$MACOS" '(.changes.outputs.code == "false") as $docs
+            | .changes.result == "success"
+              and ([.test, .clippy] | all(.result == "success" or ($docs and .result == "skipped")))
+              and (.licenses.result == "success" or (($docs or $macos) and .licenses.result == "skipped"))' \
+            <<< "$RESULTS" > /dev/null

@@ -5,7 +5,7 @@
   </picture>
 </h1>
 
-[![download][download badge]][releases] [![guide][guide badge]][guide] <a href="https://github.com/lejylabs/shotlet/actions/workflows/rust.yml"><img alt="CI" height="28" src="https://github.com/lejylabs/shotlet/actions/workflows/rust.yml/badge.svg?branch=main"></a> [![Windows 10 and 11][windows badge]][releases] [![license][license badge]](LICENSE) ![rust 1.100][rust badge] [![Ko-fi][kofi badge]][kofi]
+[![download][download badge]][releases] [![guide][guide badge]][guide] <a href="https://github.com/lejylabs/shotlet/actions/workflows/ci.yml"><img alt="CI" height="28" src="https://github.com/lejylabs/shotlet/actions/workflows/ci.yml/badge.svg?branch=main"></a> [![Windows 10 and 11][windows badge]][releases] [![license][license badge]](LICENSE) ![rust 1.100][rust badge] [![Ko-fi][kofi badge]][kofi]
 
 A fast, open-source screenshot tool for Windows: capture, annotate, copy, save and share, without an account and without anything running in the background that you did not ask for. Written in Rust with a native, GPU-drawn interface.
 
@@ -66,7 +66,7 @@ The tray icon takes a new screenshot with one click, opens the window with a dou
 | --- | --- |
 | Windows x64 | Supported, with releases |
 | Linux (X11, Wayland) | Packages for x64. Compiled and tested automatically, little tested on real desktops |
-| macOS | Nightly builds for Apple Silicon, not signed by Apple. Compiled and tested automatically, little tested on real Macs |
+| macOS | Preview for Apple Silicon, not signed by Apple. A version can lack it if GitHub had no Mac free to build it. Compiled and tested automatically, little tested on real Macs |
 
 Scrolling capture and recording in the app are available on Windows only.
 

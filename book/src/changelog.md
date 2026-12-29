@@ -2,6 +2,10 @@
 
 Downloads for every version are on the [releases page](https://github.com/lejylabs/shotlet/releases).
 
+## Unreleased
+
+- Versions contain files for macOS on Apple Silicon again, as a preview.
+
 ## 0.1.5
 
 - Fixed: the frozen screen lay 4 pixels too high on Windows, so the frame at the top was cut off and a thin strip at the bottom stayed uncovered. The frame now also stays visible around maximized windows.

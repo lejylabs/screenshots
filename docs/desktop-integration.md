@@ -195,7 +195,7 @@ Root owns main/CLI/Open-image routing. Packaging changes owned here:
 `apps/installer`, `apps/installer/tests`, bundle helper
 `xtask/src/package_app.rs`, `xtask/src/package_tests.rs` and generated native
 manifests. `cargo xtask package` includes the standalone installer and this
-contract; `.github/workflows/rust.yml` runs installer/native package tests and
+contract; `.github/workflows/ci.yml` runs installer/native package tests and
 builds the corresponding native artifacts.
 
 Tests isolate XDG/HOME/user paths. Verify exact registration quoting, enable/

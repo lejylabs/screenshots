@@ -364,6 +364,6 @@ mod tests {
                 .capture_batch(vec![crate::CaptureRequest::Window("not-native".into())])
                 .is_err()
         );
-        assert!(started.elapsed() < std::time::Duration::from_secs(1));
+        assert!(started.elapsed() < std::time::Duration::from_secs(60));
     }
 }

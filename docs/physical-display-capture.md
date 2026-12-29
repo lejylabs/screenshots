@@ -22,7 +22,7 @@ Create `crates/app-core/src/capture_native_windows_geometry.rs` and
   child and `windows_sent_message_flood_is_contained_by_parent_deadline` fixture.
 - `vendor/xcap/src/windows/gdi.rs` and `window_crop.rs` for checked native
   bitmap byte admission and deselection before extraction/destruction.
-- `.github/workflows/rust.yml` and the existing Windows capture fixtures for
+- `.github/workflows/ci.yml` and the existing Windows capture fixtures for
   explicit native CI checks; this document and `docs/desktop-composite.md`
   record evidence and limits.
 

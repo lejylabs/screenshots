@@ -1,9 +1,9 @@
 name: Release build
 
-# Builds Windows and Linux packages for a version tag, and a nightly of main when somebody starts this
-# workflow: gh workflow run release.yml --ref main. Nothing starts it by itself.
-# macOS is only built and tested for nightlies: GitHub often has no free macOS runner, which must not
-# hold back a version. A nightly whose macOS build failed is published without it. Nightlies are published
+# Builds Windows, Linux and macOS packages for a version tag, and a nightly of main when somebody starts
+# this workflow: gh workflow run release.yml --ref main. Nothing starts it by itself.
+# GitHub often has no free macOS runner, so that build has three attempts. If all fail, the release
+# contains Windows and Linux only and the run shows a warning. Nightlies are published
 # by themselves, a version tag only after an admin approved it (docs/releasing.md). Windows updates
 # are signed with NIGHTLY_KEY or UPDATE_KEY, Linux/macOS packages attested via GitHub Artifact
 # Attestations (Sigstore).
@@ -31,10 +31,13 @@ defaults:
     shell: bash
 
 jobs:
-  # Resolves one shared version string for all OS build jobs.
+  # Refuses to build before CI is green, and resolves one shared version string for all OS build jobs.
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
     outputs:
       version: ${{ steps.version.outputs.version }}
       nightly: ${{ steps.version.outputs.nightly }}
@@ -72,33 +75,19 @@ jobs:
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "nightly=$nightly" >> "$GITHUB_OUTPUT"
-
-  # Checks are not repeated here. This waits for those on main while the programs are being built,
-  # so nothing is attested or published unless they passed.
-  tested:
-    needs: check
-    if: github.ref_type == 'tag' || github.ref == 'refs/heads/main'
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { workflow: rust.yml, scope: code, jobs: "windows|ubuntu" }
-          - { workflow: dependencies.yml, scope: dependencies, jobs: "." }
-    runs-on: ubuntu-latest
-    timeout-minutes: 90
-    permissions:
-      contents: read
-      actions: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          filter: blob:none
-          sparse-checkout: .github
-      - env:
+      # Tests are not repeated here. Other branches only build artifacts, which are never published.
+      - name: Require a green CI on main
+        if: github.ref_type == 'tag' || github.ref == 'refs/heads/main'
+        env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: .github/scripts/require-run.sh "${{ matrix.workflow }}" "${{ matrix.scope }}" "${{ matrix.jobs }}"
+        run: |
+          .github/scripts/require-ci.sh
+          advisories=$(gh run list --workflow advisories.yml --branch main --status completed --limit 1 \
+            --json conclusion,url --jq '.[] | select(.conclusion != "success") | .url')
+          if [ -n "$advisories" ]; then
+            echo "::warning::The last check for security advisories failed. Read it before you approve: $advisories"
+          fi
 
   build-windows:
     needs: check
@@ -245,29 +234,15 @@ jobs:
           if-no-files-found: error
           retention-days: ${{ github.ref_type == 'tag' && 90 || 14 }}
 
-  # Nothing waits for these two. If they fail, the nightly is published all the same.
-  test-macos:
-    needs: check
-    if: github.ref_type != 'tag'
-    uses: ./.github/workflows/rust.yml
-    with:
-      macos: true
-
-  clippy-macos:
-    needs: check
-    if: github.ref_type != 'tag'
-    uses: ./.github/workflows/clippy.yml
-    with:
-      macos: true
-
+  # GitHub cancels a job that got no runner within 15 minutes and does not try again. The next attempt
+  # then queues anew. A build that really failed is not repeated.
+  # Do not re-run these after a nightly was published: that would publish the same version again.
+  # Start a new nightly instead. A version can be re-run until it is approved.
   build-macos:
     needs: check
-    if: github.ref_type != 'tag'
-    # Do not re-run it after the nightly was published: that would publish the same version again.
-    # Start a new nightly instead.
     runs-on: macos-15
     timeout-minutes: 120
-    steps:
+    steps: &build-macos
       # The vendored cosmic-text fonts are Git LFS objects.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -316,13 +291,54 @@ jobs:
           if-no-files-found: error
           retention-days: ${{ github.ref_type == 'tag' && 90 || 14 }}
 
+  build-macos-2:
+    needs: [check, build-macos]
+    if: ${{ !cancelled() && needs.build-macos.result == 'cancelled' }}
+    runs-on: macos-15
+    timeout-minutes: 120
+    steps: *build-macos
+
+  build-macos-3:
+    needs: [check, build-macos-2]
+    if: ${{ !cancelled() && needs.build-macos-2.result == 'cancelled' }}
+    runs-on: macos-15
+    timeout-minutes: 120
+    steps: *build-macos
+
+  # Says whether one of the attempts succeeded.
+  macos:
+    needs: [check, build-macos, build-macos-2, build-macos-3]
+    if: ${{ !cancelled() && needs.check.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      built: ${{ steps.result.outputs.built }}
+    steps:
+      - id: result
+        env:
+          BUILT: ${{ needs.build-macos.result == 'success' || needs.build-macos-2.result == 'success' || needs.build-macos-3.result == 'success' }}
+        run: |
+          echo "built=$BUILT" >> "$GITHUB_OUTPUT"
+          if [ "$BUILT" != true ]; then
+            echo "::warning::There is no macOS build. To add it to a version, re-run the last macOS job before you approve; files cannot be added later."
+          fi
+
+  # Starts after the build, so that it does not take the few macOS runners away from it. Nothing waits
+  # for the result.
+  test-macos:
+    needs: [check, macos]
+    if: ${{ !cancelled() && needs.check.result == 'success' }}
+    uses: ./.github/workflows/ci.yml
+    with:
+      macos: true
+
   # The jobs below name the results they need, because a missing macOS build must not skip them.
   # Runs no code of the project or its dependencies beside OIDC / attestation permissions.
   attest:
-    needs: [check, tested, build-linux, build-macos]
+    needs: [check, build-linux, macos]
     if: >-
       !cancelled() && (github.ref_type == 'tag' || github.ref == 'refs/heads/main')
-      && needs.check.result == 'success' && needs.tested.result == 'success'
+      && needs.check.result == 'success'
       && needs.build-linux.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -336,7 +352,7 @@ jobs:
           name: shotlet-linux-v${{ needs.check.outputs.version }}
           path: linux
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        if: needs.build-macos.result == 'success'
+        if: needs.macos.outputs.built == 'true'
         with:
           name: shotlet-macos-v${{ needs.check.outputs.version }}
           path: macos
@@ -354,10 +370,10 @@ jobs:
   # Only main, and only after the checks. The environment "nightly" holds the key and admits only
   # main. This job runs no code of the project or its dependencies beside the key.
   publish:
-    needs: [check, tested, build-windows, build-linux, build-macos, attest]
+    needs: [check, build-windows, build-linux, macos, attest]
     if: >-
       !cancelled() && github.ref == 'refs/heads/main'
-      && needs.check.result == 'success' && needs.tested.result == 'success'
+      && needs.check.result == 'success'
       && needs.build-windows.result == 'success' && needs.build-linux.result == 'success'
       && needs.attest.result == 'success'
     runs-on: ubuntu-latest
@@ -386,7 +402,7 @@ jobs:
           name: shotlet-linux-v${{ needs.check.outputs.version }}
           path: linux
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        if: needs.build-macos.result == 'success'
+        if: needs.macos.outputs.built == 'true'
         with:
           name: shotlet-macos-v${{ needs.check.outputs.version }}
           path: macos
@@ -435,10 +451,10 @@ jobs:
   # Waits until an admin approves the environment "release", which holds the key and admits only
   # version tags. This job runs no code of the project or its dependencies beside the key.
   publish-version:
-    needs: [check, tested, build-windows, build-linux, attest]
+    needs: [check, build-windows, build-linux, macos, attest]
     if: >-
       !cancelled() && github.ref_type == 'tag'
-      && needs.check.result == 'success' && needs.tested.result == 'success'
+      && needs.check.result == 'success'
       && needs.build-windows.result == 'success' && needs.build-linux.result == 'success'
       && needs.attest.result == 'success'
     runs-on: ubuntu-latest
@@ -466,15 +482,24 @@ jobs:
         with:
           name: shotlet-linux-v${{ needs.check.outputs.version }}
           path: linux
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: needs.macos.outputs.built == 'true'
+        with:
+          name: shotlet-macos-v${{ needs.check.outputs.version }}
+          path: macos
       - name: Sign
         env:
           SIGNING_KEY: ${{ secrets.UPDATE_KEY }}
         run: |
           .github/scripts/sign-release.sh "$VERSION" program release
           cp linux/* release/
+          if [ -d macos ]; then cp macos/* release/; fi
       - name: Publish
         run: |
           awk -v heading="## $VERSION" '$0 == heading { found = 1; next } /^## / { found = 0 } found' \
             book/src/changelog.md | cat - .github/release-downloads.md > notes.md
+          if [ ! -d macos ]; then
+            sed -i '/aarch64-apple-darwin/d; s/^- The macOS files are .*/- This version has no files for macOS./' notes.md
+          fi
           case "$VERSION" in *-*) kind=(--prerelease --latest=false) ;; *) kind=(--latest) ;; esac
           gh release create "v$VERSION" --verify-tag --title "v$VERSION" "${kind[@]}" --notes-file notes.md release/*

@@ -7,7 +7,7 @@ Read the [engineering rules](https://github.com/lejylabs/shotlet/blob/main/AGENT
 - Rust: `rust-toolchain.toml` pins the version, rustup installs it.
 - Git LFS: the fonts in `vendor/` are LFS objects. A build needs the real files, not the LFS pointers.
 - Windows: Visual Studio C++ build tools. The setup program additionally needs Inno Setup 6.
-- Linux: the packages listed under "Install Linux native build dependencies" in [rust.yml](https://github.com/lejylabs/shotlet/blob/main/.github/workflows/rust.yml). PipeWire must be newer than the version in Ubuntu 24.04.
+- Linux: the packages listed under "Install Linux native build dependencies" in the [setup action](https://github.com/lejylabs/shotlet/blob/main/.github/actions/setup/action.yml). PipeWire must be newer than the version in Ubuntu 24.04.
 - macOS: Xcode command line tools.
 
 ```sh
@@ -37,7 +37,7 @@ On Windows only one copy runs per user. Quit a running one first, otherwise the 
 ## Check a change
 
 ```sh
-cargo clippy --locked --workspace --all-targets
+cargo xtask check   # before every push: Clippy and the fingerprints of the vendored sources
 cargo test --locked -p app-core <name>
 cargo test --locked -p app-ui <name>
 ```
@@ -45,7 +45,7 @@ cargo test --locked -p app-ui <name>
 - Tests marked `#[ignore]` can open windows, read the real screen or replace the clipboard. Read the test before running one.
 - Do not run `cargo fmt` on the whole workspace: it rewrites files that have nothing to do with your change. Format new files with `rustfmt --edition 2024 <file>`.
 - A new icon must be listed in `crates/app-ui/src/assets.rs`; a test checks this.
-- GitHub tests pull requests and every push to `main` on Windows and Linux. macOS is built and tested with every nightly build. Changes that only touch documentation are skipped; the list is at the top of `rust.yml`.
+- GitHub tests pull requests and every push to `main` on Windows and Linux; the job `check` sums up the result. Code for the other system is only compiled there. macOS is built and tested with every version and nightly build. Changes that only touch documentation skip the tests; the list is in `.github/scripts/changes.sh`.
 
 ## Change this guide
 

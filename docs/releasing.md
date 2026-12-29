@@ -31,14 +31,17 @@ the whole repository, because every workflow could read it there.
    **Unreleased** in `book/src/changelog.md` to the version: that section becomes the release notes,
    followed by `.github/release-downloads.md`.
    Commit, best together with the last change of the release.
-2. Tag the commit and push both at once: `git tag v<version>`, then
-   `git push origin main v<version>`. The **Release build** workflow (`.github/workflows/release.yml`)
-   builds Windows and Linux in parallel while the Rust workflow tests the
-   same commit. It fails if the tag does not match the version, if the changelog has no section for
-   it, or if the tests or the dependency policy did not pass on `main` for the same code.
+2. Run `cargo xtask check`, push `main` and wait until **CI** is green (`gh run watch`). Only then tag
+   the commit: `git tag v<version>`, then `git push origin v<version>`. The **Release build** workflow
+   (`.github/workflows/release.yml`) builds Windows, Linux and macOS in parallel. It stops within seconds if
+   the tag does not match the version, if the changelog has no section for it, or if the tests or the
+   license check have not passed on `main` for the same code. If the tag came too early, re-run the
+   failed job once CI is green; the tag stays. A failed check for security advisories does not stop a
+   release, the run shows a warning with a link. Read it before you approve.
 3. The run then waits for approval. Download the artifacts first and try them:
    `gh run download <run id> --name shotlet-windows-v<version> --dir target/ci-release`
    `gh run download <run id> --name shotlet-linux-v<version> --dir target/ci-linux`
+   Check for a warning that the macOS build is missing.
 4. Approve the environment `release` on the page of the run. It signs the Windows program and
    publishes all files. Installed copies offer the version from then on, and nobody can change the
    files or move the tag any more.
@@ -72,16 +75,18 @@ The **Release build** workflow (`.github/workflows/release.yml`) builds:
   `.deb` into an Arch `.pkg.tar.zst` and an `.rpm`, without compiling again. Every package is installed
   and started once on a fresh Ubuntu 24.04, Debian 13, Arch, Fedora and openSUSE Tumbleweed; if one
   fails, nothing is published. All files have `.sha256` sidecars.
-- **macOS (`aarch64-apple-darwin`, on `macos-15`), nightly builds only:** portable `.tar.gz`, `.app.tar.gz`, `.pkg`, and
+- **macOS (`aarch64-apple-darwin`, on `macos-15`):** portable `.tar.gz`, `.app.tar.gz`, `.pkg`, and
   `.sha256` sidecars via `cargo xtask`, verified with `cargo xtask package-smoke`. macOS builds are
   currently unsigned (no Apple Developer ID), so testers may need to clear Gatekeeper quarantine
   (`xattr -cr /Applications/Shotlet.app`).
 
-GitHub often has no free macOS runner and then cancels the job. Versions therefore contain no macOS
-files, and a nightly is published without them if the macOS build failed. The macOS
-tests and Clippy also run only with a nightly.
+GitHub often has no free macOS runner and cancels a job that waited for 15 minutes. The macOS build
+therefore has three attempts in a row; Windows and Linux are built meanwhile. If none got a runner, the
+run shows a warning and the release contains Windows and Linux only. To include macOS after all, re-run
+the last macOS job **before** you approve, because a published release cannot be changed. The macOS
+tests and Clippy start after the build, so that they do not take a runner away from it, and block nothing.
 
-Once the test and dependency checks pass, the `attest` job signs SLSA build provenance for the
+Once the packages are built, the `attest` job signs SLSA build provenance for the
 Linux and macOS packages via GitHub Artifact Attestations (Sigstore). Users can verify any
 downloaded package without importing a manual key:
 
@@ -93,8 +98,7 @@ gh attestation verify shotlet-<version>-x86_64-unknown-linux-gnu.deb --repo lejy
 ## Nightly builds
 
 Nothing builds them by itself. When there is something new to try, start the same workflow for `main`,
-with **Run workflow** on its page or `gh workflow run release.yml --ref main`. It publishes the build as a pre-release once the Windows and Linux tests and the
-dependency policy have passed for the same code. The app offers it only where **Nightly builds** is
+with **Run workflow** on its page or `gh workflow run release.yml --ref main`. It publishes the build as a pre-release. Like a version, it needs a green CI for the same code first. The app offers it only where **Nightly builds** is
 switched on; turning that off leads back to the next regular version.
 
 A nightly is named after the version it was built on top of, the day and the workflow run:

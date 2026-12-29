@@ -2,7 +2,7 @@
 
 The workspace pins Rust 1.100.0 in `rust-toolchain.toml` and commits Cargo.lock.
 Build on the intended native OS/architecture with the system dependencies listed
-in `.github/workflows/rust.yml`. Packaging is Rust-only (`cargo xtask`).
+in `.github/actions/setup/action.yml`. Packaging is Rust-only (`cargo xtask`).
 Do not use `--ignore-rust-version` or update dependencies during release builds.
 
 ```sh

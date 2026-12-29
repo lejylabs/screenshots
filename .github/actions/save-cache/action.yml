@@ -1,0 +1,22 @@
+name: Save built dependencies
+description: Saves what the setup action restores.
+inputs:
+  key:
+    description: The key the setup action returned.
+    required: true
+runs:
+  using: composite
+  steps:
+    # The workspace's own crates change with every commit; caching them only costs space.
+    - name: Keep only built dependencies
+      shell: bash
+      run: |
+        cargo clean --workspace
+        cp "$RUNNER_TEMP/vendor-trees" target/vendor-trees
+    - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ~/.cargo/registry/index
+          ~/.cargo/registry/cache
+          target
+        key: ${{ inputs.key }}

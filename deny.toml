@@ -1,4 +1,4 @@
-# Native default-feature graph only; keep this list aligned with rust.yml.
+# Native default-feature graph only; keep this list aligned with ci.yml.
 [graph]
 targets = [
     "x86_64-unknown-linux-gnu",

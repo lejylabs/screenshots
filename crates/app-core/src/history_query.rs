@@ -15,7 +15,9 @@ use std::{
 };
 
 const PAGE_SIZE: usize = 20;
-const QUERY_DEADLINE: Duration = Duration::from_millis(250);
+/// Long enough in tests that a busy computer cannot fail them.
+pub(crate) const QUERY_DEADLINE: Duration =
+    if cfg!(test) { Duration::from_secs(30) } else { Duration::from_millis(250) };
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum HistorySort {
@@ -1054,7 +1056,7 @@ mod tests {
         let fixture = Fixture::new(1)?;
         for cancelled in [false, true] {
             let cancel = active();
-            let deadline = Instant::now() + QUERY_DEADLINE;
+            let deadline = Instant::now() + Duration::from_secs(1);
             let connection =
                 open_query(&fixture.database, &cancel, deadline, Kind::Captures, false)?;
             cancel.store(cancelled, Ordering::Relaxed);

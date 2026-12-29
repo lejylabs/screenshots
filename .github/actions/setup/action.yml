@@ -1,0 +1,81 @@
+name: Set up a build
+description: Installs the native packages and the toolchain and restores built dependencies.
+inputs:
+  cache:
+    description: Name of the cache. Tests and Clippy build different files.
+    required: true
+  os:
+    description: Runner image, part of the cache key.
+    required: true
+  packages:
+    description: Further Ubuntu packages.
+    default: ""
+outputs:
+  key:
+    description: Key to save the cache under.
+    value: ${{ steps.cache.outputs.cache-primary-key }}
+  hit:
+    description: Whether exactly this cache existed.
+    value: ${{ steps.cache.outputs.cache-hit }}
+runs:
+  using: composite
+  steps:
+    - name: Install Linux native build dependencies
+      if: runner.os == 'Linux'
+      shell: bash
+      env:
+        PACKAGES: ${{ inputs.packages }}
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y \
+          build-essential clang cmake pkg-config \
+          libfontconfig1-dev libfreetype6-dev libdbus-1-dev \
+          libx11-dev libxrandr-dev libxfixes-dev libxcb1-dev \
+          libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libxcb-randr0-dev \
+          libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev \
+          libvulkan-dev libegl1-mesa-dev libgbm-dev libdrm-dev \
+          libpipewire-0.3-dev libcups2-dev $PACKAGES
+    - name: Install the pinned toolchain
+      shell: bash
+      run: rustup toolchain install --no-self-update
+    # Published crates are known by their checksums. The versions of our own crates stay out of the
+    # key, so preparing a release does not start a new cache.
+    - name: Identify the dependencies
+      id: deps
+      shell: bash
+      run: |
+        echo "vendor=$(git rev-parse HEAD:vendor)" >> "$GITHUB_OUTPUT"
+        published=$({ grep '^checksum = ' Cargo.lock; grep -v '^version = ' Cargo.toml; } | git hash-object --stdin)
+        echo "published=$published" >> "$GITHUB_OUTPUT"
+    - name: Restore built dependencies
+      id: cache
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        # Keep in line with save-cache. Cargo unpacks registry/src again by itself.
+        path: |
+          ~/.cargo/registry/index
+          ~/.cargo/registry/cache
+          target
+        # Raise v3 to start over with an empty cache. Builds of another toolchain are useless.
+        key: ${{ inputs.cache }}-v3-${{ inputs.os }}-${{ hashFiles('rust-toolchain.toml') }}-${{ steps.deps.outputs.vendor }}-${{ steps.deps.outputs.published }}
+        restore-keys: |
+          ${{ inputs.cache }}-v3-${{ inputs.os }}-${{ hashFiles('rust-toolchain.toml') }}-${{ steps.deps.outputs.vendor }}-
+          ${{ inputs.cache }}-v3-${{ inputs.os }}-${{ hashFiles('rust-toolchain.toml') }}-
+    # Cargo compares the file times of the vendored crates, which a checkout resets. The cache
+    # records the content each crate was built from: an unchanged crate gets a fixed old time and
+    # keeps its build, any other keeps the time of the checkout and is built again.
+    - name: Keep the builds of unchanged vendored crates
+      shell: bash
+      run: |
+        mkdir -p target
+        touch target/vendor-trees
+        git ls-tree HEAD vendor/ > "$RUNNER_TEMP/vendor-trees"
+        while IFS= read -r entry; do
+          path=${entry#*$'\t'}
+          if grep -Fxq -- "$entry" target/vendor-trees; then
+            find "$path" -exec touch -t 200001010000 {} +
+          else
+            echo "Building again: $path"
+            find "$path" -exec touch {} +
+          fi
+        done < "$RUNNER_TEMP/vendor-trees"
