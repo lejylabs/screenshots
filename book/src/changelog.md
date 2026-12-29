@@ -2,7 +2,7 @@
 
 Downloads for every version are on the [releases page](https://github.com/lejylabs/shotlet/releases).
 
-## Unreleased
+## 0.1.6
 
 - Versions contain files for macOS on Apple Silicon again, as a preview.
 
