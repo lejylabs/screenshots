@@ -115,7 +115,8 @@ use gpui::{
     Modifiers, ModifiersChangedEvent, MouseButton, MouseDownEvent, MouseExitEvent, MouseMoveEvent,
     MouseUpEvent, NavigationDirection, Pixels, PlatformDisplay, PlatformFrameSignal, PlatformInput,
     PlatformKeyboardLayout, PlatformWindow, Point, ScrollDelta, ScrollEvent, ScrollSource,
-    SharedString, Size, TouchPhase, WindowButtonLayout, WindowKind, WindowParams, point, px, size,
+    SharedString, Size, TouchPhase, WindowAppearance, WindowButtonLayout, WindowKind, WindowParams,
+    point, px, size,
 };
 use gpui_renderer_wgpu::{CompositorGpuHint, GpuContext};
 use wayland_protocols::wp::linux_dmabuf::zv1::client::{
@@ -671,6 +672,30 @@ impl WaylandClientStatePtr {
         self.0
             .upgrade()
             .expect("The pointer should always be valid when dispatching in wayland")
+    }
+
+    /// Tells every window. No state is borrowed meanwhile: a window callback also runs the app's
+    /// pending work, which may ask the platform for anything.
+    fn set_appearance(&self, appearance: WindowAppearance) {
+        for mut window in self.windows_after(|common| common.appearance = appearance) {
+            window.set_appearance(appearance);
+        }
+    }
+
+    /// See [`Self::set_appearance`].
+    fn set_button_layout(&self, layout: WindowButtonLayout) {
+        for window in self.windows_after(|common| common.button_layout = layout) {
+            window.set_button_layout();
+        }
+    }
+
+    fn windows_after(&self, change: impl FnOnce(&mut LinuxCommon)) -> Vec<WaylandWindowStatePtr> {
+        let Some(client) = self.0.upgrade() else {
+            return Vec::new();
+        };
+        let client = client.borrow();
+        change(&mut client.common.borrow_mut());
+        client.windows.values().cloned().collect()
     }
 
     /// Reports that the outputs may have changed. The client state and
@@ -1303,29 +1328,12 @@ impl WaylandConnection {
             handle.insert_source(XDPEventSource::new(&background_executor), {
                 let client = pointer.clone();
                 move |event, _, _| match event {
-                    XDPEvent::WindowAppearance(appearance) => {
-                        if let Some(client) = client.0.upgrade() {
-                            let mut client = client.borrow_mut();
-
-                            client.common.borrow_mut().appearance = appearance;
-
-                            for window in client.windows.values_mut() {
-                                window.set_appearance(appearance);
-                            }
-                        }
-                    }
+                    XDPEvent::WindowAppearance(appearance) => client.set_appearance(appearance),
                     XDPEvent::ButtonLayout(layout_str) => {
-                        if let Some(client) = client.0.upgrade() {
-                            let layout = WindowButtonLayout::parse(&layout_str)
-                                .log_err()
-                                .unwrap_or_else(WindowButtonLayout::linux_default);
-                            let mut client = client.borrow_mut();
-                            client.common.borrow_mut().button_layout = layout;
-
-                            for window in client.windows.values_mut() {
-                                window.set_button_layout();
-                            }
-                        }
+                        let layout = WindowButtonLayout::parse(&layout_str)
+                            .log_err()
+                            .unwrap_or_else(WindowButtonLayout::linux_default);
+                        client.set_button_layout(layout);
                     }
                     XDPEvent::CursorTheme(theme) => {
                         if let Some(client) = client.0.upgrade() {
@@ -1392,6 +1400,13 @@ impl WaylandConnection {
         let token = result.map_err(|error| anyhow::anyhow!("{description}: {error}"))?;
         self.0.borrow_mut().registrations.push(token);
         Ok(())
+    }
+
+    #[cfg(test)]
+    pub(crate) fn deliver_desktop_settings(&self, appearance: WindowAppearance) {
+        let client = WaylandClientStatePtr(Rc::downgrade(&self.0));
+        client.set_appearance(appearance);
+        client.set_button_layout(WindowButtonLayout::linux_default());
     }
 
     #[cfg(test)]

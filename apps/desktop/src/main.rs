@@ -28,6 +28,8 @@ mod image_collection;
 mod image_info;
 mod image_tools;
 mod image_url;
+#[cfg(target_os = "linux")]
+mod linux_start;
 mod metadata_jpeg;
 mod metadata_webp;
 mod native_worker;
@@ -151,7 +153,11 @@ fn main() {
             } else {
                 None
             };
-            app_ui::run_desktop(open_image, file_logging::init);
+            let desktop = move || app_ui::run_desktop(open_image, file_logging::init);
+            #[cfg(target_os = "linux")]
+            linux_start::run(desktop);
+            #[cfg(not(target_os = "linux"))]
+            desktop();
         },
     );
     capture_worker::drain_owned_workers();

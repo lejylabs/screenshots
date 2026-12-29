@@ -239,3 +239,50 @@ fn private_last_window_releases_graphics_and_reopens_on_same_connection() {
         });
     assert!(finished.get());
 }
+
+/// The desktop portal reports its settings during startup. A window then runs the app's callbacks
+/// and pending work, which may ask the platform for anything.
+#[test]
+#[ignore = "requires a private display: WAYLAND_DISPLAY or DISPLAY of a disposable compositor"]
+fn desktop_settings_reach_windows_that_use_the_platform() {
+    let platform = Rc::new(LinuxPlatform::new(WindowingModes::all()));
+    let calls = Rc::new(Cell::new(0));
+    gpui::Application::with_platform(platform.clone())
+        .with_quit_mode(gpui::QuitMode::Explicit)
+        .run({
+            let calls = calls.clone();
+            move |cx| {
+                let window = cx
+                    .open_window_sync(WindowOptions::default(), |_, cx| cx.new(|_| Blank))
+                    .unwrap();
+                // The appearance arrives in a task of its own; this one is delivered at once.
+                let subscription = window
+                    .update(cx, |_, window, _| {
+                        let calls = calls.clone();
+                        window.observe_button_layout_changed(move |_, cx| {
+                            assert!(cx.graphical_environment().is_some());
+                            assert!(!cx.displays().is_empty());
+                            calls.set(calls.get() + 1);
+                        })
+                    })
+                    .unwrap();
+                cx.spawn(async move |cx| {
+                    match &*platform.connection.borrow() {
+                        #[cfg(feature = "wayland")]
+                        DisplayConnection::Wayland(connection) => {
+                            connection.deliver_desktop_settings(gpui::WindowAppearance::Dark)
+                        }
+                        #[cfg(feature = "x11")]
+                        DisplayConnection::X11(connection) => {
+                            connection.deliver_desktop_settings(gpui::WindowAppearance::Dark)
+                        }
+                        DisplayConnection::Headless(_) => panic!("a private display is required"),
+                    }
+                    drop(subscription);
+                    cx.update(|cx| cx.quit());
+                })
+                .detach();
+            }
+        });
+    assert_eq!(calls.get(), 1);
+}

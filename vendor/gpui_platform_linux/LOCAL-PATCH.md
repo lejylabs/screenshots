@@ -15,5 +15,9 @@ license files are kept. Cargo's lock file, original manifest and cache markers a
   connection and the clipboard stay, and the next window creates the context again. The compositor's
   GPU hint is copied instead of consumed, so a later context picks the same adapter.
   `resident_graphics_tests.rs` checks both under a private compositor.
+- **Desktop settings:** appearance and button layout from the portal reach the windows after the client
+  state is released. Upstream keeps it borrowed, so a window callback that asks the platform for
+  anything ends the program with "RefCell already mutably borrowed" (`docs/linux-start.md`).
+  `desktop_settings_reach_windows_that_use_the_platform` checks it under a private display.
 
 No timer, poll, worker or cache is added.

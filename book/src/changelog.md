@@ -2,6 +2,10 @@
 
 Downloads for every version are on the [releases page](https://github.com/lejylabs/screenshots/releases).
 
+## Unreleased
+
+- Fixed: on Linux the program ended right at the start on some desktops, such as KDE on a CachyOS live stick. If a start still fails, it tries X11 and software graphics and then says what is missing.
+
 ## 0.1.3
 
 - Less memory in the tray: an image that was only copied is released after 2 minutes instead of 10 if no window is open. Until then you can still edit, save or pin it; closing the window starts the wait again.

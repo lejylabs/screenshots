@@ -9034,6 +9034,29 @@ pub fn run_desktop<S>(open_image: Option<PathBuf>, start_services: impl FnOnce()
     );
 }
 
+#[cfg(target_os = "linux")]
+static START_FINISHED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Whether the first window has drawn: from then on a failure is no failed start.
+#[cfg(target_os = "linux")]
+pub fn start_finished() -> bool {
+    START_FINISHED.load(std::sync::atomic::Ordering::Acquire)
+}
+
+#[cfg(target_os = "linux")]
+fn finish_start_when_drawn(handle: WindowHandle<CaptureWorkspace>, cx: &mut App) {
+    handle
+        .update(cx, |_, window, _| {
+            // The first callback runs before its frame is drawn, so the second one follows it.
+            window.on_next_frame(|window, _| {
+                window.on_next_frame(|_, _| {
+                    START_FINISHED.store(true, std::sync::atomic::Ordering::Release);
+                });
+            });
+        })
+        .ok();
+}
+
 fn with_desktop_startup<P, S>(
     prepare: impl FnOnce() -> P,
     start_services: impl FnOnce() -> S,
@@ -9268,6 +9291,8 @@ fn run_image_window(
                 },
             )
             .expect("Could not open image window");
+        #[cfg(target_os = "linux")]
+        finish_start_when_drawn(handle, cx);
         handle
             .update(cx, |this, _, cx| {
                 if let Some(path) = path {
@@ -9446,7 +9471,9 @@ fn run_prepared(
                         shell
                     },
                 )
-                .expect("failed to open spike window");
+                .expect("Could not open the main window");
+            #[cfg(target_os = "linux")]
+            finish_start_when_drawn(handle, cx);
             #[cfg(target_os = "linux")]
             listen_unix_reopen_from_window(handle, listener, cx);
             #[cfg(not(target_os = "linux"))]

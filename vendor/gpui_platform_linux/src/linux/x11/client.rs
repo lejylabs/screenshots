@@ -66,8 +66,8 @@ use gpui::{
     AnyWindowHandle, Bounds, ClipboardItem, CursorStyle, FileDropEvent, FrameRequestSource,
     Keystroke, Modifiers, ModifiersChangedEvent, MouseButton, Pixels, PlatformDisplay,
     PlatformFrameSignal, PlatformInput, PlatformKeyboardLayout, PlatformWindow, Point,
-    RequestFrameOptions, ScrollDelta, Size, TouchPhase, WindowButtonLayout, WindowParams,
-    WindowVisibility, point, px,
+    RequestFrameOptions, ScrollDelta, Size, TouchPhase, WindowAppearance, WindowButtonLayout,
+    WindowParams, WindowVisibility, point, px,
 };
 use gpui_renderer_wgpu::{CompositorGpuHint, GpuContext};
 
@@ -632,20 +632,12 @@ impl X11Client {
                         return;
                     };
                     match event {
-                        XDPEvent::WindowAppearance(appearance) => {
-                            client.with_common(|common| common.appearance = appearance);
-                            for window in client.0.borrow_mut().windows.values_mut() {
-                                window.window.set_appearance(appearance);
-                            }
-                        }
+                        XDPEvent::WindowAppearance(appearance) => client.set_appearance(appearance),
                         XDPEvent::ButtonLayout(layout_str) => {
                             let layout = WindowButtonLayout::parse(&layout_str)
                                 .log_err()
                                 .unwrap_or_else(WindowButtonLayout::linux_default);
-                            client.with_common(|common| common.button_layout = layout);
-                            for window in client.0.borrow_mut().windows.values_mut() {
-                                window.window.set_button_layout();
-                            }
+                            client.set_button_layout(layout);
                         }
                         XDPEvent::CursorTheme(_) | XDPEvent::CursorSize(_) => {
                             // noop, X11 manages this for us.
@@ -668,6 +660,38 @@ impl X11Client {
             }
         }));
         Ok(())
+    }
+
+    /// Tells every window. No state is borrowed meanwhile: a window callback also runs the app's
+    /// pending work, which may ask the platform for anything.
+    fn set_appearance(&self, appearance: WindowAppearance) {
+        self.with_common(|common| common.appearance = appearance);
+        for mut window in self.windows() {
+            window.set_appearance(appearance);
+        }
+    }
+
+    /// See [`Self::set_appearance`].
+    fn set_button_layout(&self, layout: WindowButtonLayout) {
+        self.with_common(|common| common.button_layout = layout);
+        for window in self.windows() {
+            window.set_button_layout();
+        }
+    }
+
+    fn windows(&self) -> Vec<X11WindowStatePtr> {
+        let state = self.0.borrow();
+        state
+            .windows
+            .values()
+            .map(|window| window.window.clone())
+            .collect()
+    }
+
+    #[cfg(test)]
+    pub(crate) fn deliver_desktop_settings(&self, appearance: WindowAppearance) {
+        self.set_appearance(appearance);
+        self.set_button_layout(WindowButtonLayout::linux_default());
     }
 
     #[cfg(test)]
