@@ -24,7 +24,7 @@ pixel tolerance, and removes explicitly supplied fixed header/footer bands.
 It does not inspect browser DOMs, install extensions or initialize GPUI.
 
 ```
-screenshots scroll-capture WINDOW OUTPUT.png --region X Y WIDTH HEIGHT
+shotlet scroll-capture WINDOW OUTPUT.png --region X Y WIDTH HEIGHT
   [--steps N] [--wheel N] [--settle-ms N] [--min-overlap N]
   [--delay-ms N] [--tolerance N] [--trim-top N] [--trim-bottom N]
 ```
@@ -203,7 +203,7 @@ rechecked after PNG encoding/sync immediately before atomic publication; encodin
 itself is synchronous and is not claimed to stop mid-call.
 
 ```
-python3 scripts/test-scroll-capture.py --binary target/release-fast/screenshots \
+python3 scripts/test-scroll-capture.py --binary target/release-fast/shotlet \
   --xvfb target/isolated-x11/package/usr/bin/Xvfb \
   --report target/verification/scroll-capture-private.json
 ```

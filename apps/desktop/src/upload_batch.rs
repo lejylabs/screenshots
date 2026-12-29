@@ -9,7 +9,7 @@ const MAX_INPUT_BYTES: u64 = 32 * 1024 * 1024;
 pub fn run(args: &[OsString]) -> Result<()> {
     ensure!(
         (2..=MAX_IMAGES + 1).contains(&args.len()),
-        "Usage: screenshots upload-images PROFILE IMAGE... (1–20 images)"
+        "Usage: shotlet upload-images PROFILE IMAGE... (1–20 images)"
     );
     #[cfg(unix)]
     let cancellation = crate::record::unix::Cancellation::new()?;

@@ -6,7 +6,7 @@ in `.github/workflows/rust.yml`. Packaging is Rust-only (`cargo xtask`).
 Do not use `--ignore-rust-version` or update dependencies during release builds.
 
 ```sh
-cargo test --locked -p xtask -p screenshots-install
+cargo test --locked -p xtask -p shotlet-install
 cargo xtask package --target x86_64-unknown-linux-gnu
 ```
 
@@ -21,7 +21,7 @@ limited symbols and may exceed the 512 MiB package-executable admission limit.
 An explicitly prebuilt input is copied and hashed from one admitted handle so
 a concurrent rebuild cannot give the archive a different binary hash.
 
-The default build uses `cargo build --locked --release -p screenshots`. Archives
+The default build uses `cargo build --locked --release -p shotlet`. Archives
 and SHA-256 sidecars appear in `target/packages/`; existing outputs are never
 replaced. Publication uses same-filesystem hard links and reports an error if
 the destination filesystem cannot provide them. Use a fresh output directory
@@ -51,11 +51,11 @@ history and exported images. Back up user data before upgrades or downgrades;
 older versions may not understand newer database schemas.
 
 On Linux, retain the complete extracted version folder, including `BUILD-INFO.json`
-and `screenshots-install`. Expose its executable through a symlink in
+and `shotlet-install`. Expose its executable through a symlink in
 `~/.local/bin`, then point the optional desktop launcher at that symlink. Copying
 only the executable loses the build information and installer. Confirm that PATH resolves
 to the selected version. For managed user installation, invoke the archive's
-`screenshots-install install PACKAGE ROOT`; its owned launcher/version layout and
+`shotlet-install install PACKAGE ROOT`; its owned launcher/version layout and
 rollback/uninstall commands are described in [desktop integration](desktop-integration.md).
 To remove a manual install, remove its own symlink/launcher and version folder;
 retain user settings, history and exported images. Autostart and authenticated
@@ -87,8 +87,8 @@ runtime, helper process or runtime manifest is packaged.
 User installs retain each version's runtime with that version. An old running
 process uses its compiled version/target folder after an upgrade. macOS bundles
 place the private runtime in `Contents/Resources/lib`; the Debian layout keeps
-the real executable, build info and runtime under `/usr/lib/screenshots` with
-a controlled `/usr/bin/screenshots` symlink. These locations keep runtime
+the real executable, build info and runtime under `/usr/lib/shotlet` with
+a controlled `/usr/bin/shotlet` symlink. These locations keep runtime
 discovery tied to owned package layouts. Native signing and OS runtime acceptance
 remain distinct release gates.
 

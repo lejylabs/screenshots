@@ -16,11 +16,11 @@ application launch forwarding, the six existing capture-only GUI shortcuts and
 tray behavior remain unchanged.
 
 ```
-screenshots task-host validate CONFIG.json
-screenshots task-host serve CONFIG.json ENDPOINT.json
-screenshots task-host trigger ENDPOINT.json PROFILE_ID
-screenshots task-host status ENDPOINT.json
-screenshots task-host stop ENDPOINT.json
+shotlet task-host validate CONFIG.json
+shotlet task-host serve CONFIG.json ENDPOINT.json
+shotlet task-host trigger ENDPOINT.json PROFILE_ID
+shotlet task-host status ENDPOINT.json
+shotlet task-host stop ENDPOINT.json
 ```
 
 `serve` stays alive until a stop request or termination signal. Startup prints

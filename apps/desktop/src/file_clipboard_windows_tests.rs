@@ -37,7 +37,7 @@ struct Private {
 impl Private {
     fn enter(name: &str, create: bool) -> Result<Self> {
         ensure!(
-            name.starts_with("screenshots-fixture-") && name.len() < 96,
+            name.starts_with("shotlet-fixture-") && name.len() < 96,
             "Invalid private station"
         );
         let wide = |s: &str| s.encode_utf16().chain(Some(0)).collect::<Vec<_>>();
@@ -352,7 +352,7 @@ fn fixture() {
             Foundation::WAIT_OBJECT_0,
             System::Threading::{CreateEventW, WaitForSingleObject},
         };
-        let event_name = format!("Local\\screenshots-clipboard-{}", uuid::Uuid::new_v4());
+        let event_name = format!("Local\\shotlet-clipboard-{}", uuid::Uuid::new_v4());
         let wide = event_name.encode_utf16().chain(Some(0)).collect::<Vec<_>>();
         let event = unsafe { CreateEventW(std::ptr::null(), 1, 0, wide.as_ptr()) };
         ensure!(!event.is_null(), "Private provider-start event unavailable");
@@ -388,7 +388,7 @@ fn fixture() {
             std::thread::park_timeout(Duration::from_millis(1));
         }
         for cancel_blocked_write in [true, false] {
-            let event_name = format!("Local\\screenshots-payload-full-{}", uuid::Uuid::new_v4());
+            let event_name = format!("Local\\shotlet-payload-full-{}", uuid::Uuid::new_v4());
             let wide = event_name.encode_utf16().chain(Some(0)).collect::<Vec<_>>();
             let raw = unsafe { CreateEventW(std::ptr::null(), 1, 0, wide.as_ptr()) };
             ensure!(!raw.is_null(), "Private full-pipe event unavailable");
@@ -498,7 +498,7 @@ fn incompressible_4k_image_keeps_both_native_formats_without_a_fixed_png_cutoff(
     run_owned_controller("controller-4k")
 }
 fn run_owned_controller(mode: &str) -> Result<()> {
-    let station = format!("screenshots-fixture-{}", uuid::Uuid::new_v4());
+    let station = format!("shotlet-fixture-{}", uuid::Uuid::new_v4());
     // The outer controller is itself inside an owned Job. Failure/timeout retains that Job
     // through actual family cleanup, including all nested clipboard-helper Jobs.
     let container = Arc::new(windows::container()?);

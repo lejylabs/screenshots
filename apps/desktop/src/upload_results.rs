@@ -8,7 +8,7 @@ use std::{
     path::Path,
 };
 
-const USAGE: &str = "Usage: screenshots link format plain|markdown|html [--label TEXT]; screenshots link qr OUTPUT.png (upload-result JSON on stdin)";
+const USAGE: &str = "Usage: shotlet link format plain|markdown|html [--label TEXT]; shotlet link qr OUTPUT.png (upload-result JSON on stdin)";
 const MAX_TEXT: usize = 16 * 1024;
 const MAX_JSON: usize = 32 * 1024;
 const MAX_NATIVE_RESULT: usize = 8192;

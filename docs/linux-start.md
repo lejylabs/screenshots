@@ -48,6 +48,6 @@ thread, timer or second process, and nothing of this is compiled on Windows and 
 
 ## Testing
 
-- `cargo test -p screenshots linux_start` checks the steps, the report and the log without a display.
+- `cargo test -p shotlet linux_start` checks the steps, the report and the log without a display.
 - `desktop_settings_reach_windows_that_use_the_platform` in `vendor/gpui_platform_linux` delivers desktop
   settings to a real window. It is ignored by default and needs a private Wayland or X11 display.

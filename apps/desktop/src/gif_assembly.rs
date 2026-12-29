@@ -6,7 +6,7 @@ use std::{ffi::OsString, io::Write, path::Path};
 pub(crate) fn run(args: &[OsString]) -> Result<()> {
     ensure!(
         (5..=19).contains(&args.len()) && args[1] == "--delay-ms",
-        "Usage: screenshots gif OUTPUT.gif --delay-ms N INPUT INPUT... (2–16 images)"
+        "Usage: shotlet gif OUTPUT.gif --delay-ms N INPUT INPUT... (2–16 images)"
     );
     ensure!(
         args.iter().all(|arg| arg.as_encoded_bytes().len() <= 4096),

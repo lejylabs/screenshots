@@ -9,7 +9,7 @@ use std::{
     time::Instant,
 };
 
-pub(crate) const ENV: &str = "SCREENSHOTS_NATIVE_CAPTURE_PIPE";
+pub(crate) const ENV: &str = "SHOTLET_NATIVE_CAPTURE_PIPE";
 pub(crate) const CHUNK: usize = 64 * 1024;
 
 #[cfg(unix)]

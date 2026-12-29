@@ -10,7 +10,7 @@ struct Fixture(PathBuf);
 impl Fixture {
     fn new() -> Self {
         let root = std::env::temp_dir().join(format!(
-            "screenshots-scroll-stitch-{}",
+            "shotlet-scroll-stitch-{}",
             uuid::Uuid::new_v4()
         ));
         std::fs::create_dir(&root).unwrap();
@@ -25,7 +25,7 @@ impl Fixture {
         self.run_args(&arguments)
     }
     fn run_args(&self, arguments: &[OsString]) -> Output {
-        Command::new(env!("CARGO_BIN_EXE_screenshots"))
+        Command::new(env!("CARGO_BIN_EXE_shotlet"))
             .arg("stitch-scroll")
             .args(arguments)
             .env("HOME", self.path("home"))

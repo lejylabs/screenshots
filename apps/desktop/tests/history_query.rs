@@ -3,7 +3,7 @@ use std::{path::PathBuf, process::Command};
 #[test]
 fn executable_history_queries_are_bounded_filtered_and_read_only() {
     let root = std::env::temp_dir().join(format!(
-        "screenshots-history-cli-{}-{}",
+        "shotlet-history-cli-{}-{}",
         std::process::id(),
         std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
@@ -30,7 +30,7 @@ fn executable_history_queries_are_bounded_filtered_and_read_only() {
     }
     let before = std::fs::read(&db).unwrap();
     let run = |args: &[&str]| {
-        let mut command = Command::new(env!("CARGO_BIN_EXE_screenshots"));
+        let mut command = Command::new(env!("CARGO_BIN_EXE_shotlet"));
         command
             .args(["history-query", "uploads"])
             .arg(&db)

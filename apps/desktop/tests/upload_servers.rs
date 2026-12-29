@@ -30,7 +30,7 @@ struct Session {
 impl Session {
     fn new(name: &str) -> Self {
         assert_eq!(
-            std::env::var("SCREENSHOTS_PRIVATE_KEYRING").as_deref(),
+            std::env::var("SHOTLET_PRIVATE_KEYRING").as_deref(),
             Ok("owned"),
             "Run `cargo xtask native-tests uploads`; it never touches the user's keyring"
         );

@@ -8,7 +8,7 @@ watchers, caches, optional runtime or dependency.
 
 ## Commands and coordinate meaning
 
-`screenshots screen-color DISPLAY X Y` samples one pixel from an explicitly
+`shotlet screen-color DISPLAY X Y` samples one pixel from an explicitly
 selected native display. X and Y are nonnegative **physical raster pixels**
 relative to that display's top-left, not GPUI logical coordinates. The isolated
 native capture worker validates the selected source and bounds. The default
@@ -38,7 +38,7 @@ when its source has supplied none. RGB hex is a convenience representation of
 those exact bytes, not evidence that an unknown source was converted to sRGB.
 Native permissions and color/backend acceptance remain separate.
 
-`screenshots ruler X1 Y1 X2 Y2` measures two supplied physical pixel centers. It
+`shotlet ruler X1 Y1 X2 Y2` measures two supplied physical pixel centers. It
 returns signed X/Y deltas, unsigned rectangle width/height, the rectangle's area,
 Euclidean distance, and clockwise angle in the range -180 to180 degrees in a
 desktop coordinate system whose Y axis increases downward. Rectangle dimensions are distances between the centers;

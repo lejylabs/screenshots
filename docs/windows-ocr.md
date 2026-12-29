@@ -1,6 +1,6 @@
 # Windows file OCR
 
-`screenshots.exe ocr INPUT [--language LANG]` uses a separately installed
+`shotlet.exe ocr INPUT [--language LANG]` uses a separately installed
 `tesseract.exe` from the executable search path. The default model is `eng`;
 `--language deu+eng`, for example, requires both installed models. The application
 does not install an engine, fetch models or upload pixels. A missing engine or
@@ -47,8 +47,8 @@ preservation and absent user-state directories using synthetic images. Run them
 in an optimized native Windows checkout:
 
 ```powershell
-cargo test --profile release-fast -p screenshots ocr_windows::tests -- --test-threads=1
-cargo test --profile release-fast -p screenshots --test ocr_windows -- --test-threads=1
+cargo test --profile release-fast -p shotlet ocr_windows::tests -- --test-threads=1
+cargo test --profile release-fast -p shotlet --test ocr_windows -- --test-threads=1
 ```
 
 An isolated `cargo check --target x86_64-pc-windows-gnu --tests` compiled the actual

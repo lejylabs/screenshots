@@ -7,7 +7,7 @@
   "Body": "MultipartFormData",
   "FileFormName": "file",
   "Headers": {
-    "X-Client": "screenshots"
+    "X-Client": "shotlet"
   },
   "Parameters": {
     "format": "json"

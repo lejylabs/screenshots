@@ -135,7 +135,7 @@ pub fn run(args: &[OsString]) -> Result<()> {
         "index-identities" => {
             ensure!(
                 (2..=3).contains(&args.len()),
-                "Usage: screenshots history-manage index-identities DATABASE [CURSOR]"
+                "Usage: shotlet history-manage index-identities DATABASE [CURSOR]"
             );
             let cursor = args.get(2).map(positive_id).transpose()?;
             let database = bounded_path(&args[1])?;
@@ -170,7 +170,7 @@ pub fn run(args: &[OsString]) -> Result<()> {
         "trash" => {
             ensure!(
                 (4..=103).contains(&args.len()),
-                "Usage: screenshots history-manage trash DATABASE DIRECTORY ID... (1–100 IDs)"
+                "Usage: shotlet history-manage trash DATABASE DIRECTORY ID... (1–100 IDs)"
             );
             let ids = args[3..]
                 .iter()
@@ -207,7 +207,7 @@ pub fn run(args: &[OsString]) -> Result<()> {
         "trash-list" => {
             ensure!(
                 (2..=3).contains(&args.len()),
-                "Usage: screenshots history-manage trash-list DATABASE [CURSOR]"
+                "Usage: shotlet history-manage trash-list DATABASE [CURSOR]"
             );
             let cursor = args.get(2).map(positive_id).transpose()?;
             let database = bounded_path(&args[1])?;
@@ -220,7 +220,7 @@ pub fn run(args: &[OsString]) -> Result<()> {
         "restore" => {
             ensure!(
                 (3..=4).contains(&args.len()),
-                "Usage: screenshots history-manage restore DATABASE TRASH_UUID [NEW_IMAGE]"
+                "Usage: shotlet history-manage restore DATABASE TRASH_UUID [NEW_IMAGE]"
             );
             let id = trash_id(&args[2])?;
             let destination = args.get(3).map(absolute_path).transpose()?;
@@ -235,7 +235,7 @@ pub fn run(args: &[OsString]) -> Result<()> {
         "purge" => {
             ensure!(
                 (3..=102).contains(&args.len()),
-                "Usage: screenshots history-manage purge DATABASE TRASH_UUID... (1–100 IDs)"
+                "Usage: shotlet history-manage purge DATABASE TRASH_UUID... (1–100 IDs)"
             );
             let ids = args[2..].iter().map(trash_id).collect::<Result<Vec<_>>>()?;
             ensure!(
@@ -262,7 +262,7 @@ pub fn run(args: &[OsString]) -> Result<()> {
         "retention" => {
             ensure!(
                 args.len() == 4,
-                "Usage: screenshots history-manage retention DATABASE POLICY.json preview|apply"
+                "Usage: shotlet history-manage retention DATABASE POLICY.json preview|apply"
             );
             ensure!(
                 matches!(args[3].to_str(), Some("preview" | "apply")),
@@ -308,7 +308,7 @@ pub fn run(args: &[OsString]) -> Result<()> {
         "move" | "transfer" => {
             ensure!(
                 args.len() == 4,
-                "Usage: screenshots history-manage move DATABASE ID NEW_IMAGE"
+                "Usage: shotlet history-manage move DATABASE ID NEW_IMAGE"
             );
             let database = bounded_path(&args[1])?;
             existing_database(database)?;
@@ -327,7 +327,7 @@ pub fn run(args: &[OsString]) -> Result<()> {
         "pending-save" => {
             ensure!(
                 args.len() == 2,
-                "Usage: screenshots history-manage pending-save DATABASE"
+                "Usage: shotlet history-manage pending-save DATABASE"
             );
             let database = bounded_path(&args[1])?;
             existing_database(database)?;
@@ -339,7 +339,7 @@ pub fn run(args: &[OsString]) -> Result<()> {
         "recover-save" => {
             ensure!(
                 args.len() == 4,
-                "Usage: screenshots history-manage recover-save DATABASE OPERATION finish|cancel"
+                "Usage: shotlet history-manage recover-save DATABASE OPERATION finish|cancel"
             );
             let database = bounded_path(&args[1])?;
             existing_database(database)?;
@@ -357,7 +357,7 @@ pub fn run(args: &[OsString]) -> Result<()> {
         "pending-move" => {
             ensure!(
                 args.len() == 2,
-                "Usage: screenshots history-manage pending-move DATABASE"
+                "Usage: shotlet history-manage pending-move DATABASE"
             );
             let database = bounded_path(&args[1])?;
             existing_database(database)?;
@@ -369,7 +369,7 @@ pub fn run(args: &[OsString]) -> Result<()> {
         "recover-move" | "recover-file" => {
             ensure!(
                 args.len() == 4,
-                "Usage: screenshots history-manage recover-move DATABASE OPERATION finish|cancel"
+                "Usage: shotlet history-manage recover-move DATABASE OPERATION finish|cancel"
             );
             let database = bounded_path(&args[1])?;
             existing_database(database)?;
@@ -406,7 +406,7 @@ pub fn run(args: &[OsString]) -> Result<()> {
             };
             ensure!(
                 (5..=104).contains(&args.len()),
-                "Usage: screenshots history-manage export DATABASE DIRECTORY original|strip-metadata|configured ID... [--config FILE] (1–100 IDs)"
+                "Usage: shotlet history-manage export DATABASE DIRECTORY original|strip-metadata|configured ID... [--config FILE] (1–100 IDs)"
             );
             let (strip, policy) = match args[3].to_str() {
                 Some("original") => (false, app_core::LibraryExportPolicy::Preserve),
@@ -461,7 +461,7 @@ pub fn run(args: &[OsString]) -> Result<()> {
         "import" => {
             ensure!(
                 (3..=102).contains(&args.len()),
-                "Usage: screenshots history-manage import DATABASE IMAGE [IMAGE...] (1–100 inputs)"
+                "Usage: shotlet history-manage import DATABASE IMAGE [IMAGE...] (1–100 inputs)"
             );
             let database = bounded_path(&args[1])?;
             let paths: Vec<_> = args[2..].iter().map(absolute_path).collect::<Result<_>>()?;
@@ -476,7 +476,7 @@ pub fn run(args: &[OsString]) -> Result<()> {
         "remove" | "remove-missing" => {
             ensure!(
                 (3..=102).contains(&args.len()),
-                "Usage: screenshots history-manage remove|remove-missing DATABASE ID [ID...] (1–100 IDs)"
+                "Usage: shotlet history-manage remove|remove-missing DATABASE ID [ID...] (1–100 IDs)"
             );
             let ids: Vec<_> = args[2..].iter().map(positive_id).collect::<Result<_>>()?;
             let database = bounded_path(&args[1])?;
@@ -494,7 +494,7 @@ pub fn run(args: &[OsString]) -> Result<()> {
         "relink" => {
             ensure!(
                 args.len() == 4,
-                "Usage: screenshots history-manage relink DATABASE ID IMAGE"
+                "Usage: shotlet history-manage relink DATABASE ID IMAGE"
             );
             let id = positive_id(&args[2])?;
             let path = absolute_path(&args[3])?;

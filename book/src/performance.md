@@ -1,6 +1,6 @@
 # Performance
 
-Measured on 2026-12-26 and 2026-12-27 on one development PC: AMD Ryzen, Radeon RX 9070 XT, one 2560×1440 display at 360 Hz, Windows 11. These are results of this PC, not a promise for other hardware. The budgets come from the [performance contract](https://github.com/lejylabs/screenshots/blob/main/PLAN.md#performance-contract--all-versions-and-features).
+Measured on 2026-12-26 and 2026-12-27 on one development PC: AMD Ryzen, Radeon RX 9070 XT, one 2560×1440 display at 360 Hz, Windows 11. These are results of this PC, not a promise for other hardware. The budgets come from the [performance contract](https://github.com/lejylabs/shotlet/blob/main/PLAN.md#performance-contract--all-versions-and-features).
 
 | Scenario | Budget | Measured |
 | --- | --- | --- |
@@ -39,4 +39,4 @@ The memory that stays belongs to the graphics driver. Videos are therefore recor
 - Growth over hundreds of repeated captures
 - Linux and macOS
 
-The full report, in German, is in the [archive](https://github.com/lejylabs/screenshots/blob/main/docs/archive/performance-audit.md), together with older measurements.
+The full report, in German, is in the [archive](https://github.com/lejylabs/shotlet/blob/main/docs/archive/performance-audit.md), together with older measurements.

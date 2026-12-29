@@ -17,7 +17,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-const REPOSITORY: &str = "lejylabs/screenshots";
+const REPOSITORY: &str = "lejylabs/shotlet";
 /// Where people report bugs. The form starts with the exact version; nothing is sent by opening it.
 pub fn issues_page() -> String {
     format!(
@@ -267,7 +267,10 @@ fn client() -> Result<reqwest::Client> {
             && attempt
                 .url()
                 .host_str()
-                .is_some_and(|host| host == "github.com" || host.ends_with(".githubusercontent.com"));
+                .is_some_and(|host| {
+                    // The API answers with a redirect once the repository has been renamed.
+                    matches!(host, "github.com" | "api.github.com") || host.ends_with(".githubusercontent.com")
+                });
         if known && attempt.previous().len() <= 4 {
             attempt.follow()
         } else {
@@ -279,7 +282,7 @@ fn client() -> Result<reqwest::Client> {
         .https_only(true)
         .connect_timeout(Duration::from_secs(10))
         .read_timeout(Duration::from_secs(30))
-        .user_agent("screenshots-app")
+        .user_agent("shotlet-app")
         .build()?)
 }
 

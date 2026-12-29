@@ -37,8 +37,8 @@ impl CaptureWorkspace {
     fn show_tray_activity(&self) {
         let activity = self.tray_state.shown;
         let hint = match activity.text() {
-            Some(text) => format!("screenshots · {}", language::tr_text(&text)),
-            None => "screenshots".to_owned(),
+            Some(text) => format!("Shotlet · {}", language::tr_text(&text)),
+            None => "Shotlet".to_owned(),
         };
         #[cfg(target_os = "windows")]
         if let Some(tray) = &self.tray

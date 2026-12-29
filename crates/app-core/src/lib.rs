@@ -319,6 +319,33 @@ mod capture_command;
 mod hotkey;
 mod tray_command;
 mod tray_look;
+
+/// The app's own folder of one kind. Copies from before the app was called Shotlet keep theirs:
+/// moving it would strand the previous version, which an update restores if the new one fails.
+fn app_folder(kind: fn(&directories::ProjectDirs) -> &std::path::Path) -> Option<std::path::PathBuf> {
+    let folder = |name| {
+        directories::ProjectDirs::from("", "lejylabs", name).map(|folders| kind(&folders).to_owned())
+    };
+    folder("shotlet").map(|current| former_or(current, folder("screenshots")))
+}
+
+fn former_or(current: std::path::PathBuf, former: Option<std::path::PathBuf>) -> std::path::PathBuf {
+    former.filter(|former| !current.exists() && former.is_dir()).unwrap_or(current)
+}
+
+#[cfg(test)]
+#[test]
+fn an_existing_folder_of_the_former_name_stays_in_use() {
+    let root = std::env::temp_dir().join(format!("shotlet-folders-{}", uuid::Uuid::new_v4()));
+    let (current, former) = (root.join("shotlet"), root.join("screenshots"));
+    let chosen = || former_or(current.clone(), Some(former.clone()));
+    assert_eq!(chosen(), current);
+    std::fs::create_dir_all(&former).unwrap();
+    assert_eq!(chosen(), former);
+    std::fs::create_dir(&current).unwrap();
+    assert_eq!(chosen(), current);
+    std::fs::remove_dir_all(root).unwrap();
+}
 pub use capture_command::CaptureCommand;
 #[cfg(any(target_os = "windows", target_os = "macos"))]
 pub use hotkey::CaptureHotkey;
@@ -395,7 +422,7 @@ pub use capture::{
 
 /// The version of the source tree, or the one that the nightly build passes in.
 pub fn version() -> &'static str {
-    option_env!("SCREENSHOTS_BUILD_VERSION").unwrap_or(env!("CARGO_PKG_VERSION"))
+    option_env!("SHOTLET_BUILD_VERSION").unwrap_or(env!("CARGO_PKG_VERSION"))
 }
 
 #[cfg(target_os = "linux")]

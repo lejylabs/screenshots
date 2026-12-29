@@ -2,7 +2,7 @@
 //! Port of the former `scripts/test-dependency-policy-engine.py`.
 use crate::advisory::selected_ids;
 use anyhow::{Context, Result, bail, ensure};
-use screenshots_install::{TempDir, parse_json, regular_bytes, sha_bytes};
+use shotlet_install::{TempDir, parse_json, regular_bytes, sha_bytes};
 use serde_json::{Value, json};
 use std::{
     collections::BTreeSet,

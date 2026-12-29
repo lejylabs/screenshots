@@ -1,16 +1,15 @@
 name: Release build
 
-# Builds Windows and Linux packages for a version tag, and every night if code on main has changed.
-# macOS is only built and tested at night: GitHub often has no free macOS runner, which must not hold
-# back a version. A nightly whose macOS build failed is published without it. Nightlies are published
+# Builds Windows and Linux packages for a version tag, and a nightly of main when somebody starts this
+# workflow: gh workflow run release.yml --ref main. Nothing starts it by itself.
+# macOS is only built and tested for nightlies: GitHub often has no free macOS runner, which must not
+# hold back a version. A nightly whose macOS build failed is published without it. Nightlies are published
 # by themselves, a version tag only after an admin approved it (docs/releasing.md). Windows updates
 # are signed with NIGHTLY_KEY or UPDATE_KEY, Linux/macOS packages attested via GitHub Artifact
 # Attestations (Sigstore).
 on:
   push:
     tags: ["v*", "!v*nightly*"]
-  schedule:
-    - cron: "17 2 * * *"
   workflow_dispatch:
 
 permissions:
@@ -32,17 +31,11 @@ defaults:
     shell: bash
 
 jobs:
-  # A nightly is due when code changed since the last successful run on main. A failed night is
-  # therefore tried again. If that cannot be determined, it builds. Also resolves one shared
-  # version string for all OS build jobs.
+  # Resolves one shared version string for all OS build jobs.
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    permissions:
-      contents: read
-      actions: read
     outputs:
-      build: ${{ steps.decide.outputs.build }}
       version: ${{ steps.version.outputs.version }}
       nightly: ${{ steps.version.outputs.nightly }}
     steps:
@@ -55,23 +48,7 @@ jobs:
             .github
             crates/app-core/Cargo.toml
             book/src/changelog.md
-      - id: decide
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          build=true
-          if [ "$GITHUB_EVENT_NAME" = schedule ]; then
-            last=$(gh run list --workflow release.yml --branch main --status success --limit 1 --json headSha --jq '.[0].headSha // empty') || last=
-            if [ -n "$last" ] && changed=$(.github/scripts/changes.sh code "$last" HEAD); then
-              echo "Changed since $last:"
-              echo "${changed:-nothing that affects the program}"
-              [ -n "$changed" ] || build=false
-            fi
-          fi
-          echo "build=$build" >> "$GITHUB_OUTPUT"
       - id: version
-        if: steps.decide.outputs.build == 'true'
         run: |
           version=$(sed -n 's/^version = "\(.*\)"/\1/p' crates/app-core/Cargo.toml | head -n 1)
           if [ "$GITHUB_REF_TYPE" = tag ]; then
@@ -100,7 +77,7 @@ jobs:
   # so nothing is attested or published unless they passed.
   tested:
     needs: check
-    if: needs.check.outputs.build == 'true' && (github.ref_type == 'tag' || github.ref == 'refs/heads/main')
+    if: github.ref_type == 'tag' || github.ref == 'refs/heads/main'
     strategy:
       fail-fast: false
       matrix:
@@ -125,7 +102,6 @@ jobs:
 
   build-windows:
     needs: check
-    if: needs.check.outputs.build == 'true'
     runs-on: windows-latest
     timeout-minutes: 120
     steps:
@@ -136,7 +112,7 @@ jobs:
           persist-credentials: false
       - name: Configure nightly version
         if: needs.check.outputs.nightly == 'true'
-        run: echo "SCREENSHOTS_BUILD_VERSION=${{ needs.check.outputs.version }}" >> "$GITHUB_ENV"
+        run: echo "SHOTLET_BUILD_VERSION=${{ needs.check.outputs.version }}" >> "$GITHUB_ENV"
       - name: Install the pinned toolchain
         run: rustup toolchain install --no-self-update
       # No dependency cache: a release must not contain anything restored from another run.
@@ -145,14 +121,14 @@ jobs:
         run: |
           cargo build --locked -p xtask &
           tool=$!
-          cargo build --locked --release -p screenshots
+          cargo build --locked --release -p shotlet
           wait "$tool"
       - name: Check that it starts and reports its version
         env:
           VERSION: ${{ needs.check.outputs.version }}
         run: |
-          reported=$(target/release/screenshots.exe --version | tr -d '\r')
-          if [ "$reported" != "screenshots $VERSION" ]; then
+          reported=$(target/release/shotlet.exe --version | tr -d '\r')
+          if [ "$reported" != "shotlet $VERSION" ]; then
             echo "::error::Unexpected version: $reported"
             exit 1
           fi
@@ -160,21 +136,20 @@ jobs:
         run: cargo xtask windows-setup
       - name: Install, update over it and uninstall
         shell: pwsh
-        run: packaging/windows/check-setup.ps1 -Setup target/release/screenshots-setup.exe
+        run: packaging/windows/check-setup.ps1 -Setup target/release/shotlet-setup.exe
       - name: Print checksums
-        run: (cd target/release && sha256sum screenshots.exe screenshots-setup.exe) | tee -a "$GITHUB_STEP_SUMMARY"
+        run: (cd target/release && sha256sum shotlet.exe shotlet-setup.exe) | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: screenshots-windows-v${{ needs.check.outputs.version }}
+          name: shotlet-windows-v${{ needs.check.outputs.version }}
           path: |
-            target/release/screenshots.exe
-            target/release/screenshots-setup.exe
+            target/release/shotlet.exe
+            target/release/shotlet-setup.exe
           if-no-files-found: error
           retention-days: ${{ github.ref_type == 'tag' && 90 || 14 }}
 
   build-linux:
     needs: check
-    if: needs.check.outputs.build == 'true'
     # Build on Ubuntu 24.04 LTS (glibc 2.39) so the release binaries run on Ubuntu 24.04+,
     # Linux Mint 22, Debian 13+, Fedora 40+, Arch and CachyOS.
     runs-on: ubuntu-24.04
@@ -187,7 +162,7 @@ jobs:
           persist-credentials: false
       - name: Configure nightly version
         if: needs.check.outputs.nightly == 'true'
-        run: echo "SCREENSHOTS_BUILD_VERSION=${{ needs.check.outputs.version }}" >> "$GITHUB_ENV"
+        run: echo "SHOTLET_BUILD_VERSION=${{ needs.check.outputs.version }}" >> "$GITHUB_ENV"
       - name: Install Linux native build dependencies
         run: |
           sudo apt-get update
@@ -227,14 +202,14 @@ jobs:
         run: |
           cargo build --locked -p xtask &
           tool=$!
-          cargo build --locked --release -p screenshots -p screenshots-install
+          cargo build --locked --release -p shotlet -p shotlet-install
           wait "$tool"
       - name: Check that it starts and reports its version
         env:
           VERSION: ${{ needs.check.outputs.version }}
         run: |
-          reported=$(target/release/screenshots --version | tr -d '\r')
-          if [ "$reported" != "screenshots $VERSION" ]; then
+          reported=$(target/release/shotlet --version | tr -d '\r')
+          if [ "$reported" != "shotlet $VERSION" ]; then
             echo "::error::Unexpected version: $reported"
             exit 1
           fi
@@ -242,8 +217,8 @@ jobs:
         run: |
           archive=$(target/debug/xtask package \
             --target x86_64-unknown-linux-gnu \
-            --binary target/release/screenshots \
-            --installer target/release/screenshots-install \
+            --binary target/release/shotlet \
+            --installer target/release/shotlet-install \
             --output target/linux-release)
           target/debug/xtask package-smoke "$archive"
           target/debug/xtask package-app --package "$archive" --output target/linux-release
@@ -257,7 +232,7 @@ jobs:
         run: (cd target/linux-release && cat *.sha256) | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: screenshots-linux-v${{ needs.check.outputs.version }}
+          name: shotlet-linux-v${{ needs.check.outputs.version }}
           path: |
             target/linux-release/*.tar.gz
             target/linux-release/*.tar.gz.sha256
@@ -270,26 +245,26 @@ jobs:
           if-no-files-found: error
           retention-days: ${{ github.ref_type == 'tag' && 90 || 14 }}
 
-  # Nothing waits for these two. If they fail, the night counts as failed and is tried again.
+  # Nothing waits for these two. If they fail, the nightly is published all the same.
   test-macos:
     needs: check
-    if: needs.check.outputs.build == 'true' && github.ref_type != 'tag'
+    if: github.ref_type != 'tag'
     uses: ./.github/workflows/rust.yml
     with:
       macos: true
 
   clippy-macos:
     needs: check
-    if: needs.check.outputs.build == 'true' && github.ref_type != 'tag'
+    if: github.ref_type != 'tag'
     uses: ./.github/workflows/clippy.yml
     with:
       macos: true
 
   build-macos:
     needs: check
-    if: needs.check.outputs.build == 'true' && github.ref_type != 'tag'
+    if: github.ref_type != 'tag'
     # Do not re-run it after the nightly was published: that would publish the same version again.
-    # The next night tries again by itself.
+    # Start a new nightly instead.
     runs-on: macos-15
     timeout-minutes: 120
     steps:
@@ -300,7 +275,7 @@ jobs:
           persist-credentials: false
       - name: Configure nightly version
         if: needs.check.outputs.nightly == 'true'
-        run: echo "SCREENSHOTS_BUILD_VERSION=${{ needs.check.outputs.version }}" >> "$GITHUB_ENV"
+        run: echo "SHOTLET_BUILD_VERSION=${{ needs.check.outputs.version }}" >> "$GITHUB_ENV"
       - name: Install the pinned toolchain
         run: rustup toolchain install --no-self-update
       # No dependency cache: a release must not contain anything restored from another run.
@@ -308,14 +283,14 @@ jobs:
         run: |
           cargo build --locked -p xtask &
           tool=$!
-          cargo build --locked --release -p screenshots -p screenshots-install
+          cargo build --locked --release -p shotlet -p shotlet-install
           wait "$tool"
       - name: Check that it starts and reports its version
         env:
           VERSION: ${{ needs.check.outputs.version }}
         run: |
-          reported=$(target/release/screenshots --version | tr -d '\r')
-          if [ "$reported" != "screenshots $VERSION" ]; then
+          reported=$(target/release/shotlet --version | tr -d '\r')
+          if [ "$reported" != "shotlet $VERSION" ]; then
             echo "::error::Unexpected version: $reported"
             exit 1
           fi
@@ -323,8 +298,8 @@ jobs:
         run: |
           archive=$(target/debug/xtask package \
             --target aarch64-apple-darwin \
-            --binary target/release/screenshots \
-            --installer target/release/screenshots-install \
+            --binary target/release/shotlet \
+            --installer target/release/shotlet-install \
             --output target/macos-release)
           target/debug/xtask package-smoke "$archive"
           target/debug/xtask package-app --package "$archive" --output target/macos-release
@@ -332,7 +307,7 @@ jobs:
         run: (cd target/macos-release && cat *.sha256) | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: screenshots-macos-v${{ needs.check.outputs.version }}
+          name: shotlet-macos-v${{ needs.check.outputs.version }}
           path: |
             target/macos-release/*.tar.gz
             target/macos-release/*.tar.gz.sha256
@@ -358,12 +333,12 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: screenshots-linux-v${{ needs.check.outputs.version }}
+          name: shotlet-linux-v${{ needs.check.outputs.version }}
           path: linux
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         if: needs.build-macos.result == 'success'
         with:
-          name: screenshots-macos-v${{ needs.check.outputs.version }}
+          name: shotlet-macos-v${{ needs.check.outputs.version }}
           path: macos
       - name: Attest Linux and macOS packages
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
@@ -404,16 +379,16 @@ jobs:
             config
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: screenshots-windows-v${{ needs.check.outputs.version }}
+          name: shotlet-windows-v${{ needs.check.outputs.version }}
           path: program
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: screenshots-linux-v${{ needs.check.outputs.version }}
+          name: shotlet-linux-v${{ needs.check.outputs.version }}
           path: linux
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         if: needs.build-macos.result == 'success'
         with:
-          name: screenshots-macos-v${{ needs.check.outputs.version }}
+          name: shotlet-macos-v${{ needs.check.outputs.version }}
           path: macos
       - name: Sign
         id: sign
@@ -437,7 +412,7 @@ jobs:
             echo
             if [ -d macos ]; then
               echo "Includes Windows (\`.exe\`), Linux (\`.deb\`, \`.pkg.tar.zst\`, \`.rpm\`, \`.tar.gz\`) and macOS Apple Silicon (\`.app.tar.gz\`, \`.pkg\`, \`.tar.gz\`)."
-              echo "macOS builds are currently unsigned; remove quarantine with \`xattr -cr /Applications/Screenshots.app\` if Gatekeeper blocks launch."
+              echo "macOS builds are currently unsigned; remove quarantine with \`xattr -cr /Applications/Shotlet.app\` if Gatekeeper blocks launch."
             else
               echo "Includes Windows (\`.exe\`) and Linux (\`.deb\`, \`.pkg.tar.zst\`, \`.rpm\`, \`.tar.gz\`). The macOS build did not succeed this time."
             fi
@@ -485,11 +460,11 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: screenshots-windows-v${{ needs.check.outputs.version }}
+          name: shotlet-windows-v${{ needs.check.outputs.version }}
           path: program
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: screenshots-linux-v${{ needs.check.outputs.version }}
+          name: shotlet-linux-v${{ needs.check.outputs.version }}
           path: linux
       - name: Sign
         env:

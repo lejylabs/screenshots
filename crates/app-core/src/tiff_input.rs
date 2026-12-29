@@ -557,7 +557,7 @@ mod tests {
         let pixels = fixture.pixels.clone();
         let bytes = fixture.bytes();
         let file = TemporaryFile(std::env::temp_dir().join(format!(
-            "screenshots-tiff-input-{}.png",
+            "shotlet-tiff-input-{}.png",
             uuid::Uuid::new_v4()
         )));
         std::fs::write(&file.0, &bytes).unwrap();

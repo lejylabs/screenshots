@@ -2,9 +2,9 @@
 
 Windows users choose between two downloads that contain the same program:
 
-- `screenshots-windows-x64.exe`, the standalone version: runs from any folder, installs nothing.
-- `screenshots-windows-x64-setup.exe`: installs for the current user without administrator rights
-  (`%LOCALAPPDATA%\Programs\Screenshots` by default), with a Start menu entry and an entry under
+- `shotlet-windows-x64.exe`, the standalone version: runs from any folder, installs nothing.
+- `shotlet-windows-x64-setup.exe`: installs for the current user without administrator rights
+  (`%LOCALAPPDATA%\Programs\Shotlet` by default), with a Start menu entry and an entry under
   installed apps. Uninstalling keeps settings, history and images.
 
 Both use the same settings folder and update themselves the same way.
@@ -37,15 +37,15 @@ the whole repository, because every workflow could read it there.
    same commit. It fails if the tag does not match the version, if the changelog has no section for
    it, or if the tests or the dependency policy did not pass on `main` for the same code.
 3. The run then waits for approval. Download the artifacts first and try them:
-   `gh run download <run id> --name screenshots-windows-v<version> --dir target/ci-release`
-   `gh run download <run id> --name screenshots-linux-v<version> --dir target/ci-linux`
+   `gh run download <run id> --name shotlet-windows-v<version> --dir target/ci-release`
+   `gh run download <run id> --name shotlet-linux-v<version> --dir target/ci-linux`
 4. Approve the environment `release` on the page of the run. It signs the Windows program and
    publishes all files. Installed copies offer the version from then on, and nobody can change the
    files or move the tag any more.
 
 A release without `release.json` and `release.json.sig` is ignored.
 
-If GitHub cannot sign, `cargo xtask update-release --binary target/ci-release/screenshots.exe` does
+If GitHub cannot sign, `cargo xtask update-release --binary target/ci-release/shotlet.exe` does
 it on the computer with the key, with the tagged commit checked out. It writes the files to
 `target/update-release/v<version>/`, publishes nothing and prints the command that does.
 
@@ -58,7 +58,7 @@ it on the computer with the key, with the tagged commit checked out. It writes t
   cannot skip. The environment `nightly` admits only `main`.
 - Secret scanning rejects pushes that contain a known kind of key.
 
-To build locally instead: `cargo build --locked --release -p screenshots`, then
+To build locally instead: `cargo build --locked --release -p shotlet`, then
 `cargo xtask windows-setup` (needs Inno Setup 6) and `cargo xtask update-release`.
 `packaging/windows/check-setup.ps1` installs and uninstalls a setup as a test.
 
@@ -75,25 +75,25 @@ The **Release build** workflow (`.github/workflows/release.yml`) builds:
 - **macOS (`aarch64-apple-darwin`, on `macos-15`), nightly builds only:** portable `.tar.gz`, `.app.tar.gz`, `.pkg`, and
   `.sha256` sidecars via `cargo xtask`, verified with `cargo xtask package-smoke`. macOS builds are
   currently unsigned (no Apple Developer ID), so testers may need to clear Gatekeeper quarantine
-  (`xattr -cr /Applications/Screenshots.app`).
+  (`xattr -cr /Applications/Shotlet.app`).
 
 GitHub often has no free macOS runner and then cancels the job. Versions therefore contain no macOS
-files, and a nightly is published without them if the macOS build failed. Such a night counts as
-failed and is tried again the next night. The macOS tests and Clippy also run only at night.
+files, and a nightly is published without them if the macOS build failed. The macOS
+tests and Clippy also run only with a nightly.
 
 Once the test and dependency checks pass, the `attest` job signs SLSA build provenance for the
 Linux and macOS packages via GitHub Artifact Attestations (Sigstore). Users can verify any
 downloaded package without importing a manual key:
 
 ```sh
-sha256sum -c screenshots-<version>-x86_64-unknown-linux-gnu.deb.sha256
-gh attestation verify screenshots-<version>-x86_64-unknown-linux-gnu.deb --repo lejylabs/screenshots
+sha256sum -c shotlet-<version>-x86_64-unknown-linux-gnu.deb.sha256
+gh attestation verify shotlet-<version>-x86_64-unknown-linux-gnu.deb --repo lejylabs/shotlet
 ```
 
 ## Nightly builds
 
-The same workflow builds `main` every night if code changed since its last successful run there, or
-on request. It publishes the build as a pre-release once the Windows and Linux tests and the
+Nothing builds them by itself. When there is something new to try, start the same workflow for `main`,
+with **Run workflow** on its page or `gh workflow run release.yml --ref main`. It publishes the build as a pre-release once the Windows and Linux tests and the
 dependency policy have passed for the same code. The app offers it only where **Nightly builds** is
 switched on; turning that off leads back to the next regular version.
 
@@ -135,9 +135,9 @@ Installed nightlies accept the new key only after a regular version that contain
   remains. **Update now** downloads and then restarts if the dialog is still open; otherwise the status
   bar offers the restart. Nothing restarts while captures, uploads or the editor are in use.
 - Size and SHA-256 are checked after the download and again before the exchange. The old program is
-  kept as `screenshots.previous.exe`. If the new version crashes before its window appears, the old
+  kept as `shotlet.previous.exe`. If the new version crashes before its window appears, the old
   one is restored and started. The copy is removed at the next start after a successful update.
-- Copies managed by `screenshots-install` or MSIX and read-only folders are never changed.
+- Copies managed by `shotlet-install` or MSIX and read-only folders are never changed.
 
 Signing the update does not replace a Windows code-signing certificate; SmartScreen can still warn
 about the first download from the website.

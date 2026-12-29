@@ -6,7 +6,7 @@ Status: implemented and verified on isolated synthetic Linux X11; native gates b
 
 ## User contract
 
-`screenshots capture-regions DIRECTORY DISPLAY X Y WIDTH HEIGHT
+`shotlet capture-regions DIRECTORY DISPLAY X Y WIDTH HEIGHT
 [DISPLAY X Y WIDTH HEIGHT]...` accepts 1–16 explicit display-local rectangles.
 It captures each referenced display once, then writes each requested crop as
 `region-01.png` through `region-16.png` in argument order. Overlapping regions
@@ -102,7 +102,7 @@ memory/latency acceptance.
 Run the explicit isolated native fixture after building:
 
 ```sh
-python3 scripts/test-capture-regions.py --binary target/release-fast/screenshots --xvfb /path/to/Xvfb
+python3 scripts/test-capture-regions.py --binary target/release-fast/shotlet --xvfb /path/to/Xvfb
 ```
 
 The destination check rejects a symlink in the final path component; it does not

@@ -113,7 +113,7 @@ struct ConfigPipe {
 impl ConfigPipe {
     fn new() -> Result<Self> {
         let name = std::ffi::OsString::from(format!(
-            r"\\.\pipe\screenshots-provider-{}",
+            r"\\.\pipe\shotlet-provider-{}",
             uuid::Uuid::new_v4()
         ));
         let wide: Vec<u16> = name.encode_wide().chain(Some(0)).collect();
@@ -258,7 +258,7 @@ pub(super) fn transfer(
     command.env(
         "SSH_AUTH_SOCK",
         format!(
-            r"\\.\pipe\screenshots-provider-no-agent-{}",
+            r"\\.\pipe\shotlet-provider-no-agent-{}",
             uuid::Uuid::new_v4()
         ),
     );

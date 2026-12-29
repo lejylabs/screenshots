@@ -17,7 +17,7 @@ For headers, query parameters and other details, write a profile and load it wit
   "json_pointer": "/url",
   "allow_http": false,
   "headers": {
-    "X-Client": "screenshots"
+    "X-Client": "shotlet"
   },
   "query": {
     "format": "json"
@@ -28,11 +28,11 @@ For headers, query parameters and other details, write a profile and load it wit
 }
 ```
 
-[More examples](https://github.com/lejylabs/screenshots/blob/main/docs/README.md#file-formats) are in the repository.
+[More examples](https://github.com/lejylabs/shotlet/blob/main/docs/README.md#file-formats) are in the repository.
 
 ## ShareX uploaders
 
-**Import ShareX…** loads a `.sxcu` file. Uploaders that need functions the app does not support are refused with a message. The [compatibility list](https://github.com/lejylabs/screenshots/blob/main/docs/sharex-runtime.md) has the details.
+**Import ShareX…** loads a `.sxcu` file. Uploaders that need functions the app does not support are refused with a message. The [compatibility list](https://github.com/lejylabs/shotlet/blob/main/docs/sharex-runtime.md) has the details.
 
 ## Storage and file servers
 
@@ -40,7 +40,7 @@ For headers, query parameters and other details, write a profile and load it wit
 | --- | --- |
 | S3 storage | Address, region, bucket and access key. Works with Amazon S3, Cloudflare R2, MinIO and others |
 | FTPS, SFTP or FTP | Server, folder and login. SFTP additionally needs the SHA256 fingerprint of the server key |
-| screenshots cloud | Address and access token. Links expire after the time the cloud allows |
+| Shotlet Cloud | Address and access token. Links expire after the time the cloud allows |
 
 Every file gets a random name here. FTP without encryption sends your password and files readably; prefer FTPS or SFTP.
 

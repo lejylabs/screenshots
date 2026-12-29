@@ -4,8 +4,8 @@ Status: explicit headless file utilities. These commands do not start the
 desktop UI, sample the screen, modify files or change clipboard/history state.
 
 ```sh
-screenshots image info INPUT
-screenshots image pixel INPUT X Y
+shotlet image info INPUT
+shotlet image pixel INPUT X Y
 ```
 
 `info` returns one JSON object with `width`, `height`, `decoded_rgba_bytes` and

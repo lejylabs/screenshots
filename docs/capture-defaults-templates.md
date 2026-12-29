@@ -82,13 +82,13 @@ main/CLI and Task source wiring; exact public APIs are coordinated before edits.
 ## Commands and policy data
 
 ```sh
-screenshots capture-catalog monitors
-screenshots capture-catalog bind catalog.json crop DISPLAY 20 20 640 480
-screenshots capture-catalog bind catalog.json crop DISPLAY 20 20 640 480 --connector true
-screenshots capture-catalog validate catalog.json
-screenshots capture-catalog capture catalog.json crop result.png
-screenshots capture-task window WINDOW result.png --capture-options '{"window_frame":"client"}'
-screenshots capture-task display DISPLAY result.png --defaults catalog.json
+shotlet capture-catalog monitors
+shotlet capture-catalog bind catalog.json crop DISPLAY 20 20 640 480
+shotlet capture-catalog bind catalog.json crop DISPLAY 20 20 640 480 --connector true
+shotlet capture-catalog validate catalog.json
+shotlet capture-catalog capture catalog.json crop result.png
+shotlet capture-task window WINDOW result.png --capture-options '{"window_frame":"client"}'
+shotlet capture-task display DISPLAY result.png --defaults catalog.json
 ```
 
 `bind` writes a new catalog; its optional `--profile FILE` and `--hotkey CHORD`
@@ -378,7 +378,7 @@ Run this only on an actual Windows desktop/CI runner, with an outer native-call
 timeout. DWM unavailability fails the gate; Wine is not accepted as DWM evidence:
 
 ```sh
-cargo test --locked --profile release-fast -p screenshots --test capture_window_windows decorated_window_policies_preserve_exact_dwm_frame_and_client_pixels -- --ignored --exact --test-threads=1
+cargo test --locked --profile release-fast -p shotlet --test capture_window_windows decorated_window_policies_preserve_exact_dwm_frame_and_client_pixels -- --ignored --exact --test-threads=1
 ```
 
 Native execution of this added gate is pending the reviewed push/CI run. The

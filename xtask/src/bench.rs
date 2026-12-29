@@ -33,7 +33,7 @@ fn regressions(baseline: &Value, current: &Value) -> Result<Vec<String>> {
 fn cargo(args: &[&str], binary: &Path) -> Result<String> {
     let output = Command::new(std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into()))
         .args(args)
-        .env("SCREENSHOTS_NATIVE_BENCH_BINARY", binary)
+        .env("SHOTLET_NATIVE_BENCH_BINARY", binary)
         .stderr(std::process::Stdio::inherit())
         .output()?;
     let text = String::from_utf8_lossy(&output.stdout).into_owned();
@@ -49,10 +49,10 @@ pub fn main(args: &[String]) -> Result<()> {
     };
     let workspace = Path::new(env!("CARGO_MANIFEST_DIR")).parent().context("Workspace is missing")?;
     let target = std::env::var_os("CARGO_TARGET_DIR").map_or_else(|| workspace.join("target"), Into::into);
-    let binary = target.join("release-fast/screenshots.exe");
-    let profile = ["--locked", "--profile", "release-fast", "-p", "screenshots"];
+    let binary = target.join("release-fast/shotlet.exe");
+    let profile = ["--locked", "--profile", "release-fast", "-p", "shotlet"];
     cargo(&[&["build"], &profile[..]].concat(), &binary)?;
-    let test = ["--bin", "screenshots", TEST, "--", "--exact", "--ignored", "--nocapture"];
+    let test = ["--bin", "shotlet", TEST, "--", "--exact", "--ignored", "--nocapture"];
     let output = cargo(&[&["test"], &profile[..], &test].concat(), &binary)?;
     let report = output.lines().find(|line| line.starts_with('{')).context("The benchmark printed no report")?;
     let current: Value = serde_json::from_str(report)?;

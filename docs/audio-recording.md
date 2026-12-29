@@ -11,10 +11,10 @@ Add an explicit headless audio recording command using the separately installed
 FFmpeg and ffprobe already used for screen recording:
 
 ```text
-screenshots record-audio test OUTPUT.wav --seconds N [--channels 1|2]
-screenshots record-audio pulse|alsa OUTPUT.wav --seconds N --device NAME [--channels 1|2]
-screenshots record-audio dshow OUTPUT.wav --seconds N --device NAME [--channels 1|2]
-screenshots record-audio avfoundation OUTPUT.wav --seconds N --device INDEX [--channels 1|2]
+shotlet record-audio test OUTPUT.wav --seconds N [--channels 1|2]
+shotlet record-audio pulse|alsa OUTPUT.wav --seconds N --device NAME [--channels 1|2]
+shotlet record-audio dshow OUTPUT.wav --seconds N --device NAME [--channels 1|2]
+shotlet record-audio avfoundation OUTPUT.wav --seconds N --device INDEX [--channels 1|2]
 ```
 
 `test` is synthetic on all supported desktop platforms. `pulse` and `alsa` are
@@ -156,8 +156,8 @@ compilation, final review and release/package evidence separately.
 Extend the existing Matroska `record` command with explicit optional audio:
 
 ```text
-screenshots record test OUTPUT.mkv --seconds 2 --fps 10 --width 640 --height 360 --audio-mode test
-screenshots record x11 OUTPUT.mkv --seconds 10 --fps 15 --width 1280 --height 720 --audio-mode pulse --audio-device default --audio-channels 2
+shotlet record test OUTPUT.mkv --seconds 2 --fps 10 --width 640 --height 360 --audio-mode test
+shotlet record x11 OUTPUT.mkv --seconds 10 --fps 15 --width 1280 --height 720 --audio-mode pulse --audio-device default --audio-channels 2
 ```
 
 `--audio-mode`, `--audio-device` and `--audio-channels` use the same validated

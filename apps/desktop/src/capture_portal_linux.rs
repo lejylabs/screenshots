@@ -501,11 +501,11 @@ async fn receive_frame(
     let serial = state.borrow().serial.ok_or_else(failed)?;
     let stream = pw::stream::StreamBox::new(
         &core,
-        "screenshots-one-frame",
+        "shotlet-one-frame",
         properties! {
             *pw::keys::MEDIA_TYPE => "Video", *pw::keys::MEDIA_CATEGORY => "Capture",
             *pw::keys::MEDIA_ROLE => "Screen", "target.object" => serial.to_string(),
-        "node.name" => "screenshots-one-frame",
+        "node.name" => "shotlet-one-frame",
             "node.dont-reconnect" => "true", "node.latency" => "1/30",
         },
     )

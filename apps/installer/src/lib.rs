@@ -1,4 +1,4 @@
-//! Install, upgrade, roll back or remove a verified user-owned Screenshots package.
+//! Install, upgrade, roll back or remove a verified user-owned Shotlet package.
 //!
 //! Online updates require an explicitly pinned Ed25519 public key and a detached
 //! signature. No server, signing identity or periodic update task is assumed.
@@ -250,7 +250,7 @@ pub fn local_target() -> Result<String> {
     })
 }
 pub fn executable_name(target: &str) -> &'static str {
-    if target.contains("windows") { "screenshots.exe" } else { "screenshots" }
+    if target.contains("windows") { "shotlet.exe" } else { "shotlet" }
 }
 /// Relative archive path: at least a root folder plus one component, no traversal
 /// or Windows-reserved names.
@@ -360,12 +360,12 @@ fn create_new(path: &Path) -> Result<File> {
 fn remove_if_present(path: &Path) {
     let _ = fs::remove_file(path);
 }
-/// Crash injection for the recovery tests, read from `SCREENSHOTS_INSTALL_FAILPOINT`
+/// Crash injection for the recovery tests, read from `SHOTLET_INSTALL_FAILPOINT`
 /// as comma-separated `name=exit:<code>|error|partial:<code>` entries. Compiled out of
 /// release builds.
 #[cfg(debug_assertions)]
 fn failpoint_action(name: &str) -> Option<String> {
-    let spec = std::env::var("SCREENSHOTS_INSTALL_FAILPOINT").ok()?;
+    let spec = std::env::var("SHOTLET_INSTALL_FAILPOINT").ok()?;
     spec.split(',').find_map(|entry| entry.rsplit_once('=').filter(|(n, _)| *n == name).map(|(_, a)| a.to_owned()))
 }
 #[cfg(not(debug_assertions))]
@@ -652,7 +652,7 @@ fn validate_state(value: Value) -> Result<Value> {
     require!(value.is_object(), "Invalid install metadata object");
     require!(
         keys(&value, &["owner", "current", "previous", "target", "key_sha256"]) && opt_text(&value, "owner") == Some(OWNER),
-        "Install metadata is not owned by Screenshots"
+        "Install metadata is not owned by Shotlet"
     );
     let target_name = text(&value, "target")?.to_owned();
     target(&target_name)?;
@@ -681,7 +681,7 @@ fn transaction(root: &Path) -> Result<Option<Value>> {
     let kind = opt_text(&value, "kind").unwrap_or_default().to_owned();
     require!(
         value.is_object() && opt_text(&value, "owner") == Some(OWNER) && matches!(kind.as_str(), "install" | "pin" | "uninstall"),
-        "Recovery intent is not owned by Screenshots"
+        "Recovery intent is not owned by Shotlet"
     );
     let mut expected = vec!["owner", "kind", "prior", "new"];
     expected.extend(match kind.as_str() {
@@ -799,7 +799,7 @@ fn verify_folder(folder: &Path) -> Result<Value> {
     require!(
         keys(&manifest, &["owner", "version", "target", "executable", "files", "archive_sha256"])
             && opt_text(&manifest, "owner") == Some(OWNER),
-        "Version metadata is not owned by Screenshots"
+        "Version metadata is not owned by Shotlet"
     );
     let members = manifest["files"].as_array().context("Invalid installed member metadata")?;
     require!(members.len() <= MAX_FILES, "Excessive installed manifest");
@@ -897,7 +897,7 @@ fn install_package(package: &Path, root: &Path, verified: Option<&str>) -> Resul
             text[..64].to_owned()
         }
     };
-    let temporary = TempDir::new("screenshots-package-")?;
+    let temporary = TempDir::new("shotlet-package-")?;
     let zip = package.extension().is_some_and(|e| e.eq_ignore_ascii_case("zip"));
     let snapshot = temporary.path().join(if zip { "package.zip" } else { "package.tar.gz" });
     let mut hasher = Sha256::new();
@@ -958,6 +958,10 @@ fn install_snapshot(package: &Path, root_value: &Path, digest: &str) -> Result<O
         if let Some(prior) = &prior {
             require!(version_names(&root)?.len() < MAX_VERSIONS, "Retained version limit reached; remove an older owned installation explicitly");
             let current = verify_version(&root, text(prior, "current")?)?;
+            require!(
+                text(&current, "executable")? == extracted.executable,
+                "This installation is from before the app was called Shotlet; uninstall it with its own installer, then install again. Settings and images stay"
+            );
             require!(
                 info_target == text(prior, "target")? && version(&info_version)? > version(text(&current, "version")?)?,
                 "Upgrade must use a newer version of the same target; use rollback for the previous version"
@@ -1481,10 +1485,10 @@ fn download(address: &str, destination: &Path, limit: u64, expected: Option<u64>
             .redirect(reqwest::redirect::Policy::none())
             .connect_timeout(Duration::from_secs(15))
             .read_timeout(Duration::from_secs(15))
-            .user_agent("screenshots-updater/1");
+            .user_agent("shotlet-updater/1");
         // Debug-only extra trust root for the isolated HTTPS update test.
         #[cfg(debug_assertions)]
-        let builder = match std::env::var_os("SCREENSHOTS_INSTALL_TEST_ROOT_CERT") {
+        let builder = match std::env::var_os("SHOTLET_INSTALL_TEST_ROOT_CERT") {
             Some(path) => builder.add_root_certificate(reqwest::Certificate::from_pem(&fs::read(path)?)?),
             None => builder,
         };
@@ -1529,7 +1533,7 @@ fn apply_signed_unlocked(root_value: &Path, manifest_path: &Path, signature_path
         "Artifact does not match authenticated manifest"
     );
     // Freeze the authenticated input before parsing; later source edits cannot change it.
-    let temporary = TempDir::new("screenshots-update-inspect-")?;
+    let temporary = TempDir::new("shotlet-update-inspect-")?;
     let zip = artifact.extension().is_some_and(|e| e.eq_ignore_ascii_case("zip"));
     let snapshot = temporary.path().join(if zip { "artifact.zip" } else { "artifact.tar.gz" });
     {
@@ -1557,7 +1561,7 @@ fn authenticated_manifest(root: &Path, installed: &Value, manifest_path: &Path, 
     let data = regular_bytes(manifest_path, 16384)?;
     let signature = regular_bytes(signature_path, 64)?;
     require!(signature.len() == 64, "Ed25519 signature must be exactly 64 bytes");
-    let temporary = TempDir::new("screenshots-signature-")?;
+    let temporary = TempDir::new("shotlet-signature-")?;
     let (key, content, detached) =
         (temporary.path().join("key.pem"), temporary.path().join("manifest.json"), temporary.path().join("manifest.sig"));
     fs::write(&key, &key_bytes)?;
@@ -1595,7 +1599,7 @@ pub fn update(root_value: &Path, manifest_url: &str) -> Result<Outcome> {
     let installed = required_state(&root)?;
     require!(!installed["key_sha256"].is_null(), "No update public key is pinned");
     require!(update_url(manifest_url)?.query().is_none(), "Update manifest URL must not contain a query");
-    let temporary = TempDir::new("screenshots-update-")?;
+    let temporary = TempDir::new("shotlet-update-")?;
     let (manifest, signature) = (temporary.path().join("manifest.json"), temporary.path().join("manifest.sig"));
     download(manifest_url, &manifest, 16384, None)?;
     download(&format!("{manifest_url}.sig"), &signature, 64, Some(64))?;

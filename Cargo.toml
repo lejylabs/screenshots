@@ -16,8 +16,8 @@ version = "0.1.3"
 edition = "2024"
 license = "GPL-3.0-or-later"
 authors = ["LejyFPS", "NewtTheWolf"]
-homepage = "https://lejy.me"
-repository = "https://github.com/lejylabs/screenshots"
+homepage = "https://shotlet.net"
+repository = "https://github.com/lejylabs/shotlet"
 rust-version = "1.100"
 publish = false
 

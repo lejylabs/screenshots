@@ -1,6 +1,6 @@
 # Capture file reference audit
 
-Run `screenshots history-audit DATABASE [--cursor ID]` to inspect one page of
+Run `shotlet history-audit DATABASE [--cursor ID]` to inspect one page of
 references in an existing capture history database. The command reads at most
 20 capture/import references for filesystem inspection, newest ID first. The
 database query reads and validates a 21st metadata row only as pagination

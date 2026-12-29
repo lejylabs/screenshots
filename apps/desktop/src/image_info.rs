@@ -16,14 +16,14 @@ fn coordinate(value: &OsString) -> Result<u32> {
 pub fn run(args: &[OsString]) -> Result<()> {
     let result = match args.first().and_then(|arg| arg.to_str()) {
         Some("info") => {
-            ensure!(args.len() == 2, "Usage: screenshots image info INPUT");
+            ensure!(args.len() == 2, "Usage: shotlet image info INPUT");
             let source = Path::new(&args[1]);
             let source_file_bytes = source.metadata()?.len();
             let pixels = app_core::load_editor_image(source)?;
             json!({"width":pixels.width(),"height":pixels.height(),"decoded_rgba_bytes":pixels.as_raw().len(),"source_file_bytes":source_file_bytes})
         }
         Some("pixel") => {
-            ensure!(args.len() == 4, "Usage: screenshots image pixel INPUT X Y");
+            ensure!(args.len() == 4, "Usage: shotlet image pixel INPUT X Y");
             let x = coordinate(&args[2])?;
             let y = coordinate(&args[3])?;
             let pixels = app_core::load_editor_image(Path::new(&args[1]))?;

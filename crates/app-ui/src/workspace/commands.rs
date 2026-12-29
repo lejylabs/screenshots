@@ -151,7 +151,7 @@ impl Cmd {
             Self::OpenFolder => "Open screenshots folder".into(),
             Self::CheckUpdates => "Check for updates".into(),
             Self::Settings(section) => format!("Settings: {}", section.title()).into(),
-            Self::Quit => "Quit screenshots".into(),
+            Self::Quit => "Quit Shotlet".into(),
         }
     }
 

@@ -814,7 +814,7 @@ struct LastCheck {
     exit_code: Option<i32>,
 }
 pub(crate) fn run(args: &[OsString]) -> Result<()> {
-    const USAGE: &str = "Usage: screenshots task-host validate CONFIG; task-host serve CONFIG ENDPOINT; task-host trigger ENDPOINT PROFILE_ID; task-host status|stop ENDPOINT";
+    const USAGE: &str = "Usage: shotlet task-host validate CONFIG; task-host serve CONFIG ENDPOINT; task-host trigger ENDPOINT PROFILE_ID; task-host status|stop ENDPOINT";
     let mode = args.first().and_then(|arg| arg.to_str()).context(USAGE)?;
     match mode {
         "validate" if args.len() == 2 => {
@@ -924,7 +924,7 @@ mod tests {
     #[test]
     fn config_resolves_profiles_and_rejects_duplicates_and_unsafe_schema() {
         let root = std::env::temp_dir().join(format!(
-            "screenshots-task-host-config-{}",
+            "shotlet-task-host-config-{}",
             uuid::Uuid::new_v4()
         ));
         std::fs::create_dir(&root).unwrap();
@@ -963,7 +963,7 @@ mod tests {
     fn private_endpoint_refuses_permission_changes_and_preserves_replaced_path() {
         use std::os::unix::fs::{MetadataExt, PermissionsExt};
         let root = std::env::temp_dir().join(format!(
-            "screenshots-task-host-endpoint-{}",
+            "shotlet-task-host-endpoint-{}",
             uuid::Uuid::new_v4()
         ));
         std::fs::create_dir(&root).unwrap();

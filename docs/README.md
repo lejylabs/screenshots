@@ -1,6 +1,6 @@
 # Documentation
 
-The [guide](https://lejylabs.github.io/screenshots/) explains how to use the app; its source is in [`book/`](../book/src/SUMMARY.md). Everything below is technical reference: many documents describe the exact contract of one function, including limits and the checks at the date they name. `screenshots --help` lists all commands.
+The [guide](https://lejylabs.github.io/shotlet/) explains how to use the app; its source is in [`book/`](../book/src/SUMMARY.md). Everything below is technical reference: many documents describe the exact contract of one function, including limits and the checks at the date they name. `shotlet --help` lists all commands.
 
 ## Using the app
 

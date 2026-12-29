@@ -1,6 +1,6 @@
 //! Small CI helpers that replace former inline Python workflow steps.
 use anyhow::{Context, Result, bail, ensure};
-use screenshots_install::{archive, sha_bytes};
+use shotlet_install::{archive, sha_bytes};
 use serde_json::{Value, json};
 use std::{
     fs,
@@ -73,14 +73,14 @@ fn fetch_crate_source(name: &str, version: &str, expected: &str, dest: &Path) ->
 }
 
 fn deny_provenance() -> Result<()> {
-    let evidence = PathBuf::from(env("SCREENSHOTS_POLICY_EVIDENCE")?);
-    let toolchain = env("SCREENSHOTS_RUST_TOOLCHAIN")?;
+    let evidence = PathBuf::from(env("SHOTLET_POLICY_EVIDENCE")?);
+    let toolchain = env("SHOTLET_RUST_TOOLCHAIN")?;
     let pinned: toml::Table = fs::read_to_string("rust-toolchain.toml")?.parse()?;
     ensure!(pinned.get("toolchain").and_then(|t| t.get("channel")).and_then(|c| c.as_str()) == Some(toolchain.as_str()), "Toolchain differs from rust-toolchain.toml");
-    let version = env("SCREENSHOTS_DENY_VERSION")?;
-    let expected = env("SCREENSHOTS_DENY_SOURCE_SHA256")?;
-    let source = PathBuf::from(env("SCREENSHOTS_DENY_SOURCE")?).join(format!("cargo-deny-{version}"));
-    let binary = PathBuf::from(env("SCREENSHOTS_DENY_ROOT")?).join("bin/cargo-deny");
+    let version = env("SHOTLET_DENY_VERSION")?;
+    let expected = env("SHOTLET_DENY_SOURCE_SHA256")?;
+    let source = PathBuf::from(env("SHOTLET_DENY_SOURCE")?).join(format!("cargo-deny-{version}"));
+    let binary = PathBuf::from(env("SHOTLET_DENY_ROOT")?).join("bin/cargo-deny");
     let actual = output(Command::new(&binary).arg("--version"))?;
     ensure!(actual == format!("cargo-deny {version}"), "{actual}");
     let inputs = ["Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "deny.toml", ".github/workflows/dependencies.yml",
@@ -91,7 +91,7 @@ fn deny_provenance() -> Result<()> {
     }
     let provenance = json!({"source_commit": env("GITHUB_SHA")?, "rust_toolchain": toolchain, "cargo_deny": actual,
         "tool_source_sha256": expected, "tool_binary_sha256": sha_file(&binary)?, "tool_lock_sha256": sha_file(&source.join("Cargo.lock"))?,
-        "tool_cache": if std::env::var_os("SCREENSHOTS_DENY_CACHED").is_some() {
+        "tool_cache": if std::env::var_os("SHOTLET_DENY_CACHED").is_some() {
             "restored; compiled by an earlier run on main from the archive with this checksum"
         } else {
             "none; compiled after exact registry archive checksum verification"
@@ -102,7 +102,7 @@ fn deny_provenance() -> Result<()> {
 }
 
 fn advisory_snapshots() -> Result<()> {
-    let evidence = PathBuf::from(env("SCREENSHOTS_POLICY_EVIDENCE")?);
+    let evidence = PathBuf::from(env("SHOTLET_POLICY_EVIDENCE")?);
     let mut snapshots = Vec::new();
     let root = Path::new("target/dependency-audit/advisory-dbs");
     let mut paths: Vec<PathBuf> = match fs::read_dir(root) {

@@ -338,9 +338,9 @@ Task/Recipe owners approve and wire that seam separately.
 
 ## Executable consumer
 
-`screenshots editor-document inspect SCENE.json` validates metadata and reports
+`shotlet editor-document inspect SCENE.json` validates metadata and reports
 counts without opening image/font assets or printing literal label text.
-`screenshots editor-document render INPUT SCENE.json OUTPUT` uses the same
+`shotlet editor-document render INPUT SCENE.json OUTPUT` uses the same
 EditorDocument/EditorSnapshot backend. It creates a new explicit output, preserves
 INPUT and performs no history, clipboard or upload action.
 

@@ -7,7 +7,7 @@ struct Fixture(PathBuf);
 impl Fixture {
     fn new() -> Self {
         let path =
-            std::env::temp_dir().join(format!("screenshots-saved-png-{}", uuid::Uuid::new_v4()));
+            std::env::temp_dir().join(format!("shotlet-saved-png-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir(&path).unwrap();
         Self(path)
     }
@@ -391,7 +391,7 @@ fn saved_png_open_handle_survives_path_replacement_and_failures_do_not_publish()
 #[cfg(unix)]
 #[test]
 fn saved_png_fifo_substitution_child() {
-    let Some(path) = std::env::var_os("SCREENSHOTS_TEST_SAVED_PNG_FIFO") else {
+    let Some(path) = std::env::var_os("SHOTLET_TEST_SAVED_PNG_FIFO") else {
         return;
     };
     let path = PathBuf::from(path);
@@ -416,7 +416,7 @@ fn saved_png_fifo_substitution_is_rejected_in_a_killable_process() {
             "clipboard::saved_png_tests::saved_png_fifo_substitution_child",
             "--nocapture",
         ])
-        .env("SCREENSHOTS_TEST_SAVED_PNG_FIFO", &path)
+        .env("SHOTLET_TEST_SAVED_PNG_FIFO", &path)
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null())

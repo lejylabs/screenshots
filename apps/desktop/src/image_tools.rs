@@ -61,7 +61,7 @@ pub(crate) fn overlay(output: &mut RgbaImage, source: &RgbaImage, x: u32, y: u32
 pub fn run(args: &[OsString]) -> Result<()> {
     ensure!(
         args.len() >= 3,
-        "Usage: screenshots image compose|resize|remove-strip INPUT OUTPUT [options]"
+        "Usage: shotlet image compose|resize|remove-strip INPUT OUTPUT [options]"
     );
     match text(&args[0])? {
         "compose" => compose(args),
@@ -74,7 +74,7 @@ pub fn run(args: &[OsString]) -> Result<()> {
 fn remove_strip(args: &[OsString]) -> Result<()> {
     ensure!(
         args.len() == 6,
-        "Usage: screenshots image remove-strip INPUT OUTPUT horizontal|vertical START LENGTH"
+        "Usage: shotlet image remove-strip INPUT OUTPUT horizontal|vertical START LENGTH"
     );
     let vertical = match text(&args[3])? {
         "vertical" => true,
@@ -159,7 +159,7 @@ fn compose(args: &[OsString]) -> Result<()> {
 fn resize(args: &[OsString]) -> Result<()> {
     ensure!(
         args.len() == 5,
-        "Usage: screenshots image resize INPUT OUTPUT WIDTH HEIGHT"
+        "Usage: shotlet image resize INPUT OUTPUT WIDTH HEIGHT"
     );
     let destination = destination(args)?;
     let width = number(&args[3])?;

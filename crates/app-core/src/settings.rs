@@ -1,6 +1,6 @@
 use crate::{CustomTheme, UiTheme};
 use anyhow::{Context, Result, ensure};
-use directories::{ProjectDirs, UserDirs};
+use directories::UserDirs;
 use serde::{Deserialize, Serialize};
 use std::{
     fs,
@@ -801,9 +801,8 @@ impl CaptureSettings {
         if let Some(folder) = TEST_FOLDER.get() {
             return Ok(folder.join("settings.json"));
         }
-        Ok(ProjectDirs::from("", "lejylabs", "screenshots")
+        Ok(crate::app_folder(directories::ProjectDirs::config_dir)
             .context("Application settings folder is unavailable")?
-            .config_dir()
             .join("settings.json"))
     }
 
@@ -1052,7 +1051,7 @@ mod tests {
     #[test]
     fn capture_delay_persists_preserves_preferences_and_rejects_invalid_settings() -> Result<()> {
         let root = std::env::temp_dir().join(format!(
-            "screenshots-delay-settings-{}",
+            "shotlet-delay-settings-{}",
             uuid::Uuid::new_v4()
         ));
         fs::create_dir_all(&root)?;
@@ -1125,7 +1124,7 @@ mod tests {
     #[test]
     fn filename_templates_persist_validate_and_default_for_legacy_settings() -> Result<()> {
         let root = std::env::temp_dir().join(format!(
-            "screenshots-name-settings-{}",
+            "shotlet-name-settings-{}",
             uuid::Uuid::new_v4()
         ));
         fs::create_dir_all(&root)?;
@@ -1168,7 +1167,7 @@ mod tests {
     #[test]
     fn export_format_round_trips_defaults_and_rejects_unknown_values() -> Result<()> {
         let root = std::env::temp_dir().join(format!(
-            "screenshots-format-settings-{}",
+            "shotlet-format-settings-{}",
             uuid::Uuid::new_v4()
         ));
         fs::create_dir_all(&root)?;
@@ -1215,7 +1214,7 @@ mod tests {
     #[test]
     fn jpeg_quality_persists_rejects_invalid_files_and_defaults_for_older_settings() -> Result<()> {
         let root = std::env::temp_dir().join(format!(
-            "screenshots-jpeg-settings-{}",
+            "shotlet-jpeg-settings-{}",
             uuid::Uuid::new_v4()
         ));
         fs::create_dir_all(&root)?;
@@ -1278,7 +1277,7 @@ mod tests {
     #[test]
     fn region_presets_round_trip_validate_and_keep_other_settings() -> Result<()> {
         let root = std::env::temp_dir().join(format!(
-            "screenshots-preset-settings-{}",
+            "shotlet-preset-settings-{}",
             uuid::Uuid::new_v4()
         ));
         fs::create_dir_all(&root)?;
@@ -1388,7 +1387,7 @@ mod tests {
     fn output_profiles_round_trip_preserve_other_settings_and_reject_unknown_values() -> Result<()>
     {
         let dir = std::env::temp_dir().join(format!(
-            "screenshots-output-profiles-{}",
+            "shotlet-output-profiles-{}",
             uuid::Uuid::new_v4()
         ));
         fs::create_dir_all(&dir)?;
@@ -1517,7 +1516,7 @@ mod tests {
     #[test]
     fn shortcut_settings_survive_other_preferences_and_failed_save() -> Result<()> {
         let dir =
-            std::env::temp_dir().join(format!("screenshots-hotkeys-{}", uuid::Uuid::new_v4()));
+            std::env::temp_dir().join(format!("shotlet-hotkeys-{}", uuid::Uuid::new_v4()));
         fs::create_dir_all(&dir)?;
         let path = dir.join("settings.json");
         let hotkeys = CaptureHotkeys([
@@ -1564,7 +1563,7 @@ mod tests {
     #[test]
     fn folder_settings_survive_restart_and_replacement() -> Result<()> {
         let dir =
-            std::env::temp_dir().join(format!("screenshots-settings-{}", uuid::Uuid::new_v4()));
+            std::env::temp_dir().join(format!("shotlet-settings-{}", uuid::Uuid::new_v4()));
         fs::create_dir_all(dir.join("first"))?;
         fs::create_dir_all(dir.join("second"))?;
         let path = dir.join("settings.json");
@@ -1588,7 +1587,7 @@ mod tests {
 
     #[test]
     fn themes_round_trip_and_older_settings_keep_working() -> Result<()> {
-        let dir = std::env::temp_dir().join(format!("screenshots-themes-{}", uuid::Uuid::new_v4()));
+        let dir = std::env::temp_dir().join(format!("shotlet-themes-{}", uuid::Uuid::new_v4()));
         fs::create_dir_all(&dir)?;
         let path = dir.join("settings.json");
         assert_eq!(
@@ -1630,7 +1629,7 @@ mod tests {
 
     #[test]
     fn no_import_turns_on_automatic_uploads() -> Result<()> {
-        let dir = std::env::temp_dir().join(format!("screenshots-import-{}", uuid::Uuid::new_v4()));
+        let dir = std::env::temp_dir().join(format!("shotlet-import-{}", uuid::Uuid::new_v4()));
         fs::create_dir_all(&dir)?;
         let backup = dir.join("backup.json");
         let preferences = CapturePreferences {
@@ -1663,7 +1662,7 @@ mod tests {
 
     #[test]
     fn own_themes_survive_saving_and_backups() -> Result<()> {
-        let dir = std::env::temp_dir().join(format!("screenshots-own-{}", uuid::Uuid::new_v4()));
+        let dir = std::env::temp_dir().join(format!("shotlet-own-{}", uuid::Uuid::new_v4()));
         fs::create_dir_all(&dir)?;
         let colors = crate::ThemeColors::from_values(std::array::from_fn(|index| index as u32));
         let mut preferences = CapturePreferences::default();
@@ -1693,7 +1692,7 @@ mod tests {
     #[test]
     fn settings_backup_round_trips_without_secrets_or_overwrites() -> Result<()> {
         let root = std::env::temp_dir().join(format!(
-            "screenshots-settings-backup-{}",
+            "shotlet-settings-backup-{}",
             uuid::Uuid::new_v4()
         ));
         let current = root.join("current");
@@ -1809,7 +1808,7 @@ mod tests {
     #[test]
     fn upload_task_defaults_round_trip_validate_and_survive_other_saves() -> Result<()> {
         let root = std::env::temp_dir().join(format!(
-            "screenshots-upload-task-defaults-{}",
+            "shotlet-upload-task-defaults-{}",
             uuid::Uuid::new_v4()
         ));
         fs::create_dir_all(&root)?;
@@ -1883,7 +1882,7 @@ mod tests {
     #[test]
     fn output_task_profiles_round_trip_validate_and_survive_other_saves() -> Result<()> {
         let root = std::env::temp_dir().join(format!(
-            "screenshots-output-task-profiles-{}",
+            "shotlet-output-task-profiles-{}",
             uuid::Uuid::new_v4()
         ));
         fs::create_dir_all(&root)?;
@@ -1963,7 +1962,7 @@ mod tests {
     #[test]
     fn strip_metadata_on_upload_persists_defaults_and_survives_other_saves() -> Result<()> {
         let root = std::env::temp_dir().join(format!(
-            "screenshots-strip-metadata-settings-{}",
+            "shotlet-strip-metadata-settings-{}",
             uuid::Uuid::new_v4()
         ));
         fs::create_dir_all(&root)?;

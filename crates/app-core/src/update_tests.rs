@@ -11,7 +11,7 @@ fn sha(bytes: &[u8]) -> String {
     hex(&sha2::Sha256::digest(bytes))
 }
 fn folder(name: &str) -> PathBuf {
-    let folder = std::env::temp_dir().join(format!("screenshots-update-{name}-{}", std::process::id()));
+    let folder = std::env::temp_dir().join(format!("shotlet-update-{name}-{}", std::process::id()));
     let _ = fs::remove_dir_all(&folder);
     fs::create_dir_all(&folder).unwrap();
     folder
@@ -73,7 +73,7 @@ fn manifests_need_the_project_signature_and_safe_names() {
         })
         .unwrap()
     };
-    let good = manifest("screenshots.exe");
+    let good = manifest("shotlet.exe");
     let signature = key.sign(&good);
     assert!(ReleaseManifest::verified(&good, signature.as_ref(), &public).is_ok());
     let mut changed = good.clone();
@@ -126,7 +126,7 @@ impl Running for Fake {
 /// Returns the program's content afterwards, what was started, and what the next start reports.
 fn exchange(name: &str, download: &[u8], ended: Option<bool>, confirms: bool) -> (String, Vec<String>, Option<UpdateOutcome>) {
     let folder = folder(name);
-    let files = Files::beside(&folder.join("screenshots.exe")).unwrap();
+    let files = Files::beside(&folder.join("shotlet.exe")).unwrap();
     fs::write(&files.program, "old").unwrap();
     fs::write(&files.previous, "old").unwrap();
     fs::write(&files.download, download).unwrap();
@@ -194,7 +194,7 @@ fn requests_and_packaged_copies_are_refused() {
     assert!(try_finish_update(&words(&[FINISH])).is_err());
     assert!(try_finish_update(&words(&[FINISH, "1", "../x.exe", "3", "00"])).is_err());
     let folder = folder("packaged");
-    let program = folder.join("versions").join("1").join("screenshots.exe");
+    let program = folder.join("versions").join("1").join("shotlet.exe");
     fs::create_dir_all(program.parent().unwrap()).unwrap();
     assert_eq!(replaceable(&program).is_ok(), cfg!(target_os = "windows"));
     fs::write(folder.join(".screenshots-install.json"), "{}").unwrap();
@@ -207,7 +207,7 @@ fn requests_and_packaged_copies_are_refused() {
 fn only_the_installed_copy_changes_the_version_windows_shows() {
     use windows_sys::Win32::System::Registry::*;
     let wide = |value: &str| value.encode_utf16().chain(Some(0)).collect::<Vec<u16>>();
-    let key = format!(r"Software\lejylabs-screenshots-test-{}", uuid::Uuid::new_v4());
+    let key = format!(r"Software\lejylabs-shotlet-test-{}", uuid::Uuid::new_v4());
     let set = |name: &str, value: &str| {
         let value = wide(value);
         let bytes = size_of_val(&value[..]) as u32;

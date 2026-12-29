@@ -1,16 +1,16 @@
 # macOS user autostart
 
 ```sh
-screenshots autostart status
-screenshots autostart enable
-screenshots autostart disable
+shotlet autostart status
+shotlet autostart enable
+shotlet autostart disable
 ```
 
 These explicit commands manage only
-`$HOME/Library/LaunchAgents/me.lejy.screenshots.plist`. `HOME` must be absolute.
+`$HOME/Library/LaunchAgents/net.shotlet.shotlet.plist`. `HOME` must be absolute.
 They do not run `launchctl`, load or unload an agent, start a process, open a
 window or capture pixels. Enable creates a LaunchAgent property list for a
-subsequent login, with `Label=me.lejy.screenshots`, `RunAtLoad=true` and
+subsequent login, with `Label=net.shotlet.shotlet`, `RunAtLoad=true` and
 `ProgramArguments` containing the canonical absolute current executable path and
 `--show`. The requested startup opens the normal application window; no hidden
 resident mode, persistent worker or automatic restart is introduced.
@@ -25,7 +25,7 @@ quarantine and permission acceptance remain unverified by file tests.
 Successful stdout is one JSON object:
 
 ```json
-{"scope":"managed_user_entry","status":"enabled","path":"/Users/user/Library/LaunchAgents/me.lejy.screenshots.plist","path_encoding":"lossy-native"}
+{"scope":"managed_user_entry","status":"enabled","path":"/Users/user/Library/LaunchAgents/net.shotlet.shotlet.plist","path_encoding":"lossy-native"}
 ```
 
 The local file state is `disabled` when absent, `enabled` when every byte matches

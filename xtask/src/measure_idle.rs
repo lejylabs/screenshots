@@ -1,7 +1,7 @@
 //! Exploratory idle resource probe for the release build (`cargo xtask measure-idle`).
 //! It owns only the process it starts and never force-kills it.
 use anyhow::{Context, Result, bail, ensure};
-use screenshots_install::sha_bytes;
+use shotlet_install::sha_bytes;
 use serde_json::{Value, json};
 use std::{
     fs::{self, File},
@@ -89,7 +89,7 @@ unsafe extern "system" fn match_window(window: HWND, data: LPARAM) -> i32 {
         }
         let mut title = [0u16; 256];
         let length = GetWindowTextW(window, title.as_mut_ptr(), title.len() as i32).max(0) as usize;
-        if String::from_utf16_lossy(&title[..length]).starts_with("screenshots") {
+        if String::from_utf16_lossy(&title[..length]).starts_with("Shotlet") {
             search.found = window;
             return 0;
         }
@@ -236,11 +236,11 @@ pub fn main(args: &[String]) -> Result<()> {
     let options = parse(args)?;
     let mode = options.mode.as_str();
     let workspace = Path::new(env!("CARGO_MANIFEST_DIR")).parent().context("Workspace is missing")?;
-    let binary = workspace.join("target/release/screenshots.exe");
-    ensure!(binary.is_file(), "Build cargo build --release -p screenshots first.");
+    let binary = workspace.join("target/release/shotlet.exe");
+    ensure!(binary.is_file(), "Build cargo build --release -p shotlet first.");
     let mut running = false;
-    processes(|_, name, _| running |= name.eq_ignore_ascii_case("screenshots.exe"))?;
-    ensure!(!running, "Close the running screenshots instance first.");
+    processes(|_, name, _| running |= name.eq_ignore_ascii_case("shotlet.exe"))?;
+    ensure!(!running, "Close the running shotlet instance first.");
     let output = workspace.join("target/performance");
     fs::create_dir_all(&output)?;
 

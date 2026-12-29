@@ -232,7 +232,7 @@ mod tests {
     }
     #[test]
     fn synthetic_current_clipboard_fixture() -> Result<()> {
-        let Some(root) = std::env::var_os("SCREENSHOTS_TASK_CLIPBOARD_FIXTURE") else {
+        let Some(root) = std::env::var_os("SHOTLET_TASK_CLIPBOARD_FIXTURE") else {
             return Ok(());
         };
         let root = PathBuf::from(root);
@@ -318,7 +318,7 @@ mod tests {
     #[test]
     fn saved_tasks_read_only_at_execution_and_refuse_canceled_sources() -> Result<()> {
         let root = std::env::temp_dir().join(format!(
-            "screenshots-task-clipboard-{}",
+            "shotlet-task-clipboard-{}",
             uuid::Uuid::new_v4()
         ));
         std::fs::create_dir(&root)?;
@@ -327,7 +327,7 @@ mod tests {
                 "--exact",
                 "task::clipboard_input::tests::synthetic_current_clipboard_fixture",
             ])
-            .env("SCREENSHOTS_TASK_CLIPBOARD_FIXTURE", &root)
+            .env("SHOTLET_TASK_CLIPBOARD_FIXTURE", &root)
             .env("XDG_SESSION_TYPE", "x11")
             .env("DISPLAY", ":clipboard-synthetic")
             .env_remove("WAYLAND_DISPLAY")
@@ -344,7 +344,7 @@ mod tests {
 
     #[test]
     fn private_text_task_upload_fixture() -> Result<()> {
-        let Some(root) = std::env::var_os("SCREENSHOTS_TASK_CLIPBOARD_HTTPS_FIXTURE") else {
+        let Some(root) = std::env::var_os("SHOTLET_TASK_CLIPBOARD_HTTPS_FIXTURE") else {
             return Ok(());
         };
         let root = PathBuf::from(root);

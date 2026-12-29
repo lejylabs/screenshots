@@ -20,7 +20,7 @@ on:
   pull_request:
     paths: *inputs
   schedule:
-    # Before the nightly build, which waits for the result.
+    # Advisories appear without a change here.
     - cron: "43 1 * * *"
   workflow_dispatch:
 
@@ -44,9 +44,9 @@ jobs:
     env:
       CARGO_TERM_COLOR: never
       CARGO_BUILD_JOBS: "2"
-      SCREENSHOTS_RUST_TOOLCHAIN: "1.100.0"
-      SCREENSHOTS_DENY_VERSION: "0.20.2"
-      SCREENSHOTS_DENY_SOURCE_SHA256: e528dfcbe739af7ce37a77d3d6df1b29dd6887b1c701d888820c0f16b864f737
+      SHOTLET_RUST_TOOLCHAIN: "1.100.0"
+      SHOTLET_DENY_VERSION: "0.20.2"
+      SHOTLET_DENY_SOURCE_SHA256: e528dfcbe739af7ce37a77d3d6df1b29dd6887b1c701d888820c0f16b864f737
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -56,9 +56,9 @@ jobs:
       - name: Scope policy tools outside the application workspace
         shell: bash
         run: |
-          echo "SCREENSHOTS_DENY_ROOT=$RUNNER_TEMP/screenshots-cargo-deny" >> "$GITHUB_ENV"
-          echo "SCREENSHOTS_DENY_SOURCE=$RUNNER_TEMP/screenshots-cargo-deny-source" >> "$GITHUB_ENV"
-          echo "SCREENSHOTS_POLICY_EVIDENCE=$RUNNER_TEMP/screenshots-dependency-policy-evidence" >> "$GITHUB_ENV"
+          echo "SHOTLET_DENY_ROOT=$RUNNER_TEMP/shotlet-cargo-deny" >> "$GITHUB_ENV"
+          echo "SHOTLET_DENY_SOURCE=$RUNNER_TEMP/shotlet-cargo-deny-source" >> "$GITHUB_ENV"
+          echo "SHOTLET_POLICY_EVIDENCE=$RUNNER_TEMP/shotlet-dependency-policy-evidence" >> "$GITHUB_ENV"
       # Compiling the tools takes most of the time. The daily run does without the cache, so the pinned
       # source is still built from scratch regularly. Advisories and the registry are never cached.
       - name: Restore the compiled policy tools
@@ -67,27 +67,27 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
-            ${{ runner.temp }}/screenshots-cargo-deny
+            ${{ runner.temp }}/shotlet-cargo-deny
             target/debug
-          key: policy-tools-v1-${{ env.SCREENSHOTS_RUST_TOOLCHAIN }}-${{ env.SCREENSHOTS_DENY_VERSION }}-${{ env.SCREENSHOTS_DENY_SOURCE_SHA256 }}-${{ hashFiles('Cargo.lock') }}
+          key: policy-tools-v1-${{ env.SHOTLET_RUST_TOOLCHAIN }}-${{ env.SHOTLET_DENY_VERSION }}-${{ env.SHOTLET_DENY_SOURCE_SHA256 }}-${{ hashFiles('Cargo.lock') }}
           restore-keys: |
-            policy-tools-v1-${{ env.SCREENSHOTS_RUST_TOOLCHAIN }}-${{ env.SCREENSHOTS_DENY_VERSION }}-${{ env.SCREENSHOTS_DENY_SOURCE_SHA256 }}-
+            policy-tools-v1-${{ env.SHOTLET_RUST_TOOLCHAIN }}-${{ env.SHOTLET_DENY_VERSION }}-${{ env.SHOTLET_DENY_SOURCE_SHA256 }}-
       - name: Install exact Rust and cargo-deny from verified registry source
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p "$SCREENSHOTS_POLICY_EVIDENCE"
-          rustup toolchain install "$SCREENSHOTS_RUST_TOOLCHAIN" --profile minimal --no-self-update
-          rustc +"$SCREENSHOTS_RUST_TOOLCHAIN" --version --verbose | tee "$SCREENSHOTS_POLICY_EVIDENCE/rustc.txt"
-          cargo xtask ci fetch-crate-source cargo-deny "$SCREENSHOTS_DENY_VERSION" "$SCREENSHOTS_DENY_SOURCE_SHA256" "$SCREENSHOTS_DENY_SOURCE"
-          if [ -x "$SCREENSHOTS_DENY_ROOT/bin/cargo-deny" ]; then
-            export SCREENSHOTS_DENY_CACHED=true
-            echo "Restored from the cache of an earlier run on main" | tee "$SCREENSHOTS_POLICY_EVIDENCE/tool-install.log"
+          mkdir -p "$SHOTLET_POLICY_EVIDENCE"
+          rustup toolchain install "$SHOTLET_RUST_TOOLCHAIN" --profile minimal --no-self-update
+          rustc +"$SHOTLET_RUST_TOOLCHAIN" --version --verbose | tee "$SHOTLET_POLICY_EVIDENCE/rustc.txt"
+          cargo xtask ci fetch-crate-source cargo-deny "$SHOTLET_DENY_VERSION" "$SHOTLET_DENY_SOURCE_SHA256" "$SHOTLET_DENY_SOURCE"
+          if [ -x "$SHOTLET_DENY_ROOT/bin/cargo-deny" ]; then
+            export SHOTLET_DENY_CACHED=true
+            echo "Restored from the cache of an earlier run on main" | tee "$SHOTLET_POLICY_EVIDENCE/tool-install.log"
           else
             # The step above proved that the index lists this checksum; Cargo enforces it on download.
-            PATH="$SCREENSHOTS_DENY_ROOT/bin:$PATH" cargo +"$SCREENSHOTS_RUST_TOOLCHAIN" install --locked \
-              "cargo-deny@=$SCREENSHOTS_DENY_VERSION" --root "$SCREENSHOTS_DENY_ROOT" \
-              2>&1 | tee "$SCREENSHOTS_POLICY_EVIDENCE/tool-install.log"
+            PATH="$SHOTLET_DENY_ROOT/bin:$PATH" cargo +"$SHOTLET_RUST_TOOLCHAIN" install --locked \
+              "cargo-deny@=$SHOTLET_DENY_VERSION" --root "$SHOTLET_DENY_ROOT" \
+              2>&1 | tee "$SHOTLET_POLICY_EVIDENCE/tool-install.log"
           fi
           cargo xtask ci deny-provenance
       - name: Check registry advisories and actual-source licenses
@@ -96,39 +96,39 @@ jobs:
           RUSTUP_TOOLCHAIN: "1.100.0"
         run: |
           set -euo pipefail
-          cargo metadata --format-version 1 --locked > "$SCREENSHOTS_POLICY_EVIDENCE/actual-metadata.json"
-          "$SCREENSHOTS_DENY_ROOT/bin/cargo-deny" --locked --workspace --exclude-dev --config deny.toml \
-            --metadata-path "$SCREENSHOTS_POLICY_EVIDENCE/actual-metadata.json" \
-            check -D warnings advisories licenses 2>&1 | tee "$SCREENSHOTS_POLICY_EVIDENCE/registry-and-licenses.log"
-          "$SCREENSHOTS_DENY_ROOT/bin/cargo-deny" --locked --workspace --exclude-dev --config deny.toml \
-            --metadata-path "$SCREENSHOTS_POLICY_EVIDENCE/actual-metadata.json" \
-            list --format json --layout crate --threshold 0.93 > "$SCREENSHOTS_POLICY_EVIDENCE/actual-selected.json"
+          cargo metadata --format-version 1 --locked > "$SHOTLET_POLICY_EVIDENCE/actual-metadata.json"
+          "$SHOTLET_DENY_ROOT/bin/cargo-deny" --locked --workspace --exclude-dev --config deny.toml \
+            --metadata-path "$SHOTLET_POLICY_EVIDENCE/actual-metadata.json" \
+            check -D warnings advisories licenses 2>&1 | tee "$SHOTLET_POLICY_EVIDENCE/registry-and-licenses.log"
+          "$SHOTLET_DENY_ROOT/bin/cargo-deny" --locked --workspace --exclude-dev --config deny.toml \
+            --metadata-path "$SHOTLET_POLICY_EVIDENCE/actual-metadata.json" \
+            list --format json --layout crate --threshold 0.93 > "$SHOTLET_POLICY_EVIDENCE/actual-selected.json"
       - name: Check verified vendored published-base advisory identities
         shell: bash
         env:
           RUSTUP_TOOLCHAIN: "1.100.0"
-          SCREENSHOTS_POLICY_TEST_ROOT: ${{ runner.temp }}/screenshots-dependency-policy-controls
+          SHOTLET_POLICY_TEST_ROOT: ${{ runner.temp }}/shotlet-dependency-policy-controls
         run: |
           set -euo pipefail
-          cargo test --locked -p xtask advisory:: 2>&1 | tee "$SCREENSHOTS_POLICY_EVIDENCE/provenance-controls.log"
+          cargo test --locked -p xtask advisory:: 2>&1 | tee "$SHOTLET_POLICY_EVIDENCE/provenance-controls.log"
           cargo xtask vendored-advisory-view prepare \
-            --metadata "$SCREENSHOTS_POLICY_EVIDENCE/actual-metadata.json" \
-            --selected "$SCREENSHOTS_POLICY_EVIDENCE/actual-selected.json" \
+            --metadata "$SHOTLET_POLICY_EVIDENCE/actual-metadata.json" \
+            --selected "$SHOTLET_POLICY_EVIDENCE/actual-selected.json" \
             --provenance config/vendored-upstream-advisories.json --root "$PWD" --policy deny.toml \
             --advisory-db-root target/dependency-audit/advisory-dbs \
-            --output "$SCREENSHOTS_POLICY_EVIDENCE/upstream-view"
+            --output "$SHOTLET_POLICY_EVIDENCE/upstream-view"
           # Load the index entries of the published bases, so that yanked ones are found.
-          cargo generate-lockfile --manifest-path "$SCREENSHOTS_POLICY_EVIDENCE/upstream-view/index-probe/Cargo.toml"
-          "$SCREENSHOTS_DENY_ROOT/bin/cargo-deny" --offline --locked --workspace --exclude-dev \
-            --config "$SCREENSHOTS_POLICY_EVIDENCE/upstream-view/upstream-advisory-policy.toml" \
-            --metadata-path "$SCREENSHOTS_POLICY_EVIDENCE/upstream-view/upstream-advisory-only-view.json" \
-            list --format json --layout crate --threshold 0.93 > "$SCREENSHOTS_POLICY_EVIDENCE/projected-selected.json"
+          cargo generate-lockfile --manifest-path "$SHOTLET_POLICY_EVIDENCE/upstream-view/index-probe/Cargo.toml"
+          "$SHOTLET_DENY_ROOT/bin/cargo-deny" --offline --locked --workspace --exclude-dev \
+            --config "$SHOTLET_POLICY_EVIDENCE/upstream-view/upstream-advisory-policy.toml" \
+            --metadata-path "$SHOTLET_POLICY_EVIDENCE/upstream-view/upstream-advisory-only-view.json" \
+            list --format json --layout crate --threshold 0.93 > "$SHOTLET_POLICY_EVIDENCE/projected-selected.json"
           cargo xtask vendored-advisory-view verify-selection \
-            "$SCREENSHOTS_POLICY_EVIDENCE/actual-selected.json" "$SCREENSHOTS_POLICY_EVIDENCE/projected-selected.json"
-          "$SCREENSHOTS_DENY_ROOT/bin/cargo-deny" --offline --locked --workspace --exclude-dev \
-            --config "$SCREENSHOTS_POLICY_EVIDENCE/upstream-view/upstream-advisory-policy.toml" \
-            --metadata-path "$SCREENSHOTS_POLICY_EVIDENCE/upstream-view/upstream-advisory-only-view.json" \
-            check -D warnings advisories 2>&1 | tee "$SCREENSHOTS_POLICY_EVIDENCE/vendored-upstream-advisories.log"
+            "$SHOTLET_POLICY_EVIDENCE/actual-selected.json" "$SHOTLET_POLICY_EVIDENCE/projected-selected.json"
+          "$SHOTLET_DENY_ROOT/bin/cargo-deny" --offline --locked --workspace --exclude-dev \
+            --config "$SHOTLET_POLICY_EVIDENCE/upstream-view/upstream-advisory-policy.toml" \
+            --metadata-path "$SHOTLET_POLICY_EVIDENCE/upstream-view/upstream-advisory-only-view.json" \
+            check -D warnings advisories 2>&1 | tee "$SHOTLET_POLICY_EVIDENCE/vendored-upstream-advisories.log"
       - name: Prove actual engine advisory and license rejection controls
         shell: bash
         env:
@@ -136,23 +136,23 @@ jobs:
         run: |
           set -euo pipefail
           cargo xtask dependency-policy-controls \
-            --tool "$SCREENSHOTS_DENY_ROOT/bin/cargo-deny" \
-            --evidence "$SCREENSHOTS_POLICY_EVIDENCE" --policy deny.toml \
+            --tool "$SHOTLET_DENY_ROOT/bin/cargo-deny" \
+            --evidence "$SHOTLET_POLICY_EVIDENCE" --policy deny.toml \
             --advisory-db-root target/dependency-audit/advisory-dbs \
-            2>&1 | tee "$SCREENSHOTS_POLICY_EVIDENCE/engine-controls.log"
-          touch "$SCREENSHOTS_POLICY_EVIDENCE/check-succeeded"
+            2>&1 | tee "$SHOTLET_POLICY_EVIDENCE/engine-controls.log"
+          touch "$SHOTLET_POLICY_EVIDENCE/check-succeeded"
       - name: Record exact advisory and lockfile provenance
         if: always()
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p "$SCREENSHOTS_POLICY_EVIDENCE"
+          mkdir -p "$SHOTLET_POLICY_EVIDENCE"
           cargo xtask ci advisory-snapshots
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: dependency-policy-evidence
-          path: ${{ env.SCREENSHOTS_POLICY_EVIDENCE }}
+          path: ${{ env.SHOTLET_POLICY_EVIDENCE }}
           retention-days: 7
           if-no-files-found: error
       # Only main saves, as in rust.yml. The workspace's own crates change too often to be kept.
@@ -165,6 +165,6 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
-            ${{ runner.temp }}/screenshots-cargo-deny
+            ${{ runner.temp }}/shotlet-cargo-deny
             target/debug
           key: ${{ steps.cache.outputs.cache-primary-key }}

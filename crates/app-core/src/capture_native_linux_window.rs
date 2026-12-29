@@ -483,7 +483,7 @@ mod tests {
             wrapper::ConnectionExt as _,
         };
         ensure!(
-            std::env::var("SCREENSHOTS_PRIVATE_WINDOW_POLICY").as_deref()
+            std::env::var("SHOTLET_PRIVATE_WINDOW_POLICY").as_deref()
                 == Ok("owned-composite-frame-argb"),
             "Missing private policy fixture"
         );
@@ -505,7 +505,7 @@ mod tests {
                 .file_name()
                 .context("Missing fixture directory")?
                 .to_string_lossy()
-                .starts_with("screenshots-window-policy-private-"),
+                .starts_with("shotlet-window-policy-private-"),
             "Wrong fixture directory"
         );
         let metadata = std::fs::symlink_metadata(parent)?;
@@ -522,8 +522,8 @@ mod tests {
                 && metadata.uid() == unsafe { libc::getuid() },
             "Authority is not a private regular file"
         );
-        let id: u32 = std::env::var("SCREENSHOTS_PRIVATE_WINDOW_POLICY_CLIENT")?.parse()?;
-        let pid: u32 = std::env::var("SCREENSHOTS_PRIVATE_WINDOW_POLICY_PID")?.parse()?;
+        let id: u32 = std::env::var("SHOTLET_PRIVATE_WINDOW_POLICY_CLIENT")?.parse()?;
+        let pid: u32 = std::env::var("SHOTLET_PRIVATE_WINDOW_POLICY_PID")?.parse()?;
         let window = xcap::Window::all()?
             .into_iter()
             .find(|window| window.id().ok() == Some(id))

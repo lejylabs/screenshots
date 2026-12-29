@@ -63,7 +63,7 @@ pub(crate) fn confirmed(value: &serde_json::Value) -> Result<()> {
 pub(crate) fn single(args: &[OsString], image: bool) -> Result<()> {
     ensure!(
         args.len() == 2,
-        "Usage: screenshots upload|upload-file PROFILE INPUT"
+        "Usage: shotlet upload|upload-file PROFILE INPUT"
     );
     #[cfg(unix)]
     let cancellation = crate::record::unix::Cancellation::new()?;
@@ -98,7 +98,7 @@ pub(crate) fn single(args: &[OsString], image: bool) -> Result<()> {
 }
 
 pub(crate) fn run(args: &[OsString]) -> Result<()> {
-    let operation = args.first().and_then(|value| value.to_str()).context("Usage: screenshots sharex inspect PROFILE [--options FILE]; sharex image|file|text|url|url-sharing PROFILE INPUT_FILE [--options FILE]")?;
+    let operation = args.first().and_then(|value| value.to_str()).context("Usage: shotlet sharex inspect PROFILE [--options FILE]; sharex image|file|text|url|url-sharing PROFILE INPUT_FILE [--options FILE]")?;
     let inspect = operation == "inspect";
     let required = if inspect { 2 } else { 3 };
     ensure!(

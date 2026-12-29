@@ -11,12 +11,12 @@ use std::{
     path::{Path, PathBuf},
 };
 
-const LABEL: &str = "me.lejy.screenshots";
+const LABEL: &str = "net.shotlet.shotlet";
 const MAX_BYTES: u64 = 16 * 1024;
 
 fn entry_path(home: &Path) -> Result<PathBuf> {
     ensure!(home.is_absolute(), "HOME must be an absolute path");
-    Ok(home.join("Library/LaunchAgents/me.lejy.screenshots.plist"))
+    Ok(home.join("Library/LaunchAgents/net.shotlet.shotlet.plist"))
 }
 
 fn contents(executable: &Path) -> Result<Vec<u8>> {
@@ -48,7 +48,7 @@ fn contents(executable: &Path) -> Result<Vec<u8>> {
         });
     }
     let data = format!(
-        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!-- Managed by screenshots autostart v1; edits are never overwritten. -->\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<dict>\n  <key>Label</key>\n  <string>{LABEL}</string>\n  <key>ProgramArguments</key>\n  <array>\n    <string>{escaped}</string>\n    <string>--show</string>\n  </array>\n  <key>RunAtLoad</key>\n  <true/>\n</dict>\n</plist>\n"
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!-- Managed by shotlet autostart v1; edits are never overwritten. -->\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<dict>\n  <key>Label</key>\n  <string>{LABEL}</string>\n  <key>ProgramArguments</key>\n  <array>\n    <string>{escaped}</string>\n    <string>--show</string>\n  </array>\n  <key>RunAtLoad</key>\n  <true/>\n</dict>\n</plist>\n"
     );
     ensure!(
         data.len() as u64 <= MAX_BYTES,
@@ -211,7 +211,7 @@ mod tests {
     impl Fixture {
         fn new() -> Self {
             let root = std::env::temp_dir()
-                .join(format!("screenshots-launchagent-{}", uuid::Uuid::new_v4()));
+                .join(format!("shotlet-launchagent-{}", uuid::Uuid::new_v4()));
             std::fs::create_dir(&root).unwrap();
             Self(root)
         }
@@ -220,7 +220,7 @@ mod tests {
         }
         fn data(&self) -> Vec<u8> {
             contents(Path::new(
-                "/Applications/Screenshots.app/Contents/MacOS/screenshots",
+                "/Applications/Shotlet.app/Contents/MacOS/shotlet",
             ))
             .unwrap()
         }
@@ -233,10 +233,10 @@ mod tests {
 
     #[test]
     fn plist_escapes_xml_but_preserves_unicode_and_literal_arguments() {
-        let data = contents(Path::new("/Apps/Grüße & < > \" ' $ ` %/screenshots")).unwrap();
+        let data = contents(Path::new("/Apps/Grüße & < > \" ' $ ` %/shotlet")).unwrap();
         let text = String::from_utf8(data).unwrap();
         assert!(text.contains(
-            "<string>/Apps/Grüße &amp; &lt; &gt; &quot; &apos; $ ` %/screenshots</string>"
+            "<string>/Apps/Grüße &amp; &lt; &gt; &quot; &apos; $ ` %/shotlet</string>"
         ));
         assert!(text.contains("<key>RunAtLoad</key>\n  <true/>"));
         assert!(text.contains("<string>--show</string>"));
@@ -298,7 +298,7 @@ mod tests {
                     std::fs::write(&path, edited).unwrap();
                 }
                 "other executable" => {
-                    std::fs::write(&path, contents(Path::new("/Other/screenshots")).unwrap())
+                    std::fs::write(&path, contents(Path::new("/Other/shotlet")).unwrap())
                         .unwrap()
                 }
                 "oversized" => std::fs::write(&path, vec![b'x'; MAX_BYTES as usize + 1]).unwrap(),

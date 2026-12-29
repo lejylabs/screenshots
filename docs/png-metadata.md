@@ -3,7 +3,7 @@
 Inspect one PNG without starting the desktop application:
 
 ```sh
-screenshots image metadata INPUT
+shotlet image metadata INPUT
 ```
 
 The command detects PNG from its signature, regardless of filename extension,
@@ -12,7 +12,7 @@ and writes one JSON object to stdout. The object contains:
 Exactly one native input-path argument is required; options and extra arguments
 are rejected. Unix non-UTF-8 paths are supported and never printed. Success is
 one newline-terminated JSON object and exit zero. Failure writes a bounded
-operation/validation error through the CLI's `screenshots: ...` stderr prefix,
+operation/validation error through the CLI's `shotlet: ...` stderr prefix,
 returns exit one and emits no inventory JSON.
 
 | Field | Meaning |

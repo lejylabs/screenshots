@@ -1,22 +1,22 @@
 [package]
-name = "screenshots-install"
+name = "shotlet-install"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
 rust-version.workspace = true
 publish.workspace = true
-description = "Verified user-owned install, upgrade, rollback, recovery and removal of Screenshots packages"
+description = "Verified user-owned install, upgrade, rollback, recovery and removal of Shotlet packages"
 
 [lints]
 workspace = true
 
 [lib]
-name = "screenshots_install"
+name = "shotlet_install"
 path = "src/lib.rs"
 
 [[bin]]
-name = "screenshots-install"
+name = "shotlet-install"
 path = "src/main.rs"
 
 [dependencies]

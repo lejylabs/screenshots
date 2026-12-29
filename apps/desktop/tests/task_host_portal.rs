@@ -53,7 +53,7 @@ fn response(c: &Connection, m: &Message, request: Path<'static>, code: u32, valu
 #[test]
 fn wayland_shortcut_portal_binds_and_activates_a_saved_task_over_private_dbus() {
     let root =
-        Folder(std::env::temp_dir().join(format!("screenshots-portal-{}", uuid::Uuid::new_v4())));
+        Folder(std::env::temp_dir().join(format!("shotlet-portal-{}", uuid::Uuid::new_v4())));
     std::fs::create_dir(&root.0).unwrap();
     let mut daemon = ChildGuard(
         Command::new("dbus-daemon")
@@ -198,7 +198,7 @@ fn wayland_shortcut_portal_binds_and_activates_a_saved_task_over_private_dbus() 
             .env("WAYLAND_DISPLAY", "private-test")
             .env_remove("DISPLAY");
     };
-    let mut command = Command::new(env!("CARGO_BIN_EXE_screenshots"));
+    let mut command = Command::new(env!("CARGO_BIN_EXE_shotlet"));
     command
         .args(["task-host", "serve"])
         .arg(&config)
@@ -242,7 +242,7 @@ fn wayland_shortcut_portal_binds_and_activates_a_saved_task_over_private_dbus() 
     let controller = connect(&address);
     let proxy = controller.with_proxy(SERVICE, OBJECT, Duration::from_secs(2));
     let _: () = proxy
-        .method_call("org.lejy.Screenshots.Test", "ActivateFixture", ())
+        .method_call("org.lejy.Shotlet.Test", "ActivateFixture", ())
         .unwrap();
     let deadline = Instant::now() + Duration::from_secs(10);
     while !output.exists() {
@@ -256,7 +256,7 @@ fn wayland_shortcut_portal_binds_and_activates_a_saved_task_over_private_dbus() 
         image::open(&output).unwrap().into_rgba8().get_pixel(0, 0).0,
         [19, 37, 57, 255]
     );
-    let mut command = Command::new(env!("CARGO_BIN_EXE_screenshots"));
+    let mut command = Command::new(env!("CARGO_BIN_EXE_shotlet"));
     command.args(["task-host", "stop"]).arg(&endpoint);
     env(&mut command);
     let stopped = command.output().unwrap();

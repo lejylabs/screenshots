@@ -1,6 +1,6 @@
 # Explicit lossy WebP export
 
-`screenshots image convert INPUT OUTPUT.webp --webp-quality 1..100` explicitly
+`shotlet image convert INPUT OUTPUT.webp --webp-quality 1..100` explicitly
 selects lossy WebP. Omit the flag to keep the existing lossless WebP behavior.
 PNG and JPEG defaults and other image commands are unchanged. Input uses the
 shared PNG/JPEG/WebP and [truecolor BMP](bmp-input.md) loader and transformations; the final WebP contains only

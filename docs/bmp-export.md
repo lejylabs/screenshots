@@ -4,7 +4,7 @@ Author: NewtTheWolf
 Date: 2026-11-15
 Status: implemented and locally verified; platform acceptance remains separate.
 
-Extend only `screenshots image convert INPUT OUTPUT.bmp` with exact RGBA8 BMP
+Extend only `shotlet image convert INPUT OUTPUT.bmp` with exact RGBA8 BMP
 output. Existing shared input admission, rotate/flip/downscale ordering,
 size limits, no-overwrite publication and JSON summary stay in use. Keep the
 editor's selectable/persisted format enum unchanged; this is a CLI conversion
@@ -40,7 +40,7 @@ source/state and pre-existing destinations stayed unchanged. Run it with an
 explicit built executable:
 
 ```sh
-python3 scripts/test-bmp-export.py --binary target/release-fast/screenshots
+python3 scripts/test-bmp-export.py --binary target/release-fast/shotlet
 ```
 
 [TIFF conversion output](tiff-export.md) now writes explicit straight-alpha tags.

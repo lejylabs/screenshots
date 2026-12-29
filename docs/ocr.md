@@ -3,7 +3,7 @@
 This is the command line. In the app, Windows uses its own recognition without any installation; see
 [desktop tools](desktop-tools.md).
 
-`screenshots ocr INPUT [--language LANG]` recognizes a PNG/JPEG/WebP,
+`shotlet ocr INPUT [--language LANG]` recognizes a PNG/JPEG/WebP,
 [supported truecolor BMP](bmp-input.md) or [supported classic TIFF](tiff-input.md)
 file through an optional, already-installed `tesseract` executable. The default language is
 `eng`; a bounded name such as `deu+eng` selects installed language data. The app
@@ -21,7 +21,7 @@ the explicit result; engine diagnostics are counted and discarded, not logged.
 Errors use fixed engine messages rather than echoing captured text or paths from
 external diagnostics. The file utility does not expose an editor action.
 
-`screenshots ocr-region DISPLAY X Y WIDTH HEIGHT [--language LANG]` instead
+`shotlet ocr-region DISPLAY X Y WIDTH HEIGHT [--language LANG]` instead
 captures an explicitly selected display-local rectangle and sends its owned
 pixels through the same processor. It creates no screenshot file. The
 [region analysis contract](region-analysis.md) describes session, scale,
@@ -29,7 +29,7 @@ coordinate and source limits. X11 requires an unrotated 100%-scale display;
 Windows reuses calibrated physical pixels and macOS requires its complete native
 raster proof. Native acceptance is tracked separately.
 
-`screenshots ocr-portal-region display|window X Y WIDTH HEIGHT [--language LANG]`
+`shotlet ocr-portal-region display|window X Y WIDTH HEIGHT [--language LANG]`
 explicitly asks the Linux portal to select one source, then analyzes a rectangle
 in that frame's verified natural raster. These coordinates have no physical
 monitor or global desktop meaning. The full selected frame remains bounded by

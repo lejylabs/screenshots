@@ -212,7 +212,7 @@ impl CaptureWorkspace {
                 .child(
                     RadioGroup::new("storage-kind")
                         .layout(gpui::Axis::Horizontal)
-                        .children(["S3 storage", "FTP server", "screenshots cloud"].map(tr))
+                        .children(["S3 storage", "FTP server", "Shotlet Cloud"].map(tr))
                         .selected_index(Some(place))
                         .disabled(disabled)
                         .on_change(cx.listener(|this, index: &usize, window, cx| {

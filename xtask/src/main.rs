@@ -25,9 +25,9 @@ const USAGE: &str = "usage: cargo xtask <command>
   measure-idle [--seconds <10..600>] [--mode normal|empty|headless|resident|resident-after-ui]  (Windows)
   bench [--save]  (Windows, capture timings against config/performance-baseline.json)
   update-key  (Windows, once: creates the update signing key)
-  update-release [--binary <screenshots.exe>]  (Windows, signs the files for a GitHub release;
-                 expects screenshots-setup.exe beside the program)
-  windows-setup [--binary <screenshots.exe>]  (Windows, writes screenshots-setup.exe beside the program)
+  update-release [--binary <shotlet.exe>]  (Windows, signs the files for a GitHub release;
+                 expects shotlet-setup.exe beside the program)
+  windows-setup [--binary <shotlet.exe>]  (Windows, writes shotlet-setup.exe beside the program)
   native-tests uploads|x11  (Linux, private keyring or X server)";
 
 fn main() {

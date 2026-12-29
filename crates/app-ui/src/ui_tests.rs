@@ -8,7 +8,7 @@ use gpui::{AppContext, TestAppContext, px, rgb};
 fn png_save_without_history_keeps_pixels_and_clipboard_status(cx: &mut TestAppContext) {
     let handle = open_workspace(cx);
     let root = std::env::temp_dir().join(format!(
-        "screenshots-no-history-{}",
+        "shotlet-no-history-{}",
         app_core::cuid2(24)
     ));
     std::fs::create_dir(&root).unwrap();
@@ -74,7 +74,7 @@ fn png_save_without_history_keeps_pixels_and_clipboard_status(cx: &mut TestAppCo
 fn failed_capture_batch_keeps_every_source_and_save_as_retries_all(cx: &mut TestAppContext) {
     let handle = open_workspace(cx);
     let root = std::env::temp_dir().join(format!(
-        "screenshots-failed-batch-{}",
+        "shotlet-failed-batch-{}",
         app_core::cuid2(24)
     ));
     std::fs::create_dir(&root).unwrap();
@@ -190,7 +190,7 @@ fn partial_capture_batch_releases_saved_pixels_and_retries_only_unsaved_source(
 ) {
     let handle = open_workspace(cx);
     let root = std::env::temp_dir().join(format!(
-        "screenshots-partial-batch-{}",
+        "shotlet-partial-batch-{}",
         app_core::cuid2(24)
     ));
     std::fs::create_dir(&root).unwrap();
@@ -275,7 +275,7 @@ fn partial_capture_batch_releases_saved_pixels_and_retries_only_unsaved_source(
 fn new_capture_session_releases_failed_batch_and_cancels_previous_capture(cx: &mut TestAppContext) {
     let handle = open_workspace(cx);
     let root = std::env::temp_dir().join(format!(
-        "screenshots-retired-batch-{}",
+        "shotlet-retired-batch-{}",
         app_core::cuid2(24)
     ));
     std::fs::create_dir(&root).unwrap();
@@ -383,7 +383,7 @@ fn shortcut(key: &str) -> String {
 fn open_with_waits_for_settings_and_uses_the_existing_image_worker(cx: &mut TestAppContext) {
     let handle = open_workspace(cx);
     let path = std::env::temp_dir().join(format!(
-        "screenshots-open-with-{}.png",
+        "shotlet-open-with-{}.png",
         std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap()
@@ -624,7 +624,7 @@ fn theme_dialog_shows_colors_at_once_and_forgets_them_when_closed(cx: &mut TestA
 
 #[gpui::test]
 fn themes_are_exported_and_broken_files_change_nothing(cx: &mut TestAppContext) {
-    let dir = std::env::temp_dir().join(format!("screenshots-theme-ui-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("shotlet-theme-ui-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let handle = open_workspace(cx);
     handle
@@ -665,7 +665,7 @@ fn themes_are_exported_and_broken_files_change_nothing(cx: &mut TestAppContext) 
 }
 
 pub(crate) fn settings_folder() -> PathBuf {
-    std::env::temp_dir().join(format!("screenshots-test-settings-{}", std::process::id()))
+    std::env::temp_dir().join(format!("shotlet-test-settings-{}", std::process::id()))
 }
 
 pub(crate) fn open_workspace(cx: &mut TestAppContext) -> WindowHandle<CaptureWorkspace> {
@@ -676,7 +676,7 @@ pub(crate) fn open_workspace(cx: &mut TestAppContext) -> WindowHandle<CaptureWor
                     Default::default(),
                     size(px(1060.), px(760.)),
                 ))),
-                ..app_window_options("screenshots")
+                ..app_window_options("Shotlet")
             },
             |window, cx| {
                 let view = cx.new(|cx| CaptureWorkspace::isolated_ui(window, cx));
@@ -995,7 +995,7 @@ fn custom_export_dimensions_validate_snapshot_and_release_input(cx: &mut TestApp
     ] {
         let handle = open_workspace(cx);
         let root =
-            std::env::temp_dir().join(format!("screenshots-{axis}-save-{}", std::process::id()));
+            std::env::temp_dir().join(format!("shotlet-{axis}-save-{}", std::process::id()));
         std::fs::create_dir_all(&root).unwrap();
         let pixels = Arc::new(image::RgbaImage::from_pixel(
             5,
@@ -1111,7 +1111,7 @@ fn custom_export_dimensions_validate_snapshot_and_release_input(cx: &mut TestApp
 #[gpui::test]
 fn scaled_save_as_snapshots_size_and_keeps_finalized_source_and_history(cx: &mut TestAppContext) {
     let handle = open_workspace(cx);
-    let root = std::env::temp_dir().join(format!("screenshots-scaled-save-{}", std::process::id()));
+    let root = std::env::temp_dir().join(format!("shotlet-scaled-save-{}", std::process::id()));
     std::fs::create_dir_all(&root).unwrap();
     let mut pixels = image::RgbaImage::from_pixel(4, 4, image::Rgba([200, 100, 50, 255]));
     for y in 0..2 {
@@ -1178,7 +1178,7 @@ fn scaled_save_as_snapshots_size_and_keeps_finalized_source_and_history(cx: &mut
 fn filename_template_validation_failure_and_input_lifetime_are_bounded(cx: &mut TestAppContext) {
     let handle = open_workspace(cx);
     let blocker =
-        std::env::temp_dir().join(format!("screenshots-name-blocker-{}", std::process::id()));
+        std::env::temp_dir().join(format!("shotlet-name-blocker-{}", std::process::id()));
     std::fs::write(&blocker, b"not a folder").unwrap();
     handle
         .update(cx, |this, _, _| {
@@ -1230,7 +1230,7 @@ fn filename_template_validation_failure_and_input_lifetime_are_bounded(cx: &mut 
 fn typed_name_patterns_show_an_example_take_placeholders_and_are_saved(cx: &mut TestAppContext) {
     use crate::ui::test::TestWindowExt;
     let handle = open_workspace(cx);
-    let root = std::env::temp_dir().join(format!("screenshots-name-fields-{}", app_core::cuid2(24)));
+    let root = std::env::temp_dir().join(format!("shotlet-name-fields-{}", app_core::cuid2(24)));
     std::fs::create_dir(&root).unwrap();
     let database = root.join("history.sqlite3");
     std::fs::write(root.join("name-counter.txt"), "7").unwrap();
@@ -1315,7 +1315,7 @@ fn typed_name_patterns_show_an_example_take_placeholders_and_are_saved(cx: &mut 
 #[gpui::test]
 fn automatic_saves_use_custom_names_and_track_the_published_last_path(cx: &mut TestAppContext) {
     let handle = open_workspace(cx);
-    let root = std::env::temp_dir().join(format!("screenshots-name-output-{}", std::process::id()));
+    let root = std::env::temp_dir().join(format!("shotlet-name-output-{}", std::process::id()));
     std::fs::create_dir_all(&root).unwrap();
     let database = root.join("history.sqlite");
     let pixels = Arc::new(image::RgbaImage::from_pixel(
@@ -1383,7 +1383,7 @@ fn automatic_saves_use_custom_names_and_track_the_published_last_path(cx: &mut T
 fn default_export_format_failure_retains_active_choice(cx: &mut TestAppContext) {
     let handle = open_workspace(cx);
     let blocker =
-        std::env::temp_dir().join(format!("screenshots-format-blocker-{}", std::process::id()));
+        std::env::temp_dir().join(format!("shotlet-format-blocker-{}", std::process::id()));
     std::fs::write(&blocker, b"not a folder").unwrap();
     handle
         .update(cx, |this, _, _| {
@@ -1418,7 +1418,7 @@ fn jpeg_quality_input_validates_preserves_failed_saves_and_releases_on_exit(
 ) {
     let handle = open_workspace(cx);
     let blocker =
-        std::env::temp_dir().join(format!("screenshots-jpeg-blocker-{}", std::process::id()));
+        std::env::temp_dir().join(format!("shotlet-jpeg-blocker-{}", std::process::id()));
     std::fs::write(&blocker, b"not a folder").unwrap();
     handle
         .update(cx, |this, _, _| {
@@ -1468,7 +1468,7 @@ fn jpeg_quality_input_validates_preserves_failed_saves_and_releases_on_exit(
 fn save_as_image_formats_keep_current_pixels_and_png_library_unchanged(cx: &mut TestAppContext) {
     let handle = open_workspace(cx);
     let root =
-        std::env::temp_dir().join(format!("screenshots-save-formats-{}", std::process::id()));
+        std::env::temp_dir().join(format!("shotlet-save-formats-{}", std::process::id()));
     std::fs::create_dir_all(&root).unwrap();
     let pixels = Arc::new(image::RgbaImage::from_pixel(
         3,
@@ -1720,7 +1720,7 @@ fn region_presets_load_without_capture_reject_stale_actions_and_preserve_failed_
     use crate::ui::test::TestWindowExt as _;
     let handle = open_workspace(cx);
     let blocker =
-        std::env::temp_dir().join(format!("screenshots-preset-blocker-{}", std::process::id()));
+        std::env::temp_dir().join(format!("shotlet-preset-blocker-{}", std::process::id()));
     std::fs::write(&blocker, b"not a folder").unwrap();
     let preset = app_core::RegionPreset::new(
         "Small",
@@ -1878,7 +1878,7 @@ fn open_image_cancel_and_invalid_input_release_admission(cx: &mut TestAppContext
 #[gpui::test]
 fn open_image_preserves_source_and_opens_without_output(cx: &mut TestAppContext) {
     let handle = open_workspace(cx);
-    let root = std::env::temp_dir().join(format!("screenshots-open-image-{}", std::process::id()));
+    let root = std::env::temp_dir().join(format!("shotlet-open-image-{}", std::process::id()));
     std::fs::create_dir_all(&root).unwrap();
     let path = root.join("original.png");
     image::RgbImage::from_pixel(3, 2, image::Rgb([12, 34, 56]))
@@ -1918,7 +1918,7 @@ fn open_image_preserves_source_and_opens_without_output(cx: &mut TestAppContext)
 fn library_open_image_opens_webp_without_importing_or_writing_output(cx: &mut TestAppContext) {
     let handle = open_workspace(cx);
     let root =
-        std::env::temp_dir().join(format!("screenshots-library-open-{}", std::process::id()));
+        std::env::temp_dir().join(format!("shotlet-library-open-{}", std::process::id()));
     std::fs::create_dir_all(&root).unwrap();
     let path = root.join("original.webp");
     let pixels = image::RgbaImage::from_pixel(3, 2, image::Rgba([12, 34, 56, 78]));
@@ -1978,7 +1978,7 @@ fn drop_paths(handle: WindowHandle<CaptureWorkspace>, paths: &[PathBuf], cx: &mu
 #[gpui::test]
 fn file_drop_validates_admission_and_opens_one_image_without_output(cx: &mut TestAppContext) {
     let handle = open_workspace(cx);
-    let root = std::env::temp_dir().join(format!("screenshots-drop-image-{}", std::process::id()));
+    let root = std::env::temp_dir().join(format!("shotlet-drop-image-{}", std::process::id()));
     std::fs::create_dir_all(&root).unwrap();
     let path = root.join("original.webp");
     image::RgbaImage::from_pixel(3, 2, image::Rgba([12, 34, 56, 78]))
@@ -2042,7 +2042,7 @@ fn output_profile_failure_preserves_active_choice_and_rejects_multi_image_output
 ) {
     let handle = open_workspace(cx);
     let blocker = std::env::temp_dir().join(format!(
-        "screenshots-profile-blocker-{}",
+        "shotlet-profile-blocker-{}",
         std::process::id()
     ));
     std::fs::write(&blocker, b"not a directory").unwrap();
@@ -2144,7 +2144,7 @@ fn active_window_countdown_can_cancel_without_starting_capture(cx: &mut TestAppC
 fn capture_delay_validates_applies_snapshots_and_releases_input(cx: &mut TestAppContext) {
     let handle = open_workspace(cx);
     let blocker =
-        std::env::temp_dir().join(format!("screenshots-delay-blocker-{}", std::process::id()));
+        std::env::temp_dir().join(format!("shotlet-delay-blocker-{}", std::process::id()));
     std::fs::write(&blocker, b"not a folder").unwrap();
     handle
         .update(cx, |this, _, cx| {
@@ -2455,7 +2455,7 @@ fn stale_library_menu_cannot_mutate_a_new_page(cx: &mut TestAppContext) {
 #[gpui::test]
 fn library_decodes_visible_page_thumbnails_and_releases_them(cx: &mut TestAppContext) {
     let handle = open_workspace(cx);
-    let root = std::env::temp_dir().join(format!("screenshots-gallery-{}", std::process::id()));
+    let root = std::env::temp_dir().join(format!("shotlet-gallery-{}", std::process::id()));
     std::fs::create_dir_all(&root).unwrap();
     let database = root.join("history.sqlite3");
     let mut paths = Vec::new();
@@ -2570,7 +2570,7 @@ fn library_decodes_visible_page_thumbnails_and_releases_them(cx: &mut TestAppCon
 fn library_thumbnail_admission_survives_refresh_hide_and_reopen(cx: &mut TestAppContext) {
     let handle = open_workspace(cx);
     let root = std::env::temp_dir().join(format!(
-        "screenshots-thumbnail-admission-{}-{}",
+        "shotlet-thumbnail-admission-{}-{}",
         std::process::id(),
         std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
@@ -2674,7 +2674,7 @@ fn library_thumbnail_quit_cancels_and_waits_for_the_queued_worker(cx: &mut TestA
     for resident in [false, true] {
         let handle = open_workspace(cx);
         let path = std::env::temp_dir().join(format!(
-            "screenshots-thumbnail-quit-{}-{}-{resident}.png",
+            "shotlet-thumbnail-quit-{}-{}-{resident}.png",
             std::process::id(),
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
@@ -3191,7 +3191,7 @@ fn output_task_profiles_apply_on_capture_without_persisting_the_session_profile(
 ) {
     let handle = open_workspace(cx);
     let blocker = std::env::temp_dir().join(format!(
-        "screenshots-output-task-blocker-{}",
+        "shotlet-output-task-blocker-{}",
         std::process::id()
     ));
     std::fs::write(&blocker, b"not a directory").unwrap();
@@ -3282,7 +3282,7 @@ fn output_task_profiles_apply_on_capture_without_persisting_the_session_profile(
 fn upload_configuration_export_writes_a_chosen_file_without_importing(cx: &mut TestAppContext) {
     let handle = open_workspace(cx);
     let root = std::env::temp_dir().join(format!(
-        "screenshots-upload-config-ui-{}",
+        "shotlet-upload-config-ui-{}",
         std::process::id()
     ));
     std::fs::create_dir_all(&root).unwrap();
@@ -3401,7 +3401,7 @@ fn upload_configuration_export_writes_a_chosen_file_without_importing(cx: &mut T
 #[gpui::test]
 fn sharex_import_applies_a_session_destination_without_writing_settings(cx: &mut TestAppContext) {
     let handle = open_workspace(cx);
-    let root = std::env::temp_dir().join(format!("screenshots-sharex-ui-{}", std::process::id()));
+    let root = std::env::temp_dir().join(format!("shotlet-sharex-ui-{}", std::process::id()));
     std::fs::create_dir_all(&root).unwrap();
     let profile = root.join("host.sxcu");
     std::fs::write(
@@ -3492,7 +3492,7 @@ fn sharex_import_applies_a_session_destination_without_writing_settings(cx: &mut
 fn sharex_export_writes_a_chosen_file_without_secrets(cx: &mut TestAppContext) {
     let handle = open_workspace(cx);
     let root = std::env::temp_dir().join(format!(
-        "screenshots-sharex-export-ui-{}",
+        "shotlet-sharex-export-ui-{}",
         std::process::id()
     ));
     std::fs::create_dir_all(&root).unwrap();
@@ -3587,7 +3587,7 @@ fn load_destination_applies_custom_headers_without_uploading_or_persisting(
     cx: &mut TestAppContext,
 ) {
     let handle = open_workspace(cx);
-    let root = std::env::temp_dir().join(format!("screenshots-headers-ui-{}", std::process::id()));
+    let root = std::env::temp_dir().join(format!("shotlet-headers-ui-{}", std::process::id()));
     std::fs::create_dir_all(&root).unwrap();
     let profile = root.join("destination.json");
     std::fs::write(
@@ -3596,7 +3596,7 @@ fn load_destination_applies_custom_headers_without_uploading_or_persisting(
             "url": "https://headers.invalid/upload",
             "field": "file",
             "json_pointer": "/url",
-            "headers": { "X-Client": "screenshots" }
+            "headers": { "X-Client": "Shotlet" }
         }"#,
     )
     .unwrap();
@@ -3654,7 +3654,7 @@ fn load_destination_applies_custom_headers_without_uploading_or_persisting(
                     .request_headers()
                     .get("X-Client")
                     .map(String::as_str),
-                Some("screenshots")
+                Some("Shotlet")
             );
             assert!(this.upload_status.contains("Session only"));
             assert!(this.upload_url.is_none());
@@ -3676,7 +3676,7 @@ fn load_destination_applies_query_parameters_without_uploading_or_persisting(
     cx: &mut TestAppContext,
 ) {
     let handle = open_workspace(cx);
-    let root = std::env::temp_dir().join(format!("screenshots-query-ui-{}", std::process::id()));
+    let root = std::env::temp_dir().join(format!("shotlet-query-ui-{}", std::process::id()));
     std::fs::create_dir_all(&root).unwrap();
     let profile = root.join("destination.json");
     std::fs::write(
@@ -3763,7 +3763,7 @@ fn load_destination_applies_query_parameters_without_uploading_or_persisting(
 #[gpui::test]
 fn load_destination_applies_form_fields_without_uploading_or_persisting(cx: &mut TestAppContext) {
     let handle = open_workspace(cx);
-    let root = std::env::temp_dir().join(format!("screenshots-form-ui-{}", std::process::id()));
+    let root = std::env::temp_dir().join(format!("shotlet-form-ui-{}", std::process::id()));
     std::fs::create_dir_all(&root).unwrap();
     let profile = root.join("destination.json");
     std::fs::write(
@@ -3848,7 +3848,7 @@ fn load_destination_applies_form_fields_without_uploading_or_persisting(cx: &mut
 fn load_destination_applies_json_body_without_uploading_or_persisting(cx: &mut TestAppContext) {
     let handle = open_workspace(cx);
     let root =
-        std::env::temp_dir().join(format!("screenshots-json-body-ui-{}", std::process::id()));
+        std::env::temp_dir().join(format!("shotlet-json-body-ui-{}", std::process::id()));
     std::fs::create_dir_all(&root).unwrap();
     let profile = root.join("destination.json");
     std::fs::write(
@@ -3939,7 +3939,7 @@ fn load_destination_applies_composed_result_link_without_uploading_or_persisting
 ) {
     let handle = open_workspace(cx);
     let root = std::env::temp_dir().join(format!(
-        "screenshots-composed-link-ui-{}",
+        "shotlet-composed-link-ui-{}",
         std::process::id()
     ));
     std::fs::create_dir_all(&root).unwrap();
@@ -4027,7 +4027,7 @@ fn load_destination_applies_extra_result_urls_without_uploading_or_persisting(
 ) {
     let handle = open_workspace(cx);
     let root =
-        std::env::temp_dir().join(format!("screenshots-extra-links-ui-{}", std::process::id()));
+        std::env::temp_dir().join(format!("shotlet-extra-links-ui-{}", std::process::id()));
     std::fs::create_dir_all(&root).unwrap();
     let profile = root.join("destination.json");
     std::fs::write(
@@ -4128,7 +4128,7 @@ fn load_destination_applies_extra_result_urls_without_uploading_or_persisting(
 fn load_destination_applies_regex_result_without_uploading_or_persisting(cx: &mut TestAppContext) {
     let handle = open_workspace(cx);
     let root =
-        std::env::temp_dir().join(format!("screenshots-regex-link-ui-{}", std::process::id()));
+        std::env::temp_dir().join(format!("shotlet-regex-link-ui-{}", std::process::id()));
     std::fs::create_dir_all(&root).unwrap();
     let profile = root.join("destination.json");
     std::fs::write(
@@ -4209,7 +4209,7 @@ fn load_destination_applies_regex_result_without_uploading_or_persisting(cx: &mu
 #[gpui::test]
 fn load_destination_applies_xml_result_without_uploading_or_persisting(cx: &mut TestAppContext) {
     let handle = open_workspace(cx);
-    let root = std::env::temp_dir().join(format!("screenshots-xml-link-ui-{}", std::process::id()));
+    let root = std::env::temp_dir().join(format!("shotlet-xml-link-ui-{}", std::process::id()));
     std::fs::create_dir_all(&root).unwrap();
     let profile = root.join("destination.json");
     std::fs::write(
@@ -4357,7 +4357,7 @@ fn upload_image_accepts_unsaved_capture_without_writing_library(cx: &mut TestApp
 fn settings_backup_export_writes_a_chosen_file_without_importing(cx: &mut TestAppContext) {
     let handle = open_workspace(cx);
     let root = std::env::temp_dir().join(format!(
-        "screenshots-settings-backup-ui-{}",
+        "shotlet-settings-backup-ui-{}",
         std::process::id()
     ));
     std::fs::create_dir_all(&root).unwrap();
@@ -4914,7 +4914,7 @@ fn bounded_clipboard_offer_opens_existing_editor_without_clipboard_or_disk_outpu
 ) {
     let handle = open_workspace(cx);
     let root = std::env::temp_dir().join(format!(
-        "screenshots-ui-offer-{}",
+        "shotlet-ui-offer-{}",
         std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap()
@@ -5025,7 +5025,7 @@ fn native_encoded_drop_negotiates_without_decode_then_opens_exact_pixels(cx: &mu
     use gpui::InputEvent as _;
     let handle = open_workspace(cx);
     let root = std::env::temp_dir().join(format!(
-        "screenshots-ui-raw-drop-{}",
+        "shotlet-ui-raw-drop-{}",
         std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap()
@@ -5255,7 +5255,7 @@ fn newer_image_input_finishing_cannot_resurrect_an_old_native_drop(cx: &mut Test
 fn history_previews_preserve_all_failed_capture_sources(cx: &mut TestAppContext) {
     let handle = open_workspace(cx);
     let root = std::env::temp_dir().join(format!(
-        "screenshots-unsaved-preview-{}",
+        "shotlet-unsaved-preview-{}",
         app_core::cuid2(24)
     ));
     std::fs::create_dir(&root).unwrap();
@@ -6142,7 +6142,7 @@ impl Selection {
     /// Save only: these tests must never touch the real clipboard.
     fn open(name: &str, setup: SelectionSetup, cx: &mut TestAppContext) -> Self {
         let folder = std::env::temp_dir().join(format!(
-            "screenshots-selection-{name}-{}",
+            "shotlet-selection-{name}-{}",
             std::process::id()
         ));
         std::fs::create_dir_all(&folder).unwrap();

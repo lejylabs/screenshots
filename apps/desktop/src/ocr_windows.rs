@@ -217,14 +217,14 @@ mod tests {
                 "--nocapture",
                 "--quiet",
             ])
-            .env("SCREENSHOTS_OCR_FIXTURE", mode);
+            .env("SHOTLET_OCR_FIXTURE", mode);
         command
     }
 
     #[test]
     #[ignore = "subprocess fixture invoked by Windows OCR tests"]
     fn engine_fixture() {
-        let Ok(mode) = std::env::var("SCREENSHOTS_OCR_FIXTURE") else {
+        let Ok(mode) = std::env::var("SHOTLET_OCR_FIXTURE") else {
             return;
         };
         if mode == "hold" {
@@ -253,7 +253,7 @@ mod tests {
                 let mut command = fixture("hold");
                 let mut child = command.stdin(Stdio::null()).spawn().unwrap();
                 std::fs::write(
-                    std::env::var_os("SCREENSHOTS_OCR_PID").unwrap(),
+                    std::env::var_os("SHOTLET_OCR_PID").unwrap(),
                     child.id().to_string(),
                 )
                 .unwrap();
@@ -270,7 +270,7 @@ mod tests {
     fn nonexistent_absolute_engine_path_reports_unavailable() {
         let missing = std::env::temp_dir()
             .join(format!(
-                "screenshots-ocr-missing-{}-{}",
+                "shotlet-ocr-missing-{}-{}",
                 std::process::id(),
                 std::time::SystemTime::now()
                     .duration_since(std::time::UNIX_EPOCH)
@@ -305,7 +305,7 @@ mod tests {
             System::Threading::{OpenProcess, PROCESS_SYNCHRONIZE, WaitForSingleObject},
         };
         let pid_file = std::env::temp_dir().join(format!(
-            "screenshots-ocr-descendant-{}-{}.pid",
+            "shotlet-ocr-descendant-{}-{}.pid",
             std::process::id(),
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
@@ -313,7 +313,7 @@ mod tests {
                 .as_nanos()
         ));
         let mut command = fixture("descendant");
-        command.env("SCREENSHOTS_OCR_PID", &pid_file);
+        command.env("SHOTLET_OCR_PID", &pid_file);
         let start = Instant::now();
         let error = run_command(command, b"input\n".to_vec(), Duration::from_secs(3)).unwrap_err();
         assert!(error.to_string().contains("deadline"));

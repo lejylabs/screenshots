@@ -38,7 +38,7 @@ struct Folder(PathBuf);
 impl Folder {
     fn new() -> Self {
         use std::os::unix::fs::PermissionsExt;
-        let path = std::env::temp_dir().join(format!("screenshots-pw-{}", uuid::Uuid::new_v4()));
+        let path = std::env::temp_dir().join(format!("shotlet-pw-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir(&path).unwrap();
         std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o700)).unwrap();
         Self(path)
@@ -305,7 +305,7 @@ fn portal(address: &str, root: &Path, node: u32, serial: u64) -> Portal {
                     let fd = if mode == "invalid-fd" {
                         std::fs::File::open("/dev/null").unwrap().into_raw_fd()
                     } else {
-                        std::os::unix::net::UnixStream::connect(root.join("screenshots-private"))
+                        std::os::unix::net::UnixStream::connect(root.join("shotlet-private"))
                             .unwrap()
                             .into_raw_fd()
                     };
@@ -368,7 +368,7 @@ fn configuration(root: &Path) -> Result<PathBuf> {
     std::fs::write(
         &path,
         r#"
-context.properties = { core.daemon = true core.name = screenshots-private support.dbus = false mem.warn-mlock = false }
+context.properties = { core.daemon = true core.name = shotlet-private support.dbus = false mem.warn-mlock = false }
 context.spa-libs = { support.* = support/libspa-support }
 context.modules = [ { name = libpipewire-module-protocol-native } { name = libpipewire-module-access args = { access.force = unrestricted } } { name = libpipewire-module-spa-node-factory } { name = libpipewire-module-client-node } { name = libpipewire-module-link-factory } { name = libpipewire-module-adapter } ]
 context.objects = [ { factory = spa-node-factory args = { factory.name = support.node.driver node.name = Dummy-Driver node.group = pipewire.dummy priority.driver = 20000 } } ]
@@ -400,7 +400,7 @@ fn private(command: &mut Command, root: &Path, address: &str) {
         .env("XDG_SESSION_TYPE", "wayland")
         .env_remove("DISPLAY")
         .env_remove("AT_SPI_BUS_ADDRESS")
-        .env_remove("SCREENSHOTS_TASK_CLIPBOARD")
+        .env_remove("SHOTLET_TASK_CLIPBOARD")
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
@@ -467,7 +467,7 @@ fn expected(x: u32, y: u32) -> [u8; 4] {
 }
 
 fn negotiation_mode() -> Result<Option<String>> {
-    let Ok(mode) = std::env::var("SCREENSHOTS_PORTAL_NEGOTIATION") else {
+    let Ok(mode) = std::env::var("SHOTLET_PORTAL_NEGOTIATION") else {
         return Ok(None);
     };
     ensure!(
@@ -504,7 +504,7 @@ fn negotiation_case(
     } else {
         *portal.mode.lock().unwrap() = "v6".into();
         let output = root.join("negotiated.png");
-        let mut command = Command::new(env!("CARGO_BIN_EXE_screenshots"));
+        let mut command = Command::new(env!("CARGO_BIN_EXE_shotlet"));
         private(&mut command, root, address);
         command
             .args(["capture-portal", "display"])
@@ -571,7 +571,7 @@ fn negotiation_case(
     Ok(())
 }
 fn color_fixture() -> Result<Option<serde_json::Value>> {
-    let name = match std::env::var("SCREENSHOTS_PORTAL_COLOR") {
+    let name = match std::env::var("SHOTLET_PORTAL_COLOR") {
         Ok(name) => name,
         Err(_) if negotiation_mode()?.as_deref() == Some("tagged-dual") => "portal-linear16".into(),
         Err(_) => return Ok(None),
@@ -595,14 +595,14 @@ fn color_case(root: &Path, address: &str, portal: &Portal, case: &serde_json::Va
     *portal.mode.lock().unwrap() = "v6".into();
     let expected: Vec<u8> = serde_json::from_value(case["rgba"].clone())?;
     let output = root.join("native-color.png");
-    let mut command = Command::new(env!("CARGO_BIN_EXE_screenshots"));
+    let mut command = Command::new(env!("CARGO_BIN_EXE_shotlet"));
     private(&mut command, root, address);
     command
         .args(["capture-portal", "display"])
         .arg(&output)
         .args(["--cursor", "exclude"]);
     let result = run(&mut command, Duration::from_secs(25))?;
-    if std::env::var("SCREENSHOTS_PORTAL_COLOR_OMIT").is_ok() {
+    if std::env::var("SHOTLET_PORTAL_COLOR_OMIT").is_ok() {
         ensure!(
             !result.status.success() && !output.exists(),
             "Missing native color proof published pixels"
@@ -633,7 +633,7 @@ fn color_case(root: &Path, address: &str, portal: &Portal, case: &serde_json::Va
         "Native color still retained permission session"
     );
     let video = root.join("native-color.mkv");
-    let mut command = Command::new(env!("CARGO_BIN_EXE_screenshots"));
+    let mut command = Command::new(env!("CARGO_BIN_EXE_shotlet"));
     private(&mut command, root, address);
     command
         .args(["record", "portal-display"])
@@ -717,7 +717,7 @@ fn portal_cli_preflight_refuses_invalid_inputs_before_permission_access() -> Res
             "Usage:",
         ),
     ] {
-        let mut command = Command::new(env!("CARGO_BIN_EXE_screenshots"));
+        let mut command = Command::new(env!("CARGO_BIN_EXE_shotlet"));
         private(
             &mut command,
             &root.0,
@@ -748,9 +748,9 @@ fn portal_cli_preflight_refuses_invalid_inputs_before_permission_access() -> Res
 #[test]
 #[ignore = "explicit private D-Bus/PipeWire generated-pixel E2E; no user session"]
 fn portal_memory_capture_uses_the_authorized_fd_and_exact_serial() -> Result<()> {
-    let performance = std::env::var("SCREENSHOTS_PORTAL_PERFORMANCE").as_deref() == Ok("1");
-    let finite = std::env::var("SCREENSHOTS_PORTAL_FINITE").as_deref() == Ok("1");
-    let analysis = std::env::var("SCREENSHOTS_PORTAL_ANALYSIS").as_deref() == Ok("1");
+    let performance = std::env::var("SHOTLET_PORTAL_PERFORMANCE").as_deref() == Ok("1");
+    let finite = std::env::var("SHOTLET_PORTAL_FINITE").as_deref() == Ok("1");
+    let analysis = std::env::var("SHOTLET_PORTAL_ANALYSIS").as_deref() == Ok("1");
     ensure!(
         !analysis || (!performance && !finite),
         "Run analysis separately from timing/freshness modes"
@@ -816,7 +816,7 @@ fn portal_memory_capture_uses_the_authorized_fd_and_exact_serial() -> Result<()>
         .stderr(Stdio::null());
     let _server = ChildGuard(server.spawn()?);
     let until = Instant::now() + Duration::from_secs(5);
-    while !root.0.join("screenshots-private").exists() {
+    while !root.0.join("shotlet-private").exists() {
         ensure!(Instant::now() < until, "Private server not ready");
         std::thread::sleep(Duration::from_millis(5));
     }
@@ -824,9 +824,9 @@ fn portal_memory_capture_uses_the_authorized_fd_and_exact_serial() -> Result<()>
     private(&mut publisher, &root.0, address);
     publisher
         .args(["--exact", "pipewire_publisher_fixture", "--nocapture"])
-        .env("SCREENSHOTS_PORTAL_PUBLISHER", &root.0)
+        .env("SHOTLET_PORTAL_PUBLISHER", &root.0)
         .env(
-            "SCREENSHOTS_PORTAL_WIDTH",
+            "SHOTLET_PORTAL_WIDTH",
             if analysis {
                 "512"
             } else if performance {
@@ -838,7 +838,7 @@ fn portal_memory_capture_uses_the_authorized_fd_and_exact_serial() -> Result<()>
             },
         )
         .env(
-            "SCREENSHOTS_PORTAL_HEIGHT",
+            "SHOTLET_PORTAL_HEIGHT",
             if analysis {
                 "384"
             } else if performance {
@@ -849,7 +849,7 @@ fn portal_memory_capture_uses_the_authorized_fd_and_exact_serial() -> Result<()>
                 "3"
             },
         )
-        .env("PIPEWIRE_REMOTE", "screenshots-private")
+        .env("PIPEWIRE_REMOTE", "shotlet-private")
         .stdout(Stdio::null())
         .stderr(Stdio::null());
     let _publisher = ChildGuard(publisher.spawn()?);
@@ -901,7 +901,7 @@ fn portal_memory_capture_uses_the_authorized_fd_and_exact_serial() -> Result<()>
         eprintln!("Private portal case {mode}");
         *portal.mode.lock().unwrap() = mode.into();
         let output = root.0.join(format!("out-{index}.png"));
-        let mut command = Command::new(env!("CARGO_BIN_EXE_screenshots"));
+        let mut command = Command::new(env!("CARGO_BIN_EXE_shotlet"));
         private(&mut command, &root.0, address);
         command
             .args([
@@ -954,7 +954,7 @@ fn portal_memory_capture_uses_the_authorized_fd_and_exact_serial() -> Result<()>
     let stall = root.0.join("stall");
     std::fs::write(&stall, b"generated stalled source")?;
     let lost_output = root.0.join("lost.png");
-    let mut command = Command::new(env!("CARGO_BIN_EXE_screenshots"));
+    let mut command = Command::new(env!("CARGO_BIN_EXE_shotlet"));
     private(&mut command, &root.0, address);
     command
         .args(["capture-portal", "display"])
@@ -1002,7 +1002,7 @@ fn portal_memory_capture_uses_the_authorized_fd_and_exact_serial() -> Result<()>
     }
     ensure!(!lost_output.exists(), "Parent loss published a late frame");
     let timeout_output = root.0.join("timeout.png");
-    let mut command = Command::new(env!("CARGO_BIN_EXE_screenshots"));
+    let mut command = Command::new(env!("CARGO_BIN_EXE_shotlet"));
     private(&mut command, &root.0, address);
     command
         .args(["capture-portal", "display"])
@@ -1031,7 +1031,7 @@ fn portal_memory_capture_uses_the_authorized_fd_and_exact_serial() -> Result<()>
             &serde_json::json!({"version":1,"source":{"type":"portal","source":"window"},"recipe":recipe,"actions":[{"type":"save","path":task_output}]}),
         )?,
     )?;
-    let mut command = Command::new(env!("CARGO_BIN_EXE_screenshots"));
+    let mut command = Command::new(env!("CARGO_BIN_EXE_shotlet"));
     private(&mut command, &root.0, address);
     command.args(["task", "run"]).arg(&profile);
     let result = run(&mut command, Duration::from_secs(25))?;
@@ -1053,7 +1053,7 @@ fn portal_memory_capture_uses_the_authorized_fd_and_exact_serial() -> Result<()>
     }
     let before = portal.observed.lock().unwrap().calls.len();
     let legacy = root.0.join("legacy.png");
-    let mut command = Command::new(env!("CARGO_BIN_EXE_screenshots"));
+    let mut command = Command::new(env!("CARGO_BIN_EXE_shotlet"));
     private(&mut command, &root.0, address);
     command
         .args(["capture-task", "display", "123"])
@@ -1069,7 +1069,7 @@ fn portal_memory_capture_uses_the_authorized_fd_and_exact_serial() -> Result<()>
     let consumer = root.0.join("consumer");
     let _ = std::fs::remove_file(&consumer);
     let removed_output = root.0.join("removed.png");
-    let mut command = Command::new(env!("CARGO_BIN_EXE_screenshots"));
+    let mut command = Command::new(env!("CARGO_BIN_EXE_shotlet"));
     private(&mut command, &root.0, address);
     command
         .args(["capture-portal", "display"])
@@ -1126,13 +1126,13 @@ fn portal_memory_capture_uses_the_authorized_fd_and_exact_serial() -> Result<()>
 
 #[test]
 fn pipewire_publisher_fixture() -> Result<()> {
-    let Some(root) = std::env::var_os("SCREENSHOTS_PORTAL_PUBLISHER") else {
+    let Some(root) = std::env::var_os("SHOTLET_PORTAL_PUBLISHER") else {
         return Ok(());
     };
     let root = PathBuf::from(root);
     ensure!(
         std::env::var_os("PIPEWIRE_RUNTIME_DIR").as_deref() == Some(root.as_os_str())
-            && std::env::var("PIPEWIRE_REMOTE").as_deref() == Ok("screenshots-private")
+            && std::env::var("PIPEWIRE_REMOTE").as_deref() == Ok("shotlet-private")
             && root.join("private.conf").is_file(),
         "Publisher requires its explicit private server"
     );
@@ -1141,9 +1141,9 @@ fn pipewire_publisher_fixture() -> Result<()> {
 fn performance_case(root: &Path, address: &str, portal: &Portal) -> Result<()> {
     use sha2::{Digest, Sha256};
     use std::io::Read;
-    let binary = std::env::var_os("SCREENSHOTS_PORTAL_BINARY")
+    let binary = std::env::var_os("SHOTLET_PORTAL_BINARY")
         .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from(env!("CARGO_BIN_EXE_screenshots")));
+        .unwrap_or_else(|| PathBuf::from(env!("CARGO_BIN_EXE_shotlet")));
     let image = std::fs::metadata(&binary)?;
     use std::os::unix::fs::MetadataExt;
     let identity = (image.dev(), image.ino());
@@ -1210,7 +1210,7 @@ fn performance_case(root: &Path, address: &str, portal: &Portal) -> Result<()> {
         "capture":percentiles(capture.clone()),"cli_including_png":percentiles(total.clone()),"capture_ms":capture,"cli_including_png_ms":total,
         "exact_generated_pixels":true,"authorized_remote_fd":true,"serial_targeting":true,"sessions_closed":true,"hardware_acceptance":false,
         "scope":"Private mock permission selection and software source; capture elapsed includes portal/PipeWire setup and first frame; CLI includes worker transfer and final PNG output. No native compositor/user permission latency acceptance."});
-    if let Some(path) = std::env::var_os("SCREENSHOTS_PORTAL_REPORT") {
+    if let Some(path) = std::env::var_os("SHOTLET_PORTAL_REPORT") {
         std::fs::write(path, serde_json::to_vec_pretty(&result)?)?;
     }
     eprintln!("{result}");
@@ -1219,8 +1219,8 @@ fn performance_case(root: &Path, address: &str, portal: &Portal) -> Result<()> {
 fn publisher(root: &Path) -> Result<()> {
     use pipewire::{self as pw, properties::properties, spa};
     use std::{cell::RefCell, rc::Rc};
-    let width = std::env::var("SCREENSHOTS_PORTAL_WIDTH")?.parse::<u32>()?;
-    let height = std::env::var("SCREENSHOTS_PORTAL_HEIGHT")?.parse::<u32>()?;
+    let width = std::env::var("SHOTLET_PORTAL_WIDTH")?.parse::<u32>()?;
+    let height = std::env::var("SHOTLET_PORTAL_HEIGHT")?.parse::<u32>()?;
     app_core::validate_image_size(width, height)?;
     let color = color_fixture()?;
     let negotiation = negotiation_mode()?;
@@ -1256,7 +1256,7 @@ fn publisher(root: &Path) -> Result<()> {
                 .collect())
         })
         .transpose()?;
-    let payload = if std::env::var("SCREENSHOTS_PORTAL_ANALYSIS").as_deref() == Ok("1") {
+    let payload = if std::env::var("SHOTLET_PORTAL_ANALYSIS").as_deref() == Ok("1") {
         ensure!(
             (width, height) == (512, 384) && payload.is_none(),
             "Invalid private analysis publisher dimensions"
@@ -1319,13 +1319,13 @@ fn publisher(root: &Path) -> Result<()> {
     let stream = pw::stream::StreamRc::new(
         core.clone(),
         "fixture-pixels",
-        properties! {"media.type"=>"Video","media.category"=>"Capture","media.class"=>"Video/Source","node.name"=>"screenshots-fixture-source","node.driver"=>"true","node.always-process"=>"true"},
+        properties! {"media.type"=>"Video","media.category"=>"Capture","media.class"=>"Video/Source","node.name"=>"shotlet-fixture-source","node.driver"=>"true","node.always-process"=>"true"},
     )?;
     let format = Rc::new(RefCell::new(None));
     let fmt = format.clone();
     let root_path = root.to_owned();
     let negotiated_log = root.join("negotiated-format.json");
-    let finite = std::env::var("SCREENSHOTS_PORTAL_FINITE").as_deref() == Ok("1");
+    let finite = std::env::var("SHOTLET_PORTAL_FINITE").as_deref() == Ok("1");
     let mut freshness_mode = String::new();
     let mut freshness_frames = 0u32;
     let mut last_pts = 0i64;
@@ -1582,7 +1582,7 @@ fn publisher(root: &Path) -> Result<()> {
                 transfer,
             ),
         ] {
-            let omit = std::env::var("SCREENSHOTS_PORTAL_COLOR_OMIT").ok();
+            let omit = std::env::var("SHOTLET_PORTAL_COLOR_OMIT").ok();
             let omitted_key = match omit.as_deref() {
                 Some("range") => {
                     Some(spa::param::format::FormatProperties::VideoColorRange.as_raw())
@@ -1711,7 +1711,7 @@ fn publisher(root: &Path) -> Result<()> {
                 .unwrap();
             }
             if object.type_ == pw::types::ObjectType::Node {
-                if props.get("node.name") == Some("screenshots-fixture-source") {
+                if props.get("node.name") == Some("shotlet-fixture-source") {
                     let serial = props.get("object.serial").unwrap().parse::<u64>().unwrap();
                     graph.source = Some((object.id, serial));
                     std::fs::write(
@@ -1719,7 +1719,7 @@ fn publisher(root: &Path) -> Result<()> {
                         serde_json::json!({"node":object.id,"serial":serial}).to_string(),
                     )
                     .unwrap();
-                } else if props.get("node.name") == Some("screenshots-one-frame") {
+                } else if props.get("node.name") == Some("shotlet-one-frame") {
                     let id = object.id;
                     let node: pw::node::Node = access.upgrade().unwrap().bind(object).unwrap();
                     let observed = Rc::downgrade(&events);
@@ -1796,7 +1796,7 @@ fn finite_case(root: &Path, address: &str, portal: &Portal) -> Result<()> {
         }
         .into();
         let output = root.join(format!("finite.{extension}"));
-        let mut command = Command::new(env!("CARGO_BIN_EXE_screenshots"));
+        let mut command = Command::new(env!("CARGO_BIN_EXE_shotlet"));
         private(&mut command, root, address);
         let initial_calls = portal.observed.lock().unwrap().calls.len();
         command.args(["record", mode]).arg(&output).args([
@@ -1901,7 +1901,7 @@ fn finite_case(root: &Path, address: &str, portal: &Portal) -> Result<()> {
         Ok(())
     });
     let output = root.join("manual.png");
-    let mut command = Command::new(env!("CARGO_BIN_EXE_screenshots"));
+    let mut command = Command::new(env!("CARGO_BIN_EXE_shotlet"));
     private(&mut command, root, address);
     command
         .args(["scroll-capture-portal", "window"])
@@ -1957,7 +1957,7 @@ fn finite_case(root: &Path, address: &str, portal: &Portal) -> Result<()> {
             &serde_json::json!({"version":1,"source":{"type":"portal_scroll","request":{"stream":{"source":"window","cursor":"exclude","width":16,"height":12},"frames":2,"interval_ms":100,"minimum_overlap":4}},"actions":[{"type":"save","path":task_output}]}),
         )?,
     )?;
-    let mut task = Command::new(env!("CARGO_BIN_EXE_screenshots"));
+    let mut task = Command::new(env!("CARGO_BIN_EXE_shotlet"));
     private(&mut task, root, address);
     task.args(["task", "run"]).arg(profile);
     let result = run(&mut task, Duration::from_secs(10))?;
@@ -1969,7 +1969,7 @@ fn finite_case(root: &Path, address: &str, portal: &Portal) -> Result<()> {
     for mode in ["denied", "wrong-serial", "closed", "close-error"] {
         *portal.mode.lock().unwrap() = mode.into();
         let output = root.join(format!("failed-{mode}.mkv"));
-        let mut command = Command::new(env!("CARGO_BIN_EXE_screenshots"));
+        let mut command = Command::new(env!("CARGO_BIN_EXE_shotlet"));
         private(&mut command, root, address);
         command
             .args(["record", "portal-display"])
@@ -2101,7 +2101,7 @@ fn invalid_finite_inputs() -> Vec<(Vec<&'static str>, &'static str)> {
 }
 fn assert_finite_preflight(root: &Path, address: &str, portal: Option<&Portal>) -> Result<()> {
     for (args, diagnostic) in invalid_finite_inputs() {
-        let mut command = Command::new(env!("CARGO_BIN_EXE_screenshots"));
+        let mut command = Command::new(env!("CARGO_BIN_EXE_shotlet"));
         private(&mut command, root, address);
         let before = portal.map(|portal| portal.observed.lock().unwrap().calls.len());
         command.current_dir(root).args(args);
@@ -2192,8 +2192,8 @@ fn freshness_cases(root: &Path, address: &str, portal: &Portal) -> Result<()> {
                 "--nocapture",
                 "--test-threads=1",
             ])
-            .env("SCREENSHOTS_PORTAL_FRESHNESS_CHILD", root)
-            .env("SCREENSHOTS_PORTAL_FRESHNESS_MODE", mode);
+            .env("SHOTLET_PORTAL_FRESHNESS_CHILD", root)
+            .env("SHOTLET_PORTAL_FRESHNESS_MODE", mode);
         let result = run(&mut command, Duration::from_secs(15))?;
         ensure!(
             result.status.success(),
@@ -2271,7 +2271,7 @@ fn freshness_cases(root: &Path, address: &str, portal: &Portal) -> Result<()> {
 #[ignore = "Owned private portal/PipeWire fixture subprocess only"]
 fn portal_video_freshness_fixture_child() -> Result<()> {
     let root = PathBuf::from(
-        std::env::var_os("SCREENSHOTS_PORTAL_FRESHNESS_CHILD")
+        std::env::var_os("SHOTLET_PORTAL_FRESHNESS_CHILD")
             .ok_or_else(|| anyhow::anyhow!("Missing private freshness root"))?,
     );
     ensure!(
@@ -2279,7 +2279,7 @@ fn portal_video_freshness_fixture_child() -> Result<()> {
             && root.join("private.conf").is_file(),
         "Freshness child requires its owned native server"
     );
-    let mode = std::env::var("SCREENSHOTS_PORTAL_FRESHNESS_MODE")?;
+    let mode = std::env::var("SHOTLET_PORTAL_FRESHNESS_MODE")?;
     let (sink, reader) = std::os::unix::net::UnixStream::pair()?;
     sink.set_nonblocking(true)?;
     reader.set_read_timeout(Some(Duration::from_secs(12)))?;
@@ -2409,32 +2409,32 @@ fn cli_queued_freshness_case(root: &Path, address: &str, portal: &Portal) -> Res
         &wrapper,
         r#"#!/bin/sh
 if [ "$2" = "-h" ]; then
-    : > "$SCREENSHOTS_PRIVATE_SOURCE/ready-entered"
+    : > "$SHOTLET_PRIVATE_SOURCE/ready-entered"
     attempt=0
-    while ! { expected=$(cat "$SCREENSHOTS_PRIVATE_SOURCE/freshness-mode") \
-        && grep -Eq "\"generation\": *\"$expected\"" "$SCREENSHOTS_PRIVATE_SOURCE/old-queued.json"; } 2>/dev/null
+    while ! { expected=$(cat "$SHOTLET_PRIVATE_SOURCE/freshness-mode") \
+        && grep -Eq "\"generation\": *\"$expected\"" "$SHOTLET_PRIVATE_SOURCE/old-queued.json"; } 2>/dev/null
     do
         attempt=$((attempt + 1))
         [ "$attempt" -le 500 ] || exit 71
         sleep 0.01
     done
 elif [ "$2" = "-loglevel" ]; then
-    : > "$SCREENSHOTS_PRIVATE_SOURCE/encoder-started"
+    : > "$SHOTLET_PRIVATE_SOURCE/encoder-started"
 fi
-exec "$SCREENSHOTS_PRIVATE_FFMPEG" "$@"
+exec "$SHOTLET_PRIVATE_FFMPEG" "$@"
 "#,
     )?;
     std::fs::set_permissions(&wrapper, std::fs::Permissions::from_mode(0o700))?;
     prepare_freshness_case(root, "queued-quiet")?;
     let output = root.join("queued-worker-must-not-publish.mkv");
-    let mut command = Command::new(env!("CARGO_BIN_EXE_screenshots"));
+    let mut command = Command::new(env!("CARGO_BIN_EXE_shotlet"));
     private(&mut command, root, address);
     let path =
         std::env::join_paths(std::iter::once(wrappers).chain(std::env::split_paths(&search)))?;
     command
         .env("PATH", path)
-        .env("SCREENSHOTS_PRIVATE_FFMPEG", engine)
-        .env("SCREENSHOTS_PRIVATE_SOURCE", root)
+        .env("SHOTLET_PRIVATE_FFMPEG", engine)
+        .env("SHOTLET_PRIVATE_SOURCE", root)
         .args(["record", "portal-display"])
         .arg(&output)
         .args([

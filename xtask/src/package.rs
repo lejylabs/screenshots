@@ -1,6 +1,6 @@
 //! Build a native portable archive without installing or publishing it.
 use anyhow::{Context, Result, bail, ensure};
-use screenshots_install::{TempDir, archive, open_regular, regular_bytes, set_mode, sha, sha_bytes};
+use shotlet_install::{TempDir, archive, open_regular, regular_bytes, set_mode, sha, sha_bytes};
 use serde_json::{Value, json};
 use std::{
     fs,
@@ -166,8 +166,8 @@ pub fn package(inputs: Inputs<'_>) -> Result<PathBuf> {
     let folder = staging.path().join(name);
     fs::create_dir(&folder)?;
     let suffix = if windows { ".exe" } else { "" };
-    let executable = folder.join(format!("screenshots{suffix}"));
-    let installer_copy = folder.join(format!("screenshots-install{suffix}"));
+    let executable = folder.join(format!("shotlet{suffix}"));
+    let installer_copy = folder.join(format!("shotlet-install{suffix}"));
     let digest = frozen_copy(binary, &executable)?;
     frozen_copy(installer, &installer_copy)?;
     if let Some(abi) = abi.filter(|_| target.contains("linux")) {
@@ -187,7 +187,7 @@ pub fn package(inputs: Inputs<'_>) -> Result<PathBuf> {
     fs::copy(root.join("docs/native-signing.md"), folder.join("NATIVE-SIGNING.md"))?;
     fs::copy(root.join("docs/desktop-integration.md"), folder.join("DESKTOP-INTEGRATION.md"))?;
     if target.contains("linux") {
-        fs::copy(root.join("packaging/screenshots.desktop"), folder.join("screenshots.desktop"))?;
+        fs::copy(root.join("packaging/shotlet.desktop"), folder.join("shotlet.desktop"))?;
     }
     let license_dir = folder.join("licenses");
     fs::create_dir(&license_dir)?;
@@ -242,15 +242,15 @@ pub fn main(args: &[String]) -> Result<()> {
     ensure!(target == host, "Build and package on the native target; cross-built archives need a separate runtime check");
     let prebuilt = binary.is_some();
     if !prebuilt {
-        let status = Command::new("cargo").args(["build", "--locked", "--release", "-p", "screenshots", "-p", "screenshots-install"]).current_dir(root()).status()?;
+        let status = Command::new("cargo").args(["build", "--locked", "--release", "-p", "shotlet", "-p", "shotlet-install"]).current_dir(root()).status()?;
         ensure!(status.success(), "cargo build failed");
     }
     let suffix = if host.contains("windows") { ".exe" } else { "" };
-    let binary = binary.unwrap_or_else(|| root().join(format!("target/release/screenshots{suffix}")));
-    let installer = installer.unwrap_or_else(|| binary.with_file_name(format!("screenshots-install{suffix}")));
+    let binary = binary.unwrap_or_else(|| root().join(format!("target/release/shotlet{suffix}")));
+    let installer = installer.unwrap_or_else(|| binary.with_file_name(format!("shotlet-install{suffix}")));
     let metadata: Value = serde_json::from_str(&command(&["cargo", "metadata", "--locked", "--format-version", "1", "--filter-platform", &host])?)?;
     let packages = metadata["packages"].as_array().context("metadata packages")?;
-    let version = packages.iter().find(|p| p["name"] == "screenshots").and_then(|p| p["version"].as_str()).context("screenshots version")?.to_owned();
+    let version = packages.iter().find(|p| p["name"] == "shotlet").and_then(|p| p["version"].as_str()).context("shotlet version")?.to_owned();
     let mut sorted: Vec<&Value> = packages.iter().collect();
     sorted.sort_by_key(|p| (p["name"].as_str().unwrap_or_default().to_owned(), p["version"].as_str().unwrap_or_default().to_owned()));
     let mut licenses = Vec::new();
@@ -266,7 +266,7 @@ pub fn main(args: &[String]) -> Result<()> {
         "dirty": !command(&["git", "status", "--porcelain"])?.is_empty(), "rustc": verbose, "source_date_epoch": epoch,
         "binary_input": if prebuilt { "explicit prebuilt binary" } else { "cargo build --locked --release" },
         "signing": "unsigned; native runtime acceptance is separate"});
-    let name = format!("screenshots-{version}-{host}");
+    let name = format!("shotlet-{version}-{host}");
     let path = package(Inputs { binary: &binary, installer: &installer, output: &output, name: &name, target: &host, epoch, info, licenses, abi: Some(&linux_abi) })?;
     println!("{}", path.display());
     Ok(())
@@ -278,10 +278,10 @@ pub fn smoke(archive: &Path) -> Result<Value> {
     let name = archive.file_name().context("archive name")?.to_string_lossy().into_owned();
     let checksum = String::from_utf8(regular_bytes(&archive.with_file_name(format!("{name}.sha256")), 1024)?)?;
     ensure!(checksum == format!("{}  {name}\n", sha(archive)?), "Archive checksum does not match");
-    let root = TempDir::new("screenshots-package-smoke-")?;
+    let root = TempDir::new("shotlet-package-smoke-")?;
     let folder = root.path().join("extract");
     fs::create_dir(&folder)?;
-    let extracted = screenshots_install::extract(archive, &folder)?;
+    let extracted = shotlet_install::extract(archive, &folder)?;
     let binary = folder.join(extracted.executable);
     let isolated = ["HOME", "USERPROFILE", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME", "APPDATA", "LOCALAPPDATA"];
     let mut command_env: Vec<(String, PathBuf)> = Vec::new();
@@ -298,7 +298,7 @@ pub fn smoke(archive: &Path) -> Result<Value> {
         }
         command.envs(command_env.iter().map(|(k, v)| (k, v)));
         let output = run_bounded(command, std::time::Duration::from_secs(15))?;
-        ensure!(String::from_utf8_lossy(&output).to_lowercase().contains("screenshots"), "Headless command did not identify screenshots");
+        ensure!(String::from_utf8_lossy(&output).to_lowercase().contains("shotlet"), "Headless command did not identify shotlet");
     }
     for (_, path) in &command_env {
         ensure!(fs::read_dir(path)?.next().is_none(), "Headless help/version unexpectedly wrote user state");

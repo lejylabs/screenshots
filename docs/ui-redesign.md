@@ -87,7 +87,7 @@ multiline labels with Unicode, Save only, original preservation and normal Quit.
 It never captures the desktop, uploads or copies image output to the clipboard.
 Its native window events bypass OS mouse/keyboard injection.
 
-To rerun it on Linux/X11, set `SCREENSHOTS_NATIVE_PROBE_ROOT` to an absolute path
+To rerun it on Linux/X11, set `SHOTLET_NATIVE_PROBE_ROOT` to an absolute path
 and set `XDG_CONFIG_HOME`, `XDG_DATA_HOME` and `XDG_CACHE_HOME` beneath it. Unset
 `WAYLAND_DISPLAY`, install ImageMagick, and run:
 

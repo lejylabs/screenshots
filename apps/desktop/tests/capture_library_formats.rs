@@ -10,7 +10,7 @@ struct Fixture(PathBuf);
 impl Fixture {
     fn new() -> Self {
         let path =
-            std::env::temp_dir().join(format!("screenshots-format-cli-{}", uuid::Uuid::new_v4()));
+            std::env::temp_dir().join(format!("shotlet-format-cli-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir(&path).unwrap();
         Self(path.canonicalize().unwrap())
     }
@@ -43,7 +43,7 @@ impl Fixture {
                 "Preference commands must never resolve a user known folder"
             );
         }
-        Command::new(env!("CARGO_BIN_EXE_screenshots"))
+        Command::new(env!("CARGO_BIN_EXE_shotlet"))
             .args(args)
             .current_dir(&self.0)
             .env("HOME", self.path("home"))

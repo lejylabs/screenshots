@@ -3,7 +3,7 @@
 ## Reporting a vulnerability
 
 Please do not open a public issue. Use
-[Report a vulnerability](https://github.com/lejylabs/screenshots/security/advisories/new) instead;
+[Report a vulnerability](https://github.com/lejylabs/shotlet/security/advisories/new) instead;
 only the maintainers can read it. A GitHub account is required.
 
 Helpful details are the version (bottom left in the app), the operating system, what an attacker
@@ -15,7 +15,7 @@ are named in it if you wish.
 ## Supported versions
 
 Fixes go into the next version only. Please check with the newest
-[release](https://github.com/lejylabs/screenshots/releases) or nightly build before reporting.
+[release](https://github.com/lejylabs/shotlet/releases) or nightly build before reporting.
 
 ## What matters most
 

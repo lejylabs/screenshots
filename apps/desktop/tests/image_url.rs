@@ -14,7 +14,7 @@ struct Fixture(PathBuf);
 impl Fixture {
     fn new() -> Self {
         let root =
-            std::env::temp_dir().join(format!("screenshots-image-url-{}", uuid::Uuid::new_v4()));
+            std::env::temp_dir().join(format!("shotlet-image-url-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir(&root).unwrap();
         Self(root)
     }
@@ -27,7 +27,7 @@ impl Fixture {
     fn invoke(&self, name: &str, args: &[std::ffi::OsString]) -> std::process::Output {
         let stdout = self.path("stdout");
         let stderr = self.path("stderr");
-        let mut command = Command::new(env!("CARGO_BIN_EXE_screenshots"));
+        let mut command = Command::new(env!("CARGO_BIN_EXE_shotlet"));
         command
             .arg(name)
             .args(args)
@@ -280,7 +280,7 @@ fn stalled_download_cancels_the_owned_worker_without_an_output() {
         true,
     );
     let output = f.path("canceled.png");
-    let mut command = Command::new(env!("CARGO_BIN_EXE_screenshots"));
+    let mut command = Command::new(env!("CARGO_BIN_EXE_shotlet"));
     command
         .arg("image-url")
         .args(args(&server.url, &output))

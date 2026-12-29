@@ -4,7 +4,7 @@ Author: NewtTheWolf
 Date: 2026-11-15
 Status: implemented and locally verified; full metadata semantics remain outside this inventory.
 
-Extend `screenshots image metadata INPUT` to identify PNG, JPEG or WebP by file
+Extend `shotlet image metadata INPUT` to identify PNG, JPEG or WebP by file
 signature, not extension. Preserve existing PNG JSON fields, types and values;
 object key order is not a byte-level compatibility promise. JPEG/WebP
 results include an explicit `format`, byte size, dimensions, basic encoding or

@@ -22,7 +22,7 @@ const STOP_RECORDING: &str = "Stop recording";
 const RECORD_GIF: &str = "Record GIF";
 const OPEN_FOLDER: &str = "Open screenshot folder";
 const UPLOAD_LATEST: &str = "Upload latest image";
-const SHOW: &str = "Open screenshots";
+const SHOW: &str = "Open Shotlet";
 const QUIT: &str = "Quit";
 
 fn picture(activity: TrayActivity) -> Result<Icon> {
@@ -96,7 +96,7 @@ impl SpikeTray {
             &quit,
         ])?;
         let icon = TrayIconBuilder::new()
-            .with_tooltip("screenshots")
+            .with_tooltip("Shotlet")
             .with_icon(picture(TrayActivity::Idle)?)
             .with_menu(Box::new(menu))
             // Left clicks take a screenshot or open the window; the menu belongs to the right button.

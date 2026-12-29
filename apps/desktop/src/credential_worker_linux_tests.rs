@@ -5,7 +5,7 @@
 use dbus::{arg::Variant, blocking::Connection, channel::{MatchingReceiver, Sender}, message::MatchRule, Path};
 use std::sync::atomic::AtomicUsize;
 
-const CHILD_MODE: &str = "SCREENSHOTS_CREDENTIAL_PRIVATE_CHILD";
+const CHILD_MODE: &str = "SHOTLET_CREDENTIAL_PRIVATE_CHILD";
 struct Daemon(std::process::Child);
 impl Drop for Daemon {
     fn drop(&mut self) { let _ = self.0.kill(); let _ = self.0.wait(); }
@@ -177,8 +177,8 @@ fn private_secret_service_read_write_remove_roundtrip() {
     service.finish(2);
 }
 
-const PRIORITY_CHILD: &str = "SCREENSHOTS_CREDENTIAL_PRIORITY_CAPTURE_CHILD";
-const PRIORITY_MARKER: &str = "SCREENSHOTS_CREDENTIAL_PRIORITY_CAPTURE_MARKER";
+const PRIORITY_CHILD: &str = "SHOTLET_CREDENTIAL_PRIORITY_CAPTURE_CHILD";
+const PRIORITY_MARKER: &str = "SHOTLET_CREDENTIAL_PRIORITY_CAPTURE_MARKER";
 fn priority_capture_call(enumeration: bool) -> NativeCaptureCall {
     if enumeration { NativeCaptureCall::Displays }
     else { NativeCaptureCall::HideCaptureWindow { window: 1 } }
@@ -279,7 +279,7 @@ fn credential_preemption_keeps_pending_cleanup_closed_to_every_priority() {
     settle_priority_fixture();
     struct Folder(std::path::PathBuf);
     impl Drop for Folder { fn drop(&mut self) { let _ = std::fs::remove_dir_all(&self.0); } }
-    let folder = Folder(std::env::temp_dir().join(format!("screenshots-credential-priority-{}", uuid::Uuid::new_v4())));
+    let folder = Folder(std::env::temp_dir().join(format!("shotlet-credential-priority-{}", uuid::Uuid::new_v4())));
     std::fs::create_dir(&folder.0).unwrap();
     let marker = folder.0.join("must-not-launch");
     let mut command = priority_capture_command();

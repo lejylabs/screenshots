@@ -4,7 +4,7 @@ use std::{fs, sync::atomic::AtomicUsize};
 struct Temp(PathBuf);
 impl Temp {
     fn new() -> Self {
-        let path = std::env::temp_dir().join(format!("screenshots-log-{}", uuid::Uuid::new_v4()));
+        let path = std::env::temp_dir().join(format!("shotlet-log-{}", uuid::Uuid::new_v4()));
         #[cfg_attr(windows, allow(unused_mut))]
         let mut builder = fs::DirBuilder::new();
         #[cfg(unix)]
@@ -221,17 +221,17 @@ fn live_owner_lock_and_real_write_failure_are_fail_closed() {
 
 #[test]
 fn field_predicate_filter_syntax_is_rejected_without_inspecting_values() {
-    let ordinary = level_targets(Some("warn,screenshots=trace"));
-    assert!(ordinary.would_enable("screenshots", &tracing::Level::TRACE));
+    let ordinary = level_targets(Some("warn,shotlet=trace"));
+    assert!(ordinary.would_enable("shotlet", &tracing::Level::TRACE));
     assert!(!ordinary.would_enable("other", &tracing::Level::INFO));
     for rejected in [
-        "screenshots[{token}]=trace",
-        "screenshots[span]=trace",
+        "shotlet[{token}]=trace",
+        "shotlet[span]=trace",
         "[{secret}]=trace",
     ] {
         let fallback = level_targets(Some(rejected));
-        assert!(fallback.would_enable("screenshots", &tracing::Level::INFO));
-        assert!(!fallback.would_enable("screenshots", &tracing::Level::TRACE));
+        assert!(fallback.would_enable("shotlet", &tracing::Level::INFO));
+        assert!(!fallback.would_enable("shotlet", &tracing::Level::TRACE));
     }
 }
 
@@ -492,11 +492,11 @@ unsafe impl std::alloc::GlobalAlloc for CallbackAllocator {
 fn synthetic_metadata() -> &'static Metadata<'static> {
     static META: Metadata<'static> = Metadata::new(
         "synthetic callback",
-        "screenshots",
+        "shotlet",
         tracing::Level::INFO,
         None,
         Some(1),
-        Some("screenshots::file_logging"),
+        Some("shotlet::file_logging"),
         tracing::field::FieldSet::new(&[], tracing::callsite::Identifier(&SITE)),
         tracing::metadata::Kind::EVENT,
     );

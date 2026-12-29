@@ -14,7 +14,7 @@ Record a finite rectangle from a local X11 display with separately installed
 `ffmpeg` and `ffprobe` executables:
 
 ```sh
-screenshots record x11 capture.mkv --seconds 10 --fps 15 --width 1280 --height 720 --x 0 --y 0
+shotlet record x11 capture.mkv --seconds 10 --fps 15 --width 1280 --height 720 --x 0 --y 0
 ```
 
 The new [macOS native completion](macos-capture-completion.md) adds the separately
@@ -60,8 +60,8 @@ configuration is opened by the command.
 For synthetic verification without reading desktop pixels:
 
 ```sh
-screenshots record test pattern.mkv --seconds 1 --fps 2 --width 16 --height 12
-screenshots record test pattern.gif --seconds 1 --fps 7 --width 17 --height 13
+shotlet record test pattern.mkv --seconds 1 --fps 2 --width 16 --height 12
+shotlet record test pattern.gif --seconds 1 --fps 7 --width 17 --height 13
 ```
 
 `test` mode uses FFmpeg's RGB `testsrc` pattern and does not accept offsets. The
@@ -188,7 +188,7 @@ The script installs nothing and needs Python, libX11, xauth, xdpyinfo, Xvfb,
 FFmpeg/ffprobe and an optimized application binary. Run explicitly:
 
 ```sh
-python3 scripts/test-record-cursor.py --binary target/release-fast/screenshots --xvfb /path/to/Xvfb
+python3 scripts/test-record-cursor.py --binary target/release-fast/shotlet --xvfb /path/to/Xvfb
 ```
 
 This synthetic X11 check passed without user-state writes. Physical pointer

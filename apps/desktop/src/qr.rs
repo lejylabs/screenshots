@@ -19,7 +19,7 @@ pub fn run(args: &[OsString]) -> Result<()> {
     match mode {
         Some("generate") if args.len() == 3 => generate(&args[1], Path::new(&args[2])),
         Some("scan") if args.len() == 2 => scan(Path::new(&args[1])),
-        _ => bail!("Usage: screenshots qr generate TEXT OUTPUT_PNG; screenshots qr scan INPUT"),
+        _ => bail!("Usage: shotlet qr generate TEXT OUTPUT_PNG; shotlet qr scan INPUT"),
     }
 }
 

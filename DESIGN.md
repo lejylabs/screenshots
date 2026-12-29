@@ -1,4 +1,4 @@
-# screenshots design system
+# Shotlet design system
 
 A native GPUI workbench with three appearances and color themes. The image is the work; the
 interface helps it move from capture to annotation to explicit output.

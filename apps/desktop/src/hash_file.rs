@@ -14,7 +14,7 @@ use std::{
 const MAX_FILE_BYTES: u64 = 1024 * 1024 * 1024;
 const READ_BUFFER_BYTES: usize = 64 * 1024;
 const DEADLINE: Duration = Duration::from_secs(30);
-const USAGE: &str = "Usage: screenshots hash-file FILE [--expect HEX]";
+const USAGE: &str = "Usage: shotlet hash-file FILE [--expect HEX]";
 
 pub fn run(args: &[OsString]) -> Result<()> {
     ensure!(args.len() == 1 || args.len() == 3, USAGE);

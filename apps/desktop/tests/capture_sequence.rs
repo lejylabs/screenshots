@@ -11,7 +11,7 @@ struct Fixture(PathBuf);
 impl Fixture {
     fn new() -> Self {
         let root =
-            std::env::temp_dir().join(format!("screenshots-sequence-{}", uuid::Uuid::new_v4()));
+            std::env::temp_dir().join(format!("shotlet-sequence-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir(&root).unwrap();
         Self(root)
     }
@@ -21,7 +21,7 @@ impl Fixture {
     }
 
     fn command(&self, native: bool) -> Command {
-        let mut command = Command::new(env!("CARGO_BIN_EXE_screenshots"));
+        let mut command = Command::new(env!("CARGO_BIN_EXE_shotlet"));
         command
             .arg("capture-sequence")
             .env("HOME", self.path("home"))
@@ -515,14 +515,14 @@ fn non_utf8_display_id_is_rejected_before_native_capture() {
 }
 
 #[test]
-#[ignore = "reads real desktop pixels; requires SCREENSHOTS_NATIVE_CAPTURE=1 and SCREENSHOTS_TEST_DISPLAY_ID"]
+#[ignore = "reads real desktop pixels; requires SHOTLET_NATIVE_CAPTURE=1 and SHOTLET_TEST_DISPLAY_ID"]
 fn native_cli_captures_two_explicit_stills_without_user_state() {
     assert_eq!(
-        std::env::var("SCREENSHOTS_NATIVE_CAPTURE").as_deref(),
+        std::env::var("SHOTLET_NATIVE_CAPTURE").as_deref(),
         Ok("1")
     );
-    let display_id = std::env::var_os("SCREENSHOTS_TEST_DISPLAY_ID")
-        .expect("set SCREENSHOTS_TEST_DISPLAY_ID to an ID from screenshots list displays");
+    let display_id = std::env::var_os("SHOTLET_TEST_DISPLAY_ID")
+        .expect("set SHOTLET_TEST_DISPLAY_ID to an ID from shotlet list displays");
     let fixture = Fixture::new();
     let directory = fixture.path("native");
     std::fs::create_dir(&directory).unwrap();

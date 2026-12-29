@@ -71,7 +71,7 @@ async fn ready(
 #[ignore = "opens native X11 windows with synthetic pixels; requires isolated XDG paths and ImageMagick"]
 fn native_kit_workspace_and_editor() {
     let root = PathBuf::from(
-        std::env::var_os("SCREENSHOTS_NATIVE_PROBE_ROOT").expect("explicit probe root"),
+        std::env::var_os("SHOTLET_NATIVE_PROBE_ROOT").expect("explicit probe root"),
     );
     assert!(root.is_absolute() && root.parent().is_some());
     for variable in ["XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME"] {
@@ -115,7 +115,7 @@ fn native_kit_workspace_and_editor() {
                             size(px(1060.), px(760.)),
                             cx,
                         ))),
-                        ..app_window_options("screenshots")
+                        ..app_window_options("Shotlet")
                     },
                     |window, cx| {
                         let view = cx.new(|cx| CaptureWorkspace::isolated_ui(window, cx));

@@ -9,13 +9,13 @@ restore, purge and retention. Native Windows/macOS adapters are implemented;
 runtime acceptance remains separate from Linux verification.
 
 ```sh
-screenshots history-manage import DATABASE IMAGE [IMAGE...]
-screenshots history-manage remove DATABASE ID [ID...]
-screenshots history-manage relink DATABASE ID IMAGE
-screenshots history-manage move DATABASE ID NEW_IMAGE
-screenshots history-manage pending-move DATABASE
-screenshots history-manage recover-move DATABASE OPERATION finish|cancel
-screenshots history-manage remove-missing DATABASE ID [ID...]
+shotlet history-manage import DATABASE IMAGE [IMAGE...]
+shotlet history-manage remove DATABASE ID [ID...]
+shotlet history-manage relink DATABASE ID IMAGE
+shotlet history-manage move DATABASE ID NEW_IMAGE
+shotlet history-manage pending-move DATABASE
+shotlet history-manage recover-move DATABASE OPERATION finish|cancel
+shotlet history-manage remove-missing DATABASE ID [ID...]
 ```
 
 Import accepts 1–100 PNG/JPEG/WebP paths, resolves relative inputs against the invoking

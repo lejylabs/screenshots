@@ -83,12 +83,12 @@ the managed input pipeline and applies orientation consistently with admitted
 dimensions.
 
 ```sh
-screenshots formats show
-screenshots formats set-capture '{"format":"jpeg","quality":90}'
-screenshots formats set-library '{"mode":"convert","encoding":{"format":"webp_lossless"}}'
-screenshots formats export NEW.json
-screenshots formats import BACKUP.json
-screenshots history-manage export DATABASE DIRECTORY configured ID...
+shotlet formats show
+shotlet formats set-capture '{"format":"jpeg","quality":90}'
+shotlet formats set-library '{"mode":"convert","encoding":{"format":"webp_lossless"}}'
+shotlet formats export NEW.json
+shotlet formats import BACKUP.json
+shotlet history-manage export DATABASE DIRECTORY configured ID...
 ```
 
 `--config FILE` selects a private catalog for preference inspection/update or

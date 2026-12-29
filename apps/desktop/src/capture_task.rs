@@ -37,7 +37,7 @@ fn ensure_new_output(path: &Path) -> Result<()> {
 }
 
 fn options(args: &[OsString]) -> Result<Options<'_>> {
-    const USAGE: &str = "Usage: screenshots capture-task display|window ID OUTPUT [OPTIONS]; or capture-task region DISPLAY X Y WIDTH HEIGHT OUTPUT [OPTIONS]";
+    const USAGE: &str = "Usage: shotlet capture-task display|window ID OUTPUT [OPTIONS]; or capture-task region DISPLAY X Y WIDTH HEIGHT OUTPUT [OPTIONS]";
     let positional = match args.first().and_then(|arg| arg.to_str()) {
         Some("display" | "window") => 3,
         Some("region") => 7,
@@ -315,7 +315,7 @@ mod tests {
     impl Fixture {
         fn new() -> Self {
             let root = std::env::temp_dir()
-                .join(format!("screenshots-capture-task-{}", uuid::Uuid::new_v4()));
+                .join(format!("shotlet-capture-task-{}", uuid::Uuid::new_v4()));
             std::fs::create_dir(&root).unwrap();
             Self(root)
         }

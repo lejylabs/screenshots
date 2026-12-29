@@ -2,7 +2,7 @@
 use super::*;
 use std::process::Command;
 
-const CASE: &str = "SCREENSHOTS_PRIVATE_CAPTURE_CONTEXT_CASE";
+const CASE: &str = "SHOTLET_PRIVATE_CAPTURE_CONTEXT_CASE";
 
 #[test]
 fn owned_gui_authority_survives_consumed_environment_without_rejecting_plain_x11() {

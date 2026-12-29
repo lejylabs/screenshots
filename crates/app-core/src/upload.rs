@@ -343,7 +343,7 @@ impl UploadDestination {
         Self::for_target(url, target)
     }
 
-    /// The screenshots cloud at `address`; its login is attached like any other.
+    /// The Shotlet Cloud at `address`; its login is attached like any other.
     pub fn cloud(address: &str) -> Result<Self> {
         let url = reqwest::Url::parse(address.trim())
             .and_then(|url| url.join("/v1/uploads"))
@@ -2159,7 +2159,7 @@ pub fn probe_upload(
     progress: Option<UploadProgressReporter>,
 ) -> Result<UploadOutcome> {
     let root =
-        std::env::temp_dir().join(format!("screenshots-upload-probe-{}", uuid::Uuid::new_v4()));
+        std::env::temp_dir().join(format!("shotlet-upload-probe-{}", uuid::Uuid::new_v4()));
     struct Cleanup(std::path::PathBuf);
     impl Drop for Cleanup {
         fn drop(&mut self) {
@@ -2292,7 +2292,7 @@ struct Temporary(Option<std::path::PathBuf>);
 impl Temporary {
     fn write(&mut self, extension: &str, bytes: &[u8]) -> Result<std::path::PathBuf> {
         let path = std::env::temp_dir().join(format!(
-            "screenshots-upload-{}.{extension}",
+            "shotlet-upload-{}.{extension}",
             uuid::Uuid::new_v4()
         ));
         let mut file = std::fs::OpenOptions::new()
@@ -3545,7 +3545,7 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn upload_source_fifo_substitution_is_nonblocking_after_preflight() {
-        const CHILD_PATH: &str = "SCREENSHOTS_UPLOAD_SOURCE_FIFO_TEST_PATH";
+        const CHILD_PATH: &str = "SHOTLET_UPLOAD_SOURCE_FIFO_TEST_PATH";
         if let Some(path) = std::env::var_os(CHILD_PATH) {
             let path = Path::new(&path);
             for (minimum, maximum) in [
@@ -3566,7 +3566,7 @@ mod tests {
         }
         use std::os::unix::ffi::OsStrExt;
         let path = std::env::temp_dir().join(format!(
-            "screenshots-upload-source-fifo-{}",
+            "shotlet-upload-source-fifo-{}",
             uuid::Uuid::new_v4()
         ));
         std::fs::write(&path, b"valid regular file at preflight").unwrap();
@@ -3611,7 +3611,7 @@ mod tests {
     #[test]
     fn upload_profiles_accept_regular_files_through_the_exact_size_limit() -> Result<()> {
         let root = std::env::temp_dir().join(format!(
-            "screenshots-profile-input-{}",
+            "shotlet-profile-input-{}",
             uuid::Uuid::new_v4()
         ));
         std::fs::create_dir(&root)?;
@@ -3660,7 +3660,7 @@ mod tests {
     #[test]
     fn upload_profiles_follow_symlinks_to_regular_files() -> Result<()> {
         let root = std::env::temp_dir().join(format!(
-            "screenshots-profile-symlink-{}",
+            "shotlet-profile-symlink-{}",
             uuid::Uuid::new_v4()
         ));
         std::fs::create_dir(&root)?;
@@ -3690,7 +3690,7 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn upload_profiles_reject_fifos_without_waiting_for_a_writer() -> Result<()> {
-        const CHILD_PATH: &str = "SCREENSHOTS_UPLOAD_FIFO_TEST_PATH";
+        const CHILD_PATH: &str = "SHOTLET_UPLOAD_FIFO_TEST_PATH";
         if let Some(path) = std::env::var_os(CHILD_PATH) {
             let path = Path::new(&path);
             assert_eq!(
@@ -3709,7 +3709,7 @@ mod tests {
 
         use std::os::unix::ffi::OsStrExt;
         let path =
-            std::env::temp_dir().join(format!("screenshots-profile-fifo-{}", uuid::Uuid::new_v4()));
+            std::env::temp_dir().join(format!("shotlet-profile-fifo-{}", uuid::Uuid::new_v4()));
         let name = std::ffi::CString::new(path.as_os_str().as_bytes())?;
         assert_eq!(unsafe { libc::mkfifo(name.as_ptr(), 0o600) }, 0);
         // Isolate a blocking-open regression so the parent can kill it on timeout.
@@ -3844,13 +3844,13 @@ mod tests {
         )?;
         assert!(destination.request_headers().is_empty());
         let destination = destination
-            .with_headers([(" X-Client ", " screenshots "), ("X-Request-Id", "abc-123")])?;
+            .with_headers([(" X-Client ", " shotlet "), ("X-Request-Id", "abc-123")])?;
         assert_eq!(
             destination
                 .request_headers()
                 .get("X-Client")
                 .map(String::as_str),
-            Some("screenshots")
+            Some("shotlet")
         );
         assert_eq!(
             destination
@@ -3860,7 +3860,7 @@ mod tests {
             Some("abc-123")
         );
         let root =
-            std::env::temp_dir().join(format!("screenshots-headers-{}", uuid::Uuid::new_v4()));
+            std::env::temp_dir().join(format!("shotlet-headers-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&root)?;
         let path = root.join("destination.json");
         let other = root.join("settings.json");
@@ -3870,17 +3870,17 @@ mod tests {
         assert_eq!(loaded.request_headers(), destination.request_headers());
         let json = std::fs::read_to_string(&path)?;
         assert!(json.contains("X-Client"));
-        assert!(json.contains("screenshots"));
+        assert!(json.contains("shotlet"));
         assert!(!json.contains("Authorization"));
         assert!(!json.contains("secret"));
         std::fs::write(
             &path,
-            r#"{"url":"https://example.invalid/upload","field":"file","json_pointer":"/url","headers":{"X-Client":"screenshots"}}"#,
+            r#"{"url":"https://example.invalid/upload","field":"file","json_pointer":"/url","headers":{"X-Client":"shotlet"}}"#,
         )?;
         let loaded = UploadDestination::load(&path)?;
         assert_eq!(
             loaded.request_headers().get("X-Client").map(String::as_str),
-            Some("screenshots")
+            Some("shotlet")
         );
         for (name, value) in [
             ("Authorization", "Bearer secret"),
@@ -3963,7 +3963,7 @@ mod tests {
         let composed = destination.validate()?;
         assert_eq!(composed.query(), Some("client_id=public-app&format=json"));
         assert_eq!(destination.origin(), "https://example.invalid");
-        let root = std::env::temp_dir().join(format!("screenshots-query-{}", uuid::Uuid::new_v4()));
+        let root = std::env::temp_dir().join(format!("shotlet-query-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&root)?;
         let path = root.join("destination.json");
         let other = root.join("settings.json");
@@ -4070,7 +4070,7 @@ mod tests {
             destination.request_form().get("type").map(String::as_str),
             Some("file")
         );
-        let root = std::env::temp_dir().join(format!("screenshots-form-{}", uuid::Uuid::new_v4()));
+        let root = std::env::temp_dir().join(format!("shotlet-form-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&root)?;
         let path = root.join("destination.json");
         let other = root.join("settings.json");
@@ -4171,7 +4171,7 @@ mod tests {
             Some("file")
         );
         let root =
-            std::env::temp_dir().join(format!("screenshots-json-body-{}", uuid::Uuid::new_v4()));
+            std::env::temp_dir().join(format!("shotlet-json-body-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&root)?;
         let path = root.join("destination.json");
         let other = root.join("settings.json");
@@ -4311,7 +4311,7 @@ mod tests {
             "https://cdn.example.invalid/images/123.png"
         );
         let root = std::env::temp_dir().join(format!(
-            "screenshots-composed-link-{}",
+            "shotlet-composed-link-{}",
             uuid::Uuid::new_v4()
         ));
         std::fs::create_dir_all(&root)?;
@@ -4424,7 +4424,7 @@ mod tests {
             Some("{header:X-Delete}")
         );
         let root =
-            std::env::temp_dir().join(format!("screenshots-extra-links-{}", uuid::Uuid::new_v4()));
+            std::env::temp_dir().join(format!("shotlet-extra-links-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&root)?;
         let path = root.join("destination.json");
         let other = root.join("settings.json");
@@ -4531,7 +4531,7 @@ mod tests {
             "https://cdn.example.invalid/123.png"
         );
         let root =
-            std::env::temp_dir().join(format!("screenshots-regex-link-{}", uuid::Uuid::new_v4()));
+            std::env::temp_dir().join(format!("shotlet-regex-link-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&root)?;
         let path = root.join("destination.json");
         let other = root.join("settings.json");
@@ -4626,7 +4626,7 @@ mod tests {
             "https://cdn.example.invalid/image.png"
         );
         let root =
-            std::env::temp_dir().join(format!("screenshots-xml-link-{}", uuid::Uuid::new_v4()));
+            std::env::temp_dir().join(format!("shotlet-xml-link-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&root)?;
         let path = root.join("destination.json");
         let other = root.join("settings.json");
@@ -4730,7 +4730,7 @@ mod tests {
 
     fn fixture() -> (std::path::PathBuf, std::path::PathBuf) {
         let root =
-            std::env::temp_dir().join(format!("screenshots-upload-{}", uuid::Uuid::new_v4()));
+            std::env::temp_dir().join(format!("shotlet-upload-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&root).unwrap();
         let path = root.join("private-source-name.png");
         image::RgbaImage::new(3, 2).save(&path).unwrap();
@@ -4825,7 +4825,7 @@ mod tests {
             .filter_map(|entry| entry.ok())
             .filter_map(|entry| {
                 let name = entry.file_name().into_string().ok()?;
-                name.starts_with("screenshots-upload-probe-")
+                name.starts_with("shotlet-upload-probe-")
                     .then_some(name)
             })
             .collect()
@@ -4834,7 +4834,7 @@ mod tests {
     #[test]
     fn probe_png_is_tiny_and_probe_upload_cleans_up_without_connecting() -> Result<()> {
         let root = std::env::temp_dir().join(format!(
-            "screenshots-probe-png-check-{}",
+            "shotlet-probe-png-check-{}",
             uuid::Uuid::new_v4()
         ));
         let path = write_probe_png(&root)?;
@@ -4857,7 +4857,7 @@ mod tests {
     fn remembered_destination_round_trips_replaces_and_forgets_without_touching_other_settings()
     -> Result<()> {
         let root =
-            std::env::temp_dir().join(format!("screenshots-profile-{}", uuid::Uuid::new_v4()));
+            std::env::temp_dir().join(format!("shotlet-profile-{}", uuid::Uuid::new_v4()));
         let path = root.join("upload-destination.json");
         assert!(UploadDestination::load_optional(&path)?.is_none());
         assert!(!root.exists());
@@ -4896,7 +4896,7 @@ mod tests {
 
     #[test]
     fn named_destinations_round_trip_replace_remove_and_keep_other_files() -> Result<()> {
-        let root = std::env::temp_dir().join(format!("screenshots-named-{}", uuid::Uuid::new_v4()));
+        let root = std::env::temp_dir().join(format!("shotlet-named-{}", uuid::Uuid::new_v4()));
         let path = root.join("upload-destinations.json");
         let remembered = root.join("upload-destination.json");
         std::fs::create_dir_all(&root)?;
@@ -5007,7 +5007,7 @@ mod tests {
     #[test]
     fn upload_configuration_round_trips_without_secrets_or_overwrites() -> Result<()> {
         let root = std::env::temp_dir().join(format!(
-            "screenshots-upload-config-{}",
+            "shotlet-upload-config-{}",
             uuid::Uuid::new_v4()
         ));
         std::fs::create_dir_all(&root)?;
@@ -5085,7 +5085,7 @@ mod tests {
     #[test]
     fn sharex_error_message_is_rejected_without_echoing_values() -> Result<()> {
         let root =
-            std::env::temp_dir().join(format!("screenshots-sharex-error-{}", uuid::Uuid::new_v4()));
+            std::env::temp_dir().join(format!("shotlet-sharex-error-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir(&root)?;
         let path = root.join("profile.sxcu");
         let base = serde_json::json!({"DestinationType":"ImageUploader, FileUploader","RequestURL":"https://example.invalid/upload","URL":"{response}"});
@@ -5146,7 +5146,7 @@ mod tests {
     #[test]
     fn sharex_file_context_preserves_image_profiles_and_rejects_unsupported_bodies() -> Result<()> {
         let root =
-            std::env::temp_dir().join(format!("screenshots-sharex-file-{}", uuid::Uuid::new_v4()));
+            std::env::temp_dir().join(format!("shotlet-sharex-file-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir(&root)?;
         let path = root.join("file.SXCU");
         for flags in [
@@ -5194,7 +5194,7 @@ mod tests {
     #[test]
     fn sharex_profiles_map_supported_subset_and_reject_secrets() -> Result<()> {
         let root =
-            std::env::temp_dir().join(format!("screenshots-sharex-{}", uuid::Uuid::new_v4()));
+            std::env::temp_dir().join(format!("shotlet-sharex-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&root)?;
         let path = root.join("host.sxcu");
         let other = root.join("settings.json");
@@ -5258,7 +5258,7 @@ mod tests {
         assert_eq!(destination.response, Some(UploadResponse::Text));
         std::fs::write(
             &path,
-            r#"{"DestinationType":"ImageUploader","RequestURL":"https://example.invalid/upload","Headers":{"X-Client":"screenshots"},"URL":"{json:url}"}"#,
+            r#"{"DestinationType":"ImageUploader","RequestURL":"https://example.invalid/upload","Headers":{"X-Client":"shotlet"},"URL":"{json:url}"}"#,
         )?;
         let (destination, _) = UploadDestination::from_sharex_at(&path)?;
         assert_eq!(
@@ -5266,7 +5266,7 @@ mod tests {
                 .request_headers()
                 .get("X-Client")
                 .map(String::as_str),
-            Some("screenshots")
+            Some("shotlet")
         );
         std::fs::write(
             &path,
@@ -5391,7 +5391,7 @@ mod tests {
     #[test]
     fn sharex_export_round_trips_supported_subset_without_secrets() -> Result<()> {
         let root = std::env::temp_dir().join(format!(
-            "screenshots-sharex-export-{}",
+            "shotlet-sharex-export-{}",
             uuid::Uuid::new_v4()
         ));
         std::fs::create_dir_all(&root)?;
@@ -5424,11 +5424,11 @@ mod tests {
         std::fs::remove_file(&path)?;
         let headed = destination
             .clone()
-            .with_headers([("X-Client", "screenshots")])?;
+            .with_headers([("X-Client", "shotlet")])?;
         headed.to_sharex_at(&path, Some("Host"))?;
         let exported = std::fs::read_to_string(&path)?;
         assert!(exported.contains("X-Client"));
-        assert!(exported.contains("screenshots"));
+        assert!(exported.contains("shotlet"));
         assert!(!exported.contains("Authorization"));
         let (imported, _) = UploadDestination::from_sharex_at(&path)?;
         assert_eq!(
@@ -5436,7 +5436,7 @@ mod tests {
                 .request_headers()
                 .get("X-Client")
                 .map(String::as_str),
-            Some("screenshots")
+            Some("shotlet")
         );
         std::fs::remove_file(&path)?;
         let queried = destination.clone().with_query([("format", "json")])?;
@@ -6475,7 +6475,7 @@ mod tests {
             Duration::ZERO,
         );
         let destination = destination(url)
-            .with_headers([("X-Client", "screenshots")])
+            .with_headers([("X-Client", "shotlet")])
             .unwrap();
         assert_eq!(
             upload_png(&destination, &path, UploadCancellation::default()).unwrap(),
@@ -6489,7 +6489,7 @@ mod tests {
         let lower = std::str::from_utf8(&request[..header_end])
             .unwrap()
             .to_ascii_lowercase();
-        assert!(lower.contains("x-client: screenshots"));
+        assert!(lower.contains("x-client: shotlet"));
         assert!(!lower.contains("authorization"));
         assert!(!lower.contains("x-api-key"));
         std::fs::remove_dir_all(root).unwrap();

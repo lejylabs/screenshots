@@ -720,7 +720,7 @@ pub(crate) fn drain_owned_workers() {
 pub(crate) fn command(args: &[OsString]) -> Result<()> {
     ensure!(
         args.len() == 3 && args[1] == "--hold-ms",
-        "Usage: screenshots clipboard copy-file ABSOLUTE_FILE --hold-ms 1000..300000"
+        "Usage: shotlet clipboard copy-file ABSOLUTE_FILE --hold-ms 1000..300000"
     );
     let hold: u64 = args[2].to_str().context("Invalid hold duration")?.parse()?;
     ensure!(

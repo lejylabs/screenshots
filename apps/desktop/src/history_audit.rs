@@ -12,7 +12,7 @@ use std::{
 pub fn run(args: &[OsString]) -> Result<()> {
     ensure!(
         args.len() == 1 || args.len() == 3,
-        "Usage: screenshots history-audit DATABASE [--cursor ID]"
+        "Usage: shotlet history-audit DATABASE [--cursor ID]"
     );
     ensure!(
         !args[0].is_empty() && args[0].as_encoded_bytes().len() <= 4096,

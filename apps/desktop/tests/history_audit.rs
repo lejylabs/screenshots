@@ -10,7 +10,7 @@ struct Fixture(PathBuf);
 impl Fixture {
     fn new() -> Self {
         let root = std::env::temp_dir().join(format!(
-            "screenshots-history-audit-{}",
+            "shotlet-history-audit-{}",
             uuid::Uuid::new_v4()
         ));
         std::fs::create_dir(&root).unwrap();
@@ -30,7 +30,7 @@ impl Fixture {
     }
 
     fn run(&self, args: &[OsString]) -> Output {
-        let mut command = Command::new(env!("CARGO_BIN_EXE_screenshots"));
+        let mut command = Command::new(env!("CARGO_BIN_EXE_shotlet"));
         command.arg("history-audit").args(args).current_dir(&self.0);
         for variable in [
             "HOME",

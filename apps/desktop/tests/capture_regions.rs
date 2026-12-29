@@ -10,7 +10,7 @@ struct Fixture(PathBuf);
 impl Fixture {
     fn new() -> Self {
         let root = std::env::temp_dir().join(format!(
-            "screenshots-capture-regions-cli-{}",
+            "shotlet-capture-regions-cli-{}",
             uuid::Uuid::new_v4()
         ));
         std::fs::create_dir(&root).unwrap();
@@ -25,7 +25,7 @@ impl Fixture {
     }
 
     fn reject(&self, args: &[OsString], expected: &str, wayland: bool) {
-        let mut command = Command::new(env!("CARGO_BIN_EXE_screenshots"));
+        let mut command = Command::new(env!("CARGO_BIN_EXE_shotlet"));
         command
             .arg("capture-regions")
             .args(args)
@@ -125,7 +125,7 @@ fn output_directory_failures_precede_native_capture() {
     assert_eq!(std::fs::read(f.0.join("out/keep")).unwrap(), b"unchanged");
     let mut args = f.args(&["a", "0", "0", "1", "1"]);
     args[0] = f.0.join("missing").into_os_string();
-    f.reject(&args, "screenshots:", false);
+    f.reject(&args, "shotlet:", false);
     assert!(!f.0.join("missing").exists());
 }
 

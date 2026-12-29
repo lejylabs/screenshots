@@ -16,7 +16,7 @@ use std::{
 };
 
 /// Holds the step of a repeated start; absent in the first one.
-const STEP: &str = "SCREENSHOTS_START_STEP";
+const STEP: &str = "SHOTLET_START_STEP";
 const LOG: &str = "start-error.log";
 const REASON_BYTES: usize = 600;
 /// Hides every Vulkan driver from the loader, because this manifest does not exist.
@@ -141,7 +141,7 @@ fn fail(step: Step, displays: Displays, reason: &str) -> ! {
     let log = write_log(step, &entry);
     if let Some(following) = following.take() {
         eprintln!(
-            "screenshots: The {} start failed: {reason}\nscreenshots: Trying again with {}.",
+            "shotlet: The {} start failed: {reason}\nshotlet: Trying again with {}.",
             step.name(),
             match following {
                 Step::X11 => "X11",
@@ -153,15 +153,15 @@ fn fail(step: Step, displays: Displays, reason: &str) -> ! {
             command.args(std::env::args_os().skip(1));
             prepare(&mut command, following);
             let error = command.exec();
-            eprintln!("screenshots: The app could not be started again: {error}");
+            eprintln!("shotlet: The app could not be started again: {error}");
         }
     }
     let advice = advice(&reason, displays, &vulkan_drivers());
-    eprintln!("screenshots: Screenshots could not start. {advice}\nscreenshots: Reason: {reason}");
+    eprintln!("shotlet: Shotlet could not start. {advice}\nshotlet: Reason: {reason}");
     if log.is_some() {
-        eprintln!("screenshots: Details are in {LOG} in the logs folder of the app data.");
+        eprintln!("shotlet: Details are in {LOG} in the logs folder of the app data.");
     }
-    crate::desktop_integration::submit_notification("Screenshots could not start", &advice).ok();
+    crate::desktop_integration::submit_notification("Shotlet could not start", &advice).ok();
     // Without exit handlers: they belong to drivers that may be in use on this stack.
     unsafe { libc::_exit(1) }
 }
@@ -252,7 +252,7 @@ fn sanitize(reason: &str, private: &[(String, &'static str)]) -> String {
 fn write_log(step: Step, entry: &str) -> Option<()> {
     let database = app_core::history_database_path().ok()?;
     write_log_in(&database.parent()?.join("logs"), step, entry)
-        .inspect_err(|error| eprintln!("screenshots: {LOG} could not be written: {error}"))
+        .inspect_err(|error| eprintln!("shotlet: {LOG} could not be written: {error}"))
         .ok()
 }
 

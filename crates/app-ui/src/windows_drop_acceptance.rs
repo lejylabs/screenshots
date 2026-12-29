@@ -132,7 +132,7 @@ fn run_private(case: String) -> Result<()> {
     let source_oracle_control = std::env::var("SCREENSHOTS_DROP_ACCEPTANCE_CONTROL")
         .is_ok_and(|value| value.starts_with("mutate-"));
     let root = std::env::temp_dir().join(format!(
-        "screenshots-owned-production-editor-{}",
+        "shotlet-owned-production-editor-{}",
         std::process::id()
     ));
     std::fs::create_dir(&root)?;

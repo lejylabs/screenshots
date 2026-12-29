@@ -18,7 +18,7 @@ use crate::native_worker::private_file;
 mod store;
 use model::{Decision, Missed, Spec};
 use store::{Schedule, Store};
-const USAGE: &str = "Usage: screenshots schedule add DATABASE ID PROFILE --at RFC3339 [--every-ms N --count N|--forever] [--until RFC3339] [--missed skip|once|pause] [--grace-ms N] [--wake] | list|serve DATABASE | pause|resume|remove DATABASE ID | resolve DATABASE RUN_ID complete|skip";
+const USAGE: &str = "Usage: shotlet schedule add DATABASE ID PROFILE --at RFC3339 [--every-ms N --count N|--forever] [--until RFC3339] [--missed skip|once|pause] [--grace-ms N] [--wake] | list|serve DATABASE | pause|resume|remove DATABASE ID | resolve DATABASE RUN_ID complete|skip";
 fn text(value: &OsString) -> Result<&str> {
     value.to_str().context("Schedule arguments must be UTF-8")
 }
@@ -445,7 +445,7 @@ mod tests {
     }
 
     fn wake_fixture() -> Result<(std::path::PathBuf, store::Wake)> {
-        let root = std::env::temp_dir().join(format!("screenshots-wake-{}", uuid::Uuid::new_v4()));
+        let root = std::env::temp_dir().join(format!("shotlet-wake-{}", uuid::Uuid::new_v4()));
         #[cfg(target_os = "windows")]
         private_file::directory(&root, true)?;
         #[cfg(not(target_os = "windows"))]

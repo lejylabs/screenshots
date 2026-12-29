@@ -421,7 +421,7 @@ pub(super) fn native_drop(
 #[cfg(feature = "native-file-clipboard-fixture")]
 pub(super) fn inspect_owned_named_files(name: &str) -> Result<ClipboardSnapshot> {
     ensure!(
-        name.starts_with("screenshots.owned-file-fixture.") && name.len() <= 128,
+        name.starts_with("shotlet.owned-file-fixture.") && name.len() <= 128,
         "Only an explicitly owned fixture pasteboard may be inspected"
     );
     let _budget = budget::Budget::enter()?;

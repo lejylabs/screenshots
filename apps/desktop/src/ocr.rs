@@ -18,7 +18,7 @@ pub(crate) const MAX_DIAGNOSTIC_BYTES: usize = 16 * 1024;
 fn language(args: &[OsString]) -> Result<&str> {
     ensure!(
         args.len() == 1 || (args.len() == 3 && args[1] == "--language"),
-        "Usage: screenshots ocr INPUT [--language LANG]"
+        "Usage: shotlet ocr INPUT [--language LANG]"
     );
     let language = if args.len() == 3 {
         args[2].to_str().context("OCR language must be UTF-8")?
@@ -161,7 +161,7 @@ mod engine {
     /// Tests of development builds need not wait for the whole time.
     fn time_limit() -> Duration {
         #[cfg(debug_assertions)]
-        if let Some(limit) = std::env::var("SCREENSHOTS_OCR_TEST_DEADLINE_MS")
+        if let Some(limit) = std::env::var("SHOTLET_OCR_TEST_DEADLINE_MS")
             .ok()
             .and_then(|value| value.parse().ok())
         {

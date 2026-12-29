@@ -105,7 +105,7 @@ impl Session {
             pending: VecDeque::new(),
         };
         session.selection = session.atom(selection_name)?;
-        session.property = session.atom("_SCREENSHOTS_CLIP_INPUT")?;
+        session.property = session.atom("_SHOTLET_CLIP_INPUT")?;
         session.targets = session.atom("TARGETS")?;
         session.incr = session.atom("INCR")?;
         // Subscribe before the baseline/TARGETS. No owner-XID-only fallback is safe:

@@ -8,8 +8,8 @@ remain separate acceptance gates.
 
 ## Contract
 
-Add `screenshots ocr-region DISPLAY X Y WIDTH HEIGHT [--language LANG]` and
-`screenshots qr-region DISPLAY X Y WIDTH HEIGHT`. Coordinates are nonnegative,
+Add `shotlet ocr-region DISPLAY X Y WIDTH HEIGHT [--language LANG]` and
+`shotlet qr-region DISPLAY X Y WIDTH HEIGHT`. Coordinates are nonnegative,
 display-local native coordinates. Both commands validate arguments before any
 native access, capture once, verify its source and transfer owned pixels to the existing processor,
 and print its existing JSON schema. No image file, history entry, clipboard
@@ -100,7 +100,7 @@ Record platform and resource limitations separately from test passes.
 Example opt-in native check after building an optimized binary:
 
 ```sh
-python3 scripts/test-region-analysis.py --binary target/release-fast/screenshots --xvfb /path/to/Xvfb --language deu
+python3 scripts/test-region-analysis.py --binary target/release-fast/shotlet --xvfb /path/to/Xvfb --language deu
 ```
 
 This test paints only its private virtual display. It recognizes an inert URL
@@ -115,8 +115,8 @@ acceptance. Windows/macOS native execution remains unverified for this entry.
 Two distinct Linux commands preserve the named-display region API:
 
 ```text
-screenshots ocr-portal-region display|window X Y WIDTH HEIGHT [--language LANG]
-screenshots qr-portal-region display|window X Y WIDTH HEIGHT
+shotlet ocr-portal-region display|window X Y WIDTH HEIGHT [--language LANG]
+shotlet qr-portal-region display|window X Y WIDTH HEIGHT
 ```
 
 Arguments and crop limits are admitted before permission access. The source token
@@ -223,17 +223,17 @@ and the unchanged `HELLO 123` oracle then passed the actual portal route.
 Root owns compiler/native serialization. Reproduce the focused checks with:
 
 ```sh
-cargo test -p screenshots --profile release-fast --bin screenshots region_analysis::tests -- --test-threads=1
-cargo test -p screenshots --profile release-fast --bin screenshots ocr:: -- --test-threads=1
-cargo test -p screenshots --profile release-fast --test region_analysis -- --test-threads=1
-cargo test -p screenshots --profile release-fast --test ocr -- --test-threads=1
-cargo test -p screenshots --profile release-fast --test qr -- --test-threads=1
-SCREENSHOTS_PORTAL_ANALYSIS=1 cargo test -p screenshots --profile release-fast --test capture_portal portal_memory_capture_uses_the_authorized_fd_and_exact_serial -- --exact --ignored --test-threads=1 --nocapture
-python3 scripts/test-region-analysis.py --binary target/release-fast/screenshots --xvfb /path/to/Xvfb --language eng
-cargo check -p screenshots --tests --target x86_64-pc-windows-gnu
+cargo test -p shotlet --profile release-fast --bin shotlet region_analysis::tests -- --test-threads=1
+cargo test -p shotlet --profile release-fast --bin shotlet ocr:: -- --test-threads=1
+cargo test -p shotlet --profile release-fast --test region_analysis -- --test-threads=1
+cargo test -p shotlet --profile release-fast --test ocr -- --test-threads=1
+cargo test -p shotlet --profile release-fast --test qr -- --test-threads=1
+SHOTLET_PORTAL_ANALYSIS=1 cargo test -p shotlet --profile release-fast --test capture_portal portal_memory_capture_uses_the_authorized_fd_and_exact_serial -- --exact --ignored --test-threads=1 --nocapture
+python3 scripts/test-region-analysis.py --binary target/release-fast/shotlet --xvfb /path/to/Xvfb --language eng
+cargo check -p shotlet --tests --target x86_64-pc-windows-gnu
 ```
 
-Run the private portal gate with other SCREENSHOTS_PORTAL fixture mode variables
+Run the private portal gate with other SHOTLET_PORTAL fixture mode variables
 unset and tools `dbus-daemon`, `pipewire`, installed `tesseract`/`eng` available.
 It creates only owned services and never connects to the user desktop, bus,
 PipeWire or permission store. The existing authenticated, TCP-disabled Xvfb

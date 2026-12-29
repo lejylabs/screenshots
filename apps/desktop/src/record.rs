@@ -71,7 +71,7 @@ impl Options<'_> {
 fn options(args: &[OsString]) -> Result<Options<'_>> {
     ensure!(
         (10..=24).contains(&args.len()) && args.len().is_multiple_of(2),
-        "Usage: screenshots record MODE OUTPUT.mkv|OUTPUT.gif --seconds N --fps N --width N --height N [--x X --y Y] [--cursor show|hide] [--audio-mode MODE --audio-device NAME --audio-channels 1|2]"
+        "Usage: shotlet record MODE OUTPUT.mkv|OUTPUT.gif --seconds N --fps N --width N --height N [--x X --y Y] [--cursor show|hide] [--audio-mode MODE --audio-device NAME --audio-channels 1|2]"
     );
     let mode = args[0].to_str().context("Recording mode must be UTF-8")?;
     ensure!(
@@ -1222,7 +1222,7 @@ mod tests {
     #[test]
     fn optional_audio_is_explicit_matroska_only_and_preserves_silent_summary() {
         let output = std::env::temp_dir().join(format!(
-            "screenshots-av-options-{}.mkv",
+            "shotlet-av-options-{}.mkv",
             uuid::Uuid::new_v4()
         ));
         let base = vec![
@@ -1264,7 +1264,7 @@ mod tests {
         let mut gif = valid;
         gif[1] = std::env::temp_dir()
             .join(format!(
-                "screenshots-av-options-{}.gif",
+                "shotlet-av-options-{}.gif",
                 uuid::Uuid::new_v4()
             ))
             .into_os_string();
@@ -1357,7 +1357,7 @@ mod tests {
     #[test]
     fn cursor_option_is_explicit_desktop_only_and_defaults_preserve_json() {
         let root = std::env::temp_dir().join(format!(
-            "screenshots-cursor-options-{}",
+            "shotlet-cursor-options-{}",
             uuid::Uuid::new_v4()
         ));
         std::fs::create_dir(&root).unwrap();

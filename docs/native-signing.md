@@ -19,7 +19,7 @@ profiles and invalid identities fail before signer invocation. Inputs are bounde
 private snapshots and only package staging is mutated.
 
 Sign nested executables before the enclosing package. On Windows both
-`screenshots.exe` and `screenshots-install.exe` are Authenticode-signed before
+`shotlet.exe` and `shotlet-install.exe` are Authenticode-signed before
 MSIX packing. The macOS bundle is signed with the hardened runtime and no
 entitlements; there is no separate managed runtime to sign.
 Preserve SDK/runtime versions and exact file inventory; never accept an unsigned

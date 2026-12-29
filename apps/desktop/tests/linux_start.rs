@@ -9,7 +9,7 @@ struct Fixture(PathBuf);
 
 impl Fixture {
     fn new() -> Self {
-        let path = std::env::temp_dir().join(format!("screenshots-start-{}", uuid::Uuid::new_v4()));
+        let path = std::env::temp_dir().join(format!("shotlet-start-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir(&path).unwrap();
         std::fs::write(path.join("image.png"), "unused").unwrap();
         Self(path)
@@ -17,7 +17,7 @@ impl Fixture {
 
     fn run(&self, displays: &[(&str, &str)]) -> Output {
         // An image window neither joins nor becomes the running app of this user.
-        Command::new(env!("CARGO_BIN_EXE_screenshots"))
+        Command::new(env!("CARGO_BIN_EXE_shotlet"))
             .arg("--open")
             .arg(self.0.join("image.png"))
             .env_clear()
@@ -33,7 +33,7 @@ impl Fixture {
     }
 
     fn log(&self) -> String {
-        std::fs::read_to_string(self.0.join("data/screenshots/logs/start-error.log")).unwrap()
+        std::fs::read_to_string(self.0.join("data/shotlet/logs/start-error.log")).unwrap()
     }
 }
 
@@ -54,7 +54,7 @@ fn an_unreachable_desktop_is_reported_after_every_way_was_tried() {
         stderr.contains("Trying again with software graphics"),
         "{stderr}"
     );
-    assert!(stderr.contains("Screenshots could not start"), "{stderr}");
+    assert!(stderr.contains("Shotlet could not start"), "{stderr}");
     assert!(!stderr.contains("panicked"), "{stderr}");
     let log = fixture.log();
     for line in [

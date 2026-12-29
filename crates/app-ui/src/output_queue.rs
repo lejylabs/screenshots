@@ -664,7 +664,7 @@ mod tests {
     #[gpui::test]
     fn captures_go_on_while_earlier_ones_are_saved(cx: &mut TestAppContext) {
         let root = std::env::temp_dir().join(format!(
-            "screenshots-output-queue-{}",
+            "shotlet-output-queue-{}",
             app_core::cuid2(24)
         ));
         std::fs::create_dir(&root).unwrap();

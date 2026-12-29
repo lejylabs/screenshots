@@ -3,7 +3,7 @@ use anyhow::{Context, Result, bail, ensure};
 use app_core::{CaptureFormatPolicy, CaptureFormatSettings, LibraryExportPolicy};
 use std::{ffi::OsString, path::PathBuf};
 
-const USAGE: &str = "Usage: screenshots formats show | set-capture POLICY_JSON | set-library POLICY_JSON | validate FILE | export NEW.json | import FILE [--config FILE]";
+const USAGE: &str = "Usage: shotlet formats show | set-capture POLICY_JSON | set-library POLICY_JSON | validate FILE | export NEW.json | import FILE [--config FILE]";
 
 fn path(value: &OsString) -> Result<PathBuf> {
     ensure!(
@@ -89,7 +89,7 @@ mod tests {
     #[test]
     fn private_preferences_roundtrip_and_rejections_never_touch_default_state() -> Result<()> {
         let root = std::env::temp_dir().join(format!(
-            "screenshots-format-command-{}",
+            "shotlet-format-command-{}",
             uuid::Uuid::new_v4()
         ));
         std::fs::create_dir(&root)?;

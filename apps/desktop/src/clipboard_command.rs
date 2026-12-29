@@ -14,10 +14,10 @@ pub(crate) fn run(args: &[OsString]) -> Result<()> {
     let command = args
         .first()
         .and_then(|v| v.to_str())
-        .context("Usage: screenshots clipboard inspect|text|files|image-info | image NEW.png")?;
+        .context("Usage: shotlet clipboard inspect|text|files|image-info | image NEW.png")?;
     ensure!(
         args.len() == if command == "image" { 2 } else { 1 },
-        "Usage: screenshots clipboard inspect|text|files|image-info | image NEW.png"
+        "Usage: shotlet clipboard inspect|text|files|image-info | image NEW.png"
     );
     let cancel = app_core::NativeCaptureCancellation::default();
     #[cfg(unix)]

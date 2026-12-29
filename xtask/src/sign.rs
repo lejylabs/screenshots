@@ -1,7 +1,7 @@
 //! Explicit native identity selectors and owned-staging signing; never configures trust.
 use crate::run::contained;
 use anyhow::{Context, Result, bail, ensure};
-use screenshots_install::{TempDir, read_json, sha};
+use shotlet_install::{TempDir, read_json, sha};
 use serde_json::Value;
 use std::{
     ffi::{OsStr, OsString},
@@ -165,7 +165,7 @@ pub(crate) fn run_program(program: &Path, args: &[OsString], protected: bool, ti
     if protected {
         command.env_clear().envs(native_environment()?);
     }
-    let working = TempDir::new("screenshots-sign-tool-")?;
+    let working = TempDir::new("shotlet-sign-tool-")?;
     contained(command, working.path(), timeout, capture)
 }
 
@@ -193,7 +193,7 @@ pub fn mac_app(tools: &dyn Tools, app: &Path, info: &Value, signing: &Value) -> 
     updated["binary_sha256_scope"] = "admitted executable before enclosing bundle signature".into();
     updated["signing"] = format!("Developer ID team {}; native signature verified before publication", signing["team_id"].as_str().unwrap_or_default()).into();
     write_info(&app.join("Contents/Resources/BUILD-INFO.json"), &updated)?;
-    run(tools, &[&"codesign", &"--force", &"--sign", &identity, &"--identifier", &"me.lejy.screenshots", &"--options", &"runtime", &"--timestamp", &app])?;
+    run(tools, &[&"codesign", &"--force", &"--sign", &identity, &"--identifier", &"net.shotlet.shotlet", &"--options", &"runtime", &"--timestamp", &app])?;
     verify_mac(tools, &app, signing)?;
     run(tools, &[&"codesign", &"--verify", &"--deep", &"--strict", &app])?;
     Ok(updated)
@@ -202,11 +202,11 @@ pub fn mac_app(tools: &dyn Tools, app: &Path, info: &Value, signing: &Value) -> 
 /// Authenticode-sign the portable executables before MSIX packing.
 pub fn windows_payload(tools: &dyn Tools, portable: &Path, info: &Value, signing: &Value) -> Result<Value> {
     let portable = portable.canonicalize()?;
-    for name in ["screenshots.exe", "screenshots-install.exe"] {
+    for name in ["shotlet.exe", "shotlet-install.exe"] {
         windows_package(tools, &portable.join(name), signing)?;
     }
     let mut updated = info.clone();
-    updated["binary_sha256"] = sha(&portable.join("screenshots.exe"))?.into();
+    updated["binary_sha256"] = sha(&portable.join("shotlet.exe"))?.into();
     updated["signing"] = "Authenticode verified before packaging".into();
     write_info(&portable.join("BUILD-INFO.json"), &updated)?;
     Ok(updated)

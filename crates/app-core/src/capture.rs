@@ -1742,7 +1742,7 @@ mod tests {
     #[test]
     fn encoded_png_publication_preserves_bytes_and_refuses_replacement() {
         let root =
-            std::env::temp_dir().join(format!("screenshots-encoded-png-{}", uuid::Uuid::new_v4()));
+            std::env::temp_dir().join(format!("shotlet-encoded-png-{}", uuid::Uuid::new_v4()));
         fs::create_dir(&root).unwrap();
         let path = root.join("output.png");
         let pixels = RgbaImage::from_pixel(2, 1, Rgba([13, 27, 44, 71]));
@@ -1760,7 +1760,7 @@ mod tests {
     fn scaled_exports_use_final_pixels_preserve_sources_and_refuse_overwrite() -> anyhow::Result<()>
     {
         let root = std::env::temp_dir().join(format!(
-            "screenshots-scaled-export-{}",
+            "shotlet-scaled-export-{}",
             uuid::Uuid::new_v4()
         ));
         fs::create_dir_all(&root)?;
@@ -1842,7 +1842,7 @@ mod tests {
     #[test]
     fn png_without_metadata_reencodes_pixels_and_leaves_the_source_file() -> anyhow::Result<()> {
         let root =
-            std::env::temp_dir().join(format!("screenshots-png-sanitize-{}", uuid::Uuid::new_v4()));
+            std::env::temp_dir().join(format!("shotlet-png-sanitize-{}", uuid::Uuid::new_v4()));
         fs::create_dir_all(&root)?;
         let path = root.join("source.png");
         let pixels = RgbaImage::from_pixel(2, 2, image::Rgba([12, 34, 56, 78]));
@@ -1932,7 +1932,7 @@ mod tests {
     #[test]
     fn jpeg_quality_controls_memory_and_saved_png_exports() -> anyhow::Result<()> {
         let root =
-            std::env::temp_dir().join(format!("screenshots-jpeg-quality-{}", uuid::Uuid::new_v4()));
+            std::env::temp_dir().join(format!("shotlet-jpeg-quality-{}", uuid::Uuid::new_v4()));
         fs::create_dir_all(&root)?;
         let shot = CapturedImage {
             desktop_layout: None,
@@ -1997,7 +1997,7 @@ mod tests {
     fn image_export_formats_preserve_sources_alpha_and_existing_files() -> anyhow::Result<()> {
         use image::GenericImageView as _;
         let root = std::env::temp_dir().join(format!(
-            "screenshots-format-export-{}",
+            "shotlet-format-export-{}",
             uuid::Uuid::new_v4()
         ));
         fs::create_dir_all(&root)?;
@@ -2096,7 +2096,7 @@ mod tests {
     #[ignore = "short optimized 4K PNG/JPEG/WebP export comparison; synthetic images and temporary files only"]
     fn image_export_4k_cost() -> anyhow::Result<()> {
         let root =
-            std::env::temp_dir().join(format!("screenshots-export-cost-{}", uuid::Uuid::new_v4()));
+            std::env::temp_dir().join(format!("shotlet-export-cost-{}", uuid::Uuid::new_v4()));
         fs::create_dir_all(&root)?;
         let shot = CapturedImage {
             desktop_layout: None,
@@ -2367,8 +2367,8 @@ mod tests {
             }
         }
         let _restore = RestoreDpi(previous);
-        let expected: u32 = std::env::var("SCREENSHOTS_ACTIVE_WINDOW_FIXTURE_PID")?.parse()?;
-        let handle = std::env::var("SCREENSHOTS_ACTIVE_WINDOW_FIXTURE_HANDLE")?.parse::<isize>()?
+        let expected: u32 = std::env::var("SHOTLET_ACTIVE_WINDOW_FIXTURE_PID")?.parse()?;
+        let handle = std::env::var("SHOTLET_ACTIVE_WINDOW_FIXTURE_HANDLE")?.parse::<isize>()?
             as windows_sys::Win32::Foundation::HWND;
         let mut owner = 0;
         ensure!(
@@ -2522,7 +2522,7 @@ mod tests {
 
     #[test]
     fn png_publication_is_complete_and_never_overwrites() {
-        let dir = std::env::temp_dir().join(format!("screenshots-save-{}", uuid::Uuid::new_v4()));
+        let dir = std::env::temp_dir().join(format!("shotlet-save-{}", uuid::Uuid::new_v4()));
         let shot = CapturedImage {
             desktop_layout: None,
             display_id: "test".into(),
@@ -2660,7 +2660,7 @@ mod tests {
             window,
             AtomEnum::WM_NAME,
             AtomEnum::STRING,
-            b"Screenshots synthetic X11 fixture",
+            b"Shotlet synthetic X11 fixture",
         )?;
         // The window claims another live process, because the backend refuses its own.
         let foreign = std::os::unix::process::parent_id();
@@ -2675,7 +2675,7 @@ mod tests {
         connection.sync()?;
         let id = window.to_string();
         let directory =
-            std::env::temp_dir().join(format!("screenshots-x11-fixture-{}", uuid::Uuid::new_v4()));
+            std::env::temp_dir().join(format!("shotlet-x11-fixture-{}", uuid::Uuid::new_v4()));
         let backend = XcapBackend::new(&directory);
         assert!(backend.capabilities().list_windows && backend.capabilities().capture_window);
         let started = Instant::now();
@@ -2722,11 +2722,11 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "requires SCREENSHOTS_TEST_WINDOW_ID and an interactive desktop"]
+    #[ignore = "requires SHOTLET_TEST_WINDOW_ID and an interactive desktop"]
     fn captures_selected_window_to_png() {
-        let id = std::env::var("SCREENSHOTS_TEST_WINDOW_ID")
-            .expect("set SCREENSHOTS_TEST_WINDOW_ID to a listed window ID");
-        let backend = XcapBackend::new(std::env::temp_dir().join("screenshots-window-spike"));
+        let id = std::env::var("SHOTLET_TEST_WINDOW_ID")
+            .expect("set SHOTLET_TEST_WINDOW_ID to a listed window ID");
+        let backend = XcapBackend::new(std::env::temp_dir().join("shotlet-window-spike"));
         let shot = backend.capture_window(&id).expect("capture window");
         assert_eq!(shot.window_id.as_deref(), Some(id.as_str()));
         shot.save_png().expect("save PNG");
@@ -2754,7 +2754,7 @@ mod tests {
     #[test]
     #[ignore = "requires an interactive desktop and writes a real screenshot"]
     fn captures_primary_monitor_to_png() {
-        let dir = std::env::temp_dir().join("screenshots-xcap-spike");
+        let dir = std::env::temp_dir().join("shotlet-xcap-spike");
         let backend = XcapBackend::new(&dir);
         let displays = backend.list_displays().expect("list displays");
         assert!(!displays.is_empty(), "XCap returned no monitors");

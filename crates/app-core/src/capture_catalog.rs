@@ -571,7 +571,7 @@ mod tests {
     #[test]
     fn catalog_checks_names_geometry_hotkeys_and_strict_schema_without_native_access() {
         let root =
-            std::env::temp_dir().join(format!("screenshots-catalog-{}", uuid::Uuid::new_v4()));
+            std::env::temp_dir().join(format!("shotlet-catalog-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir(&root).unwrap();
         let path = root.join("catalog.json");
         let catalog = CaptureCatalog {
@@ -612,7 +612,7 @@ mod tests {
     #[test]
     fn catalog_snapshots_canonical_profiles_and_cancels_before_delay_or_native_access() {
         let root = std::env::temp_dir().join(format!(
-            "screenshots-catalog-profile-{}",
+            "shotlet-catalog-profile-{}",
             uuid::Uuid::new_v4()
         ));
         std::fs::create_dir(&root).unwrap();
@@ -663,7 +663,7 @@ mod tests {
         catalog.templates.push(extra);
         assert!(catalog.validate().is_err());
         let root = std::env::temp_dir().join(format!(
-            "screenshots-catalog-bound-{}",
+            "shotlet-catalog-bound-{}",
             uuid::Uuid::new_v4()
         ));
         std::fs::create_dir(&root).unwrap();

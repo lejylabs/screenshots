@@ -39,7 +39,7 @@ impl Tools for Fake {
         let last = PathBuf::from(args.last().cloned().unwrap_or_default());
         let append = |path: &Path| fs::write(path, [fs::read(path).unwrap(), b"SYNTHETIC-SIGNATURE".to_vec()].concat()).unwrap();
         match args[0].as_str() {
-            "codesign" if args.contains(&"--force".into()) => append(&if last.is_dir() { last.join("Contents/MacOS/screenshots") } else { last }),
+            "codesign" if args.contains(&"--force".into()) => append(&if last.is_dir() { last.join("Contents/MacOS/shotlet") } else { last }),
             "signtool.exe" if args[1] == "sign" => append(&last),
             "productsign" => {
                 fs::copy(&args[args.len() - 2], &last)?;
@@ -91,8 +91,8 @@ fn publisher_is_exact_and_xml_escaped() {
 #[test]
 fn mac_bundle_is_signed_last_and_verified_against_the_team() {
     let dir = TempDir::new("xtask-sign-").unwrap();
-    let app = dir.path().join("Screenshots.app");
-    let binary = app.join("Contents/MacOS/screenshots");
+    let app = dir.path().join("Shotlet.app");
+    let binary = app.join("Contents/MacOS/shotlet");
     fs::create_dir_all(binary.parent().unwrap()).unwrap();
     fs::create_dir_all(app.join("Contents/Resources")).unwrap();
     fs::write(&binary, b"unsigned main").unwrap();
@@ -112,11 +112,11 @@ fn mac_bundle_is_signed_last_and_verified_against_the_team() {
 #[test]
 fn windows_payload_tracks_signed_bytes_and_timestamp_algorithm() {
     let dir = TempDir::new("xtask-sign-").unwrap();
-    fs::write(dir.path().join("screenshots.exe"), b"native exe").unwrap();
-    fs::write(dir.path().join("screenshots-install.exe"), b"installer exe").unwrap();
+    fs::write(dir.path().join("shotlet.exe"), b"native exe").unwrap();
+    fs::write(dir.path().join("shotlet-install.exe"), b"installer exe").unwrap();
     let tools = Fake::new();
     let result = windows_payload(&tools, dir.path(), &json!({"target": "x86_64-pc-windows-msvc"}), &windows()).unwrap();
-    assert_eq!(result["binary_sha256"], sha(&dir.path().join("screenshots.exe")).unwrap());
+    assert_eq!(result["binary_sha256"], sha(&dir.path().join("shotlet.exe")).unwrap());
     let signs: Vec<_> = tools.calls().into_iter().filter(|c| c[1] == "sign").collect();
     assert_eq!(signs.len(), 2);
     for call in signs {

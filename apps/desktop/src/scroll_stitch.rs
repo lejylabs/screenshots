@@ -93,7 +93,7 @@ fn overlap(
 pub fn run(args: &[OsString]) -> Result<()> {
     ensure!(
         (4..=18).contains(&args.len()),
-        "Usage: screenshots stitch-scroll OUTPUT MIN_OVERLAP INPUT INPUT [INPUT...] (2–16 inputs)"
+        "Usage: shotlet stitch-scroll OUTPUT MIN_OVERLAP INPUT INPUT [INPUT...] (2–16 inputs)"
     );
     let destination = Path::new(&args[0]);
     app_core::ImageExportFormat::from_path(destination)?;

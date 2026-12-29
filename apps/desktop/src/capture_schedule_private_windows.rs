@@ -336,7 +336,7 @@ mod tests {
     #[test]
     fn sqlite_opens_verbatim_database_while_private_admission_handle_remains_open() -> Result<()> {
         let root = std::env::temp_dir().join(format!(
-            "screenshots-private-sqlite-{}",
+            "shotlet-private-sqlite-{}",
             uuid::Uuid::new_v4()
         ));
         directory(&root, true)?;
@@ -368,7 +368,7 @@ mod tests {
     #[test]
     fn operation_owned_ca_file_keeps_handle_delete_access() -> Result<()> {
         let root =
-            std::env::temp_dir().join(format!("screenshots-private-ca-{}", uuid::Uuid::new_v4()));
+            std::env::temp_dir().join(format!("shotlet-private-ca-{}", uuid::Uuid::new_v4()));
         directory(&root, true)?;
         let path = root.join("ca.pem");
         let file = open(&path, true)?;

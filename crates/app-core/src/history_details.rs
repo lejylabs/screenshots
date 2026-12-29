@@ -166,7 +166,7 @@ mod tests {
     #[test]
     fn windows_and_tags_are_found_again_and_leave_with_their_entry() -> Result<()> {
         let root =
-            std::env::temp_dir().join(format!("screenshots-details-{}", uuid::Uuid::new_v4()));
+            std::env::temp_dir().join(format!("shotlet-details-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&root)?;
         let database = root.join("history.sqlite3");
         let paths = ["a.png", "b.png"].map(|name| root.join(name));

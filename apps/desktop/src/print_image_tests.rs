@@ -199,7 +199,7 @@ fn spool_http_is_bounded_and_never_follows_redirects_or_authentication() -> Resu
 
 #[cfg(unix)]
 fn mock(mode: &str) -> Command {
-    if std::env::var_os("SCREENSHOTS_PRINT_TEST_TRACE").is_some() {
+    if std::env::var_os("SHOTLET_PRINT_TEST_TRACE").is_some() {
         eprintln!("OWNED print mock mode={mode}");
     }
     let mut command = crate::test_peer::command("print");
@@ -207,8 +207,8 @@ fn mock(mode: &str) -> Command {
         .arg(mode)
         .env_clear()
         .env("LC_ALL", "C");
-    if std::env::var_os("SCREENSHOTS_PRINT_TEST_TRACE").is_some() {
-        command.env("SCREENSHOTS_PRINT_TEST_TRACE", "1");
+    if std::env::var_os("SHOTLET_PRINT_TEST_TRACE").is_some() {
+        command.env("SHOTLET_PRINT_TEST_TRACE", "1");
     }
     command
 }
@@ -266,10 +266,10 @@ fn owned_worker_acceptance_rejection_timeout_and_cancel() -> Result<()> {
 
 #[cfg(target_os = "windows")]
 #[test]
-#[ignore = "requires explicitly compiled owned fake_worker_windows.rs and SCREENSHOTS_PRINT_TEST_HELPER"]
+#[ignore = "requires explicitly compiled owned fake_worker_windows.rs and SHOTLET_PRINT_TEST_HELPER"]
 fn windows_owned_job_acceptance_rejection_timeout_and_cancel() -> Result<()> {
-    let path = std::env::var_os("SCREENSHOTS_PRINT_TEST_HELPER")
-        .context("Compile the owned Windows mock fixture and set SCREENSHOTS_PRINT_TEST_HELPER")?;
+    let path = std::env::var_os("SHOTLET_PRINT_TEST_HELPER")
+        .context("Compile the owned Windows mock fixture and set SHOTLET_PRINT_TEST_HELPER")?;
     ensure!(
         std::path::Path::new(&path).is_absolute(),
         "Fixture path must be absolute"

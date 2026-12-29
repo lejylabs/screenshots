@@ -1,7 +1,7 @@
 // Private subprocesses only: the owner exercises real Cancellation handlers and actual
 // retained supervisor authority. The leaf never opens a credential provider or user file.
-const SIGNAL_OWNER_MODE: &str = "SCREENSHOTS_CREDENTIAL_SIGNAL_OWNER";
-const SIGNAL_LEAF_MODE: &str = "SCREENSHOTS_CREDENTIAL_SIGNAL_LEAF";
+const SIGNAL_OWNER_MODE: &str = "SHOTLET_CREDENTIAL_SIGNAL_OWNER";
+const SIGNAL_LEAF_MODE: &str = "SHOTLET_CREDENTIAL_SIGNAL_LEAF";
 fn signal_fixture_command(entry: &str, key: &str, mode: &str) -> Command {
     let mut command = Command::new(std::env::current_exe().unwrap());
     command.args(["--exact", entry, "--nocapture"]).env(key, mode)
@@ -165,7 +165,7 @@ fn signal_exit_reservation_excludes_concurrent_admission() {
     }
 }
 
-const EMPTY_SIGNAL_MODE: &str = "SCREENSHOTS_CREDENTIAL_EMPTY_SIGNAL";
+const EMPTY_SIGNAL_MODE: &str = "SHOTLET_CREDENTIAL_EMPTY_SIGNAL";
 #[test]
 fn empty_signal_exit_entry() -> Result<()> {
     if std::env::var_os(EMPTY_SIGNAL_MODE).is_none() { return Ok(()); }

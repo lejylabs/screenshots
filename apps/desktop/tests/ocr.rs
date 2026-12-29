@@ -9,7 +9,7 @@ struct Fixture(PathBuf);
 
 impl Fixture {
     fn new() -> Self {
-        let root = std::env::temp_dir().join(format!("screenshots-ocr-{}", uuid::Uuid::new_v4()));
+        let root = std::env::temp_dir().join(format!("shotlet-ocr-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir(&root).unwrap();
         Self(root)
     }
@@ -17,7 +17,7 @@ impl Fixture {
         self.0.join(name)
     }
     fn command(&self) -> Command {
-        let mut command = Command::new(env!("CARGO_BIN_EXE_screenshots"));
+        let mut command = Command::new(env!("CARGO_BIN_EXE_shotlet"));
         command.arg("ocr");
         for (variable, directory) in [
             ("HOME", "home"),
@@ -300,7 +300,7 @@ fn engine_with_descendant(parent_exits: bool) -> (Fixture, PathBuf, std::process
         .arg(&source)
         .env("PATH", engine)
         .env("OCR_TEST_MARKER", &marker)
-        .env("SCREENSHOTS_OCR_TEST_DEADLINE_MS", if parent_exits { "4000" } else { "30000" })
+        .env("SHOTLET_OCR_TEST_DEADLINE_MS", if parent_exits { "4000" } else { "30000" })
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()

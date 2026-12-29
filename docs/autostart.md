@@ -3,9 +3,9 @@
 Manage the current executable's entry for the next desktop login:
 
 ```sh
-screenshots autostart status
-screenshots autostart enable
-screenshots autostart disable
+shotlet autostart status
+shotlet autostart enable
+shotlet autostart disable
 ```
 
 These explicit commands do not open a window or capture pixels. `enable` writes
@@ -16,15 +16,15 @@ The desktop environment must support and permit XDG autostart. Enabling does not
 start the application immediately or guarantee successful login-time launch.
 
 The managed file is
-`$XDG_CONFIG_HOME/autostart/me.lejy.screenshots.desktop`. If `XDG_CONFIG_HOME` is
-unset or empty, it uses `$HOME/.config/autostart/me.lejy.screenshots.desktop`.
+`$XDG_CONFIG_HOME/autostart/net.shotlet.shotlet.desktop`. If `XDG_CONFIG_HOME` is
+unset or empty, it uses `$HOME/.config/autostart/net.shotlet.shotlet.desktop`.
 Configured base paths must be absolute. Path operations retain native bytes;
 JSON displays paths lossily and labels this with `path_encoding`.
 
 Successful commands emit one JSON object, for example:
 
 ```json
-{"scope":"managed_user_entry","status":"enabled","path":"/home/user/.config/autostart/me.lejy.screenshots.desktop","path_encoding":"lossy-native"}
+{"scope":"managed_user_entry","status":"enabled","path":"/home/user/.config/autostart/net.shotlet.shotlet.desktop","path_encoding":"lossy-native"}
 ```
 
 `status` is `disabled` when this user entry is absent, `enabled` only when it

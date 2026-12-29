@@ -15,7 +15,7 @@ fn fixture_connection(database: &std::path::Path) -> rusqlite::Connection {
 
 #[test]
 fn executable_date_history_queries_use_exact_timestamp_tokens_and_private_metadata_only() {
-    let root = std::env::temp_dir().join(format!("screenshots-date-cli-{}", uuid::Uuid::new_v4()));
+    let root = std::env::temp_dir().join(format!("shotlet-date-cli-{}", uuid::Uuid::new_v4()));
     std::fs::create_dir(&root).unwrap();
     struct Cleanup(PathBuf);
     impl Drop for Cleanup {
@@ -49,7 +49,7 @@ fn executable_date_history_queries_use_exact_timestamp_tokens_and_private_metada
         .unwrap();
     drop(connection);
     let run = |kind: &str, args: &[&str]| {
-        let mut command = Command::new(env!("CARGO_BIN_EXE_screenshots"));
+        let mut command = Command::new(env!("CARGO_BIN_EXE_shotlet"));
         command
             .args(["history-query", kind])
             .arg(&database)

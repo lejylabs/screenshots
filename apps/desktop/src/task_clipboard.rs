@@ -12,7 +12,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-pub(crate) const ENV: &str = "SCREENSHOTS_TASK_CLIPBOARD";
+pub(crate) const ENV: &str = "SHOTLET_TASK_CLIPBOARD";
 const MAGIC: &[u8; 8] = b"SCTCLIP1";
 const HEADER: usize = 32;
 const HELLO: u32 = 0;
@@ -806,7 +806,7 @@ mod tests {
 
     #[test]
     fn clipboard_bridge_child_fixture() {
-        let mode = std::env::var("SCREENSHOTS_TEST_CLIPBOARD_BRIDGE").unwrap_or_default();
+        let mode = std::env::var("SHOTLET_TEST_CLIPBOARD_BRIDGE").unwrap_or_default();
         if mode == "grandchild" {
             assert!(Client::from_env().is_err());
             return;
@@ -824,7 +824,7 @@ mod tests {
                 "task_clipboard::tests::clipboard_bridge_child_fixture",
                 "--nocapture",
             ])
-            .env("SCREENSHOTS_TEST_CLIPBOARD_BRIDGE", "grandchild")
+            .env("SHOTLET_TEST_CLIPBOARD_BRIDGE", "grandchild")
             .stdin(std::process::Stdio::null())
             .stdout(std::process::Stdio::null())
             .stderr(std::process::Stdio::null())
@@ -841,7 +841,7 @@ mod tests {
                 "task_clipboard::tests::clipboard_bridge_child_fixture",
                 "--nocapture",
             ])
-            .env("SCREENSHOTS_TEST_CLIPBOARD_BRIDGE", "child")
+            .env("SHOTLET_TEST_CLIPBOARD_BRIDGE", "child")
             .stdin(std::process::Stdio::null())
             .stdout(std::process::Stdio::null())
             .stderr(std::process::Stdio::null());

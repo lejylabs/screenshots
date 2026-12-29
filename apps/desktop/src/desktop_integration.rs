@@ -6,7 +6,7 @@ use std::{ffi::OsString, io::Write, path::Path, time::Duration};
 use std::{process::Command, time::Instant};
 
 #[cfg(target_os = "windows")]
-const ID: &str = "me.lejy.screenshots";
+const ID: &str = "net.shotlet.shotlet";
 const MAX_ENTRY: u64 = 16 * 1024;
 
 #[cfg(target_os = "windows")]
@@ -57,7 +57,7 @@ pub(crate) fn run(args: &[OsString]) -> Result<()> {
             )
         }
         _ => bail!(
-            "Usage: screenshots desktop associations status|enable|disable; screenshots desktop notify TITLE BODY"
+            "Usage: shotlet desktop associations status|enable|disable; shotlet desktop notify TITLE BODY"
         ),
     }
 }
@@ -94,7 +94,7 @@ fn notification_command(title: &str, body: &str) -> Command {
         let mut command = Command::new("notify-send");
         command.args([
             "--app-name",
-            "Screenshots",
+            "Shotlet",
             "--icon",
             "camera-photo",
             "--expire-time",
@@ -114,7 +114,7 @@ fn notification_command(title: &str, body: &str) -> Command {
     #[cfg(not(any(target_os = "linux", target_os = "macos")))]
     {
         let _ = (title, body);
-        Command::new("screenshots-unsupported-desktop")
+        Command::new("shotlet-unsupported-desktop")
     }
 }
 
@@ -143,7 +143,7 @@ fn associations(action: &str) -> Result<serde_json::Value> {
         .and_then(Path::parent)
         .and_then(Path::parent)
         .filter(|path| path.extension().is_some_and(|value| value == "app"))
-        .context("Open With registration on macOS requires the installed Screenshots.app bundle")?;
+        .context("Open With registration on macOS requires the installed Shotlet.app bundle")?;
     let info = bundle.join("Contents/Info.plist");
     let metadata = info.metadata()?;
     ensure!(
@@ -187,7 +187,7 @@ mod linux {
             PathBuf::from(std::env::var_os("HOME").context("HOME is not set")?).join(".local/share")
         };
         ensure!(base.is_absolute(), "Desktop data home must be absolute");
-        Ok(base.join("applications/me.lejy.screenshots.desktop"))
+        Ok(base.join("applications/net.shotlet.shotlet.desktop"))
     }
 
     fn exec(path: &Path) -> Result<String> {
@@ -215,7 +215,7 @@ mod linux {
 
     fn contents(executable: &Path) -> Result<Vec<u8>> {
         let data = format!(
-            "# Managed by screenshots associations v1; edited entries are preserved.\n[Desktop Entry]\nType=Application\nVersion=1.0\nName=Screenshots\nComment=Open an image for capture editing\nExec={} --open %f\nTerminal=false\nCategories=Graphics;Utility;\nMimeType=image/png;image/jpeg;image/webp;image/bmp;image/tiff;\nStartupNotify=true\n",
+            "# Managed by shotlet associations v1; edited entries are preserved.\n[Desktop Entry]\nType=Application\nVersion=1.0\nName=Shotlet\nComment=Open an image for capture editing\nExec={} --open %f\nTerminal=false\nCategories=Graphics;Utility;\nMimeType=image/png;image/jpeg;image/webp;image/bmp;image/tiff;\nStartupNotify=true\n",
             exec(executable)?
         );
         ensure!(
@@ -354,7 +354,7 @@ mod linux {
         use super::*;
         #[test]
         fn entry_quotes_one_executable_and_one_file_field() {
-            let text = String::from_utf8(contents(Path::new("/a b/$`%\\\"/screenshots")).unwrap())
+            let text = String::from_utf8(contents(Path::new("/a b/$`%\\\"/shotlet")).unwrap())
                 .unwrap();
             assert!(text.contains(" --open %f\n"));
             assert_eq!(text.matches("%f").count(), 1);

@@ -191,9 +191,9 @@ mod tests {
 
     fn capture_fixture(require_foreground: bool) -> Result<()> {
         let expected_process: u32 =
-            std::env::var("SCREENSHOTS_ACTIVE_WINDOW_FIXTURE_PID")?.parse()?;
+            std::env::var("SHOTLET_ACTIVE_WINDOW_FIXTURE_PID")?.parse()?;
         let handle =
-            std::env::var("SCREENSHOTS_ACTIVE_WINDOW_FIXTURE_HANDLE")?.parse::<isize>()? as HWND;
+            std::env::var("SHOTLET_ACTIVE_WINDOW_FIXTURE_HANDLE")?.parse::<isize>()? as HWND;
         let request = if require_foreground {
             let ready = std::time::Instant::now();
             while unsafe { GetForegroundWindow() } != handle {
@@ -219,7 +219,7 @@ mod tests {
             "The foreground window is not the explicit fixture; no capture attempted"
         );
         let backend =
-            crate::XcapBackend::new(std::env::temp_dir().join("screenshots-unused-fixture-output"));
+            crate::XcapBackend::new(std::env::temp_dir().join("shotlet-unused-fixture-output"));
         let started = std::time::Instant::now();
         let shots = backend.capture_batch(vec![crate::CaptureRequest::ForegroundWindow {
             window_id: window_id.clone(),
@@ -294,7 +294,7 @@ mod tests {
     #[test]
     #[ignore = "creates an off-screen native window and pumps Windows messages"]
     fn visibility_requests_do_not_reenter_and_worker_observes_hide() -> Result<()> {
-        let class: Vec<u16> = "screenshots-visibility-test\0".encode_utf16().collect();
+        let class: Vec<u16> = "shotlet-visibility-test\0".encode_utf16().collect();
         let instance = unsafe { GetModuleHandleW(std::ptr::null()) };
         let descriptor = WNDCLASSW {
             lpfnWndProc: Some(test_window_proc),
@@ -417,8 +417,8 @@ mod tests {
     #[ignore = "requires an explicitly supplied external foreground-window fixture and expected monitor ID; metadata only"]
     fn foreground_display_resolves_only_the_explicit_fixture_monitor() -> Result<()> {
         let handle =
-            std::env::var("SCREENSHOTS_ACTIVE_WINDOW_FIXTURE_HANDLE")?.parse::<isize>()? as HWND;
-        let expected_monitor = std::env::var("SCREENSHOTS_ACTIVE_DISPLAY_FIXTURE_MONITOR_ID")?;
+            std::env::var("SHOTLET_ACTIVE_WINDOW_FIXTURE_HANDLE")?.parse::<isize>()? as HWND;
+        let expected_monitor = std::env::var("SHOTLET_ACTIVE_DISPLAY_FIXTURE_MONITOR_ID")?;
         ensure!(
             unsafe { GetForegroundWindow() } == handle,
             "Explicit fixture is not foreground"

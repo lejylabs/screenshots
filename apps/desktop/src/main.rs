@@ -160,7 +160,7 @@ fn main() {
     capture_worker::drain_owned_workers();
     file_clipboard::drain_owned_workers();
     if let Err(error) = result {
-        eprintln!("screenshots: {error:#}");
+        eprintln!("shotlet: {error:#}");
         std::process::exit(1);
     }
 }

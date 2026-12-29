@@ -6,10 +6,10 @@ commands do not start the desktop UI or implement live scrolling capture.
 ## Commands and output
 
 ```sh
-screenshots image combine horizontal OUTPUT INPUT INPUT [INPUT...]
-screenshots image combine vertical OUTPUT INPUT INPUT [INPUT...]
-screenshots image compare FIRST SECOND OUTPUT.png
-screenshots image split INPUT DIRECTORY --columns N --rows N
+shotlet image combine horizontal OUTPUT INPUT INPUT [INPUT...]
+shotlet image combine vertical OUTPUT INPUT INPUT [INPUT...]
+shotlet image compare FIRST SECOND OUTPUT.png
+shotlet image split INPUT DIRECTORY --columns N --rows N
 ```
 
 Combine accepts 2–16 PNG/JPEG/WebP, [supported truecolor BMP](bmp-input.md) or

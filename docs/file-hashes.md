@@ -3,8 +3,8 @@
 The explicit headless command computes a SHA-256 digest of one regular file:
 
 ```sh
-screenshots hash-file FILE
-screenshots hash-file FILE --expect HEX
+shotlet hash-file FILE
+shotlet hash-file FILE --expect HEX
 ```
 
 Successful computation prints one JSON object, then exits with status 0:

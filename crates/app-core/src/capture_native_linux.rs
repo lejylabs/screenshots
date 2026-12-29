@@ -230,7 +230,7 @@ mod tests {
     fn private_x11_physical_region_bounds_do_not_read_the_adjacent_raster() {
         use std::os::unix::fs::MetadataExt;
         assert_eq!(
-            std::env::var("SCREENSHOTS_PRIVATE_X11_BOUNDS").as_deref(),
+            std::env::var("SHOTLET_PRIVATE_X11_BOUNDS").as_deref(),
             Ok("owned-48x64-raster")
         );
         let display = std::env::var("DISPLAY").unwrap();
@@ -246,13 +246,13 @@ mod tests {
                 .file_name()
                 .unwrap()
                 .to_string_lossy()
-                .starts_with("screenshots-screen-tools-")
+                .starts_with("shotlet-screen-tools-")
         );
         let directory = std::fs::symlink_metadata(parent).unwrap();
         let file = std::fs::symlink_metadata(&authority).unwrap();
         assert!(directory.is_dir() && directory.mode() & 0o077 == 0);
         assert!(file.is_file() && file.uid() == unsafe { libc::getuid() });
-        let dpi: u32 = std::env::var("SCREENSHOTS_PRIVATE_X11_DPI")
+        let dpi: u32 = std::env::var("SHOTLET_PRIVATE_X11_DPI")
             .unwrap()
             .parse()
             .unwrap();
@@ -275,7 +275,7 @@ mod tests {
     fn private_x11_truecolor_root_region_and_window_pixels() {
         use std::os::unix::fs::MetadataExt;
         assert_eq!(
-            std::env::var("SCREENSHOTS_PRIVATE_X11_PIXELS").as_deref(),
+            std::env::var("SHOTLET_PRIVATE_X11_PIXELS").as_deref(),
             Ok("owned-truecolor")
         );
         let display = std::env::var("DISPLAY").unwrap();
@@ -296,9 +296,9 @@ mod tests {
                 .file_name()
                 .unwrap()
                 .to_string_lossy()
-                .starts_with("screenshots-x11-pixels-private-")
+                .starts_with("shotlet-x11-pixels-private-")
         );
-        let depth: u8 = std::env::var("SCREENSHOTS_PRIVATE_X11_DEPTH")
+        let depth: u8 = std::env::var("SHOTLET_PRIVATE_X11_DEPTH")
             .unwrap()
             .parse()
             .unwrap();

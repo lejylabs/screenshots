@@ -12,7 +12,7 @@ mod linux {
     impl Fixture {
         fn new() -> Self {
             let path = std::env::temp_dir()
-                .join(format!("screenshots-autostart-{}", uuid::Uuid::new_v4()));
+                .join(format!("shotlet-autostart-{}", uuid::Uuid::new_v4()));
             std::fs::create_dir(&path).unwrap();
             Self(path)
         }
@@ -22,11 +22,11 @@ mod linux {
         }
 
         fn entry(&self) -> PathBuf {
-            self.path("config/autostart/me.lejy.screenshots.desktop")
+            self.path("config/autostart/net.shotlet.shotlet.desktop")
         }
 
         fn command(&self) -> Command {
-            let mut command = Command::new(env!("CARGO_BIN_EXE_screenshots"));
+            let mut command = Command::new(env!("CARGO_BIN_EXE_shotlet"));
             command
                 .arg("autostart")
                 .env("XDG_CONFIG_HOME", self.path("config"))
@@ -112,10 +112,10 @@ mod linux {
         assert_eq!(value["path"], fixture.entry().to_str().unwrap());
         let original = std::fs::read(fixture.entry()).unwrap();
         let contents = String::from_utf8(original.clone()).unwrap();
-        assert!(contents.starts_with("# Managed by screenshots autostart v1;"));
+        assert!(contents.starts_with("# Managed by shotlet autostart v1;"));
         assert!(contents.contains("\nExec=\""));
         assert!(contents.contains("\" --show\n"));
-        assert!(contents.contains(env!("CARGO_BIN_EXE_screenshots")));
+        assert!(contents.contains(env!("CARGO_BIN_EXE_shotlet")));
         assert_eq!(
             std::fs::metadata(fixture.entry())
                 .unwrap()
@@ -228,7 +228,7 @@ mod linux {
         assert!(output.status.success());
         assert!(
             fixture
-                .path("home/.config/autostart/me.lejy.screenshots.desktop")
+                .path("home/.config/autostart/net.shotlet.shotlet.desktop")
                 .is_file()
         );
         assert!(!fixture.path("config").exists());
@@ -278,10 +278,10 @@ mod linux {
 #[cfg(not(any(target_os = "linux", target_os = "windows", target_os = "macos")))]
 #[test]
 fn other_platforms_report_explicitly_unsupported() {
-    let root = std::env::temp_dir().join(format!("screenshots-autostart-{}", uuid::Uuid::new_v4()));
+    let root = std::env::temp_dir().join(format!("shotlet-autostart-{}", uuid::Uuid::new_v4()));
     std::fs::create_dir(&root).unwrap();
     for action in ["status", "enable", "disable"] {
-        let output = std::process::Command::new(env!("CARGO_BIN_EXE_screenshots"))
+        let output = std::process::Command::new(env!("CARGO_BIN_EXE_shotlet"))
             .args(["autostart", action])
             .env("HOME", root.join("home"))
             .env("USERPROFILE", root.join("profile"))

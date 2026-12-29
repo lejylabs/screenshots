@@ -7,7 +7,7 @@ below describe the legacy/versionless native importer. They do not restrict
 modern SXCU execution. Very old unsupported versions and provider/account
 acceptance remain explicit limits.
 
-`screenshots upload-file PROFILE FILE` uploads one regular file without
+`shotlet upload-file PROFILE FILE` uploads one regular file without
 decoding, converting, inspecting its extension or changing its bytes. Empty
 files are accepted. The maximum size is 64 MiB. Relative input paths resolve
 against the caller's current directory; the core API requires an absolute path.
@@ -67,7 +67,7 @@ The single `upload-file` result can feed the explicit
 [link postprocessor](upload-results.md), for example:
 
 ```sh
-screenshots upload-file PROFILE FILE | screenshots link format markdown --label Screenshot
+shotlet upload-file PROFILE FILE | shotlet link format markdown --label Screenshot
 ```
 
 It returns JSON containing `format` and copy-ready `text`; `link qr OUTPUT.png`
@@ -108,7 +108,7 @@ their native open behavior; avoid concurrently replacing upload inputs.
 
 ## Explicit file batches
 
-`screenshots upload-files PROFILE FILE...` accepts 1–20 files and uses the same
+`shotlet upload-files PROFILE FILE...` accepts 1–20 files and uses the same
 profile rules and unchanged-byte transport as `upload-file`. All paths receive
 metadata/type/size preflight as regular files of at most 64 MiB before the first
 request; profile and absolute input path strings are limited to 4096 native

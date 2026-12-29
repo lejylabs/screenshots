@@ -20,8 +20,8 @@ Upload queries reject a capture-only source filter.
 The headless CLI returns one JSON object with these page fields:
 
 ```sh
-screenshots history-query captures /path/history.sqlite3 --order oldest --source imports --from 2024-02-29 --through 2024-03-01 --search invoice
-screenshots history-query uploads /path/history.sqlite3 --order newest --cursor 120 --search example.invalid
+shotlet history-query captures /path/history.sqlite3 --order oldest --source imports --from 2024-02-29 --through 2024-03-01 --search invoice
+shotlet history-query uploads /path/history.sqlite3 --order newest --cursor 120 --search example.invalid
 ```
 
 Supported options are `--order newest|oldest|date-newest|date-oldest`, `--cursor ID`, `--from DATE`,
@@ -113,8 +113,8 @@ by ID in the selected direction. Accepted leap seconds sort after second 59 and
 before the following minute.
 
 ```sh
-screenshots history-query captures /path/history.sqlite3 --order date-oldest
-screenshots history-query uploads /path/history.sqlite3 --order date-newest --cursor '2024-03-01T12:34:56.1234567891Z/120'
+shotlet history-query captures /path/history.sqlite3 --order date-oldest
+shotlet history-query uploads /path/history.sqlite3 --order date-newest --cursor '2024-03-01T12:34:56.1234567891Z/120'
 ```
 
 For the new CLI orders `next_cursor` is a string `TIMESTAMP/ID` (or null at the

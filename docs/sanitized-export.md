@@ -1,6 +1,6 @@
 # Explicit history export metadata policy
 
-`screenshots history-manage export DATABASE DIRECTORY POLICY ID...` exports
+`shotlet history-manage export DATABASE DIRECTORY POLICY ID...` exports
 1–100 explicit capture-history references selected across pages. `POLICY` is
 `original`, `strip-metadata` or `configured`. Configured export also accepts
 `--config FILE` for an explicit private format catalog. All selected IDs must

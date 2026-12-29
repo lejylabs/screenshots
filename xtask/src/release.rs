@@ -15,8 +15,8 @@ use std::{
 const PRIVATE_KEY: &str = "release-keys/update-private.pk8";
 const PUBLIC_KEY: &str = "config/update-public-key.txt";
 const TARGET: &str = "x86_64-pc-windows-msvc";
-const PROGRAM: &str = "screenshots-windows-x64.exe";
-const SETUP: &str = "screenshots-windows-x64-setup.exe";
+const PROGRAM: &str = "shotlet-windows-x64.exe";
+const SETUP: &str = "shotlet-windows-x64-setup.exe";
 
 fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap().to_owned()
@@ -50,17 +50,17 @@ pub fn key_main(args: &[String]) -> Result<()> {
 /// The program to release, after checking that it is the version of this source tree.
 fn program(args: &[String]) -> Result<PathBuf> {
     let binary = match args {
-        [] => root().join("target/release/screenshots.exe"),
+        [] => root().join("target/release/shotlet.exe"),
         [flag, path] if flag == "--binary" => std::path::absolute(path)?,
-        _ => bail!("expected only [--binary <screenshots.exe>]"),
+        _ => bail!("expected only [--binary <shotlet.exe>]"),
     };
     let version = app_core::version();
     let reported = Command::new(&binary)
         .arg("--version")
         .output()
-        .context("Build first: cargo build --locked --release -p screenshots")?;
+        .context("Build first: cargo build --locked --release -p shotlet")?;
     ensure!(
-        String::from_utf8_lossy(&reported.stdout).trim() == format!("screenshots {version}"),
+        String::from_utf8_lossy(&reported.stdout).trim() == format!("shotlet {version}"),
         "The program is not version {version}; build it again"
     );
     Ok(binary)
@@ -86,14 +86,14 @@ pub fn setup_main(args: &[String]) -> Result<()> {
         .arg(root().join("packaging/windows/setup.iss"))
         .status()?;
     ensure!(status.success(), "Inno Setup failed");
-    println!("Created {}", binary.with_file_name("screenshots-setup.exe").display());
+    println!("Created {}", binary.with_file_name("shotlet-setup.exe").display());
     Ok(())
 }
 
 pub fn main(args: &[String]) -> Result<()> {
     let binary = program(args)?;
     let version = app_core::version();
-    let setup = fs::read(binary.with_file_name("screenshots-setup.exe")).context("No setup beside the program; run cargo xtask windows-setup")?;
+    let setup = fs::read(binary.with_file_name("shotlet-setup.exe")).context("No setup beside the program; run cargo xtask windows-setup")?;
     ensure!(is_setup_of(&setup, version), "The setup is not version {version}; run cargo xtask windows-setup again");
     let output = root().join(format!("target/update-release/v{version}"));
     write_release(&binary, &output, version, &fs::read(root().join(PRIVATE_KEY)).context("No signing key; see docs/releasing.md")?, &fs::read_to_string(root().join(PUBLIC_KEY))?)?;
@@ -106,7 +106,7 @@ pub fn main(args: &[String]) -> Result<()> {
 
 /// Looks for the description that setup.iss puts into the version resource.
 fn is_setup_of(setup: &[u8], version: &str) -> bool {
-    let text: Vec<u8> = format!("Screenshots {version} Setup").encode_utf16().flat_map(u16::to_le_bytes).collect();
+    let text: Vec<u8> = format!("Shotlet {version} Setup").encode_utf16().flat_map(u16::to_le_bytes).collect();
     setup.windows(text.len()).any(|part| part == text)
 }
 
@@ -142,7 +142,7 @@ mod tests {
 
     #[test]
     fn releases_are_signed_for_the_key_in_the_app_only() -> Result<()> {
-        let folder = std::env::temp_dir().join(format!("screenshots-release-{}", std::process::id()));
+        let folder = std::env::temp_dir().join(format!("shotlet-release-{}", std::process::id()));
         fs::create_dir_all(&folder)?;
         let binary = folder.join("input.exe");
         fs::write(&binary, "program")?;

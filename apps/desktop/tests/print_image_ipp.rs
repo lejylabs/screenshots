@@ -171,7 +171,7 @@ fn respond(data: &[u8], request: &Request, missing: bool, port: u16) -> Vec<u8> 
         assert!(request.document.starts_with(b"%!PS-Adobe-3.0"));
         for (name, value) in [
             ("ipp-attribute-fidelity", vec![1]),
-            ("requesting-user-name", b"screenshots".to_vec()),
+            ("requesting-user-name", b"shotlet".to_vec()),
             ("job-name", b"Screenshot".to_vec()),
             ("copies", integer(1)),
             ("number-up", integer(1)),
@@ -247,7 +247,7 @@ fn serve(listener: TcpListener, shared: &Shared) {
 }
 
 fn run(source: &Path, options: &[&str], close_stdout: bool) -> (ExitStatus, Vec<u8>) {
-    let mut child = Command::new(env!("CARGO_BIN_EXE_screenshots"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_shotlet"))
         .arg("print-image")
         .arg(source)
         .args(options)
@@ -311,7 +311,7 @@ fn contains(document: &[u8], text: &str) -> usize {
 #[ignore = "requires the native CUPS client library; prints only to a private loopback IPP server"]
 fn private_ipp_accepts_one_stripped_page_and_refuses_a_missing_queue() {
     let directory =
-        std::env::temp_dir().join(format!("screenshots-private-ipp-{}", uuid::Uuid::new_v4()));
+        std::env::temp_dir().join(format!("shotlet-private-ipp-{}", uuid::Uuid::new_v4()));
     std::fs::create_dir(&directory).unwrap();
     let source = directory.join("synthetic.png");
     let original = synthetic_png();

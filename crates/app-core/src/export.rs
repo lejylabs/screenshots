@@ -133,7 +133,7 @@ mod tests {
     fn export_policies_reject_named_pipe_sources_without_reading() -> Result<()> {
         use std::os::unix::ffi::OsStrExt;
         let root =
-            std::env::temp_dir().join(format!("screenshots-pipe-export-{}", uuid::Uuid::new_v4()));
+            std::env::temp_dir().join(format!("shotlet-pipe-export-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir(&root)?;
         let source = root.join("pipe.png");
         let name = std::ffi::CString::new(source.as_os_str().as_bytes())?;
@@ -156,7 +156,7 @@ mod tests {
     fn metadata_policy_reencodes_pixels_and_preserves_originals() -> Result<()> {
         use image::ImageEncoder;
         let root =
-            std::env::temp_dir().join(format!("screenshots-clean-export-{}", uuid::Uuid::new_v4()));
+            std::env::temp_dir().join(format!("shotlet-clean-export-{}", uuid::Uuid::new_v4()));
         let original_dir = root.join("original");
         let clean_dir = root.join("clean");
         std::fs::create_dir_all(&original_dir)?;
@@ -220,7 +220,7 @@ mod tests {
     #[test]
     fn exports_report_partial_results_without_overwriting_or_changing_sources() -> Result<()> {
         let root =
-            std::env::temp_dir().join(format!("screenshots-export-{}", uuid::Uuid::new_v4()));
+            std::env::temp_dir().join(format!("shotlet-export-{}", uuid::Uuid::new_v4()));
         let directory = root.join("out");
         assert!(export_saved_pngs(&[], &directory, || false).is_err());
         assert!(
@@ -260,7 +260,7 @@ mod tests {
     #[test]
     fn cancellation_keeps_completed_copies_and_removes_unpublished_parts() -> Result<()> {
         let root = std::env::temp_dir().join(format!(
-            "screenshots-export-cancel-{}",
+            "shotlet-export-cancel-{}",
             uuid::Uuid::new_v4()
         ));
         let directory = root.join("out");
@@ -313,7 +313,7 @@ mod tests {
     #[ignore = "short optimized comparison of 20 durable small-file copies; synthetic PNGs only"]
     fn selected_export_cost() -> Result<()> {
         let root =
-            std::env::temp_dir().join(format!("screenshots-export-cost-{}", uuid::Uuid::new_v4()));
+            std::env::temp_dir().join(format!("shotlet-export-cost-{}", uuid::Uuid::new_v4()));
         let individual = root.join("individual");
         let batch = root.join("batch");
         std::fs::create_dir_all(&individual)?;

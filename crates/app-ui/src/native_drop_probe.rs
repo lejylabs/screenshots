@@ -111,12 +111,12 @@ fn command() -> String {
 /// Opens only the existing control/editor surfaces under the fixture's isolated XDG paths.
 pub fn run_native_x11_drop_probe() {
     assert_eq!(
-        std::env::var("SCREENSHOTS_NATIVE_DROP_PRIVATE").as_deref(),
+        std::env::var("SHOTLET_NATIVE_DROP_PRIVATE").as_deref(),
         Ok("1")
     );
     assert!(std::env::var_os("WAYLAND_DISPLAY").is_none());
     assert!(std::env::var_os("WAYLAND_SOCKET").is_none());
-    let root = PathBuf::from(std::env::var_os("SCREENSHOTS_NATIVE_DROP_ROOT").unwrap());
+    let root = PathBuf::from(std::env::var_os("SHOTLET_NATIVE_DROP_ROOT").unwrap());
     assert!(root.is_absolute());
     for name in ["XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME"] {
         assert!(PathBuf::from(std::env::var_os(name).unwrap()).starts_with(&root));

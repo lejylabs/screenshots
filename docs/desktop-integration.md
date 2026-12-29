@@ -21,7 +21,7 @@ desktop notify TITLE BODY
 ```
 
 The root agent wires these commands in `main.rs`/`cli.rs` and must provide
-`screenshots --open FILE` through the existing worker-side Open image path.
+`shotlet --open FILE` through the existing worker-side Open image path.
 Desktop entries/registry commands use that argument, never a shell command.
 Apple bundle document-open delivery also needs GPUI `Application::on_open_urls`
 to route one file URL through the same worker; registering document claims
@@ -29,7 +29,7 @@ without actually accepting file-open events is not complete Open With support.
 
 ## Associations
 
-Linux manages exactly `$XDG_DATA_HOME/applications/me.lejy.screenshots.desktop`,
+Linux manages exactly `$XDG_DATA_HOME/applications/net.shotlet.shotlet.desktop`,
 falling back to `$HOME/.local/share/applications`. Paths must be absolute. The
 entry advertises PNG, JPEG, WebP, BMP and TIFF with `Exec="ABSOLUTE_EXE" --open %f`.
 Use Desktop Entry quoting, escaping percent signs in the executable. Registration
@@ -41,7 +41,7 @@ are conflicts. Enable is idempotent only for exact owned bytes; disable removes
 only those exact bytes, with identity rechecks. Use atomic no-replace publication
 and private temporary files, following existing autostart ownership rules.
 
-Windows manages only its own HKCU `Software\Classes\Screenshots.Image` ProgID,
+Windows manages only its own HKCU `Software\Classes\Shotlet.Image` ProgID,
 owned marker, `shell\open\command`, and this ProgID's named values below
 `.png/.jpg/.jpeg/.webp/.bmp/.tif/.tiff\OpenWithProgids`. It never changes extension
 defaults, UserChoice, HKLM or existing unrelated values. The command is quoted
@@ -80,9 +80,9 @@ with separate arguments and plain-text body markup escaping. macOS uses the
 system `osascript` with a fixed `on run argv` script and separate title/body
 arguments. Windows calls WinRT ToastNotificationManager in-process, with XML text nodes
 (no string interpolation into markup) and the invoking application's native
-AUMID, queried before submission. A packaged app retains its actual family `!Screenshots`
+AUMID, queried before submission. A packaged app retains its actual family `!Shotlet`
 identity. Only an unpackaged process with the owned registration may fall back
-to `me.lejy.screenshots`; a packaged process whose identity cannot be read fails
+to `net.shotlet.shotlet`; a packaged process whose identity cannot be read fails
 closed. Missing tools/identity/denied
 service fail explicitly. Never invoke a shell containing user strings.
 
@@ -97,7 +97,7 @@ failure use fixed error descriptions without the message text.
 
 ## Installer and package artifacts
 
-`screenshots-install` (crate `apps/installer`, shipped in every portable archive)
+`shotlet-install` (crate `apps/installer`, shipped in every portable archive)
 provides explicit `install PACKAGE ROOT`, `status ROOT`,
 `rollback ROOT`, `recover ROOT current|previous` and `uninstall ROOT`, portable
 across Linux/Windows/macOS. It validates the

@@ -314,8 +314,8 @@ impl CustomTheme {
         ensure!(bytes.len() as u64 <= Self::FILE_BYTES, "The theme file is too large");
         let bytes = bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(&bytes);
         let file: ThemeFile =
-            serde_json::from_slice(bytes).context("This is not a theme for screenshots")?;
-        ensure!(file.version == 1, "This theme needs a newer version of screenshots");
+            serde_json::from_slice(bytes).context("This is not a theme for Shotlet")?;
+        ensure!(file.version == 1, "This theme needs a newer version of Shotlet");
         Ok((Self::checked_name(&file.name)?, file.colors))
     }
 
@@ -344,7 +344,7 @@ impl CustomTheme {
         let words: Vec<_> =
             name.split(|c: char| !c.is_alphanumeric()).filter(|word| !word.is_empty()).collect();
         let stem = words.join("-").to_lowercase();
-        format!("{}.theme.json", if stem.is_empty() { "screenshots" } else { &stem })
+        format!("{}.theme.json", if stem.is_empty() { "shotlet" } else { &stem })
     }
 }
 
@@ -384,7 +384,7 @@ mod tests {
 
     #[test]
     fn theme_files_round_trip_and_explain_what_is_wrong() {
-        let dir = std::env::temp_dir().join(format!("screenshots-theme-{}", uuid::Uuid::new_v4()));
+        let dir = std::env::temp_dir().join(format!("shotlet-theme-{}", uuid::Uuid::new_v4()));
         fs::create_dir_all(&dir).unwrap();
         let path = dir.join(CustomTheme::file_name("Mein Thema: /Äpfel\\"));
         assert!(path.ends_with("mein-thema-äpfel.theme.json"));

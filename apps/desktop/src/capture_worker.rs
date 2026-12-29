@@ -586,7 +586,7 @@ fn private_environment(command: &mut Command) {
     }
     for (key, value) in overrides {
         #[cfg(test)]
-        let test_metadata = key.to_string_lossy().starts_with("SCREENSHOTS_");
+        let test_metadata = key.to_string_lossy().starts_with("SHOTLET_");
         #[cfg(not(test))]
         let test_metadata = false;
         if let Some(value) = value {
@@ -1135,15 +1135,15 @@ mod tests {
     include!("capture_worker_context_tests.rs");
     use super::*;
     use std::path::{Path, PathBuf};
-    const MODE: &str = "SCREENSHOTS_CAPTURE_WORKER_FIXTURE";
-    const MARKER: &str = "SCREENSHOTS_CAPTURE_WORKER_MARKER";
+    const MODE: &str = "SHOTLET_CAPTURE_WORKER_FIXTURE";
+    const MARKER: &str = "SHOTLET_CAPTURE_WORKER_MARKER";
     static SERIAL: Mutex<()> = Mutex::new(());
     struct Folder(PathBuf);
     impl Folder {
         fn new() -> Self {
             let value = Self(
                 std::env::temp_dir()
-                    .join(format!("screenshots-native-job-{}", uuid::Uuid::new_v4())),
+                    .join(format!("shotlet-native-job-{}", uuid::Uuid::new_v4())),
             );
             std::fs::create_dir(&value.0).unwrap();
             value
@@ -1518,7 +1518,7 @@ mod tests {
         let _serial = lock(&SERIAL);
         settle();
         let marker = std::env::temp_dir().join(format!(
-            "screenshots-wayland-context-{}",
+            "shotlet-wayland-context-{}",
             uuid::Uuid::new_v4()
         ));
         let mut command = fake_command("success", Some(&marker));
@@ -1558,7 +1558,7 @@ mod tests {
         let mut command = fake_command("wayland_descriptor_closed", None);
         command
             .env("WAYLAND_SOCKET", descriptor.to_string())
-            .env("SCREENSHOTS_ORIGINAL_WAYLAND_FD", descriptor.to_string())
+            .env("SHOTLET_ORIGINAL_WAYLAND_FD", descriptor.to_string())
             .env_remove("WAYLAND_DISPLAY")
             .env_remove("XDG_SESSION_TYPE");
         let result = execute_command(command, call(), &|| Ok(()), Duration::from_secs(5));
@@ -1672,7 +1672,7 @@ mod tests {
                     "Frozen Wayland context was lost"
                 );
                 let descriptor =
-                    std::env::var("SCREENSHOTS_ORIGINAL_WAYLAND_FD")?.parse::<i32>()?;
+                    std::env::var("SHOTLET_ORIGINAL_WAYLAND_FD")?.parse::<i32>()?;
                 ensure!(
                     unsafe { libc::fcntl(descriptor, libc::F_GETFD) } < 0
                         && std::io::Error::last_os_error().raw_os_error() == Some(libc::EBADF),
@@ -1707,7 +1707,7 @@ mod tests {
                         "capture_worker::tests::descriptor_probe",
                         "--nocapture",
                     ])
-                    .env("SCREENSHOTS_NATIVE_DESCRIPTOR_PROBE", "1")
+                    .env("SHOTLET_NATIVE_DESCRIPTOR_PROBE", "1")
                     .stdin(Stdio::null())
                     .stdout(Stdio::null())
                     .stderr(Stdio::null());
@@ -1720,7 +1720,7 @@ mod tests {
                         "Cannot inspect owned channel"
                     );
                     probe.env(
-                        "SCREENSHOTS_NATIVE_DESCRIPTOR_INODE",
+                        "SHOTLET_NATIVE_DESCRIPTOR_INODE",
                         info.st_ino.to_string(),
                     );
                 }
@@ -1753,7 +1753,7 @@ mod tests {
             }
             unsafe { DefWindowProcW(window, message, w, l) }
         }
-        let class = "ScreenshotsOwnedSentFlood"
+        let class = "ShotletOwnedSentFlood"
             .encode_utf16()
             .chain(Some(0))
             .collect::<Vec<_>>();
@@ -1840,10 +1840,10 @@ mod tests {
     /// Reads the real screen into memory and discards it; opens no window.
     #[cfg(target_os = "windows")]
     #[test]
-    #[ignore = "release measurement of the built program named by SCREENSHOTS_NATIVE_BENCH_BINARY"]
+    #[ignore = "release measurement of the built program named by SHOTLET_NATIVE_BENCH_BINARY"]
     fn windows_capture_latency() -> Result<()> {
         let _serial = lock(&SERIAL);
-        let binary = std::env::var_os("SCREENSHOTS_NATIVE_BENCH_BINARY")
+        let binary = std::env::var_os("SHOTLET_NATIVE_BENCH_BINARY")
             .context("Missing benchmark executable")?;
         let command = |argument: &str| {
             let mut command = Command::new(&binary);
@@ -1895,7 +1895,7 @@ mod tests {
     }
     #[test]
     fn descriptor_probe() -> Result<()> {
-        if std::env::var_os("SCREENSHOTS_NATIVE_DESCRIPTOR_PROBE").is_none() {
+        if std::env::var_os("SHOTLET_NATIVE_DESCRIPTOR_PROBE").is_none() {
             return Ok(());
         }
         let value = std::env::var(transport::ENV)?;
@@ -1903,7 +1903,7 @@ mod tests {
         #[cfg(unix)]
         {
             let fd: i32 = fields[1].parse()?;
-            let expected: u64 = std::env::var("SCREENSHOTS_NATIVE_DESCRIPTOR_INODE")?.parse()?;
+            let expected: u64 = std::env::var("SHOTLET_NATIVE_DESCRIPTOR_INODE")?.parse()?;
             let mut info: libc::stat = unsafe { std::mem::zeroed() };
             ensure!(
                 unsafe { libc::fstat(fd, &mut info) } != 0 || info.st_ino as u64 != expected,
@@ -2407,12 +2407,12 @@ mod tests {
     }
     #[test]
     fn owner_fixture() -> Result<()> {
-        if std::env::var_os("SCREENSHOTS_CAPTURE_OWNER_FIXTURE").is_none() {
+        if std::env::var_os("SHOTLET_CAPTURE_OWNER_FIXTURE").is_none() {
             return Ok(());
         }
         let marker = std::env::var_os(MARKER).context("Missing owned PID marker")?;
         let mode =
-            std::env::var("SCREENSHOTS_CAPTURE_OWNER_MODE").unwrap_or_else(|_| "hang".into());
+            std::env::var("SHOTLET_CAPTURE_OWNER_MODE").unwrap_or_else(|_| "hang".into());
         #[cfg(unix)]
         if mode == "video_owner_encode" || mode == "video_owner_probe" {
             let output = Path::new(&marker).with_extension("raw");
@@ -2507,7 +2507,7 @@ mod tests {
                 "capture_worker::tests::owner_fixture",
                 "--nocapture",
             ])
-            .env("SCREENSHOTS_CAPTURE_OWNER_FIXTURE", "1")
+            .env("SHOTLET_CAPTURE_OWNER_FIXTURE", "1")
             .env(MARKER, &marker)
             .stdin(Stdio::null())
             .stdout(Stdio::null())
@@ -2561,8 +2561,8 @@ mod tests {
                     "capture_worker::tests::owner_fixture",
                     "--nocapture",
                 ])
-                .env("SCREENSHOTS_CAPTURE_OWNER_FIXTURE", "1")
-                .env("SCREENSHOTS_CAPTURE_OWNER_MODE", mode)
+                .env("SHOTLET_CAPTURE_OWNER_FIXTURE", "1")
+                .env("SHOTLET_CAPTURE_OWNER_MODE", mode)
                 .env(MARKER, &marker)
                 .stdin(Stdio::null())
                 .stdout(Stdio::null())
@@ -2627,8 +2627,8 @@ mod tests {
                 "capture_worker::tests::owner_fixture",
                 "--nocapture",
             ])
-            .env("SCREENSHOTS_CAPTURE_OWNER_FIXTURE", "1")
-            .env("SCREENSHOTS_CAPTURE_OWNER_MODE", "descendant")
+            .env("SHOTLET_CAPTURE_OWNER_FIXTURE", "1")
+            .env("SHOTLET_CAPTURE_OWNER_MODE", "descendant")
             .env(MARKER, &marker)
             .stdin(Stdio::null())
             .stdout(Stdio::null())
@@ -2673,16 +2673,16 @@ mod tests {
             "This measurement requires the optimized profile"
         );
         ensure!(
-            std::env::var("SCREENSHOTS_NATIVE_BENCH_PRIVATE").as_deref() == Ok("1"),
+            std::env::var("SHOTLET_NATIVE_BENCH_PRIVATE").as_deref() == Ok("1"),
             "Private fixture opt-in is required"
         );
-        let mode = std::env::var("SCREENSHOTS_NATIVE_BENCH_MODE")?;
+        let mode = std::env::var("SHOTLET_NATIVE_BENCH_MODE")?;
         ensure!(
             matches!(mode.as_str(), "inline" | "worker"),
             "Invalid benchmark mode"
         );
-        let display = std::env::var("SCREENSHOTS_NATIVE_BENCH_DISPLAY")?;
-        let binary = std::env::var_os("SCREENSHOTS_NATIVE_BENCH_BINARY")
+        let display = std::env::var("SHOTLET_NATIVE_BENCH_DISPLAY")?;
+        let binary = std::env::var_os("SHOTLET_NATIVE_BENCH_BINARY")
             .context("Missing benchmark executable")?;
         let backend = app_core::XcapBackend::new(PathBuf::new());
         let request = NativeCaptureCall::Batch {
@@ -2792,7 +2792,7 @@ mod native_drop_probe_tests {
         check: &NativeCaptureCheck<'_>,
         _: app_core::NativeCaptureContext,
     ) -> std::result::Result<NativeCaptureReply, CaptureError> {
-        let binary = std::env::var_os("SCREENSHOTS_NATIVE_DROP_BINARY")
+        let binary = std::env::var_os("SHOTLET_NATIVE_DROP_BINARY")
             .ok_or_else(|| CaptureError::Backend("Missing owned native drop binary".into()))?;
         let mut command = Command::new(binary);
         command
@@ -2803,7 +2803,7 @@ mod native_drop_probe_tests {
         // Positive transfers must use the descriptor's captured display, not this decoy.
         command.env(
             "DISPLAY",
-            std::env::var_os("SCREENSHOTS_NATIVE_DROP_DECOY_DISPLAY")
+            std::env::var_os("SHOTLET_NATIVE_DROP_DECOY_DISPLAY")
                 .ok_or_else(|| CaptureError::Backend("Missing private decoy display".into()))?,
         );
         let timeout = operation_timeout(&call);
@@ -2813,7 +2813,7 @@ mod native_drop_probe_tests {
     #[ignore = "real GPUI X11→owned Xdnd source→production isolated worker; requires an owned drop source on a private X server"]
     fn native_x11_drop_end_to_end() {
         assert_eq!(
-            std::env::var("SCREENSHOTS_NATIVE_DROP_PRIVATE").as_deref(),
+            std::env::var("SHOTLET_NATIVE_DROP_PRIVATE").as_deref(),
             Ok("1")
         );
         app_core::install_native_capture_executor(executor).unwrap();
@@ -2837,12 +2837,12 @@ mod native_mac_drop_probe_tests {
     #[ignore = "private named pasteboard and actual isolated native worker; explicit owned macOS fixture only"]
     fn native_mac_drop_worker_from_owned_pasteboard() -> Result<()> {
         ensure!(
-            std::env::var("SCREENSHOTS_NATIVE_DROP_PRIVATE").as_deref() == Ok("1"),
+            std::env::var("SHOTLET_NATIVE_DROP_PRIVATE").as_deref() == Ok("1"),
             "Private opt-in required"
         );
-        let provider = std::env::var_os("SCREENSHOTS_NATIVE_DROP_PROVIDER")
+        let provider = std::env::var_os("SHOTLET_NATIVE_DROP_PROVIDER")
             .context("Missing owned provider executable")?;
-        let binary = std::env::var_os("SCREENSHOTS_NATIVE_DROP_BINARY")
+        let binary = std::env::var_os("SHOTLET_NATIVE_DROP_BINARY")
             .context("Missing production native worker executable")?;
         for mode in ["direct", "file", "uri", "stall", "over-limit", "change"] {
             let mut child = Provider(

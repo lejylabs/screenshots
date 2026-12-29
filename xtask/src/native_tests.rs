@@ -76,7 +76,7 @@ struct Keyring {
 
 impl Keyring {
     fn new() -> Result<Self> {
-        let directory = Directory::new("screenshots-keyring-")?;
+        let directory = Directory::new("shotlet-keyring-")?;
         let private = |program: &str| {
             let mut command = Command::new(program);
             for name in DISPLAY_VARIABLES {
@@ -132,7 +132,7 @@ fn uploads() -> Result<()> {
     let target = ["--test", "upload_servers"];
     cargo_test(&target, &[], &[])?;
     let keyring = Keyring::new()?;
-    let environment = [("DBUS_SESSION_BUS_ADDRESS", OsString::from(&keyring.address)), ("SCREENSHOTS_PRIVATE_KEYRING", "owned".into())];
+    let environment = [("DBUS_SESSION_BUS_ADDRESS", OsString::from(&keyring.address)), ("SHOTLET_PRIVATE_KEYRING", "owned".into())];
     // The empty filter selects every ignored test of this binary.
     cargo_test(&target, &[""], &environment)
 }
@@ -254,26 +254,26 @@ fn palette(depth: u8) -> [u32; 5] {
 
 fn x11() -> Result<()> {
     cargo_test(&["--lib"], &[], &[])?;
-    let managed = Display::new("screenshots-managed-", 440..480, "320x240x24")?;
+    let managed = Display::new("shotlet-managed-", 440..480, "320x240x24")?;
     managed.test_managed("capture::tests::captures_only_its_synthetic_x11_window")?;
     drop(managed);
 
-    let hidden = Display::new("screenshots-capture-hide-", 320..380, "64x64x24")?;
+    let hidden = Display::new("shotlet-capture-hide-", 320..380, "64x64x24")?;
     hidden.test(
         "capture_visibility::tests::private_owned_x11_hidden_fixture_rejects_foreign_and_destroyed_windows",
-        &[("SCREENSHOTS_PRIVATE_HIDE_FIXTURE", "owned-native-window")],
+        &[("SHOTLET_PRIVATE_HIDE_FIXTURE", "owned-native-window")],
     )?;
     drop(hidden);
 
-    let desktop = Display::new("screenshots-desktop-", 380..440, "96x64x24")?;
+    let desktop = Display::new("shotlet-desktop-", 380..440, "96x64x24")?;
     desktop.test(
         "desktop_composite::linux::tests::private_x11_restored_monitor_change_invalidates_desktop",
-        &[("SCREENSHOTS_PRIVATE_DESKTOP", "owned-96x64")],
+        &[("SHOTLET_PRIVATE_DESKTOP", "owned-96x64")],
     )?;
     drop(desktop);
 
     for depth in [16, 24, 30] {
-        let display = Display::new("screenshots-x11-pixels-private-", 480..540, &format!("96x64x{depth}"))?;
+        let display = Display::new("shotlet-x11-pixels-private-", 480..540, &format!("96x64x{depth}"))?;
         let window = display.connection.generate_id()?;
         display.connection.create_window(
             x11rb::COPY_DEPTH_FROM_PARENT,
@@ -301,11 +301,11 @@ fn x11() -> Result<()> {
         }
         display.test(
             "capture_native::platform::tests::private_x11_truecolor_root_region_and_window_pixels",
-            &[("SCREENSHOTS_PRIVATE_X11_PIXELS", "owned-truecolor"), ("SCREENSHOTS_PRIVATE_X11_DEPTH", &depth.to_string())],
+            &[("SHOTLET_PRIVATE_X11_PIXELS", "owned-truecolor"), ("SHOTLET_PRIVATE_X11_DEPTH", &depth.to_string())],
         )?;
     }
 
-    let split = Display::new("screenshots-screen-tools-", 320..380, "96x64x24")?;
+    let split = Display::new("shotlet-screen-tools-", 320..380, "96x64x24")?;
     split.draw(split.root, [(40, 30, 0xf0_160b), (70, 30, 0x05_c821)])?;
     let outputs = split.connection.randr_get_screen_resources(split.root)?.reply()?.outputs;
     for (name, x, outputs) in [("private-left", 0, outputs), ("private-right", 48, vec![])] {
@@ -335,7 +335,7 @@ fn x11() -> Result<()> {
         split.connection.sync()?;
         split.test(
             "capture_native::platform::tests::private_x11_physical_region_bounds_do_not_read_the_adjacent_raster",
-            &[("SCREENSHOTS_PRIVATE_X11_BOUNDS", "owned-48x64-raster"), ("SCREENSHOTS_PRIVATE_X11_DPI", dpi)],
+            &[("SHOTLET_PRIVATE_X11_BOUNDS", "owned-48x64-raster"), ("SHOTLET_PRIVATE_X11_DPI", dpi)],
         )?;
     }
     Ok(())

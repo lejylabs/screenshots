@@ -9,7 +9,7 @@ struct Fixture(PathBuf);
 impl Fixture {
     fn new() -> Self {
         let path =
-            std::env::temp_dir().join(format!("screenshots-provider-cli-{}", uuid::Uuid::new_v4()));
+            std::env::temp_dir().join(format!("shotlet-provider-cli-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir(&path).unwrap();
         Self(path)
     }
@@ -22,7 +22,7 @@ impl Fixture {
         path
     }
     fn run(&self, args: &[&std::ffi::OsStr], input: &[u8]) -> Output {
-        let mut command = Command::new(env!("CARGO_BIN_EXE_screenshots"));
+        let mut command = Command::new(env!("CARGO_BIN_EXE_shotlet"));
         command
             .args(args)
             .stdin(Stdio::piped())

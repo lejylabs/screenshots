@@ -946,7 +946,7 @@ mod tests {
     #[test]
     fn redaction_export_is_opaque_and_keeps_original_unchanged() -> Result<()> {
         let root =
-            std::env::temp_dir().join(format!("screenshots-redaction-{}", uuid::Uuid::new_v4()));
+            std::env::temp_dir().join(format!("shotlet-redaction-{}", uuid::Uuid::new_v4()));
         let original = image::RgbaImage::from_pixel(4, 3, image::Rgba([91, 123, 200, 17]));
         let source = CapturedImage {
             desktop_layout: None,

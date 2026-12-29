@@ -90,7 +90,7 @@ contact AWS/R2 or change system TLS trust. Requirements are Python, OpenSSL, an
 unlocked local Secret Service and an optimized application binary:
 
 ```sh
-python3 scripts/test-s3-upload.py --binary target/release-fast/screenshots
+python3 scripts/test-s3-upload.py --binary target/release-fast/shotlet
 ```
 
 The optimized fixture passed. A separate native-store test round-tripped raw

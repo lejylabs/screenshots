@@ -9,8 +9,8 @@ Windows supports explicit `gdigrab` desktop recording and synthetic `test` mode
 through separately installed `ffmpeg.exe` and `ffprobe.exe`:
 
 ```powershell
-screenshots record gdigrab capture.mkv --seconds 10 --fps 15 --width 1280 --height 720 --x 0 --y 0
-screenshots record test pattern.gif --seconds 1 --fps 7 --width 17 --height 13
+shotlet record gdigrab capture.mkv --seconds 10 --fps 15 --width 1280 --height 720 --x 0 --y 0
+shotlet record test pattern.gif --seconds 1 --fps 7 --width 17 --height 13
 ```
 
 The fixed desktop input is `desktop`; arbitrary window-title, device, network

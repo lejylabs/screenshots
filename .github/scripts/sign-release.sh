@@ -17,9 +17,9 @@ if [ "$public" != "$(tr -d '\r\n' < "$trusted")" ]; then
 fi
 
 mkdir "$output"
-program=$output/screenshots-windows-x64.exe
-cp "$input/screenshots.exe" "$program"
-cp "$input/screenshots-setup.exe" "$output/screenshots-windows-x64-setup.exe"
+program=$output/shotlet-windows-x64.exe
+cp "$input/shotlet.exe" "$program"
+cp "$input/shotlet-setup.exe" "$output/shotlet-windows-x64-setup.exe"
 jq -n --arg version "$version" --arg file "$(basename "$program")" \
   --argjson size "$(wc -c < "$program")" --arg sha256 "$(sha256sum < "$program" | cut -d ' ' -f 1)" \
   '{format: 1, version: $version, artifacts: [{target: "x86_64-pc-windows-msvc", file: $file, size: $size, sha256: $sha256}]}' \

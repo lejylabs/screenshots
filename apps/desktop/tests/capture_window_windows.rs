@@ -20,7 +20,7 @@ use windows_sys::Win32::{
     UI::{HiDpi::*, WindowsAndMessaging::*},
 };
 
-const CHILD: &str = "SCREENSHOTS_OWN_DWM_WINDOW_FIXTURE";
+const CHILD: &str = "SHOTLET_OWN_DWM_WINDOW_FIXTURE";
 fn wide(value: &str) -> Vec<u16> {
     value.encode_utf16().chain(Some(0)).collect()
 }
@@ -145,7 +145,7 @@ fn owned_window_child() -> Result<()> {
         return Ok(());
     }
     let _dpi = Dpi::new()?;
-    let class = wide("ScreenshotsOwnedDwmCaptureFixture");
+    let class = wide("ShotletOwnedDwmCaptureFixture");
     let title = wide("Owned DWM capture fixture");
     let instance = unsafe { GetModuleHandleW(null()) };
     ensure!(!instance.is_null(), "Fixture module unavailable");

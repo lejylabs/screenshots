@@ -54,9 +54,9 @@ explicit unsaved-image consumer counts above the empty-resident baseline.
 ## Explicit recovery
 
 ```sh
-screenshots history-manage pending-save DATABASE
-screenshots history-manage recover-save DATABASE OPERATION_UUID finish
-screenshots history-manage recover-save DATABASE OPERATION_UUID cancel
+shotlet history-manage pending-save DATABASE
+shotlet history-manage recover-save DATABASE OPERATION_UUID finish
+shotlet history-manage recover-save DATABASE OPERATION_UUID cancel
 ```
 
 `pending-save` reads the one known intent and reports its destination, staging

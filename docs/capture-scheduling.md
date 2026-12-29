@@ -224,8 +224,8 @@ Create a finite sequence using any supported Task source, with fresh output
 names in the Task such as `capture-{uuid}.png`:
 
 ```sh
-screenshots schedule add ./timing/state.sqlite sequence ./task.json --at 2030-01-01T10:00:00Z --every-ms 1000 --count 10 --missed once
-screenshots schedule serve ./timing/state.sqlite
+shotlet schedule add ./timing/state.sqlite sequence ./task.json --at 2030-01-01T10:00:00Z --every-ms 1000 --count 10 --missed once
+shotlet schedule serve ./timing/state.sqlite
 ```
 
 The `timing` parent is created privately if absent (one level; its own parent

@@ -179,7 +179,7 @@ mod tests {
             wrapper::ConnectionExt as _,
         };
         assert_eq!(
-            std::env::var("SCREENSHOTS_PRIVATE_HIDE_FIXTURE").as_deref(),
+            std::env::var("SHOTLET_PRIVATE_HIDE_FIXTURE").as_deref(),
             Ok("owned-native-window")
         );
         let display = std::env::var("DISPLAY").unwrap();
@@ -195,7 +195,7 @@ mod tests {
                 .file_name()
                 .unwrap()
                 .to_string_lossy()
-                .starts_with("screenshots-capture-hide-")
+                .starts_with("shotlet-capture-hide-")
         );
         let metadata = std::fs::symlink_metadata(&authority).unwrap();
         assert!(metadata.is_file() && metadata.uid() == unsafe { libc::getuid() });

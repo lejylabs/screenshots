@@ -5,14 +5,14 @@ use std::{
     process::Stdio,
 };
 
-const MODE: &str = "SCREENSHOTS_ATOMIC_CHILD_FIXTURE";
-const BASE: &str = "SCREENSHOTS_ATOMIC_CHILD_DIRECTORY";
+const MODE: &str = "SHOTLET_ATOMIC_CHILD_FIXTURE";
+const BASE: &str = "SHOTLET_ATOMIC_CHILD_DIRECTORY";
 const MAGIC: &[u8] = b"SC-ATOMIC-BINARY\0";
 struct Directory(PathBuf);
 impl Directory {
     fn new() -> Self {
         let path =
-            std::env::temp_dir().join(format!("screenshots-atomic-{}", uuid::Uuid::new_v4()));
+            std::env::temp_dir().join(format!("shotlet-atomic-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir(&path).unwrap();
         Self(path)
     }
@@ -165,8 +165,8 @@ fn child_fixture() {
     if mode == "environment-owner" {
         let mut command = fixture("metadata");
         command
-            .env_remove("SCREENSHOTS_ATOMIC_REMOVED")
-            .env("screenshots_atomic_override", "child");
+            .env_remove("SHOTLET_ATOMIC_REMOVED")
+            .env("shotlet_atomic_override", "child");
         std::fs::write(directory.unwrap().join("environment"), run(&command)).unwrap();
         std::process::exit(0);
     }
@@ -177,7 +177,7 @@ fn child_fixture() {
             .map(|value| value.encode_wide().collect::<Vec<_>>())
             .collect::<Vec<_>>();
         std::fs::write(
-            std::env::var_os("SCREENSHOTS_ATOMIC_BATCH_OUTPUT").unwrap(),
+            std::env::var_os("SHOTLET_ATOMIC_BATCH_OUTPUT").unwrap(),
             serde_json::to_vec(&values).unwrap(),
         )
         .unwrap();
@@ -213,8 +213,8 @@ fn child_fixture() {
         "metadata" => {
             let metadata = serde_json::json!({
                 "arguments":std::env::args_os().skip_while(|value|value!="--").skip(1).map(|value|value.encode_wide().collect::<Vec<_>>()).collect::<Vec<_>>(),
-                "override":std::env::var("SCREENSHOTS_ATOMIC_OVERRIDE").ok(),
-                "removed":std::env::var("SCREENSHOTS_ATOMIC_REMOVED").ok(),
+                "override":std::env::var("SHOTLET_ATOMIC_OVERRIDE").ok(),
+                "removed":std::env::var("SHOTLET_ATOMIC_REMOVED").ok(),
                 "path":std::env::var_os("PATH").map(|value|value.encode_wide().collect::<Vec<_>>()),
                 "directory":std::env::current_dir().unwrap().as_os_str().encode_wide().collect::<Vec<_>>(),
                 "dotnet":std::env::var_os("DOTNET_STARTUP_HOOKS").is_some(),
@@ -225,11 +225,11 @@ fn child_fixture() {
                 .unwrap();
         }
         "handles" => {
-            let allowed = std::env::var("SCREENSHOTS_ATOMIC_ALLOWED")
+            let allowed = std::env::var("SHOTLET_ATOMIC_ALLOWED")
                 .unwrap()
                 .parse::<usize>()
                 .unwrap() as HANDLE;
-            let denied = std::env::var("SCREENSHOTS_ATOMIC_DENIED")
+            let denied = std::env::var("SHOTLET_ATOMIC_DENIED")
                 .unwrap()
                 .parse::<usize>()
                 .unwrap() as HANDLE;
@@ -381,11 +381,11 @@ fn only_listed_extra_handles_are_inherited_and_job_is_noninheritable() {
     let mut command = fixture("handles");
     command
         .env(
-            "SCREENSHOTS_ATOMIC_ALLOWED",
+            "SHOTLET_ATOMIC_ALLOWED",
             (allowed.as_raw_handle() as usize).to_string(),
         )
         .env(
-            "SCREENSHOTS_ATOMIC_DENIED",
+            "SHOTLET_ATOMIC_DENIED",
             (denied.as_raw_handle() as usize).to_string(),
         );
     let mut child = spawn(
@@ -446,8 +446,8 @@ fn argument_environment_and_current_directory_semantics_are_preserved() {
     let mut owner = fixture("environment-owner");
     owner
         .env(BASE, &directory.0)
-        .env("SCREENSHOTS_ATOMIC_REMOVED", "synthetic")
-        .env("SCREENSHOTS_ATOMIC_OVERRIDE", "parent")
+        .env("SHOTLET_ATOMIC_REMOVED", "synthetic")
+        .env("SHOTLET_ATOMIC_OVERRIDE", "parent")
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null());
@@ -581,7 +581,7 @@ fn invalid_job_image_and_command_bounds_fail_before_user_code() {
 #[test]
 fn installed_engine_lookup_uses_the_explicit_child_path() {
     let directory = Directory::new();
-    let name = "screenshots-synthetic-path-engine.exe";
+    let name = "shotlet-synthetic-path-engine.exe";
     std::fs::copy(std::env::current_exe().unwrap(), directory.0.join(name)).unwrap();
     let fixture = fixture("metadata");
     let mut command = Command::new(name);
@@ -696,7 +696,7 @@ fn batch_dispatch_matches_stable_std_and_does_not_execute_argument_metacharacter
         OsString::from("trailing\\"),
         OsString::from("quote\"inside"),
         OsString::from("emoji 🦊"),
-        OsString::from("%SCREENSHOTS_ATOMIC_SECRET%"),
+        OsString::from("%SHOTLET_ATOMIC_SECRET%"),
         OsString::from("!literal!^caret|pipe<left>right(parens)"),
         OsString::from(format!("literal & echo executed > {}", injection.display())),
     ];
@@ -710,8 +710,8 @@ fn batch_dispatch_matches_stable_std_and_does_not_execute_argument_metacharacter
             command
                 .args(&values)
                 .env(MODE, "batch-dump")
-                .env("SCREENSHOTS_ATOMIC_BATCH_OUTPUT", path)
-                .env("SCREENSHOTS_ATOMIC_SECRET", "SYNTHETIC_NOT_FOR_EXPANSION")
+                .env("SHOTLET_ATOMIC_BATCH_OUTPUT", path)
+                .env("SHOTLET_ATOMIC_SECRET", "SYNTHETIC_NOT_FOR_EXPANSION")
                 .current_dir(&directory.0);
             command
         };

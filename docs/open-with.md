@@ -1,6 +1,6 @@
 # Native Open With entry
 
-`screenshots --open FILE` opens one bounded image in the existing standalone
+`shotlet --open FILE` opens one bounded image in the existing standalone
 editor. The path is admitted before desktop startup; absolute resolution and
 worker-side PNG/JPEG/WebP/BMP/TIFF decoding retain the existing limits. Source
 bytes, history and clipboard remain unchanged until explicit output.

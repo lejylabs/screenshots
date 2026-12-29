@@ -15,7 +15,7 @@ struct Fixture(PathBuf);
 impl Fixture {
     fn new() -> Self {
         let root =
-            std::env::temp_dir().join(format!("screenshots-upload-files-{}", uuid::Uuid::new_v4()));
+            std::env::temp_dir().join(format!("shotlet-upload-files-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir(&root).unwrap();
         Self(root)
     }
@@ -23,7 +23,7 @@ impl Fixture {
         self.0.join(name)
     }
     fn command(&self) -> Command {
-        let mut command = Command::new(env!("CARGO_BIN_EXE_screenshots"));
+        let mut command = Command::new(env!("CARGO_BIN_EXE_shotlet"));
         command.arg("upload-files");
         for (key, name) in [
             ("HOME", "home"),

@@ -8,7 +8,7 @@ use std::{
 };
 use zeroize::Zeroizing;
 
-const PREFIX: &[u8] = b"screenshots-s3-v1\0";
+const PREFIX: &[u8] = b"shotlet-s3-v1\0";
 
 fn profile(value: &OsString) -> Result<app_core::S3Profile> {
     ensure!(
@@ -26,7 +26,7 @@ fn print(value: &serde_json::Value, completed: &str) -> Result<()> {
 }
 
 pub(crate) fn upload(args: &[OsString]) -> Result<()> {
-    ensure!(args.len() == 2, "Usage: screenshots s3-upload PROFILE FILE");
+    ensure!(args.len() == 2, "Usage: shotlet s3-upload PROFILE FILE");
     let profile = profile(&args[0])?;
     ensure!(
         args[1].as_encoded_bytes().len() <= 4096,
@@ -121,7 +121,7 @@ pub(crate) fn credential_payload(bytes: &[u8]) -> Result<Zeroizing<Vec<u8>>> {
 pub(crate) fn credentials(args: &[OsString]) -> Result<()> {
     ensure!(
         args.len() == 2,
-        "Usage: screenshots s3-credentials target|store|remove PROFILE"
+        "Usage: shotlet s3-credentials target|store|remove PROFILE"
     );
     let action = args[0]
         .to_str()

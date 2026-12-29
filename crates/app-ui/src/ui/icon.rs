@@ -1,6 +1,7 @@
 //! Icons embedded in the program, and the element that draws them.
 //!
-//! The drawings are Lucide icons (ISC and MIT, see `assets/icons/LICENSE-LUCIDE`).
+//! The drawings are Lucide icons (ISC and MIT, see `assets/icons/LICENSE-LUCIDE`),
+//! except the logo of the app.
 use super::{Sizable, Size};
 use gpui::{
     App, Hsla, IntoElement, RenderOnce, SharedString, StyleRefinement, Styled, Transformation,
@@ -103,6 +104,7 @@ icons! {
     Server => "server",
     Settings => "settings",
     Shield => "shield",
+    Shotlet => "shotlet",
     Square => "square",
     TextCursorInput => "text-cursor-input",
     Timer => "timer",

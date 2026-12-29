@@ -33,7 +33,7 @@ static WRITTEN: Mutex<usize> = Mutex::new(0);
 static REMOVED_FROM: Mutex<Option<PathBuf>> = Mutex::new(None);
 
 fn variable(name: &str) -> Option<OsString> {
-    std::env::var_os(format!("SCREENSHOTS_FAULT_{name}"))
+    std::env::var_os(format!("SHOTLET_FAULT_{name}"))
 }
 fn mode(expected: &str) -> bool {
     variable("MODE").is_some_and(|mode| mode == expected)

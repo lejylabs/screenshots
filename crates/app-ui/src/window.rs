@@ -14,7 +14,7 @@ pub(crate) fn app_window_options(title: impl Into<SharedString>) -> WindowOption
         }),
         // Desktops find the name and icon of a window through its menu entry.
         #[cfg(target_os = "linux")]
-        app_id: Some("me.lejy.screenshots".into()),
+        app_id: Some("net.shotlet.shotlet".into()),
         ..TitleBar::window_options()
     }
 }

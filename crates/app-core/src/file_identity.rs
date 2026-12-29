@@ -118,7 +118,7 @@ mod tests {
     fn actual_opened_object_is_checked_and_retained_handle_survives_path_replacement() -> Result<()>
     {
         let root =
-            std::env::temp_dir().join(format!("screenshots-file-id-{}", uuid::Uuid::new_v4()));
+            std::env::temp_dir().join(format!("shotlet-file-id-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir(&root)?;
         let path = root.join("input");
         std::fs::write(&path, b"original")?;
@@ -138,7 +138,7 @@ mod tests {
     fn hardlink_is_same_object_after_version_change_but_replacement_is_not() -> Result<()> {
         use std::io::Write;
         let root =
-            std::env::temp_dir().join(format!("screenshots-object-id-{}", uuid::Uuid::new_v4()));
+            std::env::temp_dir().join(format!("shotlet-object-id-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir(&root)?;
         let path = root.join("source");
         let alias = root.join("alias");

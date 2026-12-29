@@ -8,7 +8,7 @@ struct Fixture(PathBuf);
 impl Fixture {
     fn new() -> Self {
         let path =
-            std::env::temp_dir().join(format!("screenshots-desktop-{}", uuid::Uuid::new_v4()));
+            std::env::temp_dir().join(format!("shotlet-desktop-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir(&path).unwrap();
         Self(path)
     }
@@ -16,7 +16,7 @@ impl Fixture {
         self.0.join(name)
     }
     fn command(&self) -> Command {
-        let mut command = Command::new(env!("CARGO_BIN_EXE_screenshots"));
+        let mut command = Command::new(env!("CARGO_BIN_EXE_shotlet"));
         command
             .arg("desktop")
             .stdin(Stdio::null())
@@ -114,7 +114,7 @@ fn invalid_commands_and_messages_fail_before_any_desktop_side_effect() {
 #[test]
 fn linux_association_roundtrip_is_user_scoped_and_preserves_foreign_data() {
     let f = Fixture::new();
-    let path = f.path("XDG_DATA_HOME/applications/me.lejy.screenshots.desktop");
+    let path = f.path("XDG_DATA_HOME/applications/net.shotlet.shotlet.desktop");
     assert_eq!(
         success(f.run(&["associations", "status"]))["status"],
         "disabled"
@@ -170,7 +170,7 @@ fn linux_association_roundtrip_is_user_scoped_and_preserves_foreign_data() {
 fn linux_association_rejects_special_entries_and_invalid_data_home() {
     use std::os::unix::{ffi::OsStrExt, fs::symlink};
     let f = Fixture::new();
-    let path = f.path("XDG_DATA_HOME/applications/me.lejy.screenshots.desktop");
+    let path = f.path("XDG_DATA_HOME/applications/net.shotlet.shotlet.desktop");
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
     symlink(f.path("missing"), &path).unwrap();
     assert_eq!(

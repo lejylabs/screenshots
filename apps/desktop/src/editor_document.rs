@@ -10,7 +10,7 @@ use std::{
 };
 
 const USAGE: &str =
-    "Usage: screenshots editor-document inspect SCENE.json | render INPUT SCENE.json OUTPUT";
+    "Usage: shotlet editor-document inspect SCENE.json | render INPUT SCENE.json OUTPUT";
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct RasterFile {
@@ -410,7 +410,7 @@ mod tests {
             }
         }
         let directory = Directory(std::env::temp_dir().join(format!(
-            "screenshots-editor-alias-race-{}",
+            "shotlet-editor-alias-race-{}",
             uuid::Uuid::new_v4()
         )));
         std::fs::create_dir(&directory.0)?;

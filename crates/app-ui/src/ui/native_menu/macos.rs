@@ -14,7 +14,7 @@ define_class!(
     // implement Drop.
     #[unsafe(super(NSObject))]
     #[thread_kind = MainThreadOnly]
-    #[name = "ScreenshotsEditMenuTarget"]
+    #[name = "ShotletEditMenuTarget"]
     #[ivars = Cell<isize>]
     struct Target;
 

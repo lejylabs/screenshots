@@ -3,117 +3,117 @@ use app_core::{CaptureBackend, CapturedImage, ExportSize, PixelFormat, XcapBacke
 use serde_json::json;
 use std::{ffi::OsString, path::Path, sync::Arc};
 
-const HELP: &str = "screenshots — native capture and image tools
+const HELP: &str = "shotlet — native capture and image tools
 
-Desktop: screenshots [--show | --tray]
-Open image: screenshots --open FILE
+Desktop: shotlet [--show | --tray]
+Open image: shotlet --open FILE
 Headless commands (no desktop UI; outputs and uploads require explicit actions):
-  screenshots --help | --version
-  screenshots formats show|set-capture POLICY_JSON|set-library POLICY_JSON [--config FILE]
-  screenshots formats validate FILE
-  screenshots formats export NEW.json|import FILE [--config FILE]
-  screenshots clipboard inspect|text|files|image-info
-  screenshots clipboard image NEW.png
-  screenshots autostart status|enable|disable
-  screenshots desktop associations status|enable|disable
-  screenshots desktop notify TITLE BODY
-  screenshots hash-file FILE [--expect SHA256_HEX]
-  screenshots print-image INPUT --printer NAME --paper a4|letter [--server HOST:PORT]
+  shotlet --help | --version
+  shotlet formats show|set-capture POLICY_JSON|set-library POLICY_JSON [--config FILE]
+  shotlet formats validate FILE
+  shotlet formats export NEW.json|import FILE [--config FILE]
+  shotlet clipboard inspect|text|files|image-info
+  shotlet clipboard image NEW.png
+  shotlet autostart status|enable|disable
+  shotlet desktop associations status|enable|disable
+  shotlet desktop notify TITLE BODY
+  shotlet hash-file FILE [--expect SHA256_HEX]
+  shotlet print-image INPUT --printer NAME --paper a4|letter [--server HOST:PORT]
       (numeric loopback IPv4 server required on Linux/macOS; one page/copy; spool acceptance only)
-  screenshots image convert INPUT OUTPUT [--width N] [--height N]
+  shotlet image convert INPUT OUTPUT [--width N] [--height N]
       [--rotate 90|180|270] [--flip-horizontal] [--flip-vertical]
       [--jpeg-quality 1..100] [--webp-quality 1..100]
-  screenshots image compose INPUT OUTPUT [--padding N] [--background RRGGBB|RRGGBBAA]
+  shotlet image compose INPUT OUTPUT [--padding N] [--background RRGGBB|RRGGBBAA]
       [--watermark FILE --at X Y]
-  screenshots image resize INPUT OUTPUT WIDTH HEIGHT
-  screenshots image remove-strip INPUT OUTPUT horizontal|vertical START LENGTH
-  screenshots image combine horizontal|vertical OUTPUT INPUT INPUT [INPUT...]
-  screenshots image compare FIRST SECOND OUTPUT.png
-  screenshots image split INPUT DIRECTORY --columns N --rows N
-  screenshots image info INPUT
-  screenshots image-url URL OUTPUT [--allow-http] [--recipe FILE]
-  screenshots image pixel INPUT X Y
-  screenshots editor-document inspect SCENE.json
-  screenshots editor-document render INPUT SCENE.json OUTPUT
-  screenshots screen-color DISPLAY X Y [--global|--global-points]
-  screenshots ruler X1 Y1 X2 Y2 [--dpi X_DPI Y_DPI]
-  screenshots image metadata INPUT
-  screenshots list displays|windows
-  screenshots capture display|window ID OUTPUT
-  screenshots capture region DISPLAY X Y WIDTH HEIGHT OUTPUT
-  screenshots capture-regions DIRECTORY DISPLAY X Y WIDTH HEIGHT [DISPLAY X Y WIDTH HEIGHT...]
-  screenshots capture desktop OUTPUT
-  screenshots capture-sequence display ID DIRECTORY --count N --interval-ms MS
+  shotlet image resize INPUT OUTPUT WIDTH HEIGHT
+  shotlet image remove-strip INPUT OUTPUT horizontal|vertical START LENGTH
+  shotlet image combine horizontal|vertical OUTPUT INPUT INPUT [INPUT...]
+  shotlet image compare FIRST SECOND OUTPUT.png
+  shotlet image split INPUT DIRECTORY --columns N --rows N
+  shotlet image info INPUT
+  shotlet image-url URL OUTPUT [--allow-http] [--recipe FILE]
+  shotlet image pixel INPUT X Y
+  shotlet editor-document inspect SCENE.json
+  shotlet editor-document render INPUT SCENE.json OUTPUT
+  shotlet screen-color DISPLAY X Y [--global|--global-points]
+  shotlet ruler X1 Y1 X2 Y2 [--dpi X_DPI Y_DPI]
+  shotlet image metadata INPUT
+  shotlet list displays|windows
+  shotlet capture display|window ID OUTPUT
+  shotlet capture region DISPLAY X Y WIDTH HEIGHT OUTPUT
+  shotlet capture-regions DIRECTORY DISPLAY X Y WIDTH HEIGHT [DISPLAY X Y WIDTH HEIGHT...]
+  shotlet capture desktop OUTPUT
+  shotlet capture-sequence display ID DIRECTORY --count N --interval-ms MS
       [--start-at RFC3339] [--format png|jpeg|webp] [--jpeg-quality 1..100] [--webp-quality 1..100]
-  screenshots capture-task display|window ID OUTPUT [--recipe FILE]
+  shotlet capture-task display|window ID OUTPUT [--recipe FILE]
       [--delay-ms 0..3600000] [--jpeg-quality 1..100] [--webp-quality 1..100] [--upload PROFILE]
-  screenshots capture-task region DISPLAY X Y WIDTH HEIGHT OUTPUT [same options]
-  screenshots history DATABASE [--before ID] [--search WORDS]
-  screenshots history-audit DATABASE [--cursor ID]
-  screenshots history-manage import|remove|remove-missing|relink DATABASE ARGUMENTS...
-  screenshots history-manage export DATABASE DIRECTORY original|strip-metadata|configured ID... [--config FILE]
-  screenshots history-manage move DATABASE ID NEW_IMAGE
-  screenshots history-manage transfer DATABASE ID NEW_IMAGE
-  screenshots history-manage trash DATABASE DIRECTORY ID... (1–100 IDs)
-  screenshots history-manage trash-list DATABASE [CURSOR]
-  screenshots history-manage restore DATABASE TRASH_UUID [NEW_IMAGE]
-  screenshots history-manage purge DATABASE TRASH_UUID... (1–100 IDs)
-  screenshots history-manage retention DATABASE POLICY.json preview|apply
-  screenshots history-manage index-identities DATABASE [CURSOR]
-  screenshots history-manage pending-move DATABASE
-  screenshots history-manage pending-save DATABASE
-  screenshots history-manage recover-save DATABASE OPERATION finish|cancel
-  screenshots history-manage recover-move DATABASE OPERATION finish|cancel
-  screenshots history-manage recover-file DATABASE OPERATION finish|cancel
-  screenshots history-query captures|uploads DATABASE [--order newest|oldest|date-newest|date-oldest]
+  shotlet capture-task region DISPLAY X Y WIDTH HEIGHT OUTPUT [same options]
+  shotlet history DATABASE [--before ID] [--search WORDS]
+  shotlet history-audit DATABASE [--cursor ID]
+  shotlet history-manage import|remove|remove-missing|relink DATABASE ARGUMENTS...
+  shotlet history-manage export DATABASE DIRECTORY original|strip-metadata|configured ID... [--config FILE]
+  shotlet history-manage move DATABASE ID NEW_IMAGE
+  shotlet history-manage transfer DATABASE ID NEW_IMAGE
+  shotlet history-manage trash DATABASE DIRECTORY ID... (1–100 IDs)
+  shotlet history-manage trash-list DATABASE [CURSOR]
+  shotlet history-manage restore DATABASE TRASH_UUID [NEW_IMAGE]
+  shotlet history-manage purge DATABASE TRASH_UUID... (1–100 IDs)
+  shotlet history-manage retention DATABASE POLICY.json preview|apply
+  shotlet history-manage index-identities DATABASE [CURSOR]
+  shotlet history-manage pending-move DATABASE
+  shotlet history-manage pending-save DATABASE
+  shotlet history-manage recover-save DATABASE OPERATION finish|cancel
+  shotlet history-manage recover-move DATABASE OPERATION finish|cancel
+  shotlet history-manage recover-file DATABASE OPERATION finish|cancel
+  shotlet history-query captures|uploads DATABASE [--order newest|oldest|date-newest|date-oldest]
       [--cursor ID|TIMESTAMP/ID] [--from YYYY-MM-DD] [--through YYYY-MM-DD]
       [--search TEXT] [--source all|captures|imports]
-  screenshots storage check DATABASE
-  screenshots storage backup DATABASE NEW_DATABASE
-  screenshots storage inspect-parts DIRECTORY
-  screenshots upload PROFILE PNG
-  screenshots upload-images PROFILE IMAGE...
-  screenshots upload-file PROFILE FILE
-  screenshots upload-files PROFILE FILE... (1–20 files)
-  screenshots link format plain|markdown|html [--label TEXT] (upload-result JSON on stdin)
-  screenshots link qr OUTPUT.png (upload-result JSON on stdin)
-  screenshots s3-upload PROFILE FILE
-  screenshots provider-upload PROFILE FILE
-  screenshots provider-credentials target|store|remove PROFILE
-  screenshots oauth login|refresh|remove|target PROFILE [--allow-loopback-http]
-  screenshots sharex inspect PROFILE [--options FILE]
-  screenshots sharex image|file|text|url|url-sharing PROFILE INPUT_FILE [--options FILE]
-  screenshots s3-credentials target|store|remove PROFILE
-  screenshots credentials target|store|remove PROFILE_JSON [--username NAME]
-  screenshots qr generate TEXT OUTPUT_PNG
-  screenshots qr scan INPUT
-  screenshots ocr INPUT [--language LANG]
-  screenshots ocr-region DISPLAY X Y WIDTH HEIGHT [--language LANG]
-  screenshots qr-region DISPLAY X Y WIDTH HEIGHT
-  screenshots ocr-portal-region display|window X Y WIDTH HEIGHT [--language LANG]
-  screenshots qr-portal-region display|window X Y WIDTH HEIGHT
-  screenshots workflow RECIPE INPUT OUTPUT
-  screenshots task run|validate PROFILE.json
-  screenshots schedule add DATABASE ID PROFILE --at RFC3339 [--every-ms N --count N|--forever]
+  shotlet storage check DATABASE
+  shotlet storage backup DATABASE NEW_DATABASE
+  shotlet storage inspect-parts DIRECTORY
+  shotlet upload PROFILE PNG
+  shotlet upload-images PROFILE IMAGE...
+  shotlet upload-file PROFILE FILE
+  shotlet upload-files PROFILE FILE... (1–20 files)
+  shotlet link format plain|markdown|html [--label TEXT] (upload-result JSON on stdin)
+  shotlet link qr OUTPUT.png (upload-result JSON on stdin)
+  shotlet s3-upload PROFILE FILE
+  shotlet provider-upload PROFILE FILE
+  shotlet provider-credentials target|store|remove PROFILE
+  shotlet oauth login|refresh|remove|target PROFILE [--allow-loopback-http]
+  shotlet sharex inspect PROFILE [--options FILE]
+  shotlet sharex image|file|text|url|url-sharing PROFILE INPUT_FILE [--options FILE]
+  shotlet s3-credentials target|store|remove PROFILE
+  shotlet credentials target|store|remove PROFILE_JSON [--username NAME]
+  shotlet qr generate TEXT OUTPUT_PNG
+  shotlet qr scan INPUT
+  shotlet ocr INPUT [--language LANG]
+  shotlet ocr-region DISPLAY X Y WIDTH HEIGHT [--language LANG]
+  shotlet qr-region DISPLAY X Y WIDTH HEIGHT
+  shotlet ocr-portal-region display|window X Y WIDTH HEIGHT [--language LANG]
+  shotlet qr-portal-region display|window X Y WIDTH HEIGHT
+  shotlet workflow RECIPE INPUT OUTPUT
+  shotlet task run|validate PROFILE.json
+  shotlet schedule add DATABASE ID PROFILE --at RFC3339 [--every-ms N --count N|--forever]
       [--until RFC3339] [--missed skip|once|pause] [--grace-ms N] [--wake]
-  screenshots schedule list|serve DATABASE
-  screenshots schedule pause|resume|remove DATABASE ID
-  screenshots schedule resolve DATABASE RUN_ID complete|skip
-  screenshots capture-catalog monitors|validate|bind|add|defaults|capture|run-task|host-config ...
-  screenshots capture-portal display|window OUTPUT [--cursor exclude|include] [--delay-ms MS] [--recipe FILE]
-  screenshots task-host validate CONFIG.json
-  screenshots task-host serve CONFIG.json ENDPOINT.json
-  screenshots task-host trigger ENDPOINT.json PROFILE_ID
-  screenshots task-host status|stop ENDPOINT.json
-  screenshots gif OUTPUT.gif --delay-ms N INPUT INPUT... (2–16 images)
-  screenshots stitch-scroll OUTPUT MIN_OVERLAP INPUT INPUT [INPUT...]
-  screenshots scroll-capture WINDOW OUTPUT.png --region X Y WIDTH HEIGHT [--steps N] [--wheel N] [--settle-ms N] [--delay-ms N] [--min-overlap N] [--tolerance N] [--trim-top N] [--trim-bottom N]
-  screenshots scroll-capture-portal display|window OUTPUT.png --width N --height N --frames N --interval-ms N [--minimum-overlap N]
-  screenshots record x11|gdigrab|avfoundation|portal-display|portal-window|test OUTPUT.mkv|OUTPUT.gif --seconds N --fps N --width N --height N
+  shotlet schedule list|serve DATABASE
+  shotlet schedule pause|resume|remove DATABASE ID
+  shotlet schedule resolve DATABASE RUN_ID complete|skip
+  shotlet capture-catalog monitors|validate|bind|add|defaults|capture|run-task|host-config ...
+  shotlet capture-portal display|window OUTPUT [--cursor exclude|include] [--delay-ms MS] [--recipe FILE]
+  shotlet task-host validate CONFIG.json
+  shotlet task-host serve CONFIG.json ENDPOINT.json
+  shotlet task-host trigger ENDPOINT.json PROFILE_ID
+  shotlet task-host status|stop ENDPOINT.json
+  shotlet gif OUTPUT.gif --delay-ms N INPUT INPUT... (2–16 images)
+  shotlet stitch-scroll OUTPUT MIN_OVERLAP INPUT INPUT [INPUT...]
+  shotlet scroll-capture WINDOW OUTPUT.png --region X Y WIDTH HEIGHT [--steps N] [--wheel N] [--settle-ms N] [--delay-ms N] [--min-overlap N] [--tolerance N] [--trim-top N] [--trim-bottom N]
+  shotlet scroll-capture-portal display|window OUTPUT.png --width N --height N --frames N --interval-ms N [--minimum-overlap N]
+  shotlet record x11|gdigrab|avfoundation|portal-display|portal-window|test OUTPUT.mkv|OUTPUT.gif --seconds N --fps N --width N --height N
       [--x X --y Y] [--cursor show|hide] [--display ID] (display is required only for macOS avfoundation video)
       Portal modes require the selected raster to match --width/--height; offsets are unavailable.
       [--audio-mode test|pulse|alsa|dshow|avfoundation --audio-device NAME --audio-channels 1|2] (MKV only)
-  screenshots record-audio test|pulse|alsa|dshow|avfoundation OUTPUT.wav --seconds N [--device NAME] [--channels 1|2]
+  shotlet record-audio test|pulse|alsa|dshow|avfoundation OUTPUT.wav --seconds N [--device NAME] [--channels 1|2]
 
 Image input: PNG/JPEG/WebP, supported truecolor BMP or uncompressed TIFF, <=32 MiB encoded and <=256 MiB decoded.
 Output: PNG/JPEG/WebP; image convert also supports BMP/TIFF output.
@@ -147,7 +147,7 @@ pub fn run(args: Vec<OsString>) -> Result<bool> {
                     || args.len() == 2
                         && !args[1].is_empty()
                         && args[1].as_encoded_bytes().len() <= 4096,
-                "Usage: screenshots --open [FILE] (path at most 4096 bytes)"
+                "Usage: shotlet --open [FILE] (path at most 4096 bytes)"
             );
             return Ok(false);
         }
@@ -161,7 +161,7 @@ pub fn run(args: Vec<OsString>) -> Result<bool> {
         }
         "--version" | "-V" => {
             ensure!(args.len() == 1, "--version takes no arguments");
-            println!("screenshots {}", app_core::version());
+            println!("shotlet {}", app_core::version());
         }
         "image"
             if args.get(1).is_some_and(|arg| {
@@ -246,7 +246,7 @@ pub fn run(args: Vec<OsString>) -> Result<bool> {
         "provider-engine" => crate::sharing_provider_worker::run(&args[1..])?,
         "s3-credentials" => crate::s3::credentials(&args[1..])?,
         "upload" => {
-            ensure!(args.len() == 3, "Usage: screenshots upload PROFILE PNG");
+            ensure!(args.len() == 3, "Usage: shotlet upload PROFILE PNG");
             crate::sharex::single(&args[1..], true)?;
         }
         _ => bail!("Unknown command; use --help"),
@@ -297,7 +297,7 @@ pub(crate) fn frame(pixels: image::RgbaImage) -> CapturedImage {
 fn convert(args: &[OsString]) -> Result<()> {
     ensure!(
         args.len() >= 3 && text(&args[0])? == "convert",
-        "Usage: screenshots image convert INPUT OUTPUT [options]"
+        "Usage: shotlet image convert INPUT OUTPUT [options]"
     );
     let mut width = None;
     let mut height = None;
@@ -423,7 +423,7 @@ fn convert(args: &[OsString]) -> Result<()> {
 }
 
 fn list(args: &[OsString]) -> Result<()> {
-    ensure!(args.len() == 1, "Usage: screenshots list displays|windows");
+    ensure!(args.len() == 1, "Usage: shotlet list displays|windows");
     let backend = XcapBackend::new(std::path::PathBuf::new());
     let rows = match text(&args[0])? {
         "displays" => backend
@@ -458,7 +458,7 @@ fn list(args: &[OsString]) -> Result<()> {
 
 fn capture(args: &[OsString]) -> Result<()> {
     if args.first().is_some_and(|arg| arg == "desktop") {
-        ensure!(args.len() == 2, "Usage: screenshots capture desktop OUTPUT");
+        ensure!(args.len() == 2, "Usage: shotlet capture desktop OUTPUT");
         let destination = Path::new(&args[1]);
         app_core::ImageExportFormat::from_path(destination)?;
         ensure!(!destination.try_exists()?, "Output already exists");
@@ -478,7 +478,7 @@ fn capture(args: &[OsString]) -> Result<()> {
     }
     ensure!(
         args.len() >= 3,
-        "Usage: screenshots capture display|window ID OUTPUT; or region DISPLAY X Y WIDTH HEIGHT OUTPUT"
+        "Usage: shotlet capture display|window ID OUTPUT; or region DISPLAY X Y WIDTH HEIGHT OUTPUT"
     );
     let kind = text(&args[0])?;
     ensure!(
@@ -516,7 +516,7 @@ fn capture(args: &[OsString]) -> Result<()> {
 fn history(args: &[OsString]) -> Result<()> {
     ensure!(
         !args.is_empty() && args.len() % 2 == 1,
-        "Usage: screenshots history DATABASE [--before ID] [--search WORDS]"
+        "Usage: shotlet history DATABASE [--before ID] [--search WORDS]"
     );
     let database = Path::new(&args[0]);
     ensure!(database.is_file(), "History database does not exist");
@@ -561,7 +561,7 @@ fn history(args: &[OsString]) -> Result<()> {
 fn history_query(args: &[OsString]) -> Result<()> {
     ensure!(
         args.len() >= 2 && args.len().is_multiple_of(2),
-        "Usage: screenshots history-query captures|uploads DATABASE [options]"
+        "Usage: shotlet history-query captures|uploads DATABASE [options]"
     );
     let kind = text(&args[0])?;
     ensure!(
@@ -647,7 +647,7 @@ fn history_query(args: &[OsString]) -> Result<()> {
 fn storage(args: &[OsString]) -> Result<()> {
     ensure!(
         args.len() >= 2,
-        "Usage: screenshots storage check|backup|inspect-parts PATH [NEW_DATABASE]"
+        "Usage: shotlet storage check|backup|inspect-parts PATH [NEW_DATABASE]"
     );
     match text(&args[0])? {
         "check" if args.len() == 2 => {
@@ -683,7 +683,7 @@ fn credentials(args: &[OsString]) -> Result<()> {
     use std::io::{IsTerminal, Read};
     ensure!(
         args.len() >= 2,
-        "Usage: screenshots credentials target|store|remove PROFILE_JSON [--username NAME]"
+        "Usage: shotlet credentials target|store|remove PROFILE_JSON [--username NAME]"
     );
     let action = text(&args[0])?;
     let destination = app_core::UploadDestination::load(Path::new(&args[1]))?;

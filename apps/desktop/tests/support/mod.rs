@@ -22,7 +22,7 @@ pub struct Fixture(pub PathBuf);
 
 impl Fixture {
     pub fn new(name: &str) -> Self {
-        let root = std::env::temp_dir().join(format!("screenshots-{name}-{}", uuid::Uuid::new_v4()));
+        let root = std::env::temp_dir().join(format!("shotlet-{name}-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir(&root).unwrap();
         Self(root.canonicalize().unwrap())
     }
@@ -35,7 +35,7 @@ impl Fixture {
         path
     }
     pub fn command(&self) -> Command {
-        let mut command = Command::new(env!("CARGO_BIN_EXE_screenshots"));
+        let mut command = Command::new(env!("CARGO_BIN_EXE_shotlet"));
         command.current_dir(&self.0);
         for name in ["DISPLAY", "WAYLAND_DISPLAY", "DBUS_SESSION_BUS_ADDRESS"] {
             command.env_remove(name);

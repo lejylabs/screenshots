@@ -651,7 +651,7 @@ mod tests {
     #[test]
     fn stream_cap_never_writes_the_overflowing_chunk() {
         let root = std::env::temp_dir().join(format!(
-            "screenshots-record-stream-{}",
+            "shotlet-record-stream-{}",
             uuid::Uuid::new_v4()
         ));
         std::fs::create_dir(&root).unwrap();
@@ -678,7 +678,7 @@ mod tests {
     #[test]
     fn private_staging_is_exclusive_and_cleans_only_its_files() {
         let root =
-            std::env::temp_dir().join(format!("screenshots-record-stage-{}", uuid::Uuid::new_v4()));
+            std::env::temp_dir().join(format!("shotlet-record-stage-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir(&root).unwrap();
         std::fs::write(root.join("preserve"), b"keep").unwrap();
         let staging = Staging::new(&root, OutputFormat::Matroska).unwrap();
@@ -773,14 +773,14 @@ mod tests {
                 "--nocapture",
                 "--quiet",
             ])
-            .env("SCREENSHOTS_RECORD_FIXTURE", mode);
+            .env("SHOTLET_RECORD_FIXTURE", mode);
         command
     }
 
     #[test]
     #[ignore = "subprocess fixture used only by isolated recording tests"]
     fn engine_fixture() {
-        let Ok(mode) = std::env::var("SCREENSHOTS_RECORD_FIXTURE") else {
+        let Ok(mode) = std::env::var("SHOTLET_RECORD_FIXTURE") else {
             return;
         };
         match mode.as_str() {
@@ -796,7 +796,7 @@ mod tests {
             "descendant" => {
                 let mut child = fixture("hold").spawn().unwrap();
                 std::fs::write(
-                    std::env::var_os("SCREENSHOTS_RECORD_PID").unwrap(),
+                    std::env::var_os("SHOTLET_RECORD_PID").unwrap(),
                     child.id().to_string(),
                 )
                 .unwrap();
@@ -822,7 +822,7 @@ mod tests {
             assert!(engine(fixture(mode), None, deadline()).is_err(), "{mode}");
         }
         let path = std::env::temp_dir().join(format!(
-            "screenshots-record-output-{}",
+            "shotlet-record-output-{}",
             uuid::Uuid::new_v4()
         ));
         assert!(
@@ -846,9 +846,9 @@ mod tests {
             System::Threading::{OpenProcess, PROCESS_SYNCHRONIZE, WaitForSingleObject},
         };
         let path =
-            std::env::temp_dir().join(format!("screenshots-record-child-{}", uuid::Uuid::new_v4()));
+            std::env::temp_dir().join(format!("shotlet-record-child-{}", uuid::Uuid::new_v4()));
         let mut command = fixture("descendant");
-        command.env("SCREENSHOTS_RECORD_PID", &path);
+        command.env("SHOTLET_RECORD_PID", &path);
         assert!(engine(command, None, Instant::now() + Duration::from_secs(3)).is_err());
         let pid = std::fs::read_to_string(&path).unwrap().parse().unwrap();
         let handle = unsafe { OpenProcess(PROCESS_SYNCHRONIZE, 0, pid) };
@@ -864,7 +864,7 @@ mod tests {
     #[test]
     fn external_cancel_terminates_an_already_running_owned_family() {
         let path = std::env::temp_dir().join(format!(
-            "screenshots-record-cancel-{}",
+            "shotlet-record-cancel-{}",
             uuid::Uuid::new_v4()
         ));
         let flag = Arc::new(AtomicBool::new(false));
@@ -878,7 +878,7 @@ mod tests {
             cancel.store(true, Ordering::Release);
         });
         let mut command = fixture("descendant");
-        command.env("SCREENSHOTS_RECORD_PID", &path);
+        command.env("SHOTLET_RECORD_PID", &path);
         let started = Instant::now();
         let error = engine_with_cancel(
             command,

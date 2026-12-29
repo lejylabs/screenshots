@@ -101,12 +101,12 @@ fn pause() -> ! {
 fn print_worker(mode: &str) {
     use std::os::{fd::FromRawFd, unix::net::UnixStream};
     let trace = |stage: &str| {
-        if std::env::var_os("SCREENSHOTS_PRINT_TEST_TRACE").is_some() {
+        if std::env::var_os("SHOTLET_PRINT_TEST_TRACE").is_some() {
             eprintln!("OWNED print child: {stage}");
         }
     };
     trace("start");
-    let pipe = std::env::var("SCREENSHOTS_NATIVE_CAPTURE_PIPE").unwrap();
+    let pipe = std::env::var("SHOTLET_NATIVE_CAPTURE_PIPE").unwrap();
     let fields: Vec<&str> = pipe.split(':').collect();
     let [version, descriptor, parent, nonce] = fields[..] else {
         panic!("Invalid pipe {pipe}")

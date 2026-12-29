@@ -754,7 +754,7 @@ mod tiled_tests {
                 height: 263,
             },
         )];
-        if std::env::var("SCREENSHOTS_HDR_TILE_LARGE").as_deref() == Ok("1") {
+        if std::env::var("SHOTLET_HDR_TILE_LARGE").as_deref() == Ok("1") {
             for (width, height) in [(3840, 2160), (5120, 2880), (7680, 4320)] {
                 cases.push((
                     width,

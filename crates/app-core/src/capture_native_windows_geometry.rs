@@ -235,7 +235,7 @@ impl TopologyGuard {
         static NEXT: AtomicU64 = AtomicU64::new(0);
         let dpi = DpiScope::new()?;
         let class = format!(
-            "ScreenshotsCaptureWitness-{}-{}",
+            "ShotletCaptureWitness-{}-{}",
             std::process::id(),
             NEXT.fetch_add(1, Ordering::Relaxed)
         )

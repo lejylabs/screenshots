@@ -436,8 +436,8 @@ use native_fixture::{AbortDoc, DeleteDC, EndDoc, EndPage, GetDeviceCaps, StartDo
 // No runtime switch: both exact values are required at compile time in the CI build.
 #[cfg(screenshots_native_print_acceptance)]
 fn owned_fixture_port(name: &[u16], port: &str) -> bool {
-    let expected_name = env!("SCREENSHOTS_NATIVE_PRINT_QUEUE");
-    let expected_port = env!("SCREENSHOTS_NATIVE_PRINT_PORT");
+    let expected_name = env!("SHOTLET_NATIVE_PRINT_QUEUE");
+    let expected_port = env!("SHOTLET_NATIVE_PRINT_PORT");
     name.iter()
         .copied()
         .eq(expected_name.encode_utf16().chain(Some(0)))

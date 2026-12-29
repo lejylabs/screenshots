@@ -52,7 +52,7 @@ pub fn run(args: &[OsString]) -> Result<()> {
 fn combine(args: &[OsString]) -> Result<()> {
     ensure!(
         (5..=19).contains(&args.len()),
-        "Usage: screenshots image combine horizontal|vertical OUTPUT INPUT INPUT [INPUT...] (2–16 inputs)"
+        "Usage: shotlet image combine horizontal|vertical OUTPUT INPUT INPUT [INPUT...] (2–16 inputs)"
     );
     let horizontal = match text(&args[1])? {
         "horizontal" => true,
@@ -113,7 +113,7 @@ fn copy_at(destination: &mut RgbaImage, source: &RgbaImage, x: u32, y: u32) {
 fn compare(args: &[OsString]) -> Result<()> {
     ensure!(
         args.len() == 4,
-        "Usage: screenshots image compare FIRST SECOND OUTPUT.png"
+        "Usage: shotlet image compare FIRST SECOND OUTPUT.png"
     );
     let destination = Path::new(&args[3]);
     fresh_output(destination, true)?;
@@ -147,7 +147,7 @@ fn compare(args: &[OsString]) -> Result<()> {
 fn split(args: &[OsString]) -> Result<()> {
     ensure!(
         args.len() == 7,
-        "Usage: screenshots image split INPUT DIRECTORY --columns N --rows N"
+        "Usage: shotlet image split INPUT DIRECTORY --columns N --rows N"
     );
     let (mut columns, mut rows) = (None, None);
     for pair in args[3..].as_chunks::<2>().0 {

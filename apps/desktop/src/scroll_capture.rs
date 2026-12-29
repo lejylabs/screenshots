@@ -55,7 +55,7 @@ fn number(arg: &OsString) -> Result<u32> {
 }
 
 fn options(args: &[OsString]) -> Result<Options<'_>> {
-    const USAGE: &str = "Usage: screenshots scroll-capture WINDOW OUTPUT.png --region X Y WIDTH HEIGHT [--steps 1..128] [--wheel 1..10] [--settle-ms 20..2000] [--delay-ms 0..10000] [--min-overlap 1..1024] [--tolerance 0..16] [--trim-top N] [--trim-bottom N]";
+    const USAGE: &str = "Usage: shotlet scroll-capture WINDOW OUTPUT.png --region X Y WIDTH HEIGHT [--steps 1..128] [--wheel 1..10] [--settle-ms 20..2000] [--delay-ms 0..10000] [--min-overlap 1..1024] [--tolerance 0..16] [--trim-top N] [--trim-bottom N]";
     ensure!(
         (7..=23).contains(&args.len()) && args[2] == "--region" && (args.len() - 7).is_multiple_of(2),
         USAGE

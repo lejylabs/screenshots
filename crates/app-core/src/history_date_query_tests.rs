@@ -9,7 +9,7 @@ struct Fixture {
 impl Fixture {
     fn new(count: i64) -> Result<Self> {
         let root =
-            std::env::temp_dir().join(format!("screenshots-date-query-{}", uuid::Uuid::new_v4()));
+            std::env::temp_dir().join(format!("shotlet-date-query-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir(&root)?;
         let database = root.join("history.sqlite3");
         crate::capture_history_page(&database, None)?;
@@ -321,7 +321,7 @@ fn date_cursor_survives_anchor_delete_or_retimestamp_and_inserts() -> Result<()>
 #[test]
 fn date_query_validation_precedes_storage_and_rejects_malformed_fields() -> Result<()> {
     let root =
-        std::env::temp_dir().join(format!("screenshots-date-absent-{}", uuid::Uuid::new_v4()));
+        std::env::temp_dir().join(format!("shotlet-date-absent-{}", uuid::Uuid::new_v4()));
     let database = root.join("absent.sqlite3");
     assert!(
         query_capture_history_by_date(

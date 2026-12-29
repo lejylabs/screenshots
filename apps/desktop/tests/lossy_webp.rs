@@ -5,7 +5,7 @@ struct Fixture(PathBuf);
 impl Fixture {
     fn new() -> Self {
         let path =
-            std::env::temp_dir().join(format!("screenshots-lossy-cli-{}", uuid::Uuid::new_v4()));
+            std::env::temp_dir().join(format!("shotlet-lossy-cli-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir(&path).unwrap();
         Self(path)
     }
@@ -15,7 +15,7 @@ impl Fixture {
         output: &std::path::Path,
         flags: &[&str],
     ) -> std::process::Output {
-        let mut command = Command::new(env!("CARGO_BIN_EXE_screenshots"));
+        let mut command = Command::new(env!("CARGO_BIN_EXE_shotlet"));
         command
             .args(["image", "convert"])
             .arg(input)

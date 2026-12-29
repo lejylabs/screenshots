@@ -177,7 +177,7 @@ mod tests {
     #[test]
     fn pictures_are_reused_checked_and_leave_with_their_entry() -> Result<()> {
         let root =
-            std::env::temp_dir().join(format!("screenshots-thumbnails-{}", uuid::Uuid::new_v4()));
+            std::env::temp_dir().join(format!("shotlet-thumbnails-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&root)?;
         let database = root.join("history.sqlite3");
         let path = root.join("a.png");

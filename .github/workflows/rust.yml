@@ -128,7 +128,7 @@ jobs:
         run: cargo test --locked --workspace --test upload_profiles -- --ignored
       - name: Upload to a real OpenSSH server
         if: ${{ !cancelled() && runner.os == 'Linux' }}
-        run: cargo test --locked --workspace --bin screenshots uploads_to_a_real_openssh_server -- --ignored
+        run: cargo test --locked --workspace --bin shotlet uploads_to_a_real_openssh_server -- --ignored
       - name: Filter formats through the installed SPA
         if: ${{ !cancelled() && runner.os == 'Linux' }}
         run: cargo test --locked --workspace --test capture_portal managed_format_offers_use_real_spa_mandatory_filtering -- --ignored

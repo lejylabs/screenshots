@@ -18,7 +18,7 @@ fn new_output(path: &Path) -> Result<()> {
     }
 }
 pub(crate) fn run(args: &[OsString]) -> Result<()> {
-    const USAGE: &str = "Usage: screenshots capture-portal display|window OUTPUT [--cursor exclude|include] [--delay-ms 0..3600000] [--recipe FILE]";
+    const USAGE: &str = "Usage: shotlet capture-portal display|window OUTPUT [--cursor exclude|include] [--delay-ms 0..3600000] [--recipe FILE]";
     ensure!(args.len() >= 2 && (args.len() - 2).is_multiple_of(2), USAGE);
     let source = match args[0].to_str() {
         Some("display") => PortalCaptureSource::Display,
@@ -92,7 +92,7 @@ pub(crate) fn run(args: &[OsString]) -> Result<()> {
 
 /// A finite manual-scroll source; it grants capture only and never requests pointer authority.
 pub(crate) fn run_scroll(args: &[OsString]) -> Result<()> {
-    const USAGE: &str = "Usage: screenshots scroll-capture-portal display|window OUTPUT.png --width N --height N --frames 2..129 --interval-ms 100..5000 [--minimum-overlap 1..1024]";
+    const USAGE: &str = "Usage: shotlet scroll-capture-portal display|window OUTPUT.png --width N --height N --frames 2..129 --interval-ms 100..5000 [--minimum-overlap 1..1024]";
     ensure!(
         args.len() >= 10 && args.len() <= 12 && args.len().is_multiple_of(2),
         USAGE

@@ -971,7 +971,7 @@ fn task_confirm_upload(
 pub(crate) fn run(args: &[OsString]) -> Result<()> {
     ensure!(
         args.len() == 2 && matches!(args[0].to_str(), Some("run" | "validate")),
-        "Usage: screenshots task run|validate PROFILE.json"
+        "Usage: shotlet task run|validate PROFILE.json"
     );
     let bridge = crate::task_clipboard::Client::from_env()?;
     let task = Task::read(Path::new(&args[1]))?;
@@ -1051,7 +1051,7 @@ mod tests {
     }
     #[test]
     fn template_snapshot_fixture() -> Result<()> {
-        let Some(root) = std::env::var_os("SCREENSHOTS_TEMPLATE_SNAPSHOT_FIXTURE") else {
+        let Some(root) = std::env::var_os("SHOTLET_TEMPLATE_SNAPSHOT_FIXTURE") else {
             return Ok(());
         };
         let root = PathBuf::from(root);
@@ -1099,7 +1099,7 @@ mod tests {
     #[test]
     fn assigned_template_executes_one_validated_task_and_initial_catalog_snapshot() -> Result<()> {
         let root = std::env::temp_dir().join(format!(
-            "screenshots-task-snapshot-{}",
+            "shotlet-task-snapshot-{}",
             uuid::Uuid::new_v4()
         ));
         std::fs::create_dir(&root)?;
@@ -1109,7 +1109,7 @@ mod tests {
                 "task::tests::template_snapshot_fixture",
                 "--nocapture",
             ])
-            .env("SCREENSHOTS_TEMPLATE_SNAPSHOT_FIXTURE", &root)
+            .env("SHOTLET_TEMPLATE_SNAPSHOT_FIXTURE", &root)
             .env("DISPLAY", ":snapshot-private")
             .env("XDG_SESSION_TYPE", "x11")
             .env_remove("WAYLAND_DISPLAY")

@@ -79,7 +79,7 @@ fn main() -> anyhow::Result<()> {
             .parse::<u32>()?;
         let name = args[2].to_str().context("Invalid private board name")?;
         let suffix = name
-            .strip_prefix("screenshots.owned-image-text-fixture.")
+            .strip_prefix("shotlet.owned-image-text-fixture.")
             .context("Only a private named board is admitted")?;
         let _ = uuid::Uuid::parse_str(suffix)?;
         let _lifeline = transport::Lifeline::new(parent)?;
@@ -88,7 +88,7 @@ fn main() -> anyhow::Result<()> {
         return native_round_trip(name, mode);
     }
     let name = format!(
-        "screenshots.owned-image-text-fixture.{}",
+        "shotlet.owned-image-text-fixture.{}",
         uuid::Uuid::new_v4()
     );
     // A custom board needs one retained native reference between writer/reader processes.
@@ -263,7 +263,7 @@ fn native_round_trip(name: &str, mode: &str) -> anyhow::Result<()> {
     }
     fn read(name: &str, flavor: &str, limit: usize) -> anyhow::Result<Vec<u8>> {
         ensure!(
-            name.starts_with("screenshots.owned-image-text-fixture."),
+            name.starts_with("shotlet.owned-image-text-fixture."),
             "Only a private named pasteboard is admitted"
         );
         let name = string(name)?;

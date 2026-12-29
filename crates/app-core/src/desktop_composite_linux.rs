@@ -299,7 +299,7 @@ mod tests {
     fn private_x11_restored_monitor_change_invalidates_desktop() {
         use std::os::unix::fs::MetadataExt;
         assert_eq!(
-            std::env::var("SCREENSHOTS_PRIVATE_DESKTOP").as_deref(),
+            std::env::var("SHOTLET_PRIVATE_DESKTOP").as_deref(),
             Ok("owned-96x64")
         );
         assert!(!crate::linux_wayland_session());
@@ -317,7 +317,7 @@ mod tests {
                 .file_name()
                 .unwrap()
                 .to_string_lossy()
-                .starts_with("screenshots-desktop-")
+                .starts_with("shotlet-desktop-")
         );
         let metadata = std::fs::symlink_metadata(directory).unwrap();
         assert!(metadata.is_dir() && metadata.mode() & 0o077 == 0);

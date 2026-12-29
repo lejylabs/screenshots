@@ -1,6 +1,6 @@
 # Introduction
 
-**screenshots** is a fast, open-source screenshot tool for Windows: capture, annotate, copy, save and share, without an account. It is written in Rust with a native, GPU-drawn interface.
+**Shotlet** is a fast, open-source screenshot tool for Windows: capture, annotate, copy, save and share, without an account. It is written in Rust with a native, GPU-drawn interface.
 
 > **Early version.** Usable every day on Windows, but expect rough edges. The Linux and macOS packages are new: they are built and tested automatically, but have hardly been tried on real computers.
 

@@ -1,5 +1,5 @@
 //! Upload destinations that are not a plain HTTP host: S3-compatible storage, FTP servers and
-//! the screenshots cloud. Secrets stay in the system credential store.
+//! the Shotlet Cloud. Secrets stay in the system credential store.
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
 use std::{path::Path, sync::OnceLock, time::Duration};
@@ -56,7 +56,7 @@ impl StorageTarget {
                 FtpProtocol::Sftp => "SFTP",
                 FtpProtocol::Ftp => "FTP",
             },
-            Self::Cloud {} => "screenshots cloud",
+            Self::Cloud {} => "Shotlet Cloud",
         }
     }
 

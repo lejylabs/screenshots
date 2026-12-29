@@ -23,7 +23,7 @@ struct Fixture(PathBuf);
 impl Fixture {
     fn new() -> Self {
         let path = std::env::temp_dir().join(format!(
-            "screenshots-task-host-cli-{}",
+            "shotlet-task-host-cli-{}",
             uuid::Uuid::new_v4()
         ));
         std::fs::create_dir(&path).unwrap();
@@ -33,7 +33,7 @@ impl Fixture {
         self.0.join(name)
     }
     fn command(&self) -> Command {
-        self.command_executable(Path::new(env!("CARGO_BIN_EXE_screenshots")))
+        self.command_executable(Path::new(env!("CARGO_BIN_EXE_shotlet")))
     }
     fn command_executable(&self, executable: &Path) -> Command {
         let mut command = Command::new(executable);
@@ -129,7 +129,7 @@ struct Server {
 }
 impl Server {
     fn start(f: &Fixture, config: &Path) -> Self {
-        Self::start_executable(f, config, Path::new(env!("CARGO_BIN_EXE_screenshots")))
+        Self::start_executable(f, config, Path::new(env!("CARGO_BIN_EXE_shotlet")))
     }
     fn start_executable(f: &Fixture, config: &Path, executable: &Path) -> Self {
         let mut child = f
@@ -137,7 +137,7 @@ impl Server {
             .arg("serve")
             .arg(config)
             .arg(f.path("endpoint.json"))
-            .env("SCREENSHOTS_TASK_HOST_ENGINE_MARKER", f.path("engine.pid"))
+            .env("SHOTLET_TASK_HOST_ENGINE_MARKER", f.path("engine.pid"))
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
@@ -308,7 +308,7 @@ fn task_host_validates_and_runs_saved_profiles_via_authenticated_typed_ipc() {
 
 #[test]
 fn task_host_engine_fixture() {
-    let Some(path) = std::env::var_os("SCREENSHOTS_TASK_HOST_ENGINE_MARKER") else {
+    let Some(path) = std::env::var_os("SHOTLET_TASK_HOST_ENGINE_MARKER") else {
         return;
     };
     std::fs::write(path, std::process::id().to_string()).unwrap();
@@ -445,10 +445,10 @@ fn task_host_keeps_its_exact_executable_image_after_the_binary_path_is_replaced(
     let f = Fixture::new();
     let config = f.setup(false, 5000);
     let executable = f.path("copied-host");
-    std::fs::copy(env!("CARGO_BIN_EXE_screenshots"), &executable).unwrap();
+    std::fs::copy(env!("CARGO_BIN_EXE_shotlet"), &executable).unwrap();
     let server = Server::start_executable(&f, &config, &executable);
     std::fs::remove_file(&executable).unwrap();
-    std::fs::copy(env!("CARGO_BIN_EXE_screenshots"), &executable).unwrap();
+    std::fs::copy(env!("CARGO_BIN_EXE_shotlet"), &executable).unwrap();
     assert_eq!(
         request(
             &server.endpoint,

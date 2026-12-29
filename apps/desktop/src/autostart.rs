@@ -6,7 +6,7 @@ use std::ffi::OsString;
 pub fn run(args: &[OsString]) -> Result<()> {
     ensure!(
         args.len() == 1 && matches!(args[0].to_str(), Some("status" | "enable" | "disable")),
-        "Usage: screenshots autostart status|enable|disable"
+        "Usage: shotlet autostart status|enable|disable"
     );
     #[cfg(target_os = "linux")]
     return linux::run(args[0].to_str().unwrap());
@@ -41,7 +41,7 @@ mod linux {
         path::{Path, PathBuf},
     };
 
-    const NAME: &str = "me.lejy.screenshots.desktop";
+    const NAME: &str = "net.shotlet.shotlet.desktop";
     const MAX_ENTRY_BYTES: u64 = 16 * 1024;
 
     fn entry_path() -> Result<PathBuf> {
@@ -91,7 +91,7 @@ mod linux {
     fn contents(executable: &Path) -> Result<Vec<u8>> {
         let executable = exec_argument(executable)?;
         let text = format!(
-            "# Managed by screenshots autostart v1; edits are never overwritten.\n[Desktop Entry]\nType=Application\nVersion=1.0\nName=Screenshots\nComment=Open Screenshots after login\nExec={executable} --show\nTerminal=false\n"
+            "# Managed by shotlet autostart v1; edits are never overwritten.\n[Desktop Entry]\nType=Application\nVersion=1.0\nName=Shotlet\nComment=Open Shotlet after login\nExec={executable} --show\nTerminal=false\n"
         );
         ensure!(
             text.len() as u64 <= MAX_ENTRY_BYTES,

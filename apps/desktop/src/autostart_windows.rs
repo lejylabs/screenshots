@@ -12,7 +12,9 @@ use windows_sys::Win32::{
 };
 
 const RUN_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
-const VALUE_NAME: &str = "Screenshots";
+const VALUE_NAME: &str = "Shotlet";
+/// The entry of versions before the app was called Shotlet.
+const FORMER_NAME: &str = "Screenshots";
 const MAX_VALUE_BYTES: usize = 16 * 1024;
 
 struct OwnedKey(HKEY);
@@ -121,9 +123,9 @@ fn inspect(key: &OwnedKey, name: &str, expected: &[u16]) -> Result<Entry> {
 
 /// Like `inspect`, but also accepts the command without arguments that versions up to
 /// 0.1.0-alpha.3 wrote. Returns whether it was that one.
-fn inspect_own(key: &OwnedKey, command: &Command) -> Result<(Entry, bool)> {
-    match inspect(key, VALUE_NAME, &command.current)? {
-        Entry::Conflict if inspect(key, VALUE_NAME, &command.old)? == Entry::Owned => {
+fn inspect_own(key: &OwnedKey, name: &str, command: &Command) -> Result<(Entry, bool)> {
+    match inspect(key, name, &command.current)? {
+        Entry::Conflict if inspect(key, name, &command.old)? == Entry::Owned => {
             Ok((Entry::Owned, true))
         }
         entry => Ok((entry, false)),
@@ -188,8 +190,22 @@ fn set_value(key: &OwnedKey, name: &str, value: &[u16]) -> Result<()> {
     )
 }
 
-/// `migrate` only rewrites an entry of an older version.
+/// Moves an entry of this executable from the former name to the current one.
 fn manage(action: &str, key_path: &str, command: &Command) -> Result<&'static str> {
+    if manage_value("status", key_path, FORMER_NAME, command)? != "enabled" {
+        return manage_value(action, key_path, VALUE_NAME, command);
+    }
+    if action == "status" {
+        return Ok("enabled");
+    }
+    let action = if action == "migrate" { "enable" } else { action };
+    let status = manage_value(action, key_path, VALUE_NAME, command)?;
+    manage_value("disable", key_path, FORMER_NAME, command)?;
+    Ok(status)
+}
+
+/// `migrate` only rewrites an entry of an older version.
+fn manage_value(action: &str, key_path: &str, value: &str, command: &Command) -> Result<&'static str> {
     ensure!(
         matches!(action, "status" | "enable" | "disable" | "migrate"),
         "Invalid autostart action"
@@ -197,29 +213,29 @@ fn manage(action: &str, key_path: &str, command: &Command) -> Result<&'static st
     let Some(key) = open_key(key_path, action != "status", action == "enable")? else {
         return Ok("disabled");
     };
-    let (entry, old) = inspect_own(&key, command)?;
+    let (entry, old) = inspect_own(&key, value, command)?;
     match (action, entry) {
         ("status" | "migrate", Entry::Conflict) => Ok("conflict"),
         ("enable" | "migrate", Entry::Owned) if old => {
-            set_value(&key, VALUE_NAME, &command.current)?;
+            set_value(&key, value, &command.current)?;
             Ok("enabled")
         }
         ("status" | "enable" | "migrate", Entry::Owned) => Ok("enabled"),
         ("status" | "disable" | "migrate", Entry::Missing) => Ok("disabled"),
         ("enable", Entry::Missing) => {
             ensure!(
-                inspect(&key, VALUE_NAME, &command.current)? == Entry::Missing,
+                inspect(&key, value, &command.current)? == Entry::Missing,
                 "Autostart value changed before creation; preserved"
             );
-            set_value(&key, VALUE_NAME, &command.current)?;
+            set_value(&key, value, &command.current)?;
             Ok("enabled")
         }
         ("disable", Entry::Owned) => {
             ensure!(
-                inspect_own(&key, command)?.0 == Entry::Owned,
+                inspect_own(&key, value, command)?.0 == Entry::Owned,
                 "Autostart value changed before removal; preserved"
             );
-            let name = wide(VALUE_NAME);
+            let name = wide(value);
             // The named value was rechecked; no other values or the containing key are removed.
             checked(
                 unsafe { RegDeleteValueW(key.0, name.as_ptr()) },
@@ -259,7 +275,7 @@ mod tests {
 
     #[test]
     fn quoted_command_keeps_unicode_spaces_shell_characters_and_backslashes_literal() {
-        let path = Path::new(r"C:\Programs and tools\Grüße $`% & !\screenshots.exe");
+        let path = Path::new(r"C:\Programs and tools\Grüße $`% & !\shotlet.exe");
         assert_eq!(
             quoted_command(path, "").unwrap(),
             wide(&format!("\"{}\"", path.display()))
@@ -274,7 +290,7 @@ mod tests {
             assert!(quoted_command(Path::new(path), "").is_err());
         }
         assert!(quoted_command(Path::new(&format!("C:\\{}.exe", "x".repeat(260))), "").is_err());
-        let prefixed = Path::new(r"\\?\C:\Program Files\Screenshots\screenshots.exe");
+        let prefixed = Path::new(r"\\?\C:\Program Files\Shotlet\shotlet.exe");
         assert_eq!(
             quoted_command(prefixed, "").unwrap(),
             wide(&format!("\"{}\"", prefixed.display()))
@@ -336,7 +352,7 @@ mod tests {
     }
 
     fn isolated_checks(key_path: &str) -> Result<()> {
-        let expected = Command::new(Path::new(r"C:\Test\Screenshots.exe"))?;
+        let expected = Command::new(Path::new(r"C:\Test\Shotlet.exe"))?;
         assert_eq!(manage("migrate", key_path, &expected)?, "disabled");
         assert_eq!(manage("status", key_path, &expected)?, "disabled");
         assert_eq!(manage("disable", key_path, &expected)?, "disabled");
@@ -391,6 +407,18 @@ mod tests {
         }
         set_value(&key, VALUE_NAME, &expected.old)?;
         assert_eq!(manage("disable", key_path, &expected)?, "disabled");
+        // The entry under the former name moves; one that starts another program stays.
+        for action in ["enable", "migrate", "disable"] {
+            set_value(&key, FORMER_NAME, &expected.current)?;
+            assert_eq!(manage("status", key_path, &expected)?, "enabled");
+            let status = if action == "disable" { "disabled" } else { "enabled" };
+            assert_eq!(manage(action, key_path, &expected)?, status);
+            assert_eq!(inspect(&key, FORMER_NAME, &expected.current)?, Entry::Missing);
+            assert_eq!(manage("status", key_path, &expected)?, status);
+        }
+        set_value(&key, FORMER_NAME, &wide("another program"))?;
+        assert_eq!(manage("migrate", key_path, &expected)?, "disabled");
+        assert_eq!(inspect(&key, FORMER_NAME, &wide("another program"))?, Entry::Owned);
         assert_eq!(manage("migrate", key_path, &expected)?, "disabled");
         set_value(&key, VALUE_NAME, &expected.current)?;
         assert_eq!(manage("disable", key_path, &expected)?, "disabled");
@@ -439,14 +467,14 @@ mod tests {
 
     #[test]
     fn registry_actions_use_only_an_isolated_test_key_and_preserve_other_values() {
-        const CHILD_KEY: &str = "SCREENSHOTS_AUTOSTART_TEST_REGISTRY_KEY";
+        const CHILD_KEY: &str = "SHOTLET_AUTOSTART_TEST_REGISTRY_KEY";
         if let Some(path) = std::env::var_os(CHILD_KEY) {
             let path = path.to_str().unwrap();
-            assert!(path.starts_with(r"Software\ScreenshotsTest\"));
+            assert!(path.starts_with(r"Software\ShotletTest\"));
             isolated_checks(path).unwrap();
             return;
         }
-        let key_path = format!(r"Software\ScreenshotsTest\{}", uuid::Uuid::new_v4());
+        let key_path = format!(r"Software\ShotletTest\{}", uuid::Uuid::new_v4());
         let mut child = std::process::Command::new(std::env::current_exe().unwrap())
             .args(["--exact", "autostart_windows::tests::registry_actions_use_only_an_isolated_test_key_and_preserve_other_values", "--nocapture"])
             .env(CHILD_KEY, &key_path).spawn().unwrap();

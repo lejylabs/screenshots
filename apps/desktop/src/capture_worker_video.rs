@@ -20,7 +20,7 @@ use std::{
     },
     time::{Duration, Instant},
 };
-const ENV: &str = "SCREENSHOTS_NATIVE_VIDEO_PIPE";
+const ENV: &str = "SHOTLET_NATIVE_VIDEO_PIPE";
 pub(crate) type Peers = Box<
     dyn FnOnce(
             i32,

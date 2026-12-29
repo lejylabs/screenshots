@@ -2,12 +2,12 @@
 #[test]
 fn invalid_windows_recording_never_starts_an_engine_or_creates_output() {
     let root = std::env::temp_dir().join(format!(
-        "screenshots-record-windows-cli-{}",
+        "shotlet-record-windows-cli-{}",
         uuid::Uuid::new_v4()
     ));
     std::fs::create_dir(&root).unwrap();
     for mode in ["gdigrab", "test", "x11"] {
-        let output = std::process::Command::new(env!("CARGO_BIN_EXE_screenshots"))
+        let output = std::process::Command::new(env!("CARGO_BIN_EXE_shotlet"))
             .arg("record")
             .arg(mode)
             .arg(root.join("absent.mkv"))
@@ -38,13 +38,13 @@ fn invalid_windows_recording_never_starts_an_engine_or_creates_output() {
 #[ignore = "requires separately installed Windows FFmpeg/ffprobe; synthetic pixels only"]
 fn real_windows_engines_verify_synthetic_matroska_and_gif() {
     let root = std::env::temp_dir().join(format!(
-        "screenshots-record-windows-native-{}",
+        "shotlet-record-windows-native-{}",
         uuid::Uuid::new_v4()
     ));
     std::fs::create_dir(&root).unwrap();
     for extension in ["mkv", "gif"] {
         let destination = root.join(format!("synthetic.{extension}"));
-        let output = std::process::Command::new(env!("CARGO_BIN_EXE_screenshots"))
+        let output = std::process::Command::new(env!("CARGO_BIN_EXE_shotlet"))
             .args(["record", "test"])
             .arg(&destination)
             .args([

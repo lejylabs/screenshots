@@ -483,7 +483,7 @@ impl Store {
 mod tests {
     use super::*;
     fn root() -> PathBuf {
-        let p = std::env::temp_dir().join(format!("screenshots-schedule-{}", uuid::Uuid::new_v4()));
+        let p = std::env::temp_dir().join(format!("shotlet-schedule-{}", uuid::Uuid::new_v4()));
         #[cfg(target_os = "windows")]
         super::super::private_file::directory(&p, true).unwrap();
         #[cfg(not(target_os = "windows"))]

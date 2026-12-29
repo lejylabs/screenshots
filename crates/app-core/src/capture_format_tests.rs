@@ -4,7 +4,7 @@ struct Fixture(PathBuf);
 impl Fixture {
     fn new() -> Self {
         let path =
-            std::env::temp_dir().join(format!("screenshots-format-{}", uuid::Uuid::new_v4()));
+            std::env::temp_dir().join(format!("shotlet-format-{}", uuid::Uuid::new_v4()));
         fs::create_dir(&path).unwrap();
         Self(path)
     }

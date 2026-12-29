@@ -7,7 +7,7 @@ struct Fixture(PathBuf);
 impl Fixture {
     fn new() -> Self {
         let root = std::env::temp_dir().join(format!(
-            "screenshots-history-move-cli-{}",
+            "shotlet-history-move-cli-{}",
             uuid::Uuid::new_v4()
         ));
         std::fs::create_dir(&root).unwrap();
@@ -17,7 +17,7 @@ impl Fixture {
         self.0.join(name)
     }
     fn command(&self) -> Command {
-        let mut c = Command::new(env!("CARGO_BIN_EXE_screenshots"));
+        let mut c = Command::new(env!("CARGO_BIN_EXE_shotlet"));
         c.arg("history-manage")
             .env_remove("DISPLAY")
             .env_remove("WAYLAND_DISPLAY");

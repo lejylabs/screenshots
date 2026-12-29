@@ -17,8 +17,8 @@ use windows_sys::Win32::{
 };
 
 const BASE: &str = r"Software\Classes";
-const PROGID: &str = "Screenshots.Image";
-const MARKER: &str = "Screenshots associations v1";
+const PROGID: &str = "Shotlet.Image";
+const MARKER: &str = "Shotlet associations v1";
 struct Key(HKEY);
 impl Drop for Key {
     fn drop(&mut self) {
@@ -176,7 +176,7 @@ fn values(base: &str, executable: &Path) -> Result<Vec<Value>> {
     let prog = format!("{base}\\{PROGID}");
     let mut result = vec![
         string(prog.clone(), "ManagedBy", MARKER),
-        string(prog.clone(), "", "Screenshots image"),
+        string(prog.clone(), "", "Shotlet image"),
         string(
             format!("{prog}\\shell\\open\\command"),
             "",
@@ -185,7 +185,7 @@ fn values(base: &str, executable: &Path) -> Result<Vec<Value>> {
         string(
             format!("{base}\\AppUserModelId\\{ID}"),
             "DisplayName",
-            "Screenshots",
+            "Shotlet",
         ),
     ];
     for extension in [".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff"] {
@@ -328,7 +328,7 @@ pub(super) fn notification_id() -> Result<String> {
     let registered = inspect(&string(
         format!("{BASE}\\AppUserModelId\\{ID}"),
         "DisplayName",
-        "Screenshots",
+        "Shotlet",
     ))? == State::Owned
         && inspect(&string(format!("{BASE}\\{PROGID}"), "ManagedBy", MARKER))? == State::Owned;
     select_notification_id(None, package_absent, registered)
@@ -385,12 +385,12 @@ mod tests {
     fn notifications_keep_packaged_aumid_and_require_registered_unpacked_identity() {
         assert_eq!(
             select_notification_id(
-                Some("me.lejy.screenshots_abcd123!Screenshots".into()),
+                Some("net.shotlet.shotlet_abcd123!Shotlet".into()),
                 false,
                 false
             )
             .unwrap(),
-            "me.lejy.screenshots_abcd123!Screenshots"
+            "net.shotlet.shotlet_abcd123!Shotlet"
         );
         assert!(select_notification_id(None, false, true).is_err());
         assert!(select_notification_id(None, true, false).is_err());
@@ -399,10 +399,10 @@ mod tests {
     #[test]
     fn isolated_registry_registration_preserves_conflicts_and_other_values() {
         let base = format!(
-            r"Software\ScreenshotsTests\Associations\{}",
+            r"Software\ShotletTests\Associations\{}",
             uuid::Uuid::new_v4()
         );
-        let expected = values(&base, Path::new(r"C:\A folder\screenshots.exe")).unwrap();
+        let expected = values(&base, Path::new(r"C:\A folder\shotlet.exe")).unwrap();
         assert_eq!(manage("status", &expected).unwrap(), "disabled");
         assert_eq!(manage("enable", &expected).unwrap(), "enabled");
         assert_eq!(manage("enable", &expected).unwrap(), "enabled");
@@ -431,7 +431,7 @@ mod tests {
     }
     #[test]
     fn command_quotes_one_path_and_one_file_argument() {
-        let expected = values(BASE, Path::new(r"C:\space $`% &\screenshots.exe")).unwrap();
+        let expected = values(BASE, Path::new(r"C:\space $`% &\shotlet.exe")).unwrap();
         let command = String::from_utf16(
             &expected[2]
                 .bytes
@@ -444,7 +444,7 @@ mod tests {
         .unwrap();
         assert_eq!(
             command,
-            "\"C:\\space $`% &\\screenshots.exe\" --open \"%1\"\0"
+            "\"C:\\space $`% &\\shotlet.exe\" --open \"%1\"\0"
         );
         assert!(values(BASE, Path::new("relative.exe")).is_err());
         assert!(values(BASE, Path::new("C:\\a\n.exe")).is_err());

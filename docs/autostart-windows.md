@@ -1,26 +1,27 @@
 # Windows user autostart
 
 ```powershell
-screenshots autostart status
-screenshots autostart enable
-screenshots autostart disable
+shotlet autostart status
+shotlet autostart enable
+shotlet autostart disable
 ```
 
-These explicit commands manage only the `Screenshots` value under
+These explicit commands manage only the `Shotlet` value under
 `HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run`. They do not
 start the application, open a window, capture pixels or require administrator
 privileges. `enable` registers the canonical absolute path of the invoking
 executable, quoted, followed by `--tray`, which starts the resident tray/hotkey
 application without opening its window. Versions up to 0.1.0-alpha.3 registered
 no argument; that entry counts as our own, and the app rewrites it when its
-window first appears. Login processing and Startup Apps policy remain controlled
+window first appears. So does an entry under `Screenshots`, the former name of
+the app, if it starts this executable. Login processing and Startup Apps policy remain controlled
 by Windows. Microsoft documents that [Run entries can be delayed](https://learn.microsoft.com/en-us/windows/win32/setupapi/run-and-runonce-registry-keys),
 so registration does not guarantee immediate or successful login-time startup.
 
 Successful stdout is one JSON object:
 
 ```json
-{"scope":"managed_user_entry","status":"enabled","registry_key":"HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Run","value_name":"Screenshots"}
+{"scope":"managed_user_entry","status":"enabled","registry_key":"HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Run","value_name":"Shotlet"}
 ```
 
 `status` is `disabled` when the key or value is absent, `enabled` only when the
@@ -29,7 +30,7 @@ value is exactly the expected `REG_SZ` command for this executable, and
 16 KiB. Errors use stderr and exit status 1 with no success JSON. These states
 cover this value only: Startup Apps policy, other registry entries, Startup
 folders, scheduled tasks, services or another installation are not inspected.
-`disabled` therefore does not claim that Screenshots cannot start at login.
+`disabled` therefore does not claim that Shotlet cannot start at login.
 
 `enable` is idempotent for the exact command. It refuses to overwrite an edited
 or foreign value. `disable` removes only the exact command and is idempotent
@@ -69,7 +70,7 @@ The actual module was cross-compiled in an isolated release test crate and three
 fixtures passed under Wine: quoting/rejection, CreateProcessW launching only the
 test executable's `--list` through its canonical quoted path, and native registry
 enable/status/disable plus foreign/type/size/embedded-NUL conflicts. Registry
-tests use a unique `HKCU\Software\ScreenshotsTest\UUID` child key, remove it after
+tests use a unique `HKCU\Software\ShotletTest\UUID` child key, remove it after
 completion or child failure, and preserve an unrelated value. They never write
 the real Run key. Wine checks do not establish native Windows login, Startup Apps
 policy, deployment-path or resource/performance acceptance; those remain manual

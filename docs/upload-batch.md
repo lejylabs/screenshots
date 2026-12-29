@@ -1,6 +1,6 @@
 # Explicit image upload batches
 
-`screenshots upload-images PROFILE IMAGE...` sends one to twenty PNG,
+`shotlet upload-images PROFILE IMAGE...` sends one to twenty PNG,
 JPEG, WebP or [supported truecolor BMP](bmp-input.md) images through the existing uploader. The command itself is the
 explicit network action; merely opening images, loading profiles or starting the
 desktop app does not upload them. It changes no source file, clipboard, capture

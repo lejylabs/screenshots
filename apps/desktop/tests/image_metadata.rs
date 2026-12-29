@@ -5,7 +5,7 @@ struct Fixture(PathBuf);
 impl Fixture {
     fn new() -> Self {
         let root = std::env::temp_dir().join(format!(
-            "screenshots-image-metadata-{}",
+            "shotlet-image-metadata-{}",
             uuid::Uuid::new_v4()
         ));
         std::fs::create_dir(&root).unwrap();
@@ -14,7 +14,7 @@ impl Fixture {
     fn run(&self, bytes: &[u8]) -> std::process::Output {
         let path = self.0.join("image.wrong-extension");
         std::fs::write(&path, bytes).unwrap();
-        let mut command = Command::new(env!("CARGO_BIN_EXE_screenshots"));
+        let mut command = Command::new(env!("CARGO_BIN_EXE_shotlet"));
         command
             .args(["image", "metadata"])
             .arg(&path)

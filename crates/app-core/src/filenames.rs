@@ -748,7 +748,7 @@ mod tests {
 
     #[test]
     fn files_get_free_names_a_counter_and_the_window_pattern() -> Result<()> {
-        let root = std::env::temp_dir().join(format!("screenshots-names-{}", cuid2(24)));
+        let root = std::env::temp_dir().join(format!("shotlet-names-{}", cuid2(24)));
         std::fs::create_dir(&root)?;
         let database = root.join("history.sqlite3");
         let naming = CaptureNaming {

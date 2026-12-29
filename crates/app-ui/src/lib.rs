@@ -746,7 +746,7 @@ impl CaptureWorkspace {
                 cx,
             ))),
             window_min_size: Some(size(px(680.), px(480.))),
-            ..app_window_options("screenshots")
+            ..app_window_options("Shotlet")
         };
         self.switching_graphics = true;
         let completion = owner.clone();
@@ -1571,7 +1571,7 @@ impl CaptureWorkspace {
         };
         self.settings_saving = true;
         self.settings_status = "Choose a settings backup file…".into();
-        let dialog = cx.prompt_for_new_path(&directory, Some("screenshots-settings.json"));
+        let dialog = cx.prompt_for_new_path(&directory, Some("shotlet-settings.json"));
         let appearance = theme::selected(cx);
         let hotkeys = self.hotkey_bindings.clone();
         let profile = self.output_profile;
@@ -4233,7 +4233,7 @@ impl CaptureWorkspace {
     }
     fn open_dropped_url(&mut self, data: &gpui::ExternalUrlDrop, cx: &mut Context<Self>) {
         #[cfg(all(feature = "native-drop-probe", target_os = "linux"))]
-        if std::env::var("SCREENSHOTS_NATIVE_DROP_PRIVATE").as_deref() == Ok("1") {
+        if std::env::var("SHOTLET_NATIVE_DROP_PRIVATE").as_deref() == Ok("1") {
             println!("DROP_PROBE url-route");
         }
 
@@ -4422,9 +4422,9 @@ impl CaptureWorkspace {
         let upload_available = self.upload_destination.is_some();
         let bounds = Bounds::centered(None, size(px(1000.0), px(760.0)), cx);
         let title = if origin == EditorOrigin::Image {
-            "Edit a copy — screenshots"
+            "Edit a copy — Shotlet"
         } else {
-            "New screenshot — screenshots"
+            "New screenshot — Shotlet"
         };
         let options = WindowOptions {
             window_bounds: Some(WindowBounds::Windowed(bounds)),
@@ -7399,7 +7399,7 @@ impl CaptureWorkspace {
                 failed_saves.len()
             );
             format!(
-                "Unsaved-{}-screenshots.{}",
+                "Unsaved-{}-shotlet.{}",
                 failed_saves.len(),
                 export_format.extension()
             )
@@ -9000,7 +9000,7 @@ pub fn run_desktop<S>(open_image: Option<PathBuf>, start_services: impl FnOnce()
             }
             Ok(UnixMainAdmission::Exit) => return,
             Err(error) => {
-                eprintln!("screenshots: Could not establish launch ownership: {error:#}");
+                eprintln!("shotlet: Could not establish launch ownership: {error:#}");
                 std::process::exit(1);
             }
         }
@@ -9094,7 +9094,7 @@ fn admit_unix_main(
         app_core::UnixInstanceAdmission::Owner(owner) => Ok(UnixMainAdmission::Run(Some(owner))),
         app_core::UnixInstanceAdmission::Forwarded => Ok(UnixMainAdmission::Exit),
         app_core::UnixInstanceAdmission::WindowedOnly(reason) => {
-            eprintln!("screenshots: {reason}");
+            eprintln!("shotlet: {reason}");
             Ok(UnixMainAdmission::Run(None))
         }
     }
@@ -9252,7 +9252,7 @@ fn run_image_window(
                 WindowOptions {
                     window_bounds: Some(WindowBounds::Windowed(bounds)),
                     window_min_size: Some(size(px(680.), px(480.))),
-                    ..app_window_options("screenshots")
+                    ..app_window_options("Shotlet")
                 },
                 |window, cx| {
                     let owner = cx.new(|cx| {
@@ -9428,7 +9428,7 @@ fn run_prepared(
                     WindowOptions {
                         window_min_size: Some(size(px(680.), px(480.))),
                         window_bounds: Some(WindowBounds::Windowed(bounds)),
-                        ..app_window_options("screenshots")
+                        ..app_window_options("Shotlet")
                     },
                     |window, cx| {
                         let shell = cx.new(|cx| {
@@ -9580,7 +9580,7 @@ fn run_resource_probe(mode: &str, platform: Option<std::rc::Rc<dyn gpui::Platfor
                 .size_full()
                 .flex()
                 .flex_col()
-                .child(crate::ui::TitleBar::new().child("screenshots resource probe"))
+                .child(crate::ui::TitleBar::new().child("Shotlet resource probe"))
                 .child(div().flex_1().bg(rgb(0x1a1a1a)))
         }
     }
@@ -9601,7 +9601,7 @@ fn run_resource_probe(mode: &str, platform: Option<std::rc::Rc<dyn gpui::Platfor
                         size(px(1060.0), px(760.0)),
                         cx,
                     ))),
-                    ..app_window_options("screenshots resource probe")
+                    ..app_window_options("Shotlet resource probe")
                 },
                 |window, cx| {
                     window.on_window_should_close(cx, |_, cx| {
@@ -9773,7 +9773,7 @@ mod tests {
         let errors = track_gui_errors();
         let history_errors = errors.clone();
         let root = std::env::temp_dir().join(format!(
-            "screenshots-history-ui-{}-{}",
+            "shotlet-history-ui-{}-{}",
             std::process::id(),
             probe_timestamp()
         ));
@@ -10106,7 +10106,7 @@ mod tests {
         let errors = track_gui_errors();
         let event_errors = errors.clone();
         let root = std::env::temp_dir().join(format!(
-            "screenshots-upload-ui-{}-{}",
+            "shotlet-upload-ui-{}-{}",
             std::process::id(),
             probe_timestamp()
         ));
@@ -11943,7 +11943,7 @@ mod tests {
     #[ignore = "opens GPUI, saves a test image and replaces clipboard contents"]
     fn saved_pixels_are_released_and_explicit_recopy_works() {
         let directory = std::env::temp_dir().join(format!(
-            "screenshots-release-{}",
+            "shotlet-release-{}",
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
                 .unwrap()
@@ -11958,7 +11958,7 @@ mod tests {
             .with_assets(assets::AppAssets)
             .run(move |cx| {
                 let control = cx
-                    .open_kit_window(app_window_options("screenshots"), |window, cx| {
+                    .open_kit_window(app_window_options("Shotlet"), |window, cx| {
                         cx.new(|cx| CaptureWorkspace::new(window, cx))
                     })
                     .unwrap();
@@ -12070,7 +12070,7 @@ mod tests {
     #[ignore = "opens GPUI and replaces clipboard contents with a small test image"]
     fn quit_waits_for_copy_and_png_save() {
         let directory = std::env::temp_dir().join(format!(
-            "screenshots-quit-{}",
+            "shotlet-quit-{}",
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
                 .unwrap()
@@ -12085,7 +12085,7 @@ mod tests {
             .with_assets(assets::AppAssets)
             .run(move |cx| {
                 let control = cx
-                    .open_kit_window(app_window_options("screenshots"), |window, cx| {
+                    .open_kit_window(app_window_options("Shotlet"), |window, cx| {
                         cx.new(|cx| CaptureWorkspace::new(window, cx))
                     })
                     .unwrap();
@@ -12161,7 +12161,7 @@ mod tests {
         gpui_platform::application()
             .with_assets(assets::AppAssets)
             .run(move |cx| {
-                let opened = cx.open_kit_window(app_window_options("screenshots"), |window, cx| {
+                let opened = cx.open_kit_window(app_window_options("Shotlet"), |window, cx| {
                     cx.new(|cx| {
                         let mut shell = CaptureWorkspace::new(window, cx);
                         shell.backend = XcapBackend::new(
@@ -12337,7 +12337,7 @@ mod private_wayland_clipboard_fixture {
             fn geteuid() -> u32;
         }
         let root = PathBuf::from(
-            std::env::var_os("SCREENSHOTS_PRIVATE_WAYLAND_CLIPBOARD")
+            std::env::var_os("SHOTLET_PRIVATE_WAYLAND_CLIPBOARD")
                 .expect("Private fixture root required"),
         )
         .canonicalize()
@@ -12346,7 +12346,7 @@ mod private_wayland_clipboard_fixture {
             root.file_name()
                 .unwrap()
                 .to_string_lossy()
-                .starts_with("screenshots-private-wayland-")
+                .starts_with("shotlet-private-wayland-")
         );
         let metadata = root.metadata().unwrap();
         assert_eq!(metadata.uid(), unsafe { geteuid() });
@@ -12391,7 +12391,7 @@ mod private_wayland_clipboard_fixture {
                                 size(px(1060.0), px(760.0)),
                                 cx,
                             ))),
-                            ..app_window_options("screenshots")
+                            ..app_window_options("Shotlet")
                         },
                         move |window, cx| {
                             let controller = cx.new(|cx| CaptureWorkspace::new(window, cx));

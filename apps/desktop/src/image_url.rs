@@ -19,7 +19,7 @@ fn output_available(path: &Path) -> Result<()> {
     }
 }
 pub(crate) fn run(args: &[OsString]) -> Result<()> {
-    const USAGE: &str = "Usage: screenshots image-url URL OUTPUT [--allow-http] [--recipe FILE]";
+    const USAGE: &str = "Usage: shotlet image-url URL OUTPUT [--allow-http] [--recipe FILE]";
     ensure!(args.len() >= 2, USAGE);
     let url = args[0].to_str().context("Image URL must be UTF-8")?;
     let output = Path::new(&args[1]);

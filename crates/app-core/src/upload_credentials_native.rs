@@ -89,7 +89,7 @@ mod platform {
             );
             collection
                 .create_item(
-                    "screenshots upload credential",
+                    "shotlet upload credential",
                     attributes(target),
                     payload,
                     false,

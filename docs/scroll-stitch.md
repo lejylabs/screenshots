@@ -9,7 +9,7 @@ applications, inject input, capture screens or implement automatic scrolling
 capture.
 
 ```sh
-screenshots stitch-scroll OUTPUT MIN_OVERLAP INPUT INPUT [INPUT...]
+shotlet stitch-scroll OUTPUT MIN_OVERLAP INPUT INPUT [INPUT...]
 ```
 
 Supply 2–16 PNG/JPEG/WebP, [supported truecolor BMP](bmp-input.md) or

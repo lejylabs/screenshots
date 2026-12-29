@@ -11,7 +11,7 @@ struct Folder(PathBuf);
 impl Folder {
     fn new() -> Result<Self> {
         let path =
-            std::env::temp_dir().join(format!("screenshots-video-eof-{}", uuid::Uuid::new_v4()));
+            std::env::temp_dir().join(format!("shotlet-video-eof-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir(&path)?;
         Ok(Self(path))
     }
@@ -110,7 +110,7 @@ fn control_ends_before_finish(ending: Ending) -> Result<()> {
             "--nocapture",
         ])
         .env(
-            "SCREENSHOTS_CAPTURE_WORKER_FIXTURE",
+            "SHOTLET_CAPTURE_WORKER_FIXTURE",
             if matches!(ending, Ending::TypedFailure) {
                 "video_failure"
             } else {

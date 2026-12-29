@@ -23,7 +23,7 @@ pub(super) fn run(state: Arc<Shared>, bindings: Vec<(String, String)>) -> Result
     let owner = portal::shortcut_portal_owner(&connection)?;
     let (control, _keep_control) = UnixStream::pair()?;
     control.set_nonblocking(true)?;
-    let token = format!("screenshots_{}", uuid::Uuid::new_v4().simple());
+    let token = format!("shotlet_{}", uuid::Uuid::new_v4().simple());
     let sender = connection
         .unique_name()
         .to_string()

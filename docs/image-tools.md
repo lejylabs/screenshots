@@ -29,9 +29,9 @@ an entire band of rows or columns and joins the retained pixels exactly.
 See [strip removal](strip-removal.md) for coordinate and failure semantics.
 
 ```sh
-screenshots image compose input.png padded.webp --padding 24 --background 202020
-screenshots image compose input.png marked.png --watermark logo.png --at 20 30
-screenshots image resize input.png larger.png 1920 1080
+shotlet image compose input.png padded.webp --padding 24 --background 202020
+shotlet image compose input.png marked.png --watermark logo.png --at 20 30
+shotlet image resize input.png larger.png 1920 1080
 ```
 
 `compose INPUT OUTPUT` creates one canvas with uniform `--padding N` (default 0).

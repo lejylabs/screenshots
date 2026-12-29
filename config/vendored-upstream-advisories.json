@@ -11,11 +11,11 @@
       "manifest": "crates/app-ui/Cargo.toml"
     },
     {
-      "name": "screenshots",
+      "name": "shotlet",
       "manifest": "apps/desktop/Cargo.toml"
     },
     {
-      "name": "screenshots-install",
+      "name": "shotlet-install",
       "manifest": "apps/installer/Cargo.toml"
     },
     {

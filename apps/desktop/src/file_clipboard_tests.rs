@@ -517,11 +517,11 @@ fn authority(path: &Path, number: &str, cookie: &[u8]) -> Result<()> {
 }
 #[cfg(target_os = "linux")]
 #[test]
-#[ignore = "starts authenticated private Xvfb; SCREENSHOTS_TEST_BINARY must name the optimized CLI reader"]
+#[ignore = "starts authenticated private Xvfb; SHOTLET_TEST_BINARY must name the optimized CLI reader"]
 fn x11_owned_file_roundtrip_uses_the_existing_isolated_native_file_reader() -> Result<()> {
     let _serial = SERIAL.lock().unwrap();
     let binary =
-        std::env::var_os("SCREENSHOTS_TEST_BINARY").context("Set SCREENSHOTS_TEST_BINARY")?;
+        std::env::var_os("SHOTLET_TEST_BINARY").context("Set SHOTLET_TEST_BINARY")?;
     let root = Root::new()?;
     let auth = root.0.join("authority");
     let cookie = *uuid::Uuid::new_v4().as_bytes();
@@ -736,12 +736,12 @@ fn bounded_cli(mut command: Command) -> Result<std::process::Output> {
 }
 #[cfg(target_os = "linux")]
 #[test]
-#[ignore = "private authenticated Xvfb only; SCREENSHOTS_TEST_BINARY names the optimized isolated image/text reader"]
+#[ignore = "private authenticated Xvfb only; SHOTLET_TEST_BINARY names the optimized isolated image/text reader"]
 fn x11_owned_image_incr_and_text_paste_survive_publication_until_explicit_replacement() -> Result<()>
 {
     let _serial = SERIAL.lock().unwrap();
     let binary =
-        std::env::var_os("SCREENSHOTS_TEST_BINARY").context("Set SCREENSHOTS_TEST_BINARY")?;
+        std::env::var_os("SHOTLET_TEST_BINARY").context("Set SHOTLET_TEST_BINARY")?;
     let root = Root::new()?;
     let auth = root.0.join("authority");
     let cookie = *uuid::Uuid::new_v4().as_bytes();

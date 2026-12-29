@@ -3,7 +3,7 @@ use super::*;
 /// Build a minimal valid portable archive for this machine with its checksum sidecar.
 fn package(directory: &Path, version_text: &str, binary: &[u8], zip: bool) -> PathBuf {
     let target_name = local_target().unwrap();
-    let root = format!("screenshots-{version_text}-{target_name}");
+    let root = format!("shotlet-{version_text}-{target_name}");
     let executable = executable_name(&target_name);
     let info = json!({"version": version_text, "target": target_name, "binary_sha256": sha_bytes(binary)}).to_string();
     let members: Vec<(String, u32, Vec<u8>)> = vec![
@@ -41,11 +41,11 @@ fn field(outcome: &Outcome, key: &str) -> Value {
 
 #[test]
 fn install_upgrade_rollback_recover_and_uninstall() {
-    let work = TempDir::new("screenshots-install-test-").unwrap();
+    let work = TempDir::new("shotlet-install-test-").unwrap();
     let packages = work.path().join("packages");
     fs::create_dir(&packages).unwrap();
     fs::create_dir(work.path().join("home")).unwrap();
-    let root = work.path().join("home/Screenshots");
+    let root = work.path().join("home/Shotlet");
     let zip = cfg!(windows);
     let first = package(&packages, "1.0.0", b"first", zip);
     let second = package(&packages, "1.1.0", b"second", zip);
@@ -85,7 +85,7 @@ fn install_upgrade_rollback_recover_and_uninstall() {
 
 #[test]
 fn checksum_tampering_and_modified_installs_are_refused() {
-    let work = TempDir::new("screenshots-install-test-").unwrap();
+    let work = TempDir::new("shotlet-install-test-").unwrap();
     let packages = work.path().join("packages");
     fs::create_dir(&packages).unwrap();
     let root = work.path().join("Screenshots");
@@ -105,7 +105,7 @@ fn checksum_tampering_and_modified_installs_are_refused() {
 
 #[test]
 fn interrupted_install_intent_recovers_to_published_version() {
-    let work = TempDir::new("screenshots-install-test-").unwrap();
+    let work = TempDir::new("shotlet-install-test-").unwrap();
     let packages = work.path().join("packages");
     fs::create_dir(&packages).unwrap();
     let root = work.path().join("Screenshots");

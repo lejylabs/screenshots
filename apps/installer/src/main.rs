@@ -1,8 +1,8 @@
-//! `screenshots-install`: user-owned install, upgrade, rollback, recovery, removal
+//! `shotlet-install`: user-owned install, upgrade, rollback, recovery, removal
 //! and explicitly signed updates. Prints one JSON result line on success.
 use std::path::Path;
 
-const USAGE: &str = "usage: screenshots-install <command> ...
+const USAGE: &str = "usage: shotlet-install <command> ...
   install <package> <root>
   status <root>
   rollback <root>
@@ -15,7 +15,7 @@ const USAGE: &str = "usage: screenshots-install <command> ...
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let words: Vec<&str> = args.iter().map(String::as_str).collect();
-    use screenshots_install as install;
+    use shotlet_install as install;
     let result = match words.as_slice() {
         ["install", package, root] => install::install(Path::new(package), Path::new(root)),
         ["status", root] => install::status(Path::new(root)),
@@ -40,7 +40,7 @@ fn main() {
         Ok(outcome) => println!("{}", install::outcome_json(&outcome)),
         Err(error) => {
             #[cfg(debug_assertions)]
-            if std::env::var_os("SCREENSHOTS_INSTALL_DEBUG_ERRORS").is_some() {
+            if std::env::var_os("SHOTLET_INSTALL_DEBUG_ERRORS").is_some() {
                 eprintln!("{error:#}");
             }
             #[cfg(not(debug_assertions))]

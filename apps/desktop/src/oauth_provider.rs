@@ -23,7 +23,7 @@ fn output(value: &impl serde::Serialize) -> Result<()> {
 pub(crate) fn run(args: &[OsString]) -> Result<()> {
     ensure!(
         (2..=3).contains(&args.len()) && (args.len() == 2 || args[2] == "--allow-loopback-http"),
-        "Usage: screenshots oauth login|refresh|remove|target PROFILE [--allow-loopback-http]"
+        "Usage: shotlet oauth login|refresh|remove|target PROFILE [--allow-loopback-http]"
     );
     let action = args[0].to_str().context("Invalid OAuth action")?;
     ensure!(

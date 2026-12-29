@@ -171,7 +171,7 @@ mod tests {
     #[test]
     fn second_launch_forwards_even_before_listener_and_restart_releases_owner() -> Result<()> {
         assert!(current_user_sid()?.starts_with("S-1-"));
-        let name = format!("Local\\screenshots-test-{}", uuid::Uuid::new_v4());
+        let name = format!("Local\\shotlet-test-{}", uuid::Uuid::new_v4());
         let mut first = SingleInstance::acquire_named(&name)?.unwrap();
         assert!(SingleInstance::acquire_named(&name)?.is_none());
         let (sender, receiver) = std::sync::mpsc::channel();

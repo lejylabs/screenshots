@@ -202,7 +202,7 @@ async fn ready(
 fn gallery() {
     let output = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../target/ui-preview/gallery");
     std::fs::create_dir_all(&output).unwrap();
-    let work = std::env::temp_dir().join(format!("screenshots-ui-gallery-{}", std::process::id()));
+    let work = std::env::temp_dir().join(format!("shotlet-ui-gallery-{}", std::process::id()));
     std::fs::create_dir_all(&work).unwrap();
     let database = work.join("history.sqlite3");
     let sizes = [(1920, 1080), (900, 1200), (1280, 720), (1600, 500)];
@@ -275,7 +275,7 @@ fn gallery() {
                             size(px(1060.), px(760.)),
                             cx,
                         ))),
-                        ..app_window_options("screenshots")
+                        ..app_window_options("Shotlet")
                     },
                     |window, cx| {
                         let view = cx.new(|cx| CaptureWorkspace::isolated_ui(window, cx));

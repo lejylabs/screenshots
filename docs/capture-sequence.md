@@ -4,8 +4,8 @@ Capture a bounded sequence from one explicitly selected display:
 
 ```sh
 mkdir captures
-screenshots list displays
-screenshots capture-sequence display DISPLAY_ID captures --count 10 --interval-ms 1000
+shotlet list displays
+shotlet capture-sequence display DISPLAY_ID captures --count 10 --interval-ms 1000
 ```
 
 `--count` is required and accepts 1–1000. `--interval-ms` is required and accepts
@@ -32,7 +32,7 @@ accepts at most 64 MiB of RGBA input and dimensions 1–16383; larger frames sto
 the sequence without publishing that frame. Already completed files remain.
 
 ```sh
-screenshots capture-sequence display DISPLAY_ID captures --count 10 --interval-ms 1000 --format jpeg --jpeg-quality 85
+shotlet capture-sequence display DISPLAY_ID captures --count 10 --interval-ms 1000 --format jpeg --jpeg-quality 85
 ```
 
 To start one finite sequence later, supply an RFC 3339 timestamp with an explicit
@@ -41,7 +41,7 @@ Fractional seconds support up to 9 digits (nanosecond precision). The RFC 3339
 unknown-offset form `-00:00` is rejected; use `Z` or `+00:00` for UTC.
 
 ```sh
-screenshots capture-sequence display DISPLAY_ID captures --count 10 --interval-ms 1000 --start-at 2030-01-01T09:30:00+01:00
+shotlet capture-sequence display DISPLAY_ID captures --count 10 --interval-ms 1000 --start-at 2030-01-01T09:30:00+01:00
 ```
 
 Replace the example timestamp with a future time. At initial argument validation,
@@ -178,7 +178,7 @@ desktop pixels. The optimized focused checks passed 17 unit tests and 9 CLI
 tests; the native capture test below remained ignored. These short functional
 checks do not establish timer accuracy or reference-hardware resource budgets.
 The ignored `native_cli_captures_two_explicit_stills_without_user_state` test
-requires both `SCREENSHOTS_NATIVE_CAPTURE=1` and `SCREENSHOTS_TEST_DISPLAY_ID`;
+requires both `SHOTLET_NATIVE_CAPTURE=1` and `SHOTLET_TEST_DISPLAY_ID`;
 it reads the selected display and writes only to an isolated temporary directory.
 Run it deliberately in a suitable native session. Test definitions alone do not
 establish native permission, display-loss, latency or resource acceptance.

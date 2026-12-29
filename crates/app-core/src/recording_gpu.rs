@@ -571,7 +571,7 @@ mod tests {
     }
 
     /// `cargo test --profile release-fast -p app-core --lib measure_encoding -- --ignored
-    /// --nocapture --test-threads 1`, with SCREENSHOTS_ENCODER=processor for the other recorder.
+    /// --nocapture --test-threads 1`, with SHOTLET_ENCODER=processor for the other recorder.
     #[test]
     #[ignore = "a measurement of ten seconds, without a display or a window"]
     fn measure_encoding() -> Result<()> {
@@ -592,9 +592,9 @@ mod tests {
             (Duration::from_nanos((time(kernel) + time(user)) * 100), memory.PrivateUsage >> 20)
         };
         let (width, height) = (2560, 1440);
-        let processor = std::env::var("SCREENSHOTS_ENCODER").is_ok_and(|name| name == "processor");
+        let processor = std::env::var("SHOTLET_ENCODER").is_ok_and(|name| name == "processor");
         let mut options = RecordingOptions::new(RecordingFormat::Video);
-        options.smooth = std::env::var_os("SCREENSHOTS_SMOOTH").is_some();
+        options.smooth = std::env::var_os("SHOTLET_SMOOTH").is_some();
         let rate = options.frames_per_second();
         let path = std::env::temp_dir().join(format!("recording-{}.mp4", uuid::Uuid::new_v4()));
         let _staging = Staging(path.clone());

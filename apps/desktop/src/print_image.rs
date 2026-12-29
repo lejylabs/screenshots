@@ -48,7 +48,7 @@ fn text(value: &OsString) -> Result<&str> {
 fn parse(args: &[OsString]) -> Result<Options> {
     ensure!(
         args.len() >= 5 && args.len() <= 7 && args.len() % 2 == 1,
-        "Usage: screenshots print-image INPUT --printer NAME --paper a4|letter [--server HOST:PORT] (server required on Linux/macOS)"
+        "Usage: shotlet print-image INPUT --printer NAME --paper a4|letter [--server HOST:PORT] (server required on Linux/macOS)"
     );
     ensure!(
         !args[0].is_empty() && args[0].as_encoded_bytes().len() <= 4096,
@@ -171,7 +171,7 @@ impl Native {
                 .stdout(Stdio::null())
                 .stderr(Stdio::null());
             #[cfg(test)]
-            if std::env::var_os("SCREENSHOTS_PRINT_TEST_TRACE").is_some() {
+            if std::env::var_os("SHOTLET_PRINT_TEST_TRACE").is_some() {
                 command.stderr(Stdio::inherit());
             }
             #[cfg(target_os = "linux")]
@@ -251,7 +251,7 @@ impl Native {
         {
             let exited = unix::exited_without_reaping(self.group, false)?;
             #[cfg(all(test, target_os = "macos"))]
-            if std::env::var_os("SCREENSHOTS_PRINT_TEST_TRACE").is_some() {
+            if std::env::var_os("SHOTLET_PRINT_TEST_TRACE").is_some() {
                 eprintln!(
                     "OWNED print mock: pid={}, exited={exited}, state={:?}",
                     self.group,
@@ -264,7 +264,7 @@ impl Native {
             unix::signal_owned_group(self.group);
             let members = unix::live_members(self.group)?;
             #[cfg(all(test, target_os = "macos"))]
-            if std::env::var_os("SCREENSHOTS_PRINT_TEST_TRACE").is_some() {
+            if std::env::var_os("SHOTLET_PRINT_TEST_TRACE").is_some() {
                 eprintln!(
                     "OWNED print mock: pid={}, remaining={members:?}",
                     self.group
@@ -507,7 +507,7 @@ fn ipp_request(operation: u16, id: u32, uri: &str) -> Vec<u8> {
     ipp_attribute(&mut output, 0x47, "attributes-charset", b"utf-8");
     ipp_attribute(&mut output, 0x48, "attributes-natural-language", b"en");
     ipp_attribute(&mut output, 0x45, "printer-uri", uri.as_bytes());
-    ipp_attribute(&mut output, 0x42, "requesting-user-name", b"screenshots");
+    ipp_attribute(&mut output, 0x42, "requesting-user-name", b"shotlet");
     output
 }
 #[cfg(unix)]

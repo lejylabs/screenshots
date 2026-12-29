@@ -843,7 +843,7 @@ pub(crate) fn upload_profile(profile: &Path, path: &Path) -> Result<serde_json::
 pub(crate) fn upload(args: &[OsString]) -> Result<()> {
     ensure!(
         args.len() == 2,
-        "Usage: screenshots provider-upload PROFILE FILE"
+        "Usage: shotlet provider-upload PROFILE FILE"
     );
     let result = upload_profile(Path::new(&args[0]), Path::new(&args[1]))?;
     write_outcome(&result)
@@ -857,7 +857,7 @@ fn write_outcome(result: &serde_json::Value) -> Result<()> {
 pub(crate) fn credentials(args: &[OsString]) -> Result<()> {
     ensure!(
         args.len() == 2,
-        "Usage: screenshots provider-credentials target|store|remove PROFILE"
+        "Usage: shotlet provider-credentials target|store|remove PROFILE"
     );
     let action = args[0]
         .to_str()
@@ -1096,7 +1096,7 @@ mod tests {
     impl Fixture {
         fn new() -> Self {
             let path =
-                std::env::temp_dir().join(format!("screenshots-provider-{}", uuid::Uuid::new_v4()));
+                std::env::temp_dir().join(format!("shotlet-provider-{}", uuid::Uuid::new_v4()));
             std::fs::create_dir(&path).unwrap();
             Self(path)
         }
@@ -1296,7 +1296,7 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn retired_operation_remains_terminable_during_blocked_success_output() {
-        const CHILD: &str = "SCREENSHOTS_PROVIDER_OUTPUT_CHILD";
+        const CHILD: &str = "SHOTLET_PROVIDER_OUTPUT_CHILD";
         if let Some(marker) = std::env::var_os(CHILD) {
             let value = with_operation_cancellation(|check| {
                 check()?;
@@ -1387,9 +1387,9 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn private_config_and_bounded_stdin_reach_only_the_exact_child() {
-        const CHILD: &str = "SCREENSHOTS_PROVIDER_TEST_CHILD";
+        const CHILD: &str = "SHOTLET_PROVIDER_TEST_CHILD";
         if std::env::var_os(CHILD).is_some() {
-            let path = PathBuf::from(std::env::var_os("SCREENSHOTS_PROVIDER_SOURCE").unwrap());
+            let path = PathBuf::from(std::env::var_os("SHOTLET_PROVIDER_SOURCE").unwrap());
             let (file, length) = source(&path).unwrap();
             std::fs::OpenOptions::new()
                 .append(true)
@@ -1411,12 +1411,12 @@ mod tests {
         use std::os::unix::fs::PermissionsExt;
         let fixture = Fixture::new();
         let engine = fixture.path("curl");
-        std::fs::write(&engine,"#!/bin/sh\nconfig=$(/bin/cat /dev/fd/3)\n[ \"$config\" = 'SYNTHETIC_SECRET_CONFIG' ] || exit 7\ncase \"$*\" in *SYNTHETIC_SECRET*)exit 8;;esac\n/bin/cat > \"$SCREENSHOTS_PROVIDER_CAPTURE\"\nprintf '000\\n5\\n'\n").unwrap();
+        std::fs::write(&engine,"#!/bin/sh\nconfig=$(/bin/cat /dev/fd/3)\n[ \"$config\" = 'SYNTHETIC_SECRET_CONFIG' ] || exit 7\ncase \"$*\" in *SYNTHETIC_SECRET*)exit 8;;esac\n/bin/cat > \"$SHOTLET_PROVIDER_CAPTURE\"\nprintf '000\\n5\\n'\n").unwrap();
         std::fs::set_permissions(&engine, std::fs::Permissions::from_mode(0o700)).unwrap();
         let path = fixture.path("source.bin");
         std::fs::write(&path, b"first").unwrap();
         let capture = fixture.path("capture.bin");
-        let mut child=Command::new(std::env::current_exe().unwrap()).args(["--exact","sharing_provider::tests::private_config_and_bounded_stdin_reach_only_the_exact_child","--nocapture"]).env(CHILD,"1").env("PATH",&fixture.0).env("SCREENSHOTS_PROVIDER_SOURCE",&path).env("SCREENSHOTS_PROVIDER_CAPTURE",&capture).stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).spawn().unwrap();
+        let mut child=Command::new(std::env::current_exe().unwrap()).args(["--exact","sharing_provider::tests::private_config_and_bounded_stdin_reach_only_the_exact_child","--nocapture"]).env(CHILD,"1").env("PATH",&fixture.0).env("SHOTLET_PROVIDER_SOURCE",&path).env("SHOTLET_PROVIDER_CAPTURE",&capture).stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).spawn().unwrap();
         let deadline = Instant::now() + Duration::from_secs(5);
         loop {
             if let Some(status) = child.try_wait().unwrap() {

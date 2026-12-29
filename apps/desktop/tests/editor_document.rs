@@ -9,7 +9,7 @@ struct Fixture(PathBuf);
 impl Fixture {
     fn new() -> Self {
         let path =
-            std::env::temp_dir().join(format!("screenshots-editor-cli-{}", uuid::Uuid::new_v4()));
+            std::env::temp_dir().join(format!("shotlet-editor-cli-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir(&path).unwrap();
         Self(path)
     }
@@ -35,7 +35,7 @@ impl Drop for Fixture {
     }
 }
 fn invoke(args: impl IntoIterator<Item = impl AsRef<std::ffi::OsStr>>) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_screenshots"))
+    Command::new(env!("CARGO_BIN_EXE_shotlet"))
         .arg("editor-document")
         .args(args)
         .output()

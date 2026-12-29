@@ -105,7 +105,7 @@ fn native_abi_is_measured_from_the_frozen_staged_binary() {
     let contents = files(&archive);
     let info: Value = serde_json::from_slice(&contents["abi-test/BUILD-INFO.json"].1).unwrap();
     assert_eq!(info["linux_abi"], json!({"glibc": "2.39"}));
-    assert_eq!(contents["abi-test/screenshots"].1, b"synthetic frozen executable");
+    assert_eq!(contents["abi-test/shotlet"].1, b"synthetic frozen executable");
 }
 
 #[test]
@@ -136,29 +136,29 @@ fn archives_are_repeatable_and_never_replace_outputs() {
         let license = fixture.dir.path().join("LICENSE-test");
         fs::write(&license, "Synthetic license fixture\n").unwrap();
         let licenses = vec![json!({"name": "fixture", "version": "1", "license": "MIT", "license_files": [license]})];
-        let first = fixture.package("one", "screenshots-test", target, 1_700_000_000, json!({"fixture": true}), licenses.clone()).unwrap();
-        let second = fixture.package("two", "screenshots-test", target, 1_700_000_000, json!({"fixture": true}), licenses).unwrap();
+        let first = fixture.package("one", "shotlet-test", target, 1_700_000_000, json!({"fixture": true}), licenses.clone()).unwrap();
+        let second = fixture.package("two", "shotlet-test", target, 1_700_000_000, json!({"fixture": true}), licenses).unwrap();
         assert_eq!(fs::read(&first).unwrap(), fs::read(&second).unwrap(), "{target} archive is repeatable");
-        assert!(fixture.package("one", "screenshots-test", target, 1_700_000_000, json!({}), vec![]).is_err());
+        assert!(fixture.package("one", "shotlet-test", target, 1_700_000_000, json!({}), vec![]).is_err());
         let name = first.file_name().unwrap().to_string_lossy().into_owned();
         let checksum = fs::read_to_string(first.with_file_name(format!("{name}.sha256"))).unwrap();
         assert_eq!(checksum, format!("{}  {name}\n", sha(&first).unwrap()));
         let contents = files(&first);
         let windows = target.contains("windows");
-        let executable = format!("screenshots-test/screenshots{}", if windows { ".exe" } else { "" });
-        let installer = format!("screenshots-test/screenshots-install{}", if windows { ".exe" } else { "" });
+        let executable = format!("shotlet-test/shotlet{}", if windows { ".exe" } else { "" });
+        let installer = format!("shotlet-test/shotlet-install{}", if windows { ".exe" } else { "" });
         assert_eq!(contents[&executable], (0o755, b"synthetic executable fixture\x00".to_vec()));
         assert_eq!(contents[&installer], (0o755, b"installer fixture".to_vec()));
-        assert!(contents.contains_key("screenshots-test/licenses/fixture-1/LICENSE-test"));
-        let packaging = String::from_utf8_lossy(&contents["screenshots-test/PACKAGING.md"].1).into_owned();
+        assert!(contents.contains_key("shotlet-test/licenses/fixture-1/LICENSE-test"));
+        let packaging = String::from_utf8_lossy(&contents["shotlet-test/PACKAGING.md"].1).into_owned();
         assert!(packaging.contains("](DESKTOP-INTEGRATION.md)") && packaging.contains("](NATIVE-SIGNING.md)"));
         for required in ["LICENSE", "THIRD_PARTY_NOTICES.md", "Cargo.lock", "PACKAGING.md", "DESKTOP-INTEGRATION.md", "NATIVE-SIGNING.md", "README.md"] {
-            assert!(contents.contains_key(&format!("screenshots-test/{required}")), "{required}");
+            assert!(contents.contains_key(&format!("shotlet-test/{required}")), "{required}");
         }
-        assert_eq!(contents["screenshots-test/LICENSE"].0, 0o644);
-        let info: Value = serde_json::from_slice(&contents["screenshots-test/BUILD-INFO.json"].1).unwrap();
+        assert_eq!(contents["shotlet-test/LICENSE"].0, 0o644);
+        let info: Value = serde_json::from_slice(&contents["shotlet-test/BUILD-INFO.json"].1).unwrap();
         assert_eq!(info["binary_sha256"], sha_bytes(b"synthetic executable fixture\x00"));
-        assert_eq!(contents.contains_key("screenshots-test/screenshots.desktop"), target.contains("linux"));
+        assert_eq!(contents.contains_key("shotlet-test/shotlet.desktop"), target.contains("linux"));
     }
 }
 
@@ -175,9 +175,9 @@ fn missing_binary_creates_no_output() {
 #[cfg(unix)]
 #[test]
 fn extracted_artifact_smoke_and_bad_checksum() {
-    let target = screenshots_install::local_target().unwrap();
-    let fixture = Fixture::new(b"#!/bin/sh\nprintf 'screenshots package fixture\\n'\n");
-    let archive = fixture.package("packages", "screenshots-test", &target, 1_700_000_000, json!({"version": "0.1.0", "target": target}), vec![]).unwrap();
+    let target = shotlet_install::local_target().unwrap();
+    let fixture = Fixture::new(b"#!/bin/sh\nprintf 'shotlet package fixture\\n'\n");
+    let archive = fixture.package("packages", "shotlet-test", &target, 1_700_000_000, json!({"version": "0.1.0", "target": target}), vec![]).unwrap();
     let report = smoke(&archive).unwrap();
     assert_eq!(report["user_state"], "unchanged");
     let name = archive.file_name().unwrap().to_string_lossy().into_owned();

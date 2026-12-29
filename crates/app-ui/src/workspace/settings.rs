@@ -243,7 +243,7 @@ impl CaptureWorkspace {
     fn render_quit(&self, cx: &mut Context<Self>) -> gpui::Div {
         row(
             cx,
-            "Quit screenshots",
+            "Quit Shotlet",
             "Shortcuts stop working until the next start.",
         )
         .child(ui_button(
@@ -1250,7 +1250,7 @@ fn section_groups(
                 ))
                 .item(item(
                     owner,
-                    &["Quit screenshots", "quit", "exit"],
+                    &["Quit Shotlet", "quit", "exit"],
                     |this, _, cx| this.render_quit(cx),
                 )),
             message,

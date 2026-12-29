@@ -8,7 +8,7 @@ use std::{
 struct Fixture(PathBuf);
 impl Fixture {
     fn new() -> Self {
-        let p = std::env::temp_dir().join(format!("screenshots-task-{}", uuid::Uuid::new_v4()));
+        let p = std::env::temp_dir().join(format!("shotlet-task-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir(&p).unwrap();
         Self(p)
     }
@@ -17,7 +17,7 @@ impl Fixture {
     }
     fn run(&self, profile: &serde_json::Value, mode: &str) -> Output {
         std::fs::write(self.p("task.json"), serde_json::to_vec(profile).unwrap()).unwrap();
-        let mut c = Command::new(env!("CARGO_BIN_EXE_screenshots"));
+        let mut c = Command::new(env!("CARGO_BIN_EXE_shotlet"));
         c.args(["task", mode])
             .arg(self.p("task.json"))
             .stdin(Stdio::null())
@@ -96,7 +96,7 @@ fn task_runs_finalized_save_and_bounded_command_without_changing_source() {
         br#"{"version":1,"steps":[{"op":"redact","x":0,"y":0,"width":1,"height":2}]}"#,
     )
     .unwrap();
-    let p = serde_json::json!({"version":1,"source":{"type":"file","path":"in.png"},"recipe":"recipe.json","actions":[{"type":"save","path":"out.png"},{"type":"command","program":env!("CARGO_BIN_EXE_screenshots"),"args":["image","info","{output}"],"timeout_ms":5000}]});
+    let p = serde_json::json!({"version":1,"source":{"type":"file","path":"in.png"},"recipe":"recipe.json","actions":[{"type":"save","path":"out.png"},{"type":"command","program":env!("CARGO_BIN_EXE_shotlet"),"args":["image","info","{output}"],"timeout_ms":5000}]});
     assert_eq!(ok(f.run(&p, "validate"))[0]["valid"], true);
     assert!(!f.p("out.png").exists());
     let results = ok(f.run(&p, "run"));
@@ -118,7 +118,7 @@ fn task_preflights_all_actions_and_preserves_previous_outputs_on_later_failure()
     assert!(!result.status.success());
     assert!(result.stdout.is_empty());
     assert!(!f.p("out.png").exists());
-    p["actions"][1] = serde_json::json!({"type":"command","program":env!("CARGO_BIN_EXE_screenshots"),"args":["invalid-task-child-command"],"timeout_ms":5000});
+    p["actions"][1] = serde_json::json!({"type":"command","program":env!("CARGO_BIN_EXE_shotlet"),"args":["invalid-task-child-command"],"timeout_ms":5000});
     let result = f.run(&p, "run");
     assert!(!result.status.success());
     assert!(f.p("out.png").is_file());
@@ -188,7 +188,7 @@ use image::GenericImageView;
 #[test]
 fn task_cooperative_command_child() {
     use std::os::unix::process::CommandExt;
-    let Some(marker) = std::env::var_os("SCREENSHOTS_TASK_COOPERATIVE_FIXTURE") else {
+    let Some(marker) = std::env::var_os("SHOTLET_TASK_COOPERATIVE_FIXTURE") else {
         return;
     };
     let marker = PathBuf::from(marker);
@@ -231,10 +231,10 @@ fn task_cancellation_allows_owned_commands_to_clean_separate_child_groups() {
     let marker = f.p("nested");
     let profile = serde_json::json!({"version":1,"source":{"type":"none"},"actions":[{"type":"command","program":std::env::current_exe().unwrap(),"args":["--exact","task_cooperative_command_child","--nocapture"],"timeout_ms":10000}]});
     std::fs::write(f.p("task.json"), serde_json::to_vec(&profile).unwrap()).unwrap();
-    let mut child = Command::new(env!("CARGO_BIN_EXE_screenshots"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_shotlet"))
         .args(["task", "run"])
         .arg(f.p("task.json"))
-        .env("SCREENSHOTS_TASK_COOPERATIVE_FIXTURE", &marker)
+        .env("SHOTLET_TASK_COOPERATIVE_FIXTURE", &marker)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null())
@@ -324,7 +324,7 @@ fn task_signal_interrupts_an_upload_while_waiting_for_the_server() {
     });
     std::fs::write(f.p("destination.json"), serde_json::to_vec(&serde_json::json!({"url":format!("http://{addr}/upload"),"allow_http":true,"method":"PUT","response":{"type":"text"}})).unwrap()).unwrap();
     std::fs::write(f.p("task.json"), serde_json::to_vec(&serde_json::json!({"version":1,"source":{"type":"raw_file","path":"raw.bin"},"actions":[{"type":"upload","profile":"destination.json"},{"type":"qr","path":"never.png"}]})).unwrap()).unwrap();
-    let mut child = Command::new(env!("CARGO_BIN_EXE_screenshots"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_shotlet"))
         .args(["task", "run"])
         .arg(f.p("task.json"))
         .stdin(Stdio::null())
@@ -380,7 +380,7 @@ fn saved_task_output_templates_can_run_repeatedly_without_overwriting() {
 #[test]
 fn command_only_tasks_need_no_dummy_image_and_raw_uploads_do_not_decode_input() {
     let f = Fixture::new();
-    let command = serde_json::json!({"version":1,"source":{"type":"none"},"actions":[{"type":"command","program":env!("CARGO_BIN_EXE_screenshots"),"args":["--version"],"timeout_ms":5000}]});
+    let command = serde_json::json!({"version":1,"source":{"type":"none"},"actions":[{"type":"command","program":env!("CARGO_BIN_EXE_shotlet"),"args":["--version"],"timeout_ms":5000}]});
     assert_eq!(
         ok(f.run(&command, "run")).last().unwrap()["type"],
         "complete"
@@ -427,7 +427,7 @@ fn command_only_tasks_need_no_dummy_image_and_raw_uploads_do_not_decode_input() 
         .unwrap();
     });
     std::fs::write(f.p("upload.json"),serde_json::to_vec(&serde_json::json!({"url":format!("http://{address}/file"),"method":"PUT","allow_http":true,"response":{"type":"text"}})).unwrap()).unwrap();
-    let profile = serde_json::json!({"version":1,"source":{"type":"raw_file","path":"raw.png"},"actions":[{"type":"command","program":env!("CARGO_BIN_EXE_screenshots"),"args":["hash-file","{input}"],"timeout_ms":5000},{"type":"upload","profile":"upload.json"}]});
+    let profile = serde_json::json!({"version":1,"source":{"type":"raw_file","path":"raw.png"},"actions":[{"type":"command","program":env!("CARGO_BIN_EXE_shotlet"),"args":["hash-file","{input}"],"timeout_ms":5000},{"type":"upload","profile":"upload.json"}]});
     assert_eq!(
         ok(f.run(&profile, "run")).last().unwrap()["type"],
         "complete"
@@ -439,7 +439,7 @@ fn command_only_tasks_need_no_dummy_image_and_raw_uploads_do_not_decode_input() 
 
 #[test]
 fn task_first_command_child() {
-    if let Some(path) = std::env::var_os("SCREENSHOTS_TASK_SIGNAL_FIXTURE") {
+    if let Some(path) = std::env::var_os("SHOTLET_TASK_SIGNAL_FIXTURE") {
         std::fs::write(PathBuf::from(path).with_extension("first"), b"finished").unwrap();
     }
 }
@@ -447,7 +447,7 @@ fn task_first_command_child() {
 #[cfg(unix)]
 #[test]
 fn task_second_command_child() {
-    let Some(path) = std::env::var_os("SCREENSHOTS_TASK_SIGNAL_FIXTURE") else {
+    let Some(path) = std::env::var_os("SHOTLET_TASK_SIGNAL_FIXTURE") else {
         return;
     };
     let mut child = Command::new("/bin/sleep").arg("60").spawn().unwrap();
@@ -466,10 +466,10 @@ fn task_signal_after_a_completed_command_still_cleans_second_command_group() {
     ]});
     std::fs::write(f.p("task.json"), serde_json::to_vec(&profile).unwrap()).unwrap();
     let marker = f.p("children");
-    let mut child = Command::new(env!("CARGO_BIN_EXE_screenshots"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_shotlet"))
         .args(["task", "run"])
         .arg(f.p("task.json"))
-        .env("SCREENSHOTS_TASK_SIGNAL_FIXTURE", &marker)
+        .env("SHOTLET_TASK_SIGNAL_FIXTURE", &marker)
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .spawn()

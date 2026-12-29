@@ -576,7 +576,7 @@ mod tests {
     impl Fixture {
         fn new() -> Self {
             let path =
-                std::env::temp_dir().join(format!("screenshots-s3-{}", uuid::Uuid::new_v4()));
+                std::env::temp_dir().join(format!("shotlet-s3-{}", uuid::Uuid::new_v4()));
             std::fs::create_dir(&path).unwrap();
             Self(path)
         }

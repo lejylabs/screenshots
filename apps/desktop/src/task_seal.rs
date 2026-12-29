@@ -111,7 +111,7 @@ mod tests {
     use super::*;
     fn root() -> PathBuf {
         let root =
-            std::env::temp_dir().join(format!("screenshots-task-seal-{}", uuid::Uuid::new_v4()));
+            std::env::temp_dir().join(format!("shotlet-task-seal-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir(&root).unwrap();
         root
     }
@@ -271,7 +271,7 @@ mod tests {
     }
     #[test]
     fn native_schedule_sources_fixture() -> Result<()> {
-        let Some(root) = std::env::var_os("SCREENSHOTS_SCHEDULE_SOURCE_FIXTURE") else {
+        let Some(root) = std::env::var_os("SHOTLET_SCHEDULE_SOURCE_FIXTURE") else {
             return Ok(());
         };
         let root = PathBuf::from(root);
@@ -347,7 +347,7 @@ mod tests {
                 "--exact",
                 "task::seal::tests::native_schedule_sources_fixture",
             ])
-            .env("SCREENSHOTS_SCHEDULE_SOURCE_FIXTURE", &root)
+            .env("SHOTLET_SCHEDULE_SOURCE_FIXTURE", &root)
             .env("XDG_SESSION_TYPE", "x11")
             .env("DISPLAY", ":schedule-private")
             .env_remove("WAYLAND_DISPLAY")

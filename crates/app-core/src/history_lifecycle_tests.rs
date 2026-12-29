@@ -9,7 +9,7 @@ struct Fixture {
 impl Fixture {
     fn new() -> Self {
         let root = std::env::temp_dir().join(format!(
-            "screenshots-library-lifecycle-{}",
+            "shotlet-library-lifecycle-{}",
             uuid::Uuid::new_v4()
         ));
         std::fs::create_dir(&root).unwrap();
@@ -684,7 +684,7 @@ fn transfer_crosses_real_linux_filesystems_with_exact_verified_output() {
     }
     let f = Fixture::new();
     let secondary = Secondary(Path::new("/dev/shm").join(format!(
-        "screenshots-transfer-fixture-{}",
+        "shotlet-transfer-fixture-{}",
         uuid::Uuid::new_v4()
     )));
     std::fs::create_dir(&secondary.0).unwrap();

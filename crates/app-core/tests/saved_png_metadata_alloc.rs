@@ -78,7 +78,7 @@ fn former(path: &std::path::Path) -> image::RgbaImage {
 #[ignore = "optimized isolated synthetic allocator proof; no native activity"]
 fn saved_png_metadata_live_heap_before_after() {
     let directory =
-        std::env::temp_dir().join(format!("screenshots-png-heap-{}", uuid::Uuid::new_v4()));
+        std::env::temp_dir().join(format!("shotlet-png-heap-{}", uuid::Uuid::new_v4()));
     std::fs::create_dir(&directory).unwrap();
     struct Cleanup(std::path::PathBuf);
     impl Drop for Cleanup {

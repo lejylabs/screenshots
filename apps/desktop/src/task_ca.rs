@@ -37,7 +37,7 @@ impl Ca {
     }
     pub fn stage(&self) -> Result<Staged> {
         let directory =
-            std::env::temp_dir().join(format!("screenshots-provider-ca-{}", uuid::Uuid::new_v4()));
+            std::env::temp_dir().join(format!("shotlet-provider-ca-{}", uuid::Uuid::new_v4()));
         #[cfg(unix)]
         {
             use std::os::unix::fs::DirBuilderExt;
@@ -122,7 +122,7 @@ mod tests {
     #[test]
     fn replacement_after_admission_cannot_change_staged_ca() -> Result<()> {
         let path =
-            std::env::temp_dir().join(format!("screenshots-ca-input-{}", uuid::Uuid::new_v4()));
+            std::env::temp_dir().join(format!("shotlet-ca-input-{}", uuid::Uuid::new_v4()));
         std::fs::write(&path, b"original CA")?;
         let ca = Ca::read(&path)?;
         std::fs::write(&path, b"replacement CA")?;

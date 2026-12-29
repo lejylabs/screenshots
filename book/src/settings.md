@@ -3,9 +3,11 @@
 | What | Where |
 | --- | --- |
 | Screenshots | `Pictures\Screenshots`, changeable under **Settings → Files** |
-| Settings | `%APPDATA%\lejylabs\screenshots\config` |
-| Library | `%LOCALAPPDATA%\lejylabs\screenshots\data` |
+| Settings | `%APPDATA%\lejylabs\shotlet\config` |
+| Library | `%LOCALAPPDATA%\lejylabs\shotlet\data` |
 | Upload logins | Windows Credential Manager |
+
+Copies from before the app was called Shotlet keep using `lejylabs\screenshots` in both places.
 
 **Settings → System → Backup** exports and imports settings, without destinations, history, pictures or logins. An import never turns on automatic uploads; do that yourself afterwards if you want them.
 

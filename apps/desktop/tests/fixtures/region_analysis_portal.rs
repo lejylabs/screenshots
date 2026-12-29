@@ -75,7 +75,7 @@ pub(super) fn run_case(root: &Path, address: &str, portal: &Portal) -> Result<()
             ("qr-portal-region", ["510", "383", "3", "2"], false),
             ("qr-portal-region", ["400", "0", "100", "100"], false),
         ] {
-            let mut process = Command::new(env!("CARGO_BIN_EXE_screenshots"));
+            let mut process = Command::new(env!("CARGO_BIN_EXE_shotlet"));
             private(&mut process, root, address);
             process.arg(command).arg(source).args(area);
             let result = run(&mut process, Duration::from_secs(45))?;
@@ -131,7 +131,7 @@ pub(super) fn run_case(root: &Path, address: &str, portal: &Portal) -> Result<()
     }
     // Permission denial must preserve the same no-output contract as still capture.
     *portal.mode.lock().unwrap() = "denied".into();
-    let mut command = Command::new(env!("CARGO_BIN_EXE_screenshots"));
+    let mut command = Command::new(env!("CARGO_BIN_EXE_shotlet"));
     private(&mut command, root, address);
     command.args(["qr-portal-region", "display", "20", "150", "224", "224"]);
     let result = run(&mut command, Duration::from_secs(25))?;
@@ -153,7 +153,7 @@ pub(super) fn run_case(root: &Path, address: &str, portal: &Portal) -> Result<()
     if root.join("analysis-stalled-stream").exists() {
         std::fs::remove_file(root.join("analysis-stalled-stream"))?;
     }
-    let mut command = Command::new(env!("CARGO_BIN_EXE_screenshots"));
+    let mut command = Command::new(env!("CARGO_BIN_EXE_shotlet"));
     private(&mut command, root, address);
     command.args(["qr-portal-region", "display", "20", "150", "224", "224"]);
     let mut child = ChildGuard(command.spawn()?);
@@ -226,7 +226,7 @@ pub(super) fn run_case(root: &Path, address: &str, portal: &Portal) -> Result<()
     let report = serde_json::json!({"cases":reports,"denied_no_output":true,
         "canceled_no_output":true,"canceled_after_authorized_fd_and_stalled_stream":true,"natural_raster":[512,384],"portal_logical_size":[1,1],"session_closed":true,
         "user_state_absent":true,"hardware_acceptance":false,"user_services_used":false});
-    if let Some(path) = std::env::var_os("SCREENSHOTS_REGION_ANALYSIS_REPORT") {
+    if let Some(path) = std::env::var_os("SHOTLET_REGION_ANALYSIS_REPORT") {
         std::fs::write(path, serde_json::to_vec_pretty(&report)?)?;
     }
     eprintln!("{report}");

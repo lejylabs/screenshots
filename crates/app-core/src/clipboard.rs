@@ -1180,7 +1180,7 @@ mod tests {
     #[test]
     fn bmp_snapshot_loader_honors_the_callers_decoded_budget() -> anyhow::Result<()> {
         let root =
-            std::env::temp_dir().join(format!("screenshots-bmp-budget-{}", uuid::Uuid::new_v4()));
+            std::env::temp_dir().join(format!("shotlet-bmp-budget-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir(&root)?;
         let path = root.join("source.bmp");
         let pixels = image::RgbaImage::from_pixel(3, 2, image::Rgba([12, 34, 56, 78]));
@@ -1260,7 +1260,7 @@ mod tests {
     #[test]
     fn editor_input_rejects_fifo_without_opening_it() {
         use std::os::unix::ffi::OsStrExt;
-        let path = std::env::temp_dir().join(format!("screenshots-fifo-{}", uuid::Uuid::new_v4()));
+        let path = std::env::temp_dir().join(format!("shotlet-fifo-{}", uuid::Uuid::new_v4()));
         let name = std::ffi::CString::new(path.as_os_str().as_bytes()).unwrap();
         assert_eq!(unsafe { libc::mkfifo(name.as_ptr(), 0o600) }, 0);
         let result = load_editor_image(&path);
@@ -1390,7 +1390,7 @@ mod tests {
     fn editor_input_extent_is_bounded_even_when_the_file_grows() -> Result<()> {
         use std::io::{Read as _, Seek as _, Write as _};
         let path = std::env::temp_dir().join(format!(
-            "screenshots-editor-extent-{}",
+            "shotlet-editor-extent-{}",
             uuid::Uuid::new_v4()
         ));
         std::fs::write(&path, b"abcd")?;
@@ -1433,7 +1433,7 @@ mod tests {
     fn editor_images_detect_content_preserve_files_and_apply_orientation() -> Result<()> {
         use image::ImageEncoder as _;
         let root =
-            std::env::temp_dir().join(format!("screenshots-editor-input-{}", uuid::Uuid::new_v4()));
+            std::env::temp_dir().join(format!("shotlet-editor-input-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&root)?;
         let path = root.join("misleading.extension");
         let source = image::RgbaImage::from_pixel(3, 2, image::Rgba([12, 34, 56, 78]));
@@ -1576,7 +1576,7 @@ mod tests {
         use base64::Engine as _;
         use image::ImageEncoder as _;
         let root = std::env::temp_dir().join(format!(
-            "screenshots-webp-admission-{}",
+            "shotlet-webp-admission-{}",
             uuid::Uuid::new_v4()
         ));
         std::fs::create_dir(&root)?;
@@ -1690,7 +1690,7 @@ mod tests {
     #[ignore = "optimized synthetic 4K WebP worker comparison; no desktop or clipboard"]
     fn webp_admission_cost() -> Result<()> {
         let path = std::env::temp_dir().join(format!(
-            "screenshots-webp-cost-{}.webp",
+            "shotlet-webp-cost-{}.webp",
             uuid::Uuid::new_v4()
         ));
         let mut seed = 1_u32;
@@ -1742,7 +1742,7 @@ mod tests {
     #[test]
     fn editor_image_rejects_oversized_header_before_pixel_decode() -> Result<()> {
         let path = std::env::temp_dir().join(format!(
-            "screenshots-editor-limit-{}.png",
+            "shotlet-editor-limit-{}.png",
             uuid::Uuid::new_v4()
         ));
         image::RgbaImage::new(1, 1).save(&path)?;
@@ -1767,7 +1767,7 @@ mod tests {
     #[test]
     fn thumbnails_are_bounded_cancellable_and_keep_pngs_unchanged() -> Result<()> {
         let root =
-            std::env::temp_dir().join(format!("screenshots-preview-{}", uuid::Uuid::new_v4()));
+            std::env::temp_dir().join(format!("shotlet-preview-{}", uuid::Uuid::new_v4()));
         let path = root.join("image.png");
         assert!(
             load_png_thumbnail(&path, || true)
@@ -1813,7 +1813,7 @@ mod tests {
     #[ignore = "short optimized synthetic 4K history preview comparison; no desktop or clipboard"]
     fn history_preview_4k_cost() -> Result<()> {
         let path = std::env::temp_dir().join(format!(
-            "screenshots-preview-cost-{}.png",
+            "shotlet-preview-cost-{}.png",
             uuid::Uuid::new_v4()
         ));
         image::RgbaImage::from_fn(3840, 2160, |x, y| {
@@ -1968,7 +1968,7 @@ mod encoded_input_tests {
             time::{Duration, SystemTime},
         };
         let root = std::env::temp_dir().join(format!(
-            "screenshots-image-consumption-{}",
+            "shotlet-image-consumption-{}",
             uuid::Uuid::new_v4()
         ));
         std::fs::create_dir(&root)?;

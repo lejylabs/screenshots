@@ -79,7 +79,7 @@ fn advice_names_the_missing_part() {
 #[test]
 fn the_log_describes_only_the_last_start() {
     let directory =
-        std::env::temp_dir().join(format!("screenshots-start-{}", uuid::Uuid::new_v4()));
+        std::env::temp_dir().join(format!("shotlet-start-{}", uuid::Uuid::new_v4()));
     let logs = directory.join("logs");
     for round in ["old", "new"] {
         write_log_in(&logs, Step::Normal, &format!("{round} normal\n")).unwrap();

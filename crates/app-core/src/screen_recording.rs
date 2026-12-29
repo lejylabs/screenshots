@@ -818,7 +818,7 @@ struct AreaFrame(HWND);
 impl AreaFrame {
     fn show(area: ScreenArea) -> Option<Self> {
         const LINE: i32 = 3;
-        let class: Vec<u16> = "ScreenshotsRecordingFrame\0".encode_utf16().collect();
+        let class: Vec<u16> = "ShotletRecordingFrame\0".encode_utf16().collect();
         let (width, height) = (area.width as i32, area.height as i32);
         unsafe {
             let instance = GetModuleHandleW(std::ptr::null());
@@ -947,7 +947,7 @@ mod tests {
     #[test]
     fn a_missing_system_library_is_reported_instead_of_ending_the_app() {
         assert!(system_library("mfplat.dll"));
-        assert!(!system_library("screenshots-missing.dll"));
+        assert!(!system_library("shotlet-missing.dll"));
     }
 
     #[test]
@@ -977,7 +977,7 @@ mod tests {
         let (end, ended) = mpsc::channel::<()>();
         let window = std::thread::spawn(move || unsafe {
             let _pixels = PhysicalPixels::enter();
-            let class: Vec<u16> = "ScreenshotsRecordingTest\0".encode_utf16().collect();
+            let class: Vec<u16> = "ShotletRecordingTest\0".encode_utf16().collect();
             let mut kind: WNDCLASSW = std::mem::zeroed();
             kind.lpfnWndProc = Some(DefWindowProcW);
             kind.lpszClassName = class.as_ptr();

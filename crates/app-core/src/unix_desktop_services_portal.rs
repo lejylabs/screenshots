@@ -434,7 +434,7 @@ impl Shortcuts {
             self.staged = Some(None);
             return Ok(());
         }
-        let token = format!("screenshots_{}", uuid::Uuid::new_v4().simple());
+        let token = format!("shotlet_{}", uuid::Uuid::new_v4().simple());
         let sender = connection
             .unique_name()
             .to_string()

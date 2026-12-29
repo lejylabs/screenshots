@@ -6,14 +6,14 @@ printer lookup, saved destination, or automatic printing.
 Linux/macOS with an existing non-temporary queue on an explicit local CUPS server:
 
 ```text
-screenshots print-image INPUT --printer QUEUE --paper a4 --server 127.0.0.1:631
-screenshots print-image INPUT --printer QUEUE --paper letter --server 127.0.0.1:631
+shotlet print-image INPUT --printer QUEUE --paper a4 --server 127.0.0.1:631
+shotlet print-image INPUT --printer QUEUE --paper letter --server 127.0.0.1:631
 ```
 
 Windows with an installed GDI printer queue:
 
 ```text
-screenshots print-image INPUT --printer "Exact printer queue name" --paper a4
+shotlet print-image INPUT --printer "Exact printer queue name" --paper a4
 ```
 
 Both the destination and paper are required. Unix also requires an exact numeric loopback IPv4 CUPS
@@ -193,7 +193,7 @@ remain unverified. Metadata checking and private Unix success do not accept them
 3. On Windows CI, run the pure port validation/pixel tests, then explicitly
    compile `apps/desktop/tests/fixtures/print_image/fake_worker_windows.rs` to an
    owned mock executable. Set its absolute path in the test-only
-   `SCREENSHOTS_PRINT_TEST_HELPER` variable and explicitly run the ignored
+   `SHOTLET_PRINT_TEST_HELPER` variable and explicitly run the ignored
    `windows_owned_job_acceptance_rejection_timeout_and_cancel` test. It fails
    if that variable is absent and never routes to a real printer. Exercise pre-resume job
    attachment, inherited-handle identity, memory/process limits, acknowledgement
@@ -245,7 +245,7 @@ remain unverified. Metadata checking and private Unix success do not accept them
 
 Auxiliary snapshot `b85db9261104fdac868d4d5d1d79b901445a6e65`, application
 source `9f2e135bbcf3671811018faa3c028938210e7079`, passed native ARM macOS job
-134043931856 in [run 44084691005](https://github.com/lejylabs/screenshots/actions/runs/44084691005).
+134043931856 in [run 44084691005](https://github.com/lejylabs/shotlet/actions/runs/44084691005).
 The actual fresh-process VM enforcement probe, three core print controls, six
 desktop controls including worker rejection/timeout/cancel, and the real private
 IPP CLI fixture pass. The fixture verifies missing-queue refusal, exact existing

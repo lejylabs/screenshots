@@ -1,6 +1,6 @@
 # Stitched desktop output
 
-`screenshots capture desktop OUTPUT` captures one frozen image per currently
+`shotlet capture desktop OUTPUT` captures one frozen image per currently
 enumerated display and exports one stitched image. Windows uses operation-scoped
 physical mode/rectangle/DPI calibration, including mixed scales and already
 oriented rotations. macOS uses the explicitly derived Quartz layout grid below.

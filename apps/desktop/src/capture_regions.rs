@@ -36,7 +36,7 @@ fn directory_is_empty(directory: &Path) -> Result<()> {
 fn options(args: &[OsString]) -> Result<Options> {
     ensure!(
         (6..=1 + MAX_REGIONS * 5).contains(&args.len()) && (args.len() - 1).is_multiple_of(5),
-        "Usage: screenshots capture-regions DIRECTORY DISPLAY X Y WIDTH HEIGHT [DISPLAY X Y WIDTH HEIGHT]... (1–16 regions)"
+        "Usage: shotlet capture-regions DIRECTORY DISPLAY X Y WIDTH HEIGHT [DISPLAY X Y WIDTH HEIGHT]... (1–16 regions)"
     );
     ensure!(
         args[0].as_encoded_bytes().len() <= 4096,
@@ -296,7 +296,7 @@ mod tests {
     impl Directory {
         fn new() -> Self {
             let path = std::env::temp_dir().join(format!(
-                "screenshots-capture-regions-{}",
+                "shotlet-capture-regions-{}",
                 uuid::Uuid::new_v4()
             ));
             std::fs::create_dir(&path).unwrap();

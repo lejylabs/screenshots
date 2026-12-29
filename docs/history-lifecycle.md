@@ -12,17 +12,17 @@ cross-volume transfer and native move adapters. None runs at startup or while
 idle. Read-only maintenance never starts deletion or repair.
 
 ```
-screenshots history-manage move DATABASE ID NEW_IMAGE
-screenshots history-manage transfer DATABASE ID NEW_IMAGE
-screenshots history-manage trash DATABASE DIRECTORY ID...     # 1–100 IDs
-screenshots history-manage trash-list DATABASE [CURSOR]
-screenshots history-manage restore DATABASE TRASH_UUID [NEW_IMAGE]
-screenshots history-manage purge DATABASE TRASH_UUID...        # 1–100 IDs
-screenshots history-manage pending-move DATABASE
-screenshots history-manage recover-file DATABASE OPERATION finish|cancel
-screenshots history-manage remove-missing DATABASE ID...       # 1–100 IDs
-screenshots history-manage retention DATABASE POLICY.json preview|apply
-screenshots history-manage index-identities DATABASE [CURSOR]
+shotlet history-manage move DATABASE ID NEW_IMAGE
+shotlet history-manage transfer DATABASE ID NEW_IMAGE
+shotlet history-manage trash DATABASE DIRECTORY ID...     # 1–100 IDs
+shotlet history-manage trash-list DATABASE [CURSOR]
+shotlet history-manage restore DATABASE TRASH_UUID [NEW_IMAGE]
+shotlet history-manage purge DATABASE TRASH_UUID...        # 1–100 IDs
+shotlet history-manage pending-move DATABASE
+shotlet history-manage recover-file DATABASE OPERATION finish|cancel
+shotlet history-manage remove-missing DATABASE ID...       # 1–100 IDs
+shotlet history-manage retention DATABASE POLICY.json preview|apply
+shotlet history-manage index-identities DATABASE [CURSOR]
 ```
 
 Physical operations require an existing regular database, absolute UTF-8 paths,

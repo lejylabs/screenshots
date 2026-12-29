@@ -90,7 +90,7 @@ impl FormatCatalog {
     #[cfg(test)]
     fn isolated() -> Self {
         let name = app_core::cuid2(24);
-        let root = std::env::temp_dir().join(format!("screenshots-{name}"));
+        let root = std::env::temp_dir().join(format!("shotlet-{name}"));
         std::fs::create_dir(&root).expect("own a new private UI configuration directory");
         Self {
             path: Some(root.join("capture-format.json")),

@@ -22,9 +22,9 @@ completion and partial-success rules. A general template engine or task graph
 adds unnecessary configuration and resource costs for these three fixed formats.
 
 ```sh
-screenshots upload-file destination.json image.png | screenshots link format markdown --label Screenshot
-screenshots upload destination.json image.png | screenshots link qr share.png
-screenshots link format html --label Screenshot < upload-result.json
+shotlet upload-file destination.json image.png | shotlet link format markdown --label Screenshot
+shotlet upload destination.json image.png | shotlet link qr share.png
+shotlet link format html --label Screenshot < upload-result.json
 ```
 
 The first command returns JSON whose `text` field is ready for a Markdown
@@ -35,7 +35,7 @@ result object is not proof of a complete upstream workflow.
 
 ## CLI and input contract
 
-Exact grammar, after the `screenshots` executable:
+Exact grammar, after the `shotlet` executable:
 
 ```text
 link format plain

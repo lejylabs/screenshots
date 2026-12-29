@@ -4,7 +4,7 @@ use std::{cell::Cell, sync::Arc};
 #[test]
 fn canceled_file_encoders_remove_unpublished_parts_for_every_existing_format() {
     let root = std::env::temp_dir().join(format!(
-        "screenshots-cancel-encode-{}",
+        "shotlet-cancel-encode-{}",
         uuid::Uuid::new_v4()
     ));
     std::fs::create_dir(&root).unwrap();

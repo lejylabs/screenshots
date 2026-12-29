@@ -30,7 +30,7 @@ pub(super) const ROWS: [&str; 12] = [
     "Copy a color",
     "Upload latest image",
     "Open screenshot folder",
-    "Open screenshots",
+    "Open Shotlet",
     "Quit",
 ];
 const LAST: i32 = ROWS.len() as i32;
@@ -128,8 +128,8 @@ fn item_properties(look: &TrayLook) -> PropMap {
     let mut p = PropMap::new();
     for (key, text) in [
         ("Category", "ApplicationStatus"),
-        ("Id", "screenshots"),
-        ("Title", "screenshots"),
+        ("Id", "shotlet"),
+        ("Title", "Shotlet"),
         ("Status", "Active"),
         ("IconName", ""),
         ("AttentionIconName", ""),
@@ -155,7 +155,7 @@ fn item_properties(look: &TrayLook) -> PropMap {
             String::new(),
             icon(look.activity),
             if look.hint.is_empty() {
-                "screenshots".to_owned()
+                "Shotlet".to_owned()
             } else {
                 look.hint.clone()
             },

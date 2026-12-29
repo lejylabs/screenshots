@@ -11,9 +11,9 @@ use std::{
     time::{Duration, Instant},
 };
 
-const COLOR_USAGE: &str = "Usage: screenshots screen-color DISPLAY X Y [--global|--global-points] (native pixels; --global-points uses Quartz points on macOS)";
+const COLOR_USAGE: &str = "Usage: shotlet screen-color DISPLAY X Y [--global|--global-points] (native pixels; --global-points uses Quartz points on macOS)";
 const RULER_USAGE: &str =
-    "Usage: screenshots ruler X1 Y1 X2 Y2 [--dpi X_DPI Y_DPI] (signed physical pixel coordinates)";
+    "Usage: shotlet ruler X1 Y1 X2 Y2 [--dpi X_DPI Y_DPI] (signed physical pixel coordinates)";
 
 struct Sample<'a> {
     display: &'a str,

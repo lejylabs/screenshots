@@ -1,7 +1,7 @@
 //! Synthetic provenance controls; no Cargo, network, native API or account.
 //! Port of the former `scripts/test-vendored-advisory-view.py`.
 use super::*;
-use screenshots_install::TempDir;
+use shotlet_install::TempDir;
 
 const ORIGINAL: &[u8] = b"pub const VALUE: u8 = 1;\n";
 const PATCHED: &[u8] = b"pub const VALUE: u8 = 2;\n";
@@ -47,7 +47,7 @@ fn tar_gz(members: &[(&str, &[u8])]) -> Vec<u8> {
 }
 impl Fixture {
     fn new() -> Self {
-        let owned = TempDir::new("screenshots-policy-test-").unwrap();
+        let owned = TempDir::new("shotlet-policy-test-").unwrap();
         let root = owned.path().to_path_buf();
         let folder = root.join("vendor/vendored");
         fs::create_dir_all(folder.join("src")).unwrap();

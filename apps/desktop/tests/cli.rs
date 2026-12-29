@@ -7,7 +7,7 @@ use std::{
 struct Fixture(PathBuf);
 impl Fixture {
     fn new() -> Self {
-        let path = std::env::temp_dir().join(format!("screenshots-cli-{}", uuid::Uuid::new_v4()));
+        let path = std::env::temp_dir().join(format!("shotlet-cli-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir(&path).unwrap();
         Self(path)
     }
@@ -15,7 +15,7 @@ impl Fixture {
         self.0.join(name)
     }
     fn command(&self) -> Command {
-        let mut command = Command::new(env!("CARGO_BIN_EXE_screenshots"));
+        let mut command = Command::new(env!("CARGO_BIN_EXE_shotlet"));
         command
             .env("HOME", self.path("home"))
             .env("USERPROFILE", self.path("userprofile"))
@@ -64,7 +64,7 @@ fn help_and_version_bypass_ui_without_display_or_configuration() {
     for flag in ["--help", "--version"] {
         let output = f.run(&[flag.as_ref()]);
         assert!(output.status.success());
-        assert!(String::from_utf8_lossy(&output.stdout).contains("screenshots"));
+        assert!(String::from_utf8_lossy(&output.stdout).contains("shotlet"));
     }
     assert!(!f.path("config").exists());
     assert!(!f.path("data").exists());

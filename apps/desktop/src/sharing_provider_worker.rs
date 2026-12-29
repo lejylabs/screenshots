@@ -216,7 +216,7 @@ pub(crate) fn run(args: &[OsString]) -> Result<()> {
     #[cfg(target_os = "windows")]
     {
         let identifier = path
-            .strip_prefix(r"\\.\pipe\screenshots-provider-")
+            .strip_prefix(r"\\.\pipe\shotlet-provider-")
             .context("Private provider engine requires its configuration pipe")?;
         ensure!(
             uuid::Uuid::parse_str(identifier).is_ok(),

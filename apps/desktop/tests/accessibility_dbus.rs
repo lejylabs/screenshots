@@ -26,7 +26,7 @@ use zbus::wire::{BE, LE, Type, serialized::Context, to_bytes};
 const WAIT: Duration = Duration::from_secs(3);
 const ROOT: &str = "/org/a11y/atspi/accessible/root";
 const BUS_OBJECT: &str = "/org/a11y/bus";
-const CHILD_ENV: &str = "SCREENSHOTS_ACCESSKIT_PRIVATE_CHILD";
+const CHILD_ENV: &str = "SHOTLET_ACCESSKIT_PRIVATE_CHILD";
 
 struct ChildGuard(Child);
 impl Drop for ChildGuard {
@@ -40,7 +40,7 @@ impl Folder {
     fn new() -> Self {
         use std::os::unix::fs::DirBuilderExt;
         let folder = Self(
-            std::env::temp_dir().join(format!("screenshots-accesskit-{}", uuid::Uuid::new_v4())),
+            std::env::temp_dir().join(format!("shotlet-accesskit-{}", uuid::Uuid::new_v4())),
         );
         std::fs::DirBuilder::new()
             .mode(0o700)
@@ -221,7 +221,7 @@ fn tree() -> TreeUpdate {
     window.set_label("Private capture window");
     window.set_children([NodeId(2)]);
     let mut tree = TreeInfo::new(NodeId(1));
-    tree.toolkit_name = Some("screenshots-private-fixture".into());
+    tree.toolkit_name = Some("shotlet-private-fixture".into());
     tree.toolkit_version = Some("1".into());
     TreeUpdate {
         nodes: vec![(NodeId(1), window), (NodeId(2), button("Capture"))],
@@ -362,7 +362,7 @@ fn assert_published_tree(
     let toolkit: String = root
         .get("org.a11y.atspi.Application", "ToolkitName")
         .unwrap();
-    assert_eq!(toolkit, "screenshots-private-fixture");
+    assert_eq!(toolkit, "shotlet-private-fixture");
     root.set("org.a11y.atspi.Application", "Id", 73i32).unwrap();
     let id: i32 = root.get("org.a11y.atspi.Application", "Id").unwrap();
     assert_eq!(id, 73);
@@ -570,7 +570,7 @@ fn maintained_atspi_types_keep_their_exact_wire_signatures_and_roundtrip() {
 }
 
 struct Inserted(u32);
-#[zbus::interface(name = "org.screenshots.MaintainedInsertion")]
+#[zbus::interface(name = "org.shotlet.MaintainedInsertion")]
 impl Inserted {
     fn value(&self) -> u32 {
         self.0
@@ -589,13 +589,13 @@ fn maintained_object_server_distinguishes_fresh_and_existing_interfaces() {
         let server = connection.object_server();
         assert!(
             server
-                .at("/org/screenshots/test", Inserted(19))
+                .at("/org/shotlet/test", Inserted(19))
                 .await
                 .unwrap()
                 .is_none()
         );
         let returned = server
-            .at("/org/screenshots/test", Inserted(37))
+            .at("/org/shotlet/test", Inserted(37))
             .await
             .unwrap()
             .unwrap();
@@ -610,8 +610,8 @@ fn maintained_object_server_distinguishes_fresh_and_existing_interfaces() {
         let proxy = zbus::Proxy::new(
             &client,
             connection.unique_name().unwrap().as_str(),
-            "/org/screenshots/test",
-            "org.screenshots.MaintainedInsertion",
+            "/org/shotlet/test",
+            "org.shotlet.MaintainedInsertion",
         )
         .await
         .unwrap();

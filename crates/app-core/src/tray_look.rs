@@ -3,6 +3,8 @@
 /// Steps of an upload; each one is a new icon, so a large file does not redraw it all the time.
 const UPLOAD_STEPS: u64 = 20;
 pub(crate) const TRAY_ICON_SIZE: usize = 32;
+/// The app icon in this size, already decoded: a PNG decoder would cost memory in the idle tray.
+const LOGO: &[u8; TRAY_ICON_SIZE * TRAY_ICON_SIZE * 4] = include_bytes!("../assets/tray-32.rgba");
 
 #[derive(serde::Serialize, serde::Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
@@ -40,29 +42,28 @@ impl TrayActivity {
         })
     }
 
-    /// RGBA, `TRAY_ICON_SIZE` in both directions. No external asset needed.
+    /// RGBA, `TRAY_ICON_SIZE` in both directions.
     pub(crate) fn pixels(self) -> Vec<u8> {
-        let mut icon = Canvas(vec![0; TRAY_ICON_SIZE * TRAY_ICON_SIZE * 4]);
-        const BLUE: [u8; 3] = [96, 165, 250];
+        const CORAL: [u8; 3] = [240, 96, 58];
         const DARK: [u8; 3] = [24, 24, 24];
         const WHITE: [u8; 3] = [255, 255, 255];
         const GREEN: [u8; 3] = [34, 197, 94];
         const RED: [u8; 3] = [229, 53, 53];
         const AMBER: [u8; 3] = [245, 158, 11];
         if let Self::Uploading(step) = self {
-            icon.rectangle(3..29, 1..21, BLUE);
-            // An arrow upwards in place of the lens.
+            let mut icon = Canvas(vec![0; LOGO.len()]);
+            icon.rectangle(3..29, 1..21, CORAL);
+            // An arrow upwards in place of the logo.
             for row in 0..7 {
-                icon.rectangle(15 - row..17 + row, 4 + row..5 + row, DARK);
+                icon.rectangle(15 - row..17 + row, 4 + row..5 + row, WHITE);
             }
-            icon.rectangle(13..19, 11..18, DARK);
+            icon.rectangle(13..19, 11..18, WHITE);
             icon.rectangle(1..31, 23..31, DARK);
             let filled = 28 * usize::from(step).min(UPLOAD_STEPS as usize) / UPLOAD_STEPS as usize;
             icon.rectangle(2..2 + filled, 24..30, GREEN);
             return icon.0;
         }
-        icon.rectangle(3..29, 6..26, BLUE);
-        icon.circle(16., 16., 6., DARK);
+        let mut icon = Canvas(LOGO.to_vec());
         let badge = match self {
             Self::Idle | Self::Uploading(_) => return icon.0,
             Self::Recording | Self::Failed => RED,
@@ -152,6 +153,13 @@ impl Canvas {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_idle_tray_shows_the_app_icon() {
+        let icon = include_bytes!("../../../packaging/linux/hicolor/32.png");
+        let icon = image::load_from_memory(icon).unwrap().into_rgba8();
+        assert_eq!(TrayActivity::Idle.pixels(), icon.into_raw());
+    }
 
     #[test]
     fn upload_steps_are_few_and_end_at_the_total() {

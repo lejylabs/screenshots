@@ -1,9 +1,14 @@
 # Changelog
 
-Downloads for every version are on the [releases page](https://github.com/lejylabs/screenshots/releases).
+Downloads for every version are on the [releases page](https://github.com/lejylabs/shotlet/releases).
 
 ## Unreleased
 
+- The app is now called **Shotlet** and has a new icon. Settings, library, saved logins and the shortcut keys stay as they are.
+  - The program is now `shotlet.exe`, on Linux and macOS `shotlet`. Change scripts that call `screenshots`.
+  - Versions up to 0.1.3 cannot find this update by themselves, because the project page moved. Download it once from the releases page. Running the setup replaces the installed copy; a standalone file can simply be replaced.
+  - Linux: the new package replaces the one called `screenshots`. A copy installed with `screenshots-install` has to be uninstalled with it first.
+  - Linux and macOS: switch **Start with the system** on again if you used it.
 - Versions no longer contain files for macOS. They are part of the nightly builds, so that a missing build computer for macOS does not hold back a version for Windows and Linux.
 - Fixed: on Linux the program ended right at the start on some desktops, such as KDE on a CachyOS live stick. If a start still fails, it tries X11 and software graphics and then says what is missing.
 - Linux packages for Arch, CachyOS and Manjaro (`.pkg.tar.zst`) and for Fedora and openSUSE (`.rpm`), beside the one for Debian and Ubuntu.

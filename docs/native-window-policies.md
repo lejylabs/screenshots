@@ -106,7 +106,7 @@ malformed bytes/alpha, cancellation and exact frame arithmetic.
 Root integration owns compilation and execution. Example after build:
 
 ```sh
-python3 scripts/test-native-window-policy.py --binary target/release-fast/screenshots --core-tests target/release-fast/deps/app_core-EXACT_TEST_EXECUTABLE --xvfb /absolute/path/to/Xvfb --report target/verification/native-window-policy-private.json
+python3 scripts/test-native-window-policy.py --binary target/release-fast/shotlet --core-tests target/release-fast/deps/app_core-EXACT_TEST_EXECUTABLE --xvfb /absolute/path/to/Xvfb --report target/verification/native-window-policy-private.json
 ```
 
 The runner has finite startup/native subprocess deadlines, pins the application

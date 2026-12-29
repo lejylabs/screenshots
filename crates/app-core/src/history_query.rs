@@ -684,7 +684,7 @@ mod tests {
     impl Fixture {
         fn new(count: i64) -> Result<Self> {
             let root =
-                std::env::temp_dir().join(format!("screenshots-query-{}", uuid::Uuid::new_v4()));
+                std::env::temp_dir().join(format!("shotlet-query-{}", uuid::Uuid::new_v4()));
             let database = root.join("history.sqlite3");
             // Exercise the application's real migrations only while constructing the fixture.
             crate::capture_history_page(&database, None)?;
@@ -926,7 +926,7 @@ mod tests {
     #[test]
     fn invalid_options_and_precancel_do_not_create_storage() -> Result<()> {
         let root =
-            std::env::temp_dir().join(format!("screenshots-no-query-{}", uuid::Uuid::new_v4()));
+            std::env::temp_dir().join(format!("shotlet-no-query-{}", uuid::Uuid::new_v4()));
         let database = root.join("missing.sqlite3");
         let invalid = [
             HistoryQuery {

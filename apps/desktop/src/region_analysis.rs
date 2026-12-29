@@ -22,7 +22,7 @@ fn options(args: &[OsString], analysis: Analysis) -> Result<Options<'_>> {
     ensure!(
         args.len() == 5
             || (analysis == Analysis::Ocr && args.len() == 7 && args[5] == "--language"),
-        "Usage: screenshots ocr-region DISPLAY X Y WIDTH HEIGHT [--language LANG]; screenshots qr-region DISPLAY X Y WIDTH HEIGHT"
+        "Usage: shotlet ocr-region DISPLAY X Y WIDTH HEIGHT [--language LANG]; shotlet qr-region DISPLAY X Y WIDTH HEIGHT"
     );
     let display = args[0].to_str().context("Display ID must be UTF-8")?;
     ensure!(
@@ -269,7 +269,7 @@ fn portal_options(
     ensure!(
         args.len() == 5
             || (analysis == Analysis::Ocr && args.len() == 7 && args[5] == "--language"),
-        "Usage: screenshots ocr-portal-region display|window X Y WIDTH HEIGHT [--language LANG]; screenshots qr-portal-region display|window X Y WIDTH HEIGHT"
+        "Usage: shotlet ocr-portal-region display|window X Y WIDTH HEIGHT [--language LANG]; shotlet qr-portal-region display|window X Y WIDTH HEIGHT"
     );
     let source = match args[0].to_str() {
         Some("display") => app_core::PortalCaptureSource::Display,

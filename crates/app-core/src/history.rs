@@ -1,5 +1,4 @@
 use anyhow::{Context, Result, ensure};
-use directories::ProjectDirs;
 use rusqlite::{Connection, params};
 use rusqlite_migration::{M, Migrations};
 use std::{
@@ -240,9 +239,8 @@ pub fn import_capture_files(database: &Path, paths: &[PathBuf]) -> Result<Import
 }
 
 pub fn history_database_path() -> Result<PathBuf> {
-    Ok(ProjectDirs::from("", "lejylabs", "screenshots")
+    Ok(crate::app_folder(directories::ProjectDirs::data_local_dir)
         .context("Application data folder is unavailable")?
-        .data_local_dir()
         .join("history.sqlite3"))
 }
 
@@ -722,7 +720,7 @@ mod tests {
     #[test]
     fn ordinary_and_verbatim_paths_share_history_without_bypassing_insert_guards() -> Result<()> {
         let root = std::env::temp_dir().join(format!(
-            "screenshots-history-prefix-{}",
+            "shotlet-history-prefix-{}",
             uuid::Uuid::new_v4()
         ));
         std::fs::create_dir(&root)?;
@@ -751,7 +749,7 @@ mod tests {
     #[ignore = "short optimized 10k-row upload metadata paging probe; no files or networking"]
     fn upload_history_10k_page_cost() -> Result<()> {
         let root = std::env::temp_dir().join(format!(
-            "screenshots-upload-page-cost-{}",
+            "shotlet-upload-page-cost-{}",
             uuid::Uuid::new_v4()
         ));
         let database = root.join("history.sqlite3");
@@ -784,7 +782,7 @@ mod tests {
     #[test]
     fn upload_history_upgrades_pages_and_removes_metadata_without_source_files() -> Result<()> {
         let root = std::env::temp_dir().join(format!(
-            "screenshots-upload-history-{}",
+            "shotlet-upload-history-{}",
             uuid::Uuid::new_v4()
         ));
         let database = root.join("history.sqlite3");
@@ -865,7 +863,7 @@ mod tests {
     #[test]
     fn indexed_search_upgrades_pages_and_tracks_relinks_and_removals() -> Result<()> {
         let root = std::env::temp_dir().join(format!(
-            "screenshots-history-search-{}",
+            "shotlet-history-search-{}",
             uuid::Uuid::new_v4()
         ));
         let database = root.join("history.sqlite3");
@@ -944,7 +942,7 @@ mod tests {
     #[test]
     fn relinking_preserves_identity_files_and_rejects_conflicts_or_stale_entries() -> Result<()> {
         let root = std::env::temp_dir().join(format!(
-            "screenshots-history-relink-{}",
+            "shotlet-history-relink-{}",
             uuid::Uuid::new_v4()
         ));
         std::fs::create_dir_all(&root)?;
@@ -1026,7 +1024,7 @@ mod tests {
     #[test]
     fn recordings_are_listed_but_left_alone_by_image_retention() -> Result<()> {
         let root = std::env::temp_dir().join(format!(
-            "screenshots-history-recording-{}",
+            "shotlet-history-recording-{}",
             uuid::Uuid::new_v4()
         ));
         std::fs::create_dir_all(&root)?;
@@ -1071,7 +1069,7 @@ mod tests {
     #[test]
     fn bulk_removal_is_bounded_atomic_and_keeps_files() -> Result<()> {
         let root =
-            std::env::temp_dir().join(format!("screenshots-history-bulk-{}", uuid::Uuid::new_v4()));
+            std::env::temp_dir().join(format!("shotlet-history-bulk-{}", uuid::Uuid::new_v4()));
         let database = root.join("history.sqlite3");
         for ids in [vec![], vec![1; 101], vec![0], vec![-1]] {
             assert!(remove_history_entries(&database, &ids).is_err());
@@ -1133,7 +1131,7 @@ mod tests {
     #[test]
     fn source_filters_upgrade_legacy_history_and_use_indexed_keyset_pages() -> Result<()> {
         let root = std::env::temp_dir().join(format!(
-            "screenshots-history-filters-{}",
+            "shotlet-history-filters-{}",
             uuid::Uuid::new_v4()
         ));
         std::fs::create_dir_all(&root)?;
@@ -1197,7 +1195,7 @@ mod tests {
     #[test]
     fn cancelled_history_fetch_does_not_open_storage_or_return_partial_pages() -> Result<()> {
         let root = std::env::temp_dir().join(format!(
-            "screenshots-history-cancel-{}",
+            "shotlet-history-cancel-{}",
             uuid::Uuid::new_v4()
         ));
         let database = root.join("history.sqlite3");
@@ -1228,7 +1226,7 @@ mod tests {
     #[ignore = "short optimized 10k-row history/filter comparison; synthetic metadata only"]
     fn filtered_history_10k_cost() -> Result<()> {
         let root =
-            std::env::temp_dir().join(format!("screenshots-history-cost-{}", uuid::Uuid::new_v4()));
+            std::env::temp_dir().join(format!("shotlet-history-cost-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&root)?;
         let database = root.join("history.sqlite3");
         let mut legacy = Connection::open(&database)?;
@@ -1290,7 +1288,7 @@ mod tests {
     #[test]
     fn importing_keeps_sources_and_reports_duplicates_and_invalid_files() -> Result<()> {
         let root =
-            std::env::temp_dir().join(format!("screenshots-import-{}", uuid::Uuid::new_v4()));
+            std::env::temp_dir().join(format!("shotlet-import-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&root)?;
         let png = root.join("existing.png");
         image::RgbaImage::new(3, 2).save(&png)?;
@@ -1315,7 +1313,7 @@ mod tests {
     #[test]
     fn history_survives_reopen_and_pages_without_duplicates() -> Result<()> {
         let root =
-            std::env::temp_dir().join(format!("screenshots-history-{}", uuid::Uuid::new_v4()));
+            std::env::temp_dir().join(format!("shotlet-history-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&root)?;
         let database = root.join("history.sqlite3");
         for index in 0..25 {

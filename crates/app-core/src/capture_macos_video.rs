@@ -170,7 +170,7 @@ impl fmt::Debug for Vars {
 }
 define_class!(
     #[unsafe(super(NSObject))]
-    #[name = "ScreenshotsMacVideoDelegate"]
+    #[name = "ShotletMacVideoDelegate"]
     #[ivars=Vars]
     struct Delegate;
     unsafe impl AVCaptureVideoDataOutputSampleBufferDelegate for Delegate {
@@ -473,14 +473,14 @@ fn run_source(
         session.addOutput(&output);
     }
     let delegate = Delegate::new(state.clone(), sender);
-    let queue = DispatchQueue::new("screenshots.mac.video.samples", DispatchQueueAttr::SERIAL);
+    let queue = DispatchQueue::new("shotlet.mac.video.samples", DispatchQueueAttr::SERIAL);
     let protocol =
         ProtocolObject::<dyn AVCaptureVideoDataOutputSampleBufferDelegate>::from_ref(&*delegate);
     unsafe {
         let _: () = msg_send![&output,setSampleBufferDelegate:protocol,queue:&*queue];
     }
     let session_queue =
-        DispatchQueue::new("screenshots.mac.video.session", DispatchQueueAttr::SERIAL);
+        DispatchQueue::new("shotlet.mac.video.session", DispatchQueueAttr::SERIAL);
     // Exclusive handoff to the serial session queue; retain on this thread until
     // its synchronous stop/drain barrier completes. No concurrent session access.
     let session_ptr = Retained::as_ptr(&session) as usize;

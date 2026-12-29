@@ -12,7 +12,7 @@ fn main() -> anyhow::Result<()> {
     std::fs::DirBuilder::new().mode(0o700).create(&root)?;
     let source = root.join("Grüße #?% file.bin");
     std::fs::write(&source, b"private synthetic reference; no image decoding")?;
-    let name = format!("screenshots.owned-file-fixture.{}", uuid::Uuid::new_v4());
+    let name = format!("shotlet.owned-file-fixture.{}", uuid::Uuid::new_v4());
     let result = (|| -> anyhow::Result<()> {
         eprintln!("owned-file-board phase=retain-board");
         let _board = named_pasteboard::Retained::new(&name)?;

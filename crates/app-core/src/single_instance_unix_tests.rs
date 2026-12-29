@@ -33,9 +33,9 @@ impl Fixture {
                 .env_clear()
                 .env("HOME", &self.0)
                 .env("XDG_RUNTIME_DIR", &self.0)
-                .env("SCREENSHOTS_PRIVATE_LAUNCH_ROOT", &self.0)
-                .env("SCREENSHOTS_PRIVATE_LAUNCH_ACTION", action)
-                .env("SCREENSHOTS_PRIVATE_LAUNCH_ID", id)
+                .env("SHOTLET_PRIVATE_LAUNCH_ROOT", &self.0)
+                .env("SHOTLET_PRIVATE_LAUNCH_ACTION", action)
+                .env("SHOTLET_PRIVATE_LAUNCH_ID", id)
                 .stdin(Stdio::piped())
                 .stdout(Stdio::null())
                 .stderr(Stdio::null())
@@ -380,9 +380,9 @@ fn inherited_wayland_authority_is_stable_across_descriptor_renumbering() {
             .env_clear()
             .env("HOME", &fixture.0)
             .env("XDG_RUNTIME_DIR", &fixture.0)
-            .env("SCREENSHOTS_PRIVATE_LAUNCH_ROOT", &fixture.0)
-            .env("SCREENSHOTS_PRIVATE_LAUNCH_ACTION", "scope")
-            .env("SCREENSHOTS_PRIVATE_LAUNCH_ID", fd.to_string())
+            .env("SHOTLET_PRIVATE_LAUNCH_ROOT", &fixture.0)
+            .env("SHOTLET_PRIVATE_LAUNCH_ACTION", "scope")
+            .env("SHOTLET_PRIVATE_LAUNCH_ID", fd.to_string())
             .env("WAYLAND_SOCKET", fd.to_string())
             .stdin(Stdio::null())
             .stdout(Stdio::null())
@@ -406,7 +406,7 @@ fn inherited_wayland_authority_is_stable_across_descriptor_renumbering() {
 
 #[test]
 fn private_child() {
-    let Some(root) = std::env::var_os("SCREENSHOTS_PRIVATE_LAUNCH_ROOT") else {
+    let Some(root) = std::env::var_os("SHOTLET_PRIVATE_LAUNCH_ROOT") else {
         return;
     };
     let root = PathBuf::from(root);
@@ -418,8 +418,8 @@ fn private_child() {
                 .as_bytes()
                 .starts_with(b"ss-launch-test-")
     );
-    let action = std::env::var("SCREENSHOTS_PRIVATE_LAUNCH_ACTION").unwrap();
-    let id = std::env::var("SCREENSHOTS_PRIVATE_LAUNCH_ID").unwrap();
+    let action = std::env::var("SHOTLET_PRIVATE_LAUNCH_ACTION").unwrap();
+    let id = std::env::var("SHOTLET_PRIVATE_LAUNCH_ID").unwrap();
     assert!(!id.is_empty() && id.bytes().all(|byte| byte.is_ascii_alphanumeric()));
     if action == "scope" {
         std::fs::write(

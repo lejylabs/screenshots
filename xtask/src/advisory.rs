@@ -1,6 +1,6 @@
 //! Create an advisory-only published-base view; never resolve or build crates.
 use anyhow::{Context, Result, bail, ensure};
-use screenshots_install::{archive, parse_json, regular_bytes, sha_bytes};
+use shotlet_install::{archive, parse_json, regular_bytes, sha_bytes};
 use serde_json::{Value, json};
 use std::{
     collections::{BTreeMap, BTreeSet},

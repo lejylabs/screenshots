@@ -3,7 +3,7 @@
 //! SDK MakeAppx. Linux: .deb. Signing/notarization requires a real identity.
 use crate::{package, sign};
 use anyhow::{Context, Result, bail, ensure};
-use screenshots_install::{MAX_ARCHIVE, TempDir, archive, extract, open_regular, regular_bytes, set_mode, sha, version};
+use shotlet_install::{MAX_ARCHIVE, TempDir, archive, extract, open_regular, regular_bytes, set_mode, sha, version};
 use serde_json::Value;
 use std::{
     fs,
@@ -12,7 +12,7 @@ use std::{
     time::Duration,
 };
 
-const ID: &str = "me.lejy.screenshots";
+const ID: &str = "net.shotlet.shotlet";
 
 fn xml_escape(text: &str) -> String {
     text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
@@ -29,7 +29,7 @@ fn info_plist(version_text: &str) -> Result<String> {
 <plist version="1.0">
 <dict>
 	<key>CFBundleDisplayName</key>
-	<string>Screenshots</string>
+	<string>Shotlet</string>
 	<key>CFBundleDocumentTypes</key>
 	<array>
 		<dict>
@@ -45,11 +45,13 @@ fn info_plist(version_text: &str) -> Result<String> {
 		</dict>
 	</array>
 	<key>CFBundleExecutable</key>
-	<string>screenshots</string>
+	<string>shotlet</string>
+	<key>CFBundleIconFile</key>
+	<string>shotlet</string>
 	<key>CFBundleIdentifier</key>
 	<string>{ID}</string>
 	<key>CFBundleName</key>
-	<string>Screenshots</string>
+	<string>Shotlet</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -80,17 +82,17 @@ fn copy_tree(source: &Path, destination: &Path) -> Result<()> {
 
 fn app_bundle(portable: &Path, app: &Path, info: &Value) -> Result<()> {
     ensure!(!app.exists(), "Application bundle destination exists");
-    let executable = portable.join("screenshots");
+    let executable = portable.join("shotlet");
     ensure!(executable.is_file(), "Portable macOS executable is missing");
     let binary = app.join("Contents/MacOS");
     let resources = app.join("Contents/Resources");
     fs::create_dir_all(&binary)?;
     fs::create_dir(&resources)?;
-    fs::copy(&executable, binary.join("screenshots"))?;
-    set_mode(&binary.join("screenshots"), 0o755)?;
+    fs::copy(&executable, binary.join("shotlet"))?;
+    set_mode(&binary.join("shotlet"), 0o755)?;
     for entry in fs::read_dir(portable)? {
         let path = entry?.path();
-        if path.file_name().is_some_and(|n| n == "screenshots") {
+        if path.file_name().is_some_and(|n| n == "shotlet") {
             continue;
         }
         let metadata = fs::symlink_metadata(&path)?;
@@ -98,43 +100,9 @@ fn app_bundle(portable: &Path, app: &Path, info: &Value) -> Result<()> {
         let target = resources.join(path.file_name().context("name")?);
         if metadata.is_dir() { copy_tree(&path, &target)? } else { fs::copy(&path, &target).map(drop)? }
     }
+    fs::write(resources.join("shotlet.icns"), include_bytes!("../../packaging/macos/shotlet.icns"))?;
     fs::write(app.join("Contents/Info.plist"), info_plist(info["version"].as_str().unwrap_or_default())?)?;
     fs::write(app.join("Contents/PkgInfo"), b"APPL????")?;
-    Ok(())
-}
-
-/// Small deterministic installer asset, without an image dependency.
-fn png(path: &Path, side: u32) -> Result<()> {
-    let mut raw = Vec::new();
-    for y in 0..side {
-        raw.push(0);
-        for x in 0..side {
-            let border = side / 6 <= x && x < 5 * side / 6 && side / 4 <= y && y < 3 * side / 4;
-            let (dx, dy) = (x as i64 - (side / 2) as i64, y as i64 - (side / 2) as i64);
-            let lens = dx * dx + dy * dy < ((side / 7) as i64).pow(2);
-            raw.extend_from_slice(if border && !lens { &[235, 239, 245, 255] } else { &[35, 45, 65, 255] });
-        }
-    }
-    let chunk = |kind: &[u8], data: &[u8]| {
-        let mut out = (data.len() as u32).to_be_bytes().to_vec();
-        out.extend_from_slice(kind);
-        out.extend_from_slice(data);
-        let mut hasher = crc32fast::Hasher::new();
-        hasher.update(kind);
-        hasher.update(data);
-        out.extend_from_slice(&hasher.finalize().to_be_bytes());
-        out
-    };
-    let mut header = side.to_be_bytes().to_vec();
-    header.extend_from_slice(&side.to_be_bytes());
-    header.extend_from_slice(&[8, 6, 0, 0, 0]);
-    let mut encoder = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::best());
-    encoder.write_all(&raw)?;
-    let mut bytes = b"\x89PNG\r\n\x1a\n".to_vec();
-    bytes.extend(chunk(b"IHDR", &header));
-    bytes.extend(chunk(b"IDAT", &encoder.finish()?));
-    bytes.extend(chunk(b"IEND", b""));
-    fs::write(path, bytes)?;
     Ok(())
 }
 
@@ -150,13 +118,13 @@ pub fn appx_manifest(version_text: &str, architecture: &str, publisher: &str) ->
  xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
  IgnorableNamespaces="uap uap3 rescap">
- <Identity Name="me.lejy.screenshots" Publisher="{publisher}" Version="{version_text}.0" ProcessorArchitecture="{architecture}"/>
- <Properties><DisplayName>Screenshots</DisplayName><PublisherDisplayName>Screenshots</PublisherDisplayName><Logo>Assets\StoreLogo.png</Logo></Properties>
+ <Identity Name="net.shotlet.shotlet" Publisher="{publisher}" Version="{version_text}.0" ProcessorArchitecture="{architecture}"/>
+ <Properties><DisplayName>Shotlet</DisplayName><PublisherDisplayName>Shotlet</PublisherDisplayName><Logo>Assets\StoreLogo.png</Logo></Properties>
  <Resources><Resource Language="en-us"/></Resources>
  <Dependencies><TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0"/></Dependencies>
- <Applications><Application Id="Screenshots" Executable="screenshots.exe" EntryPoint="Windows.FullTrustApplication">
-  <uap:VisualElements DisplayName="Screenshots" Description="Capture and annotate screenshots" BackgroundColor="transparent" Square150x150Logo="Assets\Square150.png" Square44x44Logo="Assets\Square44.png"/>
-  <Extensions><uap:Extension Category="windows.fileTypeAssociation"><uap3:FileTypeAssociation Name="screenshotsimage" Parameters="--open &quot;%1&quot;">
+ <Applications><Application Id="Shotlet" Executable="shotlet.exe" EntryPoint="Windows.FullTrustApplication">
+  <uap:VisualElements DisplayName="Shotlet" Description="Capture and annotate screenshots" BackgroundColor="transparent" Square150x150Logo="Assets\Square150.png" Square44x44Logo="Assets\Square44.png"/>
+  <Extensions><uap:Extension Category="windows.fileTypeAssociation"><uap3:FileTypeAssociation Name="shotletimage" Parameters="--open &quot;%1&quot;">
    <uap:SupportedFileTypes><uap:FileType>.png</uap:FileType><uap:FileType>.jpg</uap:FileType><uap:FileType>.jpeg</uap:FileType><uap:FileType>.webp</uap:FileType><uap:FileType>.bmp</uap:FileType><uap:FileType>.tif</uap:FileType><uap:FileType>.tiff</uap:FileType></uap:SupportedFileTypes>
   </uap3:FileTypeAssociation></uap:Extension></Extensions>
  </Application></Applications>
@@ -224,7 +192,7 @@ fn is_executable(metadata: &fs::Metadata) -> bool {
 
 /// A nightly is newer than the last version and older than the next one: `~` sorts before the end.
 fn package_version(info: &Value) -> String {
-    match std::env::var("SCREENSHOTS_BUILD_VERSION") {
+    match std::env::var("SHOTLET_BUILD_VERSION") {
         Ok(version) if !version.is_empty() => version.replacen('-', "~", 1),
         _ => info["version"].as_str().unwrap_or_default().to_owned(),
     }
@@ -246,23 +214,23 @@ fn deb_package(portable: &Path, output: &Path, info: &Value) -> Result<()> {
     let temporary = TempDir::new_in(output.parent().context("output dir")?, ".deb-")?;
     let (data, control) = (temporary.path().join("data"), temporary.path().join("control"));
     fs::create_dir_all(data.join("usr/bin"))?;
-    let private = data.join("usr/lib/screenshots");
+    let private = data.join("usr/lib/shotlet");
     fs::create_dir_all(&private)?;
-    let docs = data.join("usr/share/doc/screenshots");
+    let docs = data.join("usr/share/doc/shotlet");
     fs::create_dir_all(&docs)?;
     fs::create_dir_all(data.join("usr/share/applications"))?;
-    fs::copy(portable.join("screenshots"), private.join("screenshots"))?;
-    set_mode(&private.join("screenshots"), 0o755)?;
+    fs::copy(portable.join("shotlet"), private.join("shotlet"))?;
+    set_mode(&private.join("shotlet"), 0o755)?;
     #[cfg(unix)]
-    std::os::unix::fs::symlink("../lib/screenshots/screenshots", data.join("usr/bin/screenshots"))?;
+    std::os::unix::fs::symlink("../lib/shotlet/shotlet", data.join("usr/bin/shotlet"))?;
     for entry in fs::read_dir(portable)? {
         let source = entry?.path();
         let name = source.file_name().context("name")?.to_string_lossy().into_owned();
         match name.as_str() {
-            "screenshots" => {}
-            "BUILD-INFO.json" | "screenshots-install" => {
+            "shotlet" => {}
+            "BUILD-INFO.json" | "shotlet-install" => {
                 fs::copy(&source, private.join(&name))?;
-                if name == "screenshots-install" {
+                if name == "shotlet-install" {
                     set_mode(&private.join(&name), 0o755)?;
                 }
             }
@@ -271,15 +239,21 @@ fn deb_package(portable: &Path, output: &Path, info: &Value) -> Result<()> {
         }
     }
     fs::write(
-        data.join("usr/share/applications/me.lejy.screenshots.desktop"),
-        "[Desktop Entry]\nType=Application\nVersion=1.0\nName=Screenshots\nComment=Capture and annotate screenshots\nIcon=me.lejy.screenshots\nExec=/usr/bin/screenshots --open %f\nTerminal=false\nCategories=Graphics;Utility;\nMimeType=image/png;image/jpeg;image/webp;image/bmp;image/tiff;\n",
+        data.join("usr/share/applications/net.shotlet.shotlet.desktop"),
+        "[Desktop Entry]\nType=Application\nVersion=1.0\nName=Shotlet\nComment=Capture and annotate screenshots\nIcon=net.shotlet.shotlet\nExec=/usr/bin/shotlet --open %f\nTerminal=false\nCategories=Graphics;Utility;\nMimeType=image/png;image/jpeg;image/webp;image/bmp;image/tiff;\n",
     )?;
-    let icons = data.join("usr/share/icons/hicolor/64x64/apps");
-    fs::create_dir_all(&icons)?;
-    fs::write(icons.join("me.lejy.screenshots.png"), include_bytes!("../../packaging/linux/screenshots.png"))?;
+    for entry in fs::read_dir(package::root().join("packaging/linux/hicolor"))? {
+        let source = entry?.path();
+        let size = source.file_stem().context("name")?.to_string_lossy().into_owned();
+        let kind = source.extension().context("Unknown icon type")?.to_string_lossy().into_owned();
+        let folder = if kind == "svg" { size } else { format!("{size}x{size}") };
+        let icons = data.join(format!("usr/share/icons/hicolor/{folder}/apps"));
+        fs::create_dir_all(&icons)?;
+        fs::write(icons.join(format!("{ID}.{kind}")), fs::read(&source)?)?;
+    }
     fs::create_dir(&control)?;
     fs::write(control.join("control"), format!(
-        "Package: screenshots\nVersion: {}\nArchitecture: {architecture}\nMaintainer: Screenshots contributors <noreply@github.com>\nSection: graphics\nPriority: optional\nDepends: libc6 (>= {abi}), libgcc-s1, libstdc++6, libpipewire-0.3-0t64 | libpipewire-0.3-0, libx11-6, libwayland-client0, libwayland-egl1, libegl1, libxkbcommon0, libxkbcommon-x11-0, libxcb1, libdbus-1-3, libgbm1, libfontconfig1, libfreetype6, ca-certificates, libssl3t64 | libssl3, zlib1g, libgssapi-krb5-2, libicu72 | libicu74 | libicu76 | libicu78\nHomepage: https://github.com/lejylabs/screenshots\nDescription: Native screenshot capture and sharing application\n",
+        "Package: shotlet\nVersion: {}\nArchitecture: {architecture}\nMaintainer: Shotlet contributors <noreply@github.com>\nSection: graphics\nPriority: optional\nDepends: libc6 (>= {abi}), libgcc-s1, libstdc++6, libpipewire-0.3-0t64 | libpipewire-0.3-0, libx11-6, libwayland-client0, libwayland-egl1, libegl1, libxkbcommon0, libxkbcommon-x11-0, libxcb1, libdbus-1-3, libgbm1, libfontconfig1, libfreetype6, ca-certificates, libssl3t64 | libssl3, zlib1g, libgssapi-krb5-2, libicu72 | libicu74 | libicu76 | libicu78\nHomepage: https://shotlet.net\nConflicts: screenshots\nReplaces: screenshots\nDescription: Native screenshot capture and sharing application\n",
         package_version(info)
     ))?;
     fs::write(temporary.path().join("debian-binary"), b"2.0\n")?;
@@ -381,7 +355,7 @@ pub fn main(args: &[String]) -> Result<()> {
     let portable = work.join("portable");
     fs::create_dir(&portable)?;
     let mut info = extract(&snapshot, &portable)?.info;
-    let base = format!("screenshots-{}-{}", info["version"].as_str().unwrap_or_default(), info["target"].as_str().unwrap_or_default());
+    let base = format!("shotlet-{}-{}", info["version"].as_str().unwrap_or_default(), info["target"].as_str().unwrap_or_default());
     let epoch = info["source_date_epoch"].as_u64().unwrap_or(0);
     let result = match platform {
         "macos" => {
@@ -394,13 +368,13 @@ pub fn main(args: &[String]) -> Result<()> {
             if signing.is_some() {
                 sign::native_tool("pkgbuild")?;
             }
-            let app = work.join("Screenshots.app");
+            let app = work.join("Shotlet.app");
             app_bundle(&portable, &app, &info)?;
             if let Some(signing) = &signing {
                 info = sign::mac_app(&sign::Native, &app, &info, signing)?;
             }
             let archive_path = work.join(format!("{base}.app.tar.gz"));
-            let executables = vec![app.join("Contents/MacOS/screenshots"), app.join("Contents/Resources/screenshots-install")];
+            let executables = vec![app.join("Contents/MacOS/shotlet"), app.join("Contents/Resources/shotlet-install")];
             package::write_archive(&app, &work, &archive_path, false, epoch, &executables)?;
             let mut outputs = vec![archive_path];
             if pkgbuild {
@@ -431,11 +405,11 @@ pub fn main(args: &[String]) -> Result<()> {
             }
             let assets = portable.join("Assets");
             fs::create_dir(&assets)?;
-            for (file, side) in [("StoreLogo.png", 50), ("Square150.png", 150), ("Square44.png", 44)] {
-                png(&assets.join(file), side)?;
+            for file in ["StoreLogo.png", "Square150.png", "Square44.png"] {
+                fs::copy(package::root().join("packaging/windows/msix").join(file), assets.join(file))?;
             }
             let architecture = if info["target"].as_str().unwrap_or_default().starts_with("aarch64") { "arm64" } else { "x64" };
-            let publisher = signing.as_ref().and_then(|s| s["publisher"].as_str()).unwrap_or("CN=Screenshots");
+            let publisher = signing.as_ref().and_then(|s| s["publisher"].as_str()).unwrap_or("CN=Shotlet");
             fs::write(portable.join("AppxManifest.xml"), appx_manifest(info["version"].as_str().unwrap_or_default(), architecture, publisher)?)?;
             let tool = if signing.is_some() { PathBuf::from("makeappx.exe") } else { sdk_makeappx()? };
             sign::Tools::run(&sign::Native, &sign::args(&[&tool, &"pack", &"/d", &portable, &"/p", &msix, &"/o"]), Duration::from_secs(120), false)?;
@@ -466,9 +440,6 @@ mod tests {
         assert!(appx_manifest("1.2.3", "x64", "CN=A & B").unwrap().contains("Publisher=\"CN=A &amp; B\""));
         assert!(appx_manifest("1.2", "x64", "CN=A").is_err());
         assert!(info_plist("1.2.3").unwrap().contains("<string>1.2.3</string>"));
-        let dir = TempDir::new("xtask-png-").unwrap();
-        png(&dir.path().join("a.png"), 44).unwrap();
-        assert!(fs::read(dir.path().join("a.png")).unwrap().starts_with(b"\x89PNG"));
     }
 
     fn sources(dir: &Path) -> (PathBuf, PathBuf, PathBuf) {
@@ -522,7 +493,7 @@ mod tests {
         let manifest = appx_manifest("0.1.0", "x64", publisher).unwrap();
         assert!(!manifest.contains('\r'));
         assert!(manifest.contains("Publisher=\"CN=M\u{fc}ller &amp; \u{6771}\u{4eac} &quot;Publisher&quot;\""));
-        assert!(manifest.contains("Executable=\"screenshots.exe\""));
+        assert!(manifest.contains("Executable=\"shotlet.exe\""));
         assert!(manifest.contains("Parameters=\"--open &quot;%1&quot;\""));
         assert_eq!(manifest.matches("<uap:FileType>").count(), 7);
         assert!(appx_manifest("bad", "x64", "CN=A").is_err());
@@ -532,9 +503,9 @@ mod tests {
     fn portable(root: &Path, binary: &[u8]) -> PathBuf {
         let portable = root.join("portable");
         fs::create_dir(&portable).unwrap();
-        fs::write(portable.join("screenshots"), binary).unwrap();
-        fs::write(portable.join("screenshots-install"), b"installer").unwrap();
-        set_mode(&portable.join("screenshots-install"), 0o755).unwrap();
+        fs::write(portable.join("shotlet"), binary).unwrap();
+        fs::write(portable.join("shotlet-install"), b"installer").unwrap();
+        set_mode(&portable.join("shotlet-install"), 0o755).unwrap();
         fs::write(portable.join("LICENSE"), b"license retained").unwrap();
         fs::write(portable.join("BUILD-INFO.json"), b"build info").unwrap();
         portable
@@ -544,13 +515,13 @@ mod tests {
     fn mac_bundle_has_document_types_and_exact_binary() {
         let dir = TempDir::new("xtask-bundle-").unwrap();
         let portable = portable(dir.path(), b"synthetic Mach-O");
-        let app = dir.path().join("Screenshots.app");
+        let app = dir.path().join("Shotlet.app");
         app_bundle(&portable, &app, &serde_json::json!({"version": "0.1.0"})).unwrap();
-        assert_eq!(fs::read(app.join("Contents/MacOS/screenshots")).unwrap(), b"synthetic Mach-O");
+        assert_eq!(fs::read(app.join("Contents/MacOS/shotlet")).unwrap(), b"synthetic Mach-O");
         assert_eq!(fs::read(app.join("Contents/Resources/LICENSE")).unwrap(), b"license retained");
-        assert_eq!(fs::read(app.join("Contents/Resources/screenshots-install")).unwrap(), b"installer");
+        assert_eq!(fs::read(app.join("Contents/Resources/shotlet-install")).unwrap(), b"installer");
         let plist = fs::read_to_string(app.join("Contents/Info.plist")).unwrap();
-        for expected in ["<string>me.lejy.screenshots</string>", "<key>CFBundleExecutable</key>\n\t<string>screenshots</string>", "<string>Viewer</string>", "<string>public.png</string>"] {
+        for expected in ["<string>net.shotlet.shotlet</string>", "<key>CFBundleExecutable</key>\n\t<string>shotlet</string>", "<string>Viewer</string>", "<string>public.png</string>"] {
             assert!(plist.contains(expected), "{expected}");
         }
         assert!(app_bundle(&portable, &app, &serde_json::json!({"version": "0.1.0"})).is_err());
@@ -601,7 +572,7 @@ mod tests {
     fn debian_ar_and_tar_members_have_real_package_layout() {
         let dir = TempDir::new("xtask-deb-").unwrap();
         let portable = portable(dir.path(), b"synthetic ELF");
-        let package = dir.path().join("screenshots.deb");
+        let package = dir.path().join("shotlet.deb");
         deb_package(&portable, &package, &serde_json::json!({"version": "0.1.0", "target": "x86_64-unknown-linux-gnu", "source_date_epoch": 17, "linux_abi": {"glibc": "2.39"}})).unwrap();
         let data = fs::read(&package).unwrap();
         assert!(data.starts_with(b"!<arch>\n"));
@@ -623,14 +594,15 @@ mod tests {
         }
         let entries = tar_entries(&members["data.tar.gz"]);
         let find = |name: &str| entries.iter().find(|e| e.0 == name).unwrap_or_else(|| panic!("{name} missing"));
-        let link = find("usr/bin/screenshots");
-        assert_eq!((link.2, link.3.as_str()), (b'2', "../lib/screenshots/screenshots"));
-        assert_eq!(find("usr/lib/screenshots/screenshots").4, b"synthetic ELF");
-        assert_eq!(find("usr/lib/screenshots/screenshots-install").1, 0o755);
-        assert_eq!(find("usr/lib/screenshots/BUILD-INFO.json").4, b"build info");
-        assert_eq!(find("usr/share/doc/screenshots/LICENSE").4, b"license retained");
-        assert!(String::from_utf8_lossy(&find("usr/share/applications/me.lejy.screenshots.desktop").4).contains("--open %f"));
-        assert!(find("usr/share/icons/hicolor/64x64/apps/me.lejy.screenshots.png").4.starts_with(b"\x89PNG"));
+        let link = find("usr/bin/shotlet");
+        assert_eq!((link.2, link.3.as_str()), (b'2', "../lib/shotlet/shotlet"));
+        assert_eq!(find("usr/lib/shotlet/shotlet").4, b"synthetic ELF");
+        assert_eq!(find("usr/lib/shotlet/shotlet-install").1, 0o755);
+        assert_eq!(find("usr/lib/shotlet/BUILD-INFO.json").4, b"build info");
+        assert_eq!(find("usr/share/doc/shotlet/LICENSE").4, b"license retained");
+        assert!(String::from_utf8_lossy(&find("usr/share/applications/net.shotlet.shotlet.desktop").4).contains("--open %f"));
+        assert!(find("usr/share/icons/hicolor/64x64/apps/net.shotlet.shotlet.png").4.starts_with(b"\x89PNG"));
+        assert!(find("usr/share/icons/hicolor/scalable/apps/net.shotlet.shotlet.svg").4.starts_with(b"<svg"));
     }
 
     #[test]

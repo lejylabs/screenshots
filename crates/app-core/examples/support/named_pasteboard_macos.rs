@@ -18,8 +18,8 @@ pub struct Retained(*mut c_void);
 impl Retained {
     pub fn new(name: &str) -> anyhow::Result<Self> {
         let suffix = name
-            .strip_prefix("screenshots.owned-image-text-fixture.")
-            .or_else(|| name.strip_prefix("screenshots.owned-file-fixture."))
+            .strip_prefix("shotlet.owned-image-text-fixture.")
+            .or_else(|| name.strip_prefix("shotlet.owned-file-fixture."))
             .ok_or_else(|| anyhow::anyhow!("Only a private fixture pasteboard is admitted"))?;
         uuid::Uuid::parse_str(suffix)?;
         ensure!(

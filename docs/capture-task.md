@@ -1,10 +1,10 @@
 # Capture and process one image
 
 ```sh
-screenshots list displays
-screenshots capture-task display DISPLAY_ID output.webp --recipe recipe.json --delay-ms 1500
-screenshots capture-task window WINDOW_ID output.png
-screenshots capture-task region DISPLAY_ID 20 30 640 480 output.png --upload upload.json
+shotlet list displays
+shotlet capture-task display DISPLAY_ID output.webp --recipe recipe.json --delay-ms 1500
+shotlet capture-task window WINDOW_ID output.png
+shotlet capture-task region DISPLAY_ID 20 30 640 480 output.png --upload upload.json
 ```
 
 This explicit headless command captures one display, window or display-relative
@@ -59,7 +59,7 @@ when that information becomes available. An invalid post-capture rectangle
 stops without publishing an image.
 
 Recipe operations run in order on flattened pixels, using the same implementation
-as `screenshots workflow`. Redaction removes original pixels before later steps;
+as `shotlet workflow`. Redaction removes original pixels before later steps;
 blur/pixelation are appearance effects and are not substitutes for opaque
 redaction of secrets. JSON stdout requires a successful final export and, when
 requested, a successful upload:

@@ -11,7 +11,7 @@ use std::{
 };
 
 pub(crate) const RATE: u32 = 48_000;
-const USAGE: &str = "Usage: screenshots record-audio test|pulse|alsa|dshow|avfoundation OUTPUT.wav --seconds N [--device NAME] [--channels 1|2]";
+const USAGE: &str = "Usage: shotlet record-audio test|pulse|alsa|dshow|avfoundation OUTPUT.wav --seconds N [--device NAME] [--channels 1|2]";
 
 struct Options<'a> {
     mode: &'a str,

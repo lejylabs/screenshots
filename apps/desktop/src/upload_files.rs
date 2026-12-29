@@ -36,7 +36,7 @@ fn paths(args: &[OsString]) -> Result<Vec<PathBuf>> {
 pub(crate) fn run(args: &[OsString]) -> Result<()> {
     ensure!(
         (2..=MAX_FILES + 1).contains(&args.len()),
-        "Usage: screenshots upload-files PROFILE FILE... (1–20 files)"
+        "Usage: shotlet upload-files PROFILE FILE... (1–20 files)"
     );
     ensure!(
         args[0].as_encoded_bytes().len() <= 4096,
@@ -127,7 +127,7 @@ mod tests {
     #[test]
     fn preflight_accepts_empty_duplicates_and_rejects_nonregular_or_oversized_inputs() {
         let root = std::env::temp_dir().join(format!(
-            "screenshots-upload-files-preflight-{}",
+            "shotlet-upload-files-preflight-{}",
             uuid::Uuid::new_v4()
         ));
         std::fs::create_dir(&root).unwrap();

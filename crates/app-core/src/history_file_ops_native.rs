@@ -496,7 +496,7 @@ mod tests {
     #[test]
     fn move_preserves_fingerprint_and_refuses_collision_or_symlink() {
         let root = std::env::temp_dir().join(format!(
-            "screenshots-history-native-{}",
+            "shotlet-history-native-{}",
             uuid::Uuid::new_v4()
         ));
         std::fs::create_dir(&root).unwrap();
@@ -534,7 +534,7 @@ mod tests {
     #[test]
     fn destination_race_and_source_replacement_do_not_rename_unchecked_files() {
         let root = std::env::temp_dir().join(format!(
-            "screenshots-history-races-{}",
+            "shotlet-history-races-{}",
             uuid::Uuid::new_v4()
         ));
         std::fs::create_dir(&root).unwrap();

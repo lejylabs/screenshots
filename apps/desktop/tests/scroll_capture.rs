@@ -10,7 +10,7 @@ struct Fixture(PathBuf);
 impl Fixture {
     fn new() -> Self {
         let path =
-            std::env::temp_dir().join(format!("screenshots-scroll-cli-{}", uuid::Uuid::new_v4()));
+            std::env::temp_dir().join(format!("shotlet-scroll-cli-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir(&path).unwrap();
         Self(path)
     }
@@ -18,7 +18,7 @@ impl Fixture {
         self.0.join(name)
     }
     fn command(&self, output: &Path, values: &[&str]) -> Output {
-        let mut child = Command::new(env!("CARGO_BIN_EXE_screenshots"));
+        let mut child = Command::new(env!("CARGO_BIN_EXE_shotlet"));
         child
             .arg("scroll-capture")
             .arg("1")
@@ -177,7 +177,7 @@ fn scrolling_unavailable_native_session_returns_no_image() {
 fn scrolling_non_utf8_window_id_is_rejected() {
     use std::os::unix::ffi::OsStringExt;
     let f = Fixture::new();
-    let result = Command::new(env!("CARGO_BIN_EXE_screenshots"))
+    let result = Command::new(env!("CARGO_BIN_EXE_shotlet"))
         .arg("scroll-capture")
         .arg(OsString::from_vec(vec![0xff]))
         .arg(f.path("capture.png"))

@@ -505,7 +505,7 @@ mod tests {
         let mut tar = Vec::new();
         {
             let mut writer = TarWriter::new(gzip_writer(&mut tar, 0));
-            writer.file("root/screenshots", 0o755, 0, &mut &b"binary"[..], 6).unwrap();
+            writer.file("root/shotlet", 0o755, 0, &mut &b"binary"[..], 6).unwrap();
             writer.file(&long, 0o644, 0, &mut &b"text"[..], 4).unwrap();
             writer.finish().unwrap().finish().unwrap();
         }
@@ -518,11 +518,11 @@ mod tests {
             Ok(())
         })
         .unwrap();
-        assert_eq!(seen, vec![("root/screenshots".into(), 0o755, "binary".into()), (long.clone(), 0o644, "text".into())]);
+        assert_eq!(seen, vec![("root/shotlet".into(), 0o755, "binary".into()), (long.clone(), 0o644, "text".into())]);
 
         let mut zip = io::Cursor::new(Vec::new());
         let mut writer = ZipWriter::new(&mut zip);
-        writer.file("root/screenshots.exe", 0o755, utc_civil(0), &mut &b"binary"[..]).unwrap();
+        writer.file("root/shotlet.exe", 0o755, utc_civil(0), &mut &b"binary"[..]).unwrap();
         writer.file(&long, 0o644, utc_civil(1_700_000_000), &mut &b"text"[..]).unwrap();
         writer.finish().unwrap();
         let mut seen = Vec::new();
@@ -533,7 +533,7 @@ mod tests {
             Ok(())
         })
         .unwrap();
-        assert_eq!(seen, vec![("root/screenshots.exe".into(), 0o755, "binary".into()), (long, 0o644, "text".into())]);
+        assert_eq!(seen, vec![("root/shotlet.exe".into(), 0o755, "binary".into()), (long, 0o644, "text".into())]);
         assert_eq!(utc_civil(1_700_000_000), (2023, 11, 14, 22, 13, 20));
     }
 }

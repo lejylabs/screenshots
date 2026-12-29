@@ -319,7 +319,7 @@ fn open_recipe(path: &Path) -> std::io::Result<std::fs::File> {
 pub fn run(args: &[OsString]) -> Result<()> {
     ensure!(
         args.len() == 3,
-        "Usage: screenshots workflow RECIPE INPUT OUTPUT"
+        "Usage: shotlet workflow RECIPE INPUT OUTPUT"
     );
     let destination = Path::new(&args[2]);
     app_core::ImageExportFormat::from_path(destination)?;
@@ -374,7 +374,7 @@ mod tests {
 
     #[test]
     fn recipe_replaced_with_fifo_is_opened_without_waiting_for_a_writer() {
-        const CHILD_PATH: &str = "SCREENSHOTS_WORKFLOW_FIFO_TEST_PATH";
+        const CHILD_PATH: &str = "SHOTLET_WORKFLOW_FIFO_TEST_PATH";
         if let Some(path) = std::env::var_os(CHILD_PATH) {
             let path = Path::new(&path);
             let opened = open_recipe(path).unwrap();
@@ -383,7 +383,7 @@ mod tests {
             return;
         }
         let root =
-            std::env::temp_dir().join(format!("screenshots-recipe-race-{}", uuid::Uuid::new_v4()));
+            std::env::temp_dir().join(format!("shotlet-recipe-race-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir(&root).unwrap();
         let path = root.join("recipe.json");
         std::fs::write(&path, b"regular at preflight").unwrap();

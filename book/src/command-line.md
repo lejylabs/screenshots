@@ -1,18 +1,18 @@
 # Command line
 
-The same program works without a window. `screenshots --help` lists every command. The installed copy is `screenshots.exe` in `%LOCALAPPDATA%\Programs\Screenshots`, unless you chose another folder; use its full path if Windows does not find it.
+The same program works without a window. `shotlet --help` lists every command. The installed copy is `shotlet.exe` in `%LOCALAPPDATA%\Programs\Shotlet`, unless you chose another folder; use its full path if Windows does not find it.
 
 ```sh
-screenshots list displays
-screenshots capture display DISPLAY_ID shot.png
-screenshots capture region DISPLAY_ID 20 30 640 480 area.png
-screenshots capture desktop everything.png
-screenshots image convert shot.png shot.webp --width 1280
-screenshots qr scan shot.png
-screenshots upload profile.json shot.png
+shotlet list displays
+shotlet capture display DISPLAY_ID shot.png
+shotlet capture region DISPLAY_ID 20 30 640 480 area.png
+shotlet capture desktop everything.png
+shotlet image convert shot.png shot.webp --width 1280
+shotlet qr scan shot.png
+shotlet upload profile.json shot.png
 ```
 
-Existing files are never replaced, and nothing is uploaded unless the command says so. `screenshots ocr` needs an installed `tesseract`, unlike the tool in the app.
+Existing files are never replaced, and nothing is uploaded unless the command says so. `shotlet ocr` needs an installed `tesseract`, unlike the tool in the app.
 
 ## Recipes
 
@@ -30,8 +30,8 @@ A recipe applies the same steps to any picture:
 ```
 
 ```sh
-screenshots workflow recipe.json input.png output.webp
-screenshots capture-task display DISPLAY_ID output.webp --recipe recipe.json --delay-ms 1500
+shotlet workflow recipe.json input.png output.webp
+shotlet capture-task display DISPLAY_ID output.webp --recipe recipe.json --delay-ms 1500
 ```
 
-Tasks, schedules, recording and library commands are described in the [technical reference](https://github.com/lejylabs/screenshots/blob/main/docs/README.md#command-line).
+Tasks, schedules, recording and library commands are described in the [technical reference](https://github.com/lejylabs/shotlet/blob/main/docs/README.md#command-line).

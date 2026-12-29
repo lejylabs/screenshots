@@ -1,7 +1,7 @@
 //! Isolated user installation/update verification; no user data or desktop writes.
 //! Port of the former `scripts/test-install-user.py`. Crashes are injected into the
-//! real `screenshots-install` binary through its debug-only failpoints.
-use screenshots_install::{self as install, InstallationLock, Outcome, TempDir, archive, executable_name, local_target, sha, sha_bytes};
+//! real `shotlet-install` binary through its debug-only failpoints.
+use shotlet_install::{self as install, InstallationLock, Outcome, TempDir, archive, executable_name, local_target, sha, sha_bytes};
 use serde_json::{Value, json};
 use std::{
     fs,
@@ -22,7 +22,7 @@ enum Extra {
 
 fn package(directory: &Path, version: &str, extra: Extra) -> PathBuf {
     let target = local_target().unwrap();
-    let name = format!("screenshots-{version}");
+    let name = format!("shotlet-{version}");
     let destination = directory.join(format!("{name}.tar.gz"));
     let binary = format!("synthetic executable {version}").into_bytes();
     let executable = executable_name(&target);
@@ -54,7 +54,7 @@ struct Env {
 }
 impl Env {
     fn new() -> Self {
-        let dir = TempDir::new("screenshots-install-test-").unwrap();
+        let dir = TempDir::new("shotlet-install-test-").unwrap();
         let directory = dir.path().to_path_buf();
         let root = directory.join("owned install");
         Self { _dir: dir, directory, root }
@@ -83,9 +83,9 @@ fn entries(path: &Path) -> Vec<String> {
 }
 /// Run the real binary with an injected failpoint; returns its exit code.
 fn child(failpoint: &str, args: &[&dyn AsRef<std::ffi::OsStr>]) -> i32 {
-    Command::new(env!("CARGO_BIN_EXE_screenshots-install"))
+    Command::new(env!("CARGO_BIN_EXE_shotlet-install"))
         .args(args.iter().map(|a| a.as_ref()))
-        .env("SCREENSHOTS_INSTALL_FAILPOINT", failpoint)
+        .env("SHOTLET_INSTALL_FAILPOINT", failpoint)
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .status()
@@ -360,7 +360,7 @@ fn os_lock_serializes_concurrent_upgrades_and_rechecks_version() {
         let _lock = InstallationLock::acquire(&env.root, false).unwrap();
         for archive in &archives {
             children.push(
-                Command::new(env!("CARGO_BIN_EXE_screenshots-install"))
+                Command::new(env!("CARGO_BIN_EXE_shotlet-install"))
                     .arg("install")
                     .arg(archive)
                     .arg(&env.root)
@@ -608,10 +608,10 @@ fn online_https_update_authenticates_before_artifact_download() {
     server.serve("/release.json.sig", vec![0u8; 64]);
     server.serve("/artifact.tar.gz", fs::read(&second).unwrap());
     let run = |args: &[&dyn AsRef<std::ffi::OsStr>]| {
-        Command::new(env!("CARGO_BIN_EXE_screenshots-install"))
+        Command::new(env!("CARGO_BIN_EXE_shotlet-install"))
             .args(args.iter().map(|a| a.as_ref()))
-            .env("SCREENSHOTS_INSTALL_TEST_ROOT_CERT", &authority)
-            .env("SCREENSHOTS_INSTALL_DEBUG_ERRORS", "1")
+            .env("SHOTLET_INSTALL_TEST_ROOT_CERT", &authority)
+            .env("SHOTLET_INSTALL_DEBUG_ERRORS", "1")
             .output()
             .unwrap()
     };

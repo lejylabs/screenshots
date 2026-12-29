@@ -11,20 +11,21 @@ dpkg-deb -R "$deb" "$work/root"
 version=$(sed -n 's/^Version: //p' "$work/root/DEBIAN/control")
 rm -r "$work/root/DEBIAN"
 summary="Native screenshot capture and sharing application"
-url=https://github.com/lejylabs/screenshots
-SOURCE_DATE_EPOCH=$(stat -c %Y "$work/root/usr/lib/screenshots/BUILD-INFO.json")
+url=https://shotlet.net
+SOURCE_DATE_EPOCH=$(stat -c %Y "$work/root/usr/lib/shotlet/BUILD-INFO.json")
 export SOURCE_DATE_EPOCH
 
 # Arch, CachyOS, Manjaro, EndeavourOS. pacman sorts 0.1.4nightly before 0.1.4 and does not know "~".
 arch=$work/arch
 cp -a "$work/root" "$arch"
 {
-  printf '%s = %s\n' pkgname screenshots pkgbase screenshots pkgver "${version//\~/}-1" pkgdesc "$summary" \
-    url "$url" builddate "$SOURCE_DATE_EPOCH" packager "Screenshots contributors" \
+  printf '%s = %s\n' pkgname shotlet pkgbase shotlet pkgver "${version//\~/}-1" pkgdesc "$summary" \
+    url "$url" builddate "$SOURCE_DATE_EPOCH" packager "Shotlet contributors" \
     size "$(du -sb "$arch" | cut -f1)" arch x86_64 license GPL-3.0-or-later
   for name in glibc gcc-libs libpipewire libx11 libxcb wayland libglvnd libxkbcommon libxkbcommon-x11 dbus ca-certificates; do
     echo "depend = $name"
   done
+  printf '%s = screenshots\n' conflict replaces
   echo "optdepend = vulkan-driver: faster drawing than OpenGL"
 } > "$arch/.PKGINFO"
 (
@@ -35,18 +36,20 @@ cp -a "$work/root" "$arch"
 )
 
 # Fedora and openSUSE. rpmbuild finds the libraries of the programs by itself, so the names fit both.
-cat > "$work/screenshots.spec" <<S
+cat > "$work/shotlet.spec" <<S
 %global debug_package %{nil}
 %global __os_install_post %{nil}
 %global _build_id_links none
 %global _binary_payload w19.zstdio
-Name: screenshots
+Name: shotlet
 Version: $version
 Release: 1
 Summary: $summary
 License: GPL-3.0-or-later
 URL: $url
 AutoProv: no
+Obsoletes: screenshots < 0.1.5
+Conflicts: screenshots
 Requires: ca-certificates
 Requires: libEGL.so.1()(64bit), libwayland-client.so.0()(64bit), libwayland-egl.so.1()(64bit)
 %description
@@ -55,13 +58,13 @@ $summary.
 cp -a "$work/root/." "%{buildroot}/"
 %files
 %defattr(-,root,root,-)
-/usr/bin/screenshots
-/usr/lib/screenshots
-/usr/share/applications/me.lejy.screenshots.desktop
-/usr/share/doc/screenshots
-/usr/share/icons/hicolor/64x64/apps/me.lejy.screenshots.png
+/usr/bin/shotlet
+/usr/lib/shotlet
+/usr/share/applications/net.shotlet.shotlet.desktop
+/usr/share/doc/shotlet
+/usr/share/icons/hicolor/*/apps/net.shotlet.shotlet.*
 S
-rpmbuild -bb --quiet --target x86_64 --define "_topdir $work/rpm" "$work/screenshots.spec"
+rpmbuild -bb --quiet --target x86_64 --define "_topdir $work/rpm" "$work/shotlet.spec"
 mv "$work"/rpm/RPMS/x86_64/*.rpm "$base.rpm"
 
 cd "$(dirname "$base")"

@@ -8,7 +8,7 @@ struct Fixture(PathBuf);
 impl Fixture {
     fn new() -> Self {
         let root = std::env::temp_dir().join(format!(
-            "screenshots-capture-task-cli-{}",
+            "shotlet-capture-task-cli-{}",
             uuid::Uuid::new_v4()
         ));
         std::fs::create_dir(&root).unwrap();
@@ -18,7 +18,7 @@ impl Fixture {
         self.0.join(name)
     }
     fn reject(&self, args: &[&OsStr], message: &str) {
-        let mut child = Command::new(env!("CARGO_BIN_EXE_screenshots"))
+        let mut child = Command::new(env!("CARGO_BIN_EXE_shotlet"))
             .arg("capture-task")
             .args(args)
             .env("HOME", self.path("home"))

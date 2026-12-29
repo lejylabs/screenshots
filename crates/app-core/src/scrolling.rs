@@ -355,7 +355,7 @@ mod tests {
     #[test]
     fn canceled_png_publication_removes_only_its_staging_output() {
         let root = std::env::temp_dir().join(format!(
-            "screenshots-scroll-publish-{}",
+            "shotlet-scroll-publish-{}",
             uuid::Uuid::new_v4()
         ));
         std::fs::create_dir(&root).unwrap();

@@ -30,7 +30,7 @@ struct Options<'a> {
 fn options(args: &[OsString], now: Timestamp, monotonic_now: Instant) -> Result<Options<'_>> {
     ensure!(
         args.len() >= 3 && args.len() % 2 == 1 && args[0] == "display",
-        "Usage: screenshots capture-sequence display ID DIRECTORY --count N --interval-ms MS [--start-at RFC3339] [--format png|jpeg|webp] [--jpeg-quality 1..100] [--webp-quality 1..100]"
+        "Usage: shotlet capture-sequence display ID DIRECTORY --count N --interval-ms MS [--start-at RFC3339] [--format png|jpeg|webp] [--jpeg-quality 1..100] [--webp-quality 1..100]"
     );
     let display_id = args[1].to_str().context("Display ID must be UTF-8")?;
     ensure!(
@@ -303,7 +303,7 @@ mod tests {
     impl Directory {
         fn new() -> Self {
             let path = std::env::temp_dir().join(format!(
-                "screenshots-sequence-schedule-{}",
+                "shotlet-sequence-schedule-{}",
                 uuid::Uuid::new_v4()
             ));
             std::fs::create_dir(&path).unwrap();
@@ -358,7 +358,7 @@ mod tests {
     #[test]
     fn valid_argument_boundaries_and_option_order_do_not_start_capture() {
         let root = std::env::temp_dir().join(format!(
-            "screenshots-sequence-options-{}",
+            "shotlet-sequence-options-{}",
             uuid::Uuid::new_v4()
         ));
         std::fs::create_dir(&root).unwrap();
@@ -984,7 +984,7 @@ mod tests {
     #[test]
     fn synthetic_frames_save_exact_pixels_and_release_before_wait() {
         let root = std::env::temp_dir().join(format!(
-            "screenshots-sequence-unit-{}",
+            "shotlet-sequence-unit-{}",
             uuid::Uuid::new_v4()
         ));
         std::fs::create_dir(&root).unwrap();
@@ -1036,7 +1036,7 @@ mod tests {
     #[test]
     fn save_collision_keeps_completed_images_and_existing_destination_bytes() {
         let root = std::env::temp_dir().join(format!(
-            "screenshots-sequence-collision-{}",
+            "shotlet-sequence-collision-{}",
             uuid::Uuid::new_v4()
         ));
         std::fs::create_dir(&root).unwrap();

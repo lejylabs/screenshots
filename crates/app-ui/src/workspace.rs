@@ -667,11 +667,12 @@ impl CaptureWorkspace {
                     .flex_1()
                     .min_w_0()
                     .h_full()
+                    .child(Icon::new(crate::ui::IconName::Shotlet).small().text_color(gpui::rgb(0xf0603a)))
                     .child(
                         div()
                             .text_sm()
                             .font_weight(gpui::FontWeight::SEMIBOLD)
-                            .child("screenshots"),
+                            .child("Shotlet"),
                     )
                     .child(
                         div()

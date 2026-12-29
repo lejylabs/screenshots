@@ -146,7 +146,7 @@ pub(crate) fn init() -> Option<LoggingGuard> {
     let (events, guard) = match start(directory) {
         Ok(value) => value,
         Err(_) => {
-            eprintln!("screenshots: application file logging is unavailable");
+            eprintln!("shotlet: application file logging is unavailable");
             return None;
         }
     };
@@ -158,7 +158,7 @@ pub(crate) fn init() -> Option<LoggingGuard> {
         .try_init()
         .is_err()
     {
-        eprintln!("screenshots: application file logging subscriber is unavailable");
+        eprintln!("shotlet: application file logging subscriber is unavailable");
         return None;
     }
     Some(guard)
@@ -188,7 +188,7 @@ fn start(
             worker_state.accepting.store(false, Ordering::SeqCst);
             if result.is_err() {
                 worker_state.failed.store(true, Ordering::Release);
-                eprintln!("screenshots: application file logging is unavailable");
+                eprintln!("shotlet: application file logging is unavailable");
             }
             let _ = done_sender.try_send(());
         })?;

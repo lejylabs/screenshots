@@ -80,18 +80,18 @@ provider interoperability and native resource/latency acceptance remain open.
 
 ## Headless credential setup
 
-`screenshots credentials target PROFILE_JSON` prints `{"target":"..."}` without
+`shotlet credentials target PROFILE_JSON` prints `{"target":"..."}` without
 contacting the store. The HTTPS profile must already contain a credential
 reference and may specify bearer/api_key/basic authentication.
 
-`screenshots credentials store PROFILE_JSON [--username NAME]` reads the secret
+`shotlet credentials store PROFILE_JSON [--username NAME]` reads the secret
 from nonterminal stdin only; no secret argument or echo prompt is accepted. Input
 is bounded to 8,192 bytes and must be UTF-8. One terminal LF or CRLF is removed;
 other controls remain subject to credential validation. Basic requires a username,
 which is trimmed on save. Other modes store the fixed nonsecret username `token`.
 Successful output is `{"stored":true,"profile_file_changed":false}`.
 
-`screenshots credentials remove PROFILE_JSON` explicitly deletes the scoped OS
+`shotlet credentials remove PROFILE_JSON` explicitly deletes the scoped OS
 entry and prints `{"removed":true,"profile_file_changed":false}`. The profile
 file is unchanged, so later uploads fail until a credential is restored or the
 reference is deliberately removed from the profile. No command uploads data.

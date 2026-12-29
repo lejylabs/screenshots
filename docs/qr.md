@@ -1,6 +1,6 @@
 # Explicit QR commands
 
-`screenshots qr generate TEXT OUTPUT_PNG` encodes 1–2048 UTF-8 bytes as one
+`shotlet qr generate TEXT OUTPUT_PNG` encodes 1–2048 UTF-8 bytes as one
 normal QR code with medium error correction. It writes an opaque black/white PNG
 with a four-module white quiet zone and four pixels per module. It supports
 normal QR versions 1–40; Micro QR is not advertised. Existing output files are
@@ -8,7 +8,7 @@ never replaced. Generation prints `format`, `width`, `height` and
 `error_correction:"M"` as JSON, without echoing
 the supplied text to logs.
 
-`screenshots link qr OUTPUT.png` provides a separate explicit
+`shotlet link qr OUTPUT.png` provides a separate explicit
 [upload-result input](upload-results.md): it reads one JSON object of at most
 8 KiB from nonterminal stdin, validates its `url` and optional
 `thumbnail`/`deletion` links, then encodes the canonical primary URL with the
@@ -17,7 +17,7 @@ an existing output. Batch NDJSON and nested `capture-task` results are not
 accepted. It neither uploads nor contacts, shortens, opens or copies any URL;
 the formatted text variants are `link format plain|markdown|html`.
 
-`screenshots qr scan INPUT` reads PNG, JPEG, WebP,
+`shotlet qr scan INPUT` reads PNG, JPEG, WebP,
 [supported truecolor BMP](bmp-input.md) or [supported classic TIFF](tiff-input.md)
 through the shared bounded image loader. It prints one JSON object containing
 `codes`, with `text` and
@@ -34,12 +34,12 @@ the scan-specific decoded limits below still apply. The TIFF input contract
 also accounts for its immutable snapshot and temporary decoder raster;
 generation remains PNG-only.
 
-`screenshots qr-region DISPLAY X Y WIDTH HEIGHT` captures one display-local
+`shotlet qr-region DISPLAY X Y WIDTH HEIGHT` captures one display-local
 rectangle directly into the same processor, without a screenshot file. See the
 [region analysis contract](region-analysis.md) for geometry/session restrictions
 and native verification limits. This does not add an editor action.
 
-`screenshots qr-portal-region display|window X Y WIDTH HEIGHT` explicitly selects
+`shotlet qr-portal-region display|window X Y WIDTH HEIGHT` explicitly selects
 one Linux portal source and scans a rectangle of its verified natural raster.
 It never treats portal logical position/size as physical monitor coordinates.
 The full frame uses the 256 MiB capture cap; the crop retains the 16 MiB and

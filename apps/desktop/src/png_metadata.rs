@@ -34,7 +34,7 @@ struct Inventory {
 }
 
 pub fn run(args: &[OsString]) -> Result<()> {
-    ensure!(args.len() == 1, "Usage: screenshots image metadata INPUT");
+    ensure!(args.len() == 1, "Usage: shotlet image metadata INPUT");
     let started = Instant::now();
     let path = Path::new(&args[0]);
     validate_file(&path.metadata().context("Could not inspect image input")?)?;

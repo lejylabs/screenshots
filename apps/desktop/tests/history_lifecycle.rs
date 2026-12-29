@@ -52,7 +52,7 @@ fn pages_trash_restore_purge_and_retention_survive_interrupted_commits() {
     assert!(!files[0].exists() && read(&renamed) == original);
     let shared_memory = Path::new("/dev/shm");
     let other = if cfg!(target_os = "linux") && shared_memory.is_dir() {
-        Fixture(shared_memory.join(format!("screenshots-transfer-{}", uuid::Uuid::new_v4())))
+        Fixture(shared_memory.join(format!("shotlet-transfer-{}", uuid::Uuid::new_v4())))
     } else {
         Fixture(f.path("other-volume"))
     };

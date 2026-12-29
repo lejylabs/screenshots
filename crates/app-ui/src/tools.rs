@@ -291,7 +291,7 @@ impl CaptureWorkspace {
         };
         if self.control.is_none() {
             // Started from the tray or a shortcut: say it on the desktop.
-            notify("screenshots", self.capture_status.clone(), cx);
+            notify("Shotlet", self.capture_status.clone(), cx);
         }
         self.show_notification(note, cx);
         self.finish_quit_if_idle(cx);

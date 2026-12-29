@@ -297,7 +297,7 @@ mod tests {
     impl Fixture {
         fn new() -> Self {
             let root = std::env::temp_dir()
-                .join(format!("screenshots-lossy-webp-{}", uuid::Uuid::new_v4()));
+                .join(format!("shotlet-lossy-webp-{}", uuid::Uuid::new_v4()));
             std::fs::create_dir(&root).unwrap();
             Self(root)
         }

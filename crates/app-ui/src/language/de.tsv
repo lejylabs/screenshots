@@ -40,8 +40,8 @@ Not copied	Nicht kopiert
 Copy	Kopieren
 Edit a copy	Kopie bearbeiten
 New screenshot	Neuer Screenshot
-Edit a copy — screenshots	Kopie bearbeiten — screenshots
-New screenshot — screenshots	Neuer Screenshot — screenshots
+Edit a copy — Shotlet	Kopie bearbeiten — Shotlet
+New screenshot — Shotlet	Neuer Screenshot — Shotlet
 Image transformation canceled	Bildänderung abgebrochen
 Select an existing mark to duplicate.	Wähle zum Duplizieren eine Markierung aus.
 The document already has 100 marks. Remove a mark before duplicating.	Es gibt schon 100 Markierungen. Entferne vor dem Duplizieren eine.
@@ -313,7 +313,7 @@ Add destination…	Ziel hinzufügen…
 Import ShareX uploader…	ShareX-Uploader importieren…
 Open screenshots folder	Screenshot-Ordner öffnen
 Check for updates	Nach Updates suchen
-Quit screenshots	screenshots beenden
+Quit Shotlet	Shotlet beenden
 Capture	Aufnehmen
 Tools	Werkzeuge
 App	App
@@ -703,7 +703,7 @@ Every file gets a random name.	Jede Datei bekommt einen zufälligen Namen.
 Links expire after the time your cloud allows. An expired token has to be entered again.	Links laufen nach der Zeit ab, die deine Cloud erlaubt. Ein abgelaufenes Token musst du neu eingeben.
 S3 storage	S3-Speicher
 FTP server	FTP-Server
-screenshots cloud	screenshots-Cloud
+Shotlet Cloud	Shotlet Cloud
 Connection	Verbindung
 FTPS (encrypted)	FTPS (verschlüsselt)
 SFTP (SSH)	SFTP (SSH)
@@ -850,7 +850,7 @@ Copy a color	Farbe kopieren
 Stop recording	Aufnahme beenden
 Open screenshot folder	Screenshot-Ordner öffnen
 Upload latest image	Letztes Bild hochladen
-Open screenshots	screenshots öffnen
+Open Shotlet	Shotlet öffnen
 {}: disabled	{}: aus
 {}: {} unavailable: {}	{}: {} nicht verfügbar: {}
 All global shortcuts disabled	Alle globalen Tastenkürzel sind aus
@@ -1343,8 +1343,8 @@ Give the theme a name of at most 40 characters	Gib dem Theme einen Namen mit hö
 At most 32 own themes can be saved	Es lassen sich höchstens 32 eigene Themes speichern
 The theme file is too large	Die Theme-Datei ist zu groß
 The theme must be a regular file	Das Theme muss eine normale Datei sein
-This is not a theme for screenshots: {}	Das ist kein Theme für screenshots: {}
-This theme needs a newer version of screenshots	Dieses Theme braucht eine neuere Version von screenshots
+This is not a theme for Shotlet: {}	Das ist kein Theme für Shotlet: {}
+This theme needs a newer version of Shotlet	Dieses Theme braucht eine neuere Version von Shotlet
 Unknown color: {}	Unbekannte Farbe: {}
 The color {} is missing	Die Farbe {} fehlt
 own themes	eigene Themes

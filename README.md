@@ -1,6 +1,11 @@
-# screenshots
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/logo/shotlet-logo-white.svg">
+    <img alt="Shotlet" height="64" src=".github/logo/shotlet-logo-dark.svg">
+  </picture>
+</h1>
 
-[![download][download badge]][releases] [![guide][guide badge]][guide] <a href="https://github.com/lejylabs/screenshots/actions/workflows/rust.yml"><img alt="CI" height="28" src="https://github.com/lejylabs/screenshots/actions/workflows/rust.yml/badge.svg?branch=main"></a> [![Windows 10 and 11][windows badge]][releases] [![license][license badge]](LICENSE) ![rust 1.100][rust badge] [![Ko-fi][kofi badge]][kofi]
+[![download][download badge]][releases] [![guide][guide badge]][guide] <a href="https://github.com/lejylabs/shotlet/actions/workflows/rust.yml"><img alt="CI" height="28" src="https://github.com/lejylabs/shotlet/actions/workflows/rust.yml/badge.svg?branch=main"></a> [![Windows 10 and 11][windows badge]][releases] [![license][license badge]](LICENSE) ![rust 1.100][rust badge] [![Ko-fi][kofi badge]][kofi]
 
 A fast, open-source screenshot tool for Windows: capture, annotate, copy, save and share, without an account and without anything running in the background that you did not ask for. Written in Rust with a native, GPU-drawn interface.
 
@@ -16,8 +21,8 @@ Windows 11, or Windows 10 version 2004 and later, 64-bit (x64). Pick one file fr
 
 | File | For |
 | --- | --- |
-| `screenshots-windows-x64-setup.exe` | Installs for your user account, no administrator rights needed |
-| `screenshots-windows-x64.exe` | Runs from any folder, installs nothing |
+| `shotlet-windows-x64-setup.exe` | Installs for your user account, no administrator rights needed |
+| `shotlet-windows-x64.exe` | Runs from any folder, installs nothing |
 
 Both contain the same program, share the same settings and update themselves the same way. The files do not have a Windows code-signing certificate yet, so SmartScreen may warn about the first download. Updates are checked against a signing key built into the app.
 
@@ -45,7 +50,7 @@ These work everywhere in Windows and can be changed under **Settings → Shortcu
 | `Ctrl+Shift+R` | Quick region: the same, with its own setting for what happens afterwards |
 | `Ctrl+Shift+S` | Primary display |
 
-The tray icon takes a new screenshot with one click, opens the window with a double click and shows the menu with a right click. The [guide](https://lejylabs.github.io/screenshots/shortcuts.html) lists the keys for selecting and editing.
+The tray icon takes a new screenshot with one click, opens the window with a double click and shows the menu with a right click. The [guide](https://lejylabs.github.io/shotlet/shortcuts.html) lists the keys for selecting and editing.
 
 ## Privacy
 
@@ -77,9 +82,9 @@ You need [Rust](https://rustup.rs) (the pinned version installs itself), [Git LF
 
 ```sh
 git lfs install
-git clone https://github.com/lejylabs/screenshots
-cd screenshots
-cargo run --locked --release -p screenshots
+git clone https://github.com/lejylabs/shotlet
+cd shotlet
+cargo run --locked --release -p shotlet
 ```
 
 System packages for Linux, tests and the project layout are described in the [development guide](book/src/development.md).
@@ -93,12 +98,12 @@ Bug reports and pull requests are welcome. Please include the version from the s
 [GNU General Public License, version 3 or later](LICENSE): you may use, change and share this app, and whoever passes on a changed version has to publish its source code under the same license. Versions up to 0.1.0 were released under the MIT License. Bundled components are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 [download badge]: .github/badges/download.svg
-[releases]: https://github.com/lejylabs/screenshots/releases
+[releases]: https://github.com/lejylabs/shotlet/releases
 [guide badge]: .github/badges/guide.svg
-[guide]: https://lejylabs.github.io/screenshots/
+[guide]: https://lejylabs.github.io/shotlet/
 [windows badge]: .github/badges/windows.svg
 [license badge]: .github/badges/license.svg
 [rust badge]: .github/badges/rust.svg
 [kofi badge]: .github/badges/kofi.svg
 [kofi]: https://ko-fi.com/lejy
-[issues]: https://github.com/lejylabs/screenshots/issues
+[issues]: https://github.com/lejylabs/shotlet/issues

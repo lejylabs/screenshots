@@ -3,7 +3,7 @@
 Run an explicit saved recipe without opening the desktop application:
 
 ```sh
-screenshots workflow recipe.json input.png output.webp
+shotlet workflow recipe.json input.png output.webp
 ```
 
 All three paths are native command-line paths. Relative paths resolve from the

@@ -7,9 +7,9 @@ and bounds are revalidated. Finite modes accept the negotiated raster itself;
 they do not infer physical monitor coordinates or silently resize a selection.
 
 ```sh
-screenshots record portal-display OUTPUT.mkv --seconds 2 --fps 5 --width 1920 --height 1080
-screenshots record portal-window OUTPUT.gif --seconds 2 --fps 5 --width 1280 --height 720
-screenshots scroll-capture-portal window OUTPUT.png --width 1280 --height 720 --frames 4 --interval-ms 500
+shotlet record portal-display OUTPUT.mkv --seconds 2 --fps 5 --width 1920 --height 1080
+shotlet record portal-window OUTPUT.gif --seconds 2 --fps 5 --width 1280 --height 720
+shotlet scroll-capture-portal window OUTPUT.png --width 1280 --height 720 --frames 4 --interval-ms 500
 ```
 
 The normal recorder's explicit audio options remain available; no microphone or

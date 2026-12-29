@@ -12,7 +12,7 @@ unsafe extern "system" {
 fn main() {
     let mode = std::env::args().nth(1).expect("owned fixture mode");
     assert_ne!(mode, "__forbidden_child", "job allowed a second process");
-    let encoded = std::env::var("SCREENSHOTS_NATIVE_CAPTURE_PIPE").expect("owned test channel");
+    let encoded = std::env::var("SHOTLET_NATIVE_CAPTURE_PIPE").expect("owned test channel");
     let parts: Vec<_> = encoded.split(':').collect();
     assert!(parts.len() == 5 && parts[0] == "v1");
     let parent: u32 = parts[3].parse().unwrap();
