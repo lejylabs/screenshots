@@ -3934,7 +3934,10 @@ impl Render for RedactionEditor {
         });
         self.offered = outlined.filter(|_| picking && self.edits.crop.is_none() && self.drag.is_none());
         let adjustable = self.tool == Tool::Crop && self.edits.crop.is_some();
+        #[cfg(target_os = "windows")]
         let spans = self.spanning.is_some();
+        #[cfg(not(target_os = "windows"))]
+        let spans = false;
         let result = crop_preview.unwrap_or(whole);
         let view_state = toolbar::ViewState {
             scale,
