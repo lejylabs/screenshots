@@ -13,6 +13,12 @@ The Windows app updates itself from this repository's GitHub releases. It trusts
 if `release.json` is signed with the key whose public half is compiled in from
 `config/update-public-key.txt`. Linux and macOS check the same releases and open the download page.
 
+## winget
+
+The **Winget** workflow offers every regular version to `microsoft/winget-pkgs` as `lejylabs.Shotlet` after its release
+is published. It needs the repository secret `WINGET_GITHUB_TOKEN`, a classic GitHub token with only the scope
+`public_repo`, and does nothing until Microsoft has accepted a first version, which is submitted by hand.
+
 ## The signing key
 
 `release-keys/update-private.pk8` is ignored by Git. Keep an offline backup. If it is lost, installed

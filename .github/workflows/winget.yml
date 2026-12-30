@@ -1,0 +1,50 @@
+# Offers every published version to winget: opens a pull request in microsoft/winget-pkgs.
+# Needs the secret WINGET_GITHUB_TOKEN, a classic GitHub token with only the scope public_repo; its
+# account holds the fork. Without the secret, or before Microsoft has accepted the first version, which
+# is submitted by hand, it does nothing.
+name: Winget
+
+on:
+  # A release made by a workflow does not start others, so this follows the workflow itself.
+  workflow_run:
+    workflows: [Release build]
+    types: [completed]
+    branches: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Published version, such as v0.1.7"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  submit:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TAG: ${{ inputs.tag || github.event.workflow_run.head_branch }}
+    steps:
+      - name: Check whether there is something to submit
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WINGET_TOKEN: ${{ secrets.WINGET_GITHUB_TOKEN }}
+        run: |
+          skip() { echo "::notice::Not submitted: $1"; exit 0; }
+          [ -n "$WINGET_TOKEN" ] || skip "the secret WINGET_GITHUB_TOKEN is missing"
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || skip "$TAG is not a regular version"
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null || skip "$TAG is not published"
+          gh api repos/microsoft/winget-pkgs/contents/manifests/l/lejylabs/Shotlet > /dev/null ||
+            skip "winget does not list Shotlet yet"
+          echo "submit=true" >> "$GITHUB_OUTPUT"
+
+      - if: steps.check.outputs.submit == 'true'
+        uses: vedantmgoyal9/winget-releaser@b7370d4d152efdce803a26cc6ca9eee58cb2ad54 # v2
+        with:
+          identifier: lejylabs.Shotlet
+          installers-regex: '^shotlet-windows-x64-setup\.exe$'
+          release-tag: ${{ env.TAG }}
+          token: ${{ secrets.WINGET_GITHUB_TOKEN }}

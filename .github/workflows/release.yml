@@ -112,12 +112,21 @@ jobs:
         run: rustup toolchain install --no-self-update
       # No dependency cache: a release must not contain anything restored from another run.
       # The setup tool builds beside the program, whose final link uses only one core.
+      # A fresh Windows lacks VCRUNTIME140.dll, so the C runtime becomes part of the program.
       - name: Build the program and the setup tool
+        env:
+          RUSTFLAGS: -C target-feature=+crt-static
         run: |
           cargo build --locked -p xtask &
           tool=$!
           cargo build --locked --release -p shotlet
           wait "$tool"
+      - name: Check that it needs no Visual C++ runtime
+        run: |
+          if grep -aiqE '(vcruntime|msvcp)140[_0-9a-z]*\.dll' target/release/shotlet.exe; then
+            echo "::error::shotlet.exe needs the Visual C++ runtime, which a fresh Windows does not have"
+            exit 1
+          fi
       - name: Check that it starts and reports its version
         env:
           VERSION: ${{ needs.check.outputs.version }}
