@@ -103,7 +103,8 @@ switched on; turning that off leads back to the next regular version.
 
 A nightly is named after the version it was built on top of, the day and the workflow run:
 `0.1.0-alpha.5.nightly.20261228.42` comes after `0.1.0-alpha.5` and before `0.1.0-alpha.6`. After
-the release `0.1.0` it is `0.1.1-nightly.20261228.42`. The app shows this version at the bottom left
+the release `0.1.0` it is `0.1.1-nightly.20261228.42`. If `0.1.1` is already entered but not tagged yet,
+the name is the same, so the finished `0.1.1` is offered to nightly users too. The app shows this version at the bottom left
 and puts it into a new bug report, and `git show v<version>` finds the commit. The seven newest
 nightly releases stay online; the tags are kept.
 

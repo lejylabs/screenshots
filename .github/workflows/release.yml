@@ -65,11 +65,17 @@ jobs:
             fi
             nightly=false
           else
-            # Follows the version it was built on top of; see Version in crates/app-core/src/update.rs.
+            # Comes after the last release and before the next one; see Version in
+            # crates/app-core/src/update.rs. A version without a tag is still being prepared.
             build="nightly.$(date -u +%Y%m%d).$GITHUB_RUN_NUMBER"
             case "$version" in
               *-*) version="$version.$build" ;;
-              *) version="${version%.*}.$((${version##*.} + 1))-$build" ;;
+              *)
+                if git rev-parse --verify --quiet "refs/tags/v$version" > /dev/null; then
+                  version="${version%.*}.$((${version##*.} + 1))"
+                fi
+                version="$version-$build"
+                ;;
             esac
             nightly=true
           fi
