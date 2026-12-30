@@ -1,6 +1,6 @@
 name: Release build
 
-# Builds Windows, Linux and macOS packages for a version tag (pushed, or created by publish-version.yml), and a nightly of main when somebody starts
+# Builds Windows, Linux and macOS packages for a version tag, and a nightly of main when somebody starts
 # this workflow: gh workflow run release.yml --ref main. Nothing starts it by itself.
 # GitHub often has no free macOS runner, so that build has three attempts. If all fail, the release
 # contains Windows and Linux only and the run shows a warning. Nightlies are published
