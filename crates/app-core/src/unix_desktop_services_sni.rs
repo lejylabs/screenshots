@@ -96,7 +96,8 @@ fn properties(id: i32, look: &TrayLook) -> PropMap {
     let Some(entry) = entry(id) else {
         return map;
     };
-    map.insert("visible".into(), value(true));
+    let visible = !matches!(entry.row, Row::Entry(command, _) if !look.menu.visible(*command));
+    map.insert("visible".into(), value(visible));
     let (name, enabled) = match entry.row {
         Row::Separator => {
             map.insert("type".into(), value("separator".to_owned()));
@@ -556,6 +557,12 @@ mod tests {
     #[test]
     fn only_enabled_entries_can_be_invoked() {
         let mut look = TrayLook::default();
+        let update = id_of(TrayCommand::Update);
+        assert_eq!(properties(update, &look)["visible"].0.as_i64(), Some(0));
+        let mut found = TrayLook::default();
+        found.menu.update = true;
+        assert_eq!(properties(update, &found)["visible"].0.as_i64(), Some(1));
+        assert_eq!(action(update, &found), Some(TrayCommand::Update));
         let repeat = id_of(TrayCommand::RepeatRegion);
         assert_eq!(action(repeat, &look), None);
         look.menu.region = true;

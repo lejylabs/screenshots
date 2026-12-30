@@ -64,6 +64,8 @@ pub(crate) const MENU: &[Row] = &[
     Entry(TrayCommand::Show, "Open Shotlet"),
     Entry(TrayCommand::OpenFolder, "Open screenshot folder"),
     Entry(TrayCommand::Settings, "Settings"),
+    // Only shown while there is one.
+    Entry(TrayCommand::Update, "Update available"),
     Separator,
     Entry(TrayCommand::Quit, "Quit"),
 ];
@@ -83,9 +85,15 @@ pub struct TrayMenuState {
     pub edits: bool,
     /// Whether a running recording is paused.
     pub recording: Option<bool>,
+    /// A new version waits for a decision.
+    pub update: bool,
 }
 
 impl TrayMenuState {
+    pub(crate) fn visible(self, command: TrayCommand) -> bool {
+        command != TrayCommand::Update || self.update
+    }
+
     pub(crate) fn enabled(self, command: TrayCommand) -> bool {
         match command {
             TrayCommand::EditLatest
@@ -100,6 +108,7 @@ impl TrayMenuState {
             | TrayCommand::OpenFolder
             | TrayCommand::Show
             | TrayCommand::Settings
+            | TrayCommand::Update
             | TrayCommand::Quit => true,
             TrayCommand::StopRecording | TrayCommand::PauseRecording => self.recording.is_some(),
             TrayCommand::RepeatRegion => self.region && self.recording.is_none(),
@@ -135,6 +144,9 @@ mod tests {
         state.recording = Some(false);
         assert!(!state.enabled(TrayCommand::EditRegion) && !state.enabled(TrayCommand::RecordVideo));
         assert!(state.enabled(TrayCommand::StopRecording) && state.enabled(TrayCommand::Show));
+        assert!(!state.visible(TrayCommand::Update) && state.visible(TrayCommand::Show));
+        state.update = true;
+        assert!(state.visible(TrayCommand::Update));
     }
 
     #[test]

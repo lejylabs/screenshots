@@ -155,12 +155,99 @@ fn exchange(name: &str, download: &[u8], ended: Option<bool>, confirms: bool) ->
 fn a_working_update_stays_and_a_broken_one_is_undone() {
     let installed = Some(UpdateOutcome::Installed("0.2.0".into()));
     let undone = Some(UpdateOutcome::RolledBack("0.2.0".into()));
+    let blocked = Some(UpdateOutcome::Blocked("0.2.0".into()));
     let run = |list: &[&str]| list.iter().map(|name| (*name).to_owned()).collect::<Vec<_>>();
     assert_eq!(exchange("works", b"new", None, true), ("new".into(), run(&["new"]), installed));
     // Crashes before its window appears.
-    assert_eq!(exchange("crash", b"new", Some(false), false), ("old".into(), run(&["new", "old"]), undone.clone()));
+    assert_eq!(exchange("crash", b"new", Some(false), false), ("old".into(), run(&["new", "old"]), undone));
     // Changed on disk after the download was checked: never started.
-    assert_eq!(exchange("changed", b"bad", None, false), ("old".into(), run(&["old"]), undone));
+    assert_eq!(exchange("changed", b"bad", None, false), ("old".into(), run(&["old"]), blocked));
+}
+
+#[cfg(target_os = "windows")]
+#[test]
+fn a_locked_program_keeps_the_download_and_blames_no_version() {
+    use std::os::windows::fs::OpenOptionsExt as _;
+    let folder = folder("locked");
+    let files = Files::beside(&folder.join("shotlet.exe")).unwrap();
+    fs::write(&files.program, "old").unwrap();
+    fs::write(&files.download, "new").unwrap();
+    let state = folder.join("updates.json");
+    UpdateState::change_at(&state, |state| state.pending = Some("0.2.0".into())).unwrap();
+    // Readable for others, but neither replaced nor deleted: like a virus scanner.
+    let lock = fs::OpenOptions::new().read(true).share_mode(1).open(&files.program).unwrap();
+    let moment = Duration::from_millis(300);
+    let started = RefCell::new(0);
+    replace(&files, 3, &sha(b"new"), &state, moment, moment, |_| {
+        *started.borrow_mut() += 1;
+        Ok(Fake(None))
+    })
+    .unwrap();
+    drop(lock);
+    assert_eq!((*started.borrow(), fs::read(&files.program).unwrap()), (1, b"old".to_vec()));
+    assert_eq!(fs::read(&files.download).unwrap(), b"new");
+    assert_eq!(UpdateState::load_at(&state).skipped, None);
+    assert_eq!(UpdateState::started_at(&state, "0.1.0").unwrap(), Some(UpdateOutcome::Blocked("0.2.0".into())));
+    assert_eq!(UpdateState::started_at(&state, "0.1.0").unwrap(), None);
+    fs::remove_dir_all(folder).unwrap();
+}
+
+#[test]
+fn a_finished_download_is_found_again_and_any_other_removed() {
+    let folder = folder("found");
+    let files = Files::beside(&folder.join("shotlet.exe")).unwrap();
+    let offer = || {
+        let program = ReleaseArtifact { target: "t".into(), file: "a.exe".into(), size: 3, sha256: sha(b"new") };
+        Some(AvailableUpdate { program: Some(program), ..AvailableUpdate::synthetic("0.2.0", "") })
+    };
+    assert!(with_download(offer(), &files).unwrap().ready().is_none());
+    fs::write(&files.download, "new").unwrap();
+    let found = with_download(offer(), &files).unwrap();
+    assert_eq!(found.ready().unwrap().version, "0.2.0");
+    assert!(files.download.exists());
+    // Interrupted, or of a version that has been replaced since.
+    fs::write(&files.download, "ne").unwrap();
+    assert!(with_download(offer(), &files).unwrap().ready().is_none());
+    assert!(!files.download.exists());
+    fs::write(&files.download, "new").unwrap();
+    assert!(with_download(None, &files).is_none() && !files.download.exists());
+    fs::remove_dir_all(folder).unwrap();
+}
+
+#[test]
+fn a_compressed_program_is_unpacked_within_its_announced_size() {
+    let folder = folder("packed");
+    let path = folder.join("program");
+    let program: Vec<u8> = (0..200_000u32).flat_map(|number| (number / 7).to_le_bytes()).collect();
+    let mut encoder = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::best());
+    encoder.write_all(&program).unwrap();
+    let packed = encoder.finish().unwrap();
+    assert!(packed.len() < program.len());
+    let receive = |bytes: &[u8], size: usize, packed: bool| -> Result<()> {
+        let mut file = Receiver::new(fs::File::create(&path)?, size as u64, packed);
+        for part in bytes.chunks(777) {
+            file.write(part)?;
+        }
+        file.finish()
+    };
+    receive(&packed, program.len(), true).unwrap();
+    assert!(matches(&path, program.len() as u64, &sha(&program)).unwrap());
+    receive(&program, program.len(), false).unwrap();
+    assert!(matches(&path, program.len() as u64, &sha(&program)).unwrap());
+    let mut changed = packed.clone();
+    let middle = changed.len() / 2;
+    changed[middle] ^= 0xff;
+    let too_long = [&packed[..], b"more"].concat();
+    for (bytes, size) in [
+        (&packed[..], program.len() - 1),
+        (&packed[..packed.len() - 9], program.len()),
+        (&changed, program.len()),
+        (&too_long, program.len()),
+        (b"no gzip", program.len()),
+    ] {
+        assert_eq!(receive(bytes, size, true).unwrap_err().to_string(), DAMAGED);
+    }
+    fs::remove_dir_all(folder).unwrap();
 }
 
 #[test]

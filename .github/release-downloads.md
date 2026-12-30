@@ -11,7 +11,7 @@
 | `aarch64-apple-darwin.pkg` | macOS on Apple Silicon, preview |
 | `aarch64-apple-darwin.app.tar.gz` | macOS on Apple Silicon, preview: the app without an installer |
 
-On Windows an installed alpha offers this update itself. `release.json` and `release.json.sig` are only needed by the updater, the `.sha256` files are checksums.
+On Windows an installed alpha offers this update itself. `release.json`, `release.json.sig` and the `.exe.gz` are only needed by the updater, the `.sha256` files are checksums.
 
 ## Code signing policy
 

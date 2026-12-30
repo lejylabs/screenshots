@@ -750,6 +750,8 @@ Updated	Aktualisiert
 Updated to version {}. Click to hide.	Auf Version {} aktualisiert. Klicken blendet das aus.
 Update to {} undone	Update auf {} zurückgenommen
 Version {} did not work here, so the previous version was kept. Click to hide.	Version {} lief hier nicht, deshalb blieb die vorherige. Klicken blendet das aus.
+Update to {} postponed	Update auf {} verschoben
+Version {} could not be installed because its file was blocked or changed. The previous version was kept, please try again. Click to hide.	Version {} konnte nicht installiert werden, weil ihre Datei gesperrt oder verändert war. Die vorherige Version blieb, versuch es bitte noch einmal. Klicken blendet das aus.
 Update available	Update verfügbar
 Downloading update… {} %	Update wird geladen… {} %
 Restart to update	Für Update neu starten
@@ -759,7 +761,7 @@ Installed: {}	Installiert: {}
 Show update	Update zeigen
 Check now	Jetzt suchen
 Check automatically	Automatisch suchen
-Asks GitHub when the app starts, then at most once a day. Nothing is downloaded or installed without you.	Fragt GitHub beim Start der App und danach höchstens einmal am Tag. Ohne dich wird nichts geladen oder installiert.
+Asks GitHub when the window first opens or after a capture, then at most once a day. Nothing is downloaded or installed without you.	Fragt GitHub beim ersten Öffnen des Fensters oder nach einer Aufnahme und danach höchstens einmal am Tag. Ohne dich wird nichts geladen oder installiert.
 Check for updates automatically	Automatisch nach Updates suchen
 Nightly builds	Nightly-Versionen
 Also offer the newest state of development, up to once a day. Nobody has tried these builds before you. After switching this off, you stay on the installed build until a newer regular version appears.	Auch den neuesten Entwicklungsstand anbieten, höchstens einmal am Tag. Diese Versionen hat vor dir niemand ausprobiert. Nach dem Ausschalten bleibt die installierte Version, bis eine neuere reguläre erscheint.

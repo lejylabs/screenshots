@@ -37,9 +37,12 @@ CloseApplications=no
 ; Tells running programs about the new PATH, so that a newly opened terminal finds shotlet.
 ChangesEnvironment=yes
 SetupIconFile=shotlet.ico
-WizardStyle=modern
+; Light or dark like Windows. The images fit both; without the second line of each, dark mode shows those of Inno Setup.
+WizardStyle=modern dynamic
 WizardImageFile=setup-wizard-large-100.bmp,setup-wizard-large-200.bmp
-WizardSmallImageFile=setup-wizard-small-100.bmp,setup-wizard-small-150.bmp,setup-wizard-small-200.bmp
+WizardImageFileDynamicDark=setup-wizard-large-100.bmp,setup-wizard-large-200.bmp
+WizardSmallImageFile=..\linux\hicolor\64.png,..\linux\hicolor\128.png
+WizardSmallImageFileDynamicDark=..\linux\hicolor\64.png,..\linux\hicolor\128.png
 Compression=lzma2/max
 SolidCompression=yes
 OutputBaseFilename=shotlet-setup

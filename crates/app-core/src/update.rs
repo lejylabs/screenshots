@@ -186,9 +186,17 @@ pub struct AvailableUpdate {
     /// Plain text from the release page; not covered by the signature.
     pub notes: String,
     program: Option<ReleaseArtifact>,
+    /// The same program, compressed for the transfer.
+    packed: Option<ReleaseArtifact>,
+    ready: Option<ReadyUpdate>,
 }
 
 impl AvailableUpdate {
+    /// Downloaded before the last quit and still intact, so it only needs the restart.
+    pub fn ready(&self) -> Option<&ReadyUpdate> {
+        self.ready.as_ref()
+    }
+
     pub fn page(&self) -> String {
         format!("https://github.com/{REPOSITORY}/releases/tag/v{}", self.version)
     }
@@ -201,7 +209,13 @@ impl AvailableUpdate {
 
     #[doc(hidden)]
     pub fn synthetic(version: &str, notes: &str) -> Self {
-        Self { version: version.into(), notes: notes.into(), program: None }
+        Self { version: version.into(), notes: notes.into(), program: None, packed: None, ready: None }
+    }
+
+    #[doc(hidden)]
+    pub fn synthetic_ready(version: &str, notes: &str) -> Self {
+        let ready = ReadyUpdate { version: version.into(), size: 1, sha256: String::new() };
+        Self { ready: Some(ready), ..Self::synthetic(version, notes) }
     }
 }
 
@@ -326,7 +340,7 @@ fn file_url(version: &str, file: &str) -> String {
 /// Blocking. None means this version is the newest one.
 pub fn check_for_update(channel: UpdateChannel) -> Result<Option<AvailableUpdate>> {
     let current = Version::parse(crate::version()).context("This build has no release version")?;
-    run(async move {
+    let found = run(async move {
         let client = client()?;
         let list = format!("https://api.github.com/repos/{REPOSITORY}/releases?per_page=20");
         let listed = serde_json::from_slice(&fetch(&client, &list, 4 * 1024 * 1024).await?)
@@ -339,12 +353,35 @@ pub fn check_for_update(channel: UpdateChannel) -> Result<Option<AvailableUpdate
         let manifest = ReleaseManifest::verified(&manifest, &signature, found.key())?;
         // Otherwise an old signed release could be offered under a new name.
         ensure!(manifest.version == version, "The update does not match its release");
-        let program = manifest
-            .artifacts
-            .into_iter()
-            .find(|artifact| artifact.target == TARGET);
-        Ok(Some(AvailableUpdate { version, notes, program }))
-    })
+        let artifact = |target| manifest.artifacts.iter().find(|artifact| artifact.target == target).cloned();
+        let (program, packed) = (artifact(TARGET), artifact(PACKED_TARGET));
+        Ok(Some(AvailableUpdate { version, notes, program, packed, ready: None }))
+    })?;
+    let program = std::env::current_exe()?;
+    if replaceable(&program).is_err() {
+        return Ok(found);
+    }
+    Ok(with_download(found, &Files::beside(&program)?))
+}
+
+/// Finds a finished download again after a restart. Anything else in its place is of no more use.
+fn with_download(mut found: Option<AvailableUpdate>, files: &Files) -> Option<AvailableUpdate> {
+    if !files.download.exists() {
+        return found;
+    }
+    if let Some(update) = &mut found
+        && let Some(program) = &update.program
+        && matches(&files.download, program.size, &program.sha256).unwrap_or(false)
+    {
+        update.ready = Some(ReadyUpdate {
+            version: update.version.clone(),
+            size: program.size,
+            sha256: program.sha256.clone(),
+        });
+    } else {
+        let _ = fs::remove_file(&files.download);
+    }
+    found
 }
 
 const TARGET: &str = if cfg!(all(target_os = "windows", target_arch = "x86_64")) {
@@ -352,6 +389,9 @@ const TARGET: &str = if cfg!(all(target_os = "windows", target_arch = "x86_64"))
 } else {
     ""
 };
+/// The program as gzip. An entry of its own, because versions up to 0.1.8 refuse unknown fields but
+/// pass over unknown targets. They take the uncompressed file.
+const PACKED_TARGET: &str = "x86_64-pc-windows-msvc+gzip";
 
 /// Files beside the program: the download, and the previous program that performs the replacement.
 struct Files {
@@ -400,6 +440,58 @@ fn matches(file: &Path, size: u64, sha256: &str) -> Result<bool> {
     Ok(decode_hex(sha256).is_some_and(|expected| digest.finalize()[..] == expected[..]))
 }
 
+/// Refuses to write more than was announced, however much a compressed file unpacks to.
+struct Limited {
+    file: fs::File,
+    left: u64,
+}
+impl Write for Limited {
+    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+        if bytes.len() as u64 > self.left {
+            return Err(std::io::ErrorKind::InvalidData.into());
+        }
+        let count = self.file.write(bytes)?;
+        self.left -= count as u64;
+        Ok(count)
+    }
+    fn flush(&mut self) -> std::io::Result<()> {
+        self.file.flush()
+    }
+}
+
+/// Writes the program while it arrives, so that neither form of it is held in memory.
+enum Receiver {
+    Plain(Limited),
+    Packed(Box<flate2::write::GzDecoder<Limited>>),
+}
+impl Receiver {
+    fn new(file: fs::File, size: u64, packed: bool) -> Self {
+        let file = Limited { file, left: size };
+        if packed { Self::Packed(Box::new(flate2::write::GzDecoder::new(file))) } else { Self::Plain(file) }
+    }
+    fn write(&mut self, bytes: &[u8]) -> Result<()> {
+        match self {
+            Self::Plain(file) => file.write_all(bytes),
+            Self::Packed(file) => file.write_all(bytes),
+        }
+        .map_err(not_saved)
+    }
+    fn finish(self) -> Result<()> {
+        let file = match self {
+            Self::Plain(file) => file,
+            Self::Packed(file) => file.finish().map_err(not_saved)?,
+        };
+        file.file.sync_all().map_err(not_saved)
+    }
+}
+
+const DAMAGED: &str = "The download is damaged; please try again";
+fn not_saved(error: std::io::Error) -> anyhow::Error {
+    use std::io::ErrorKind::{InvalidData, InvalidInput, UnexpectedEof, WriteZero};
+    let damaged = matches!(error.kind(), InvalidData | InvalidInput | UnexpectedEof | WriteZero);
+    anyhow::Error::new(error).context(if damaged { DAMAGED } else { "Could not save the download" })
+}
+
 /// Blocking. Leaves nothing behind when it fails or is canceled.
 pub fn download_update(
     update: &AvailableUpdate,
@@ -409,25 +501,27 @@ pub fn download_update(
     update.can_install()?;
     let artifact = update.program.clone().context("No download for this system")?;
     let files = Files::beside(&std::env::current_exe()?)?;
+    // The signature covers the size and digest of the unpacked program, which are checked below.
+    let transfer = update.packed.as_ref().unwrap_or(&artifact);
     let result = run(async {
-        let mut file = fs::File::create(&files.download)
+        let file = fs::File::create(&files.download)
             .context("The program folder is not writable; please download the new version yourself")?;
-        let mut response = open(&client()?, &file_url(&update.version, &artifact.file)).await?;
+        let mut file = Receiver::new(file, artifact.size, update.packed.is_some());
+        let mut response = open(&client()?, &file_url(&update.version, &transfer.file)).await?;
         let mut done = 0;
         while let Some(chunk) = response.chunk().await.context("The connection was interrupted")? {
             ensure!(!canceled.load(Atomic::Relaxed), "Download canceled");
             done += chunk.len() as u64;
-            ensure!(done <= artifact.size, "The download is larger than announced");
-            file.write_all(&chunk).context("Could not save the download")?;
-            progress.report(done, artifact.size);
+            ensure!(done <= transfer.size, "The download is larger than announced");
+            file.write(&chunk)?;
+            progress.report(done, transfer.size);
         }
-        file.sync_all()?;
-        Ok(())
+        file.finish()
     })
     .and_then(|()| {
         ensure!(
             matches(&files.download, artifact.size, &artifact.sha256)?,
-            "The download is damaged; please try again"
+            "{DAMAGED}"
         );
         Ok(ReadyUpdate {
             version: update.version.clone(),
@@ -452,6 +546,7 @@ pub fn install_update(ready: &ReadyUpdate) -> Result<()> {
     UpdateState::change(|state| {
         state.pending = Some(ready.version.clone());
         state.failed = None;
+        state.blocked = None;
     })?;
     let started = detached(&files.previous)
         .arg(FINISH)
@@ -495,8 +590,7 @@ pub fn try_finish_update(arguments: &[OsString]) -> Result<bool> {
     ensure!(files.previous == std::env::current_exe()?, "Invalid update request");
     let state = UpdateState::path()?;
     if !wait_for_exit(process, Duration::from_secs(300)) {
-        // The app is still busy; keep it as it is.
-        let _ = fs::remove_file(&files.download);
+        // The app is still busy; keep it as it is. The next check offers the download again.
         UpdateState::change_at(&state, |state| state.pending = None)?;
         return Ok(true);
     }
@@ -526,11 +620,14 @@ fn replace<R: Running>(
     start_limit: Duration,
     start: impl Fn(&Path) -> Result<R>,
 ) -> Result<()> {
-    let give_up = |restore: bool| -> Result<()> {
-        if restore {
-            fs::copy(&files.previous, &files.download)?;
-            persistently(replace_limit, || fs::rename(&files.download, &files.program))?;
-        }
+    // Nothing was replaced or started, so this says nothing about the new version.
+    let postpone = || -> Result<()> {
+        UpdateState::change_at(state, |state| state.blocked = state.pending.take())?;
+        start(&files.program).map(drop)
+    };
+    let undo = || -> Result<()> {
+        fs::copy(&files.previous, &files.download)?;
+        persistently(replace_limit, || fs::rename(&files.download, &files.program))?;
         let _ = fs::remove_file(&files.download);
         UpdateState::change_at(state, |state| {
             state.failed = state.pending.take();
@@ -539,14 +636,16 @@ fn replace<R: Running>(
         })?;
         start(&files.program).map(drop)
     };
-    // A capture helper of the app may hold the file for a moment longer.
-    if !matches(&files.download, size, sha256).unwrap_or(false)
-        || persistently(replace_limit, || fs::rename(&files.download, &files.program)).is_err()
-    {
-        return give_up(false);
+    if !matches(&files.download, size, sha256).unwrap_or(false) {
+        let _ = fs::remove_file(&files.download);
+        return postpone();
+    }
+    // A capture helper of the app or a virus scanner may hold the file for a moment longer.
+    if persistently(replace_limit, || fs::rename(&files.download, &files.program)).is_err() {
+        return postpone();
     }
     let Ok(mut program) = start(&files.program) else {
-        return give_up(true);
+        return undo();
     };
     let started = Instant::now();
     while started.elapsed() < start_limit {
@@ -556,7 +655,7 @@ fn replace<R: Running>(
         }
         match program.ended() {
             Some(true) => return Ok(()),
-            Some(false) => return give_up(true),
+            Some(false) => return undo(),
             None => std::thread::sleep(Duration::from_millis(200)),
         }
     }
@@ -659,6 +758,8 @@ pub struct UpdateState {
     pub skipped: Option<String>,
     pending: Option<String>,
     failed: Option<String>,
+    /// Could not take the place of the running version.
+    blocked: Option<String>,
 }
 
 impl Default for UpdateState {
@@ -670,6 +771,7 @@ impl Default for UpdateState {
             skipped: None,
             pending: None,
             failed: None,
+            blocked: None,
         }
     }
 }
@@ -679,6 +781,8 @@ impl Default for UpdateState {
 pub enum UpdateOutcome {
     Installed(String),
     RolledBack(String),
+    /// Never started; the previous version just went on.
+    Blocked(String),
 }
 
 impl UpdateState {
@@ -753,24 +857,25 @@ impl UpdateState {
             && cfg!(target_os = "windows")
             && let Ok(files) = std::env::current_exe().map_err(Into::into).and_then(|path| Files::beside(&path))
         {
-            // Kept until the start after a successful update.
+            // Kept until the start after a successful update. The next check decides about a download.
             let _ = fs::remove_file(files.previous);
-            let _ = fs::remove_file(files.download);
         }
         Ok(outcome)
     }
     fn started_at(path: &Path, current: &str) -> Result<Option<UpdateOutcome>> {
         let state = Self::load_at(path);
-        if state.pending.is_none() && state.failed.is_none() {
+        if state.pending.is_none() && state.failed.is_none() && state.blocked.is_none() {
             return Ok(None);
         }
         Self::change_at(path, |state| {
             state.pending = None;
             state.failed = None;
+            state.blocked = None;
         })?;
-        Ok(match (state.pending, state.failed) {
-            (Some(version), _) if version == current => Some(UpdateOutcome::Installed(version)),
-            (_, Some(version)) => Some(UpdateOutcome::RolledBack(version)),
+        Ok(match (state.pending, state.failed, state.blocked) {
+            (Some(version), ..) if version == current => Some(UpdateOutcome::Installed(version)),
+            (_, Some(version), _) => Some(UpdateOutcome::RolledBack(version)),
+            (_, _, Some(version)) => Some(UpdateOutcome::Blocked(version)),
             _ => None,
         })
     }

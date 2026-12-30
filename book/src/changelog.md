@@ -2,6 +2,14 @@
 
 Downloads for every version are on the [releases page](https://github.com/lejylabs/shotlet/releases).
 
+## Unreleased
+
+- Updates are less than half as large to download, from the one after this version on.
+- A downloaded update is kept when you quit before restarting, instead of being downloaded again.
+- If you use Shotlet only from the tray, it now looks for updates too, at most once a day after a capture. The tray menu shows **Update available**.
+- The Windows setup is dark when Windows is.
+- Fixed: when another program blocked the file during an update, Shotlet said that the new version does not work here and stopped offering it. It now says what happened and lets you try again.
+
 ## 0.1.8
 
 - The window is tidier. The ways to capture are large buttons on top, with **After capture** directly below. **⋯** has every other way, and a right click on a button sets a delay, a result or an upload destination for that way alone.

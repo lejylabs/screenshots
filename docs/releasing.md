@@ -72,7 +72,7 @@ it on the computer with the key, with the tagged commit checked out. It writes t
 - Secret scanning rejects pushes that contain a known kind of key.
 
 To build locally instead: `cargo build --locked --release -p shotlet`, then
-`cargo xtask windows-setup` (needs Inno Setup 6) and `cargo xtask update-release`.
+`cargo xtask windows-setup` (needs Inno Setup 6.6 or newer) and `cargo xtask update-release`.
 `packaging/windows/check-setup.ps1` installs and uninstalls a setup as a test.
 
 ## Linux and macOS packages & provenance attestations
@@ -142,13 +142,20 @@ Installed nightlies accept the new key only after a regular version that contain
 
 ## What the app does
 
-- It asks GitHub when the first window opens after a start, then at most once a day; Settings → System → Updates turns that off.
+- It asks GitHub when the first window opens after a start, then at most once a day. Without a window, a
+  capture is the occasion for the daily check; there is no timer. Settings → System → Updates turns that off.
   The request contains no user or device data beyond what any web request reveals.
 - Nightly builds are offered to nightly installations, or when switched on. Installed alpha versions
   are also offered later previews; everyone else gets regular versions only.
 - A new version opens a dialog once. After **Later** only a hint beside the version in the status bar
   remains. **Update now** downloads and then restarts if the dialog is still open; otherwise the status
-  bar offers the restart. Nothing restarts while captures, uploads or the editor are in use.
+  bar offers the restart. The tray names a waiting update in its hint and menu. Nothing restarts while captures, uploads or the editor are in use.
+- The program is downloaded as gzip (`x86_64-pc-windows-msvc+gzip` in `release.json`), about 40 % of its size, and
+  unpacked while it arrives. Versions up to 0.1.8 ignore that entry and take the uncompressed file.
+- A finished download survives quitting. The next check compares it with the signed release and offers the
+  restart right away, or removes it.
+- If the program file stays blocked, for example by a virus scanner, nothing is replaced. The app starts again
+  and offers the same download once more.
 - Size and SHA-256 are checked after the download and again before the exchange. The old program is
   kept as `shotlet.previous.exe`. If the new version crashes before its window appears, the old
   one is restored and started. The copy is removed at the next start after a successful update.

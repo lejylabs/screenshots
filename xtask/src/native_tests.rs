@@ -5,7 +5,7 @@ use std::{
     ffi::OsString,
     fs,
     io::{BufRead, BufReader, Write},
-    os::unix::fs::DirBuilderExt,
+    os::unix::{fs::DirBuilderExt, process::ExitStatusExt},
     path::{Path, PathBuf},
     process::{Child, Command, Stdio},
     sync::atomic::{AtomicBool, Ordering},
@@ -69,14 +69,14 @@ fn cargo_test(target: &[&str], filter: &[&str], environment: &[(&str, OsString)]
 struct Keyring {
     address: String,
     // Stopped before their directory is removed.
-    _keyring: Owned,
+    keyring: Owned,
     _bus: Owned,
     _directory: Directory,
 }
 
 impl Keyring {
-    fn new() -> Result<Self> {
-        let directory = Directory::new("shotlet-keyring-")?;
+    fn new(prefix: &str) -> Result<Self> {
+        let directory = Directory::new(prefix)?;
         let private = |program: &str| {
             let mut command = Command::new(program);
             for name in DISPLAY_VARIABLES {
@@ -124,17 +124,32 @@ impl Keyring {
             ensure!(keyring.0.try_wait()?.is_none() && Instant::now() < deadline, "Private keyring did not start");
             std::thread::sleep(Duration::from_millis(50));
         }
-        Ok(Self { address, _keyring: keyring, _bus: bus, _directory: directory })
+        Ok(Self { address, keyring, _bus: bus, _directory: directory })
+    }
+
+    /// Whether a signal ended the service. A failed test alone leaves it running.
+    fn crashed(&mut self) -> Result<bool> {
+        Ok(self.keyring.0.try_wait()?.is_some_and(|status| status.signal().is_some()))
     }
 }
 
 fn uploads() -> Result<()> {
     let target = ["--test", "upload_servers"];
     cargo_test(&target, &[], &[])?;
-    let keyring = Keyring::new()?;
-    let environment = [("DBUS_SESSION_BUS_ADDRESS", OsString::from(&keyring.address)), ("SHOTLET_PRIVATE_KEYRING", "owned".into())];
-    // The empty filter selects every ignored test of this binary.
-    cargo_test(&target, &[""], &environment)
+    let run = |keyring: &Keyring| {
+        let environment = [("DBUS_SESSION_BUS_ADDRESS", OsString::from(&keyring.address)), ("SHOTLET_PRIVATE_KEYRING", "owned".into())];
+        // The empty filter selects every ignored test of this binary.
+        cargo_test(&target, &[""], &environment)
+    };
+    let mut keyring = Keyring::new("shotlet-keyring-")?;
+    let result = run(&keyring);
+    // gnome-keyring-daemon itself crashes now and then. Only that earns one more run, with a new keyring.
+    if result.is_err() && keyring.crashed()? {
+        drop(keyring);
+        println!("::warning::gnome-keyring-daemon crashed; running the upload tests once more with a new keyring");
+        return run(&Keyring::new("shotlet-keyring-retry-")?);
+    }
+    result
 }
 
 /// The guarded core tests accept only a display number and directory made for them.

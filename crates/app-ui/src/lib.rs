@@ -4865,6 +4865,7 @@ impl CaptureWorkspace {
         self.capturing = false;
         self.remove_hidden_message(cx);
         self.request_history_thumbs(cx);
+        self.check_for_updates_after_capture(cx);
     }
 
     fn clear_history_thumbs(&mut self, cx: &mut Context<Self>) {

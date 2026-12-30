@@ -18,6 +18,9 @@ const PUBLIC_KEY: &str = "config/update-public-key.txt";
 const STORE_IDENTITY: &str = "config/store-identity.json";
 const TARGET: &str = "x86_64-pc-windows-msvc";
 const PROGRAM: &str = "shotlet-windows-x64.exe";
+/// What the updater downloads; see `PACKED_TARGET` in crates/app-core/src/update.rs.
+const PACKED_TARGET: &str = "x86_64-pc-windows-msvc+gzip";
+const PACKED: &str = "shotlet-windows-x64.exe.gz";
 const SETUP: &str = "shotlet-windows-x64-setup.exe";
 
 fn root() -> PathBuf {
@@ -74,7 +77,7 @@ fn compiler() -> Result<PathBuf> {
         .filter_map(std::env::var_os)
         .flat_map(|folder| ["Inno Setup 6", "Programs/Inno Setup 6"].map(|name| Path::new(&folder).join(name).join("ISCC.exe")))
         .find(|path| path.is_file())
-        .context("Install Inno Setup 6 first: https://jrsoftware.org/isdl.php")
+        .context("Install Inno Setup 6.6 or newer first: https://jrsoftware.org/isdl.php")
 }
 
 /// Wraps the finished program into the setup, without changing it.
@@ -146,15 +149,19 @@ fn is_setup_of(setup: &[u8], version: &str) -> bool {
 fn write_release(binary: &Path, output: &Path, version: &str, private: &[u8], public: &str) -> Result<()> {
     let key = Ed25519KeyPair::from_pkcs8(private).map_err(|_| anyhow::anyhow!("Unreadable signing key"))?;
     let program = fs::read(binary)?;
+    let mut encoder = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::best());
+    encoder.write_all(&program)?;
+    let packed = encoder.finish()?;
+    let artifact = |target: &str, file: &str, bytes: &[u8]| app_core::ReleaseArtifact {
+        target: target.into(),
+        file: file.into(),
+        size: bytes.len() as u64,
+        sha256: hex(digest::digest(&digest::SHA256, bytes).as_ref()),
+    };
     let manifest = app_core::ReleaseManifest {
         format: 1,
         version: version.into(),
-        artifacts: vec![app_core::ReleaseArtifact {
-            target: TARGET.into(),
-            file: PROGRAM.into(),
-            size: program.len() as u64,
-            sha256: hex(digest::digest(&digest::SHA256, &program).as_ref()),
-        }],
+        artifacts: vec![artifact(TARGET, PROGRAM, &program), artifact(PACKED_TARGET, PACKED, &packed)],
     };
     let manifest = serde_json::to_vec_pretty(&manifest)?;
     let signature = key.sign(&manifest);
@@ -164,6 +171,7 @@ fn write_release(binary: &Path, output: &Path, version: &str, private: &[u8], pu
     fs::create_dir_all(output.parent().context("Invalid output folder")?)?;
     fs::create_dir(output).with_context(|| format!("{} already exists", output.display()))?;
     fs::write(output.join(PROGRAM), &program)?;
+    fs::write(output.join(PACKED), &packed)?;
     fs::write(output.join("release.json"), &manifest)?;
     fs::write(output.join("release.json.sig"), signature.as_ref())?;
     Ok(())
@@ -192,6 +200,11 @@ mod tests {
             &public,
         )?;
         assert_eq!((manifest.version.as_str(), manifest.artifacts[0].size), ("0.1.0", 7));
+        let packed = fs::read(output.join(PACKED))?;
+        assert_eq!((manifest.artifacts[1].target.as_str(), manifest.artifacts[1].size), (PACKED_TARGET, packed.len() as u64));
+        let mut unpacked = Vec::new();
+        std::io::Read::read_to_end(&mut flate2::read::GzDecoder::new(&packed[..]), &mut unpacked)?;
+        assert_eq!(unpacked, b"program");
         assert!(write_release(&binary, &output, "0.1.0", private.as_ref(), &public).is_err());
         fs::remove_dir_all(folder)?;
         Ok(())

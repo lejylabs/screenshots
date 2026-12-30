@@ -11,7 +11,7 @@ Both contain the same program and use the same settings. The files do not have a
 
 ## Updates
 
-The app looks for a new version when its window first opens after a start, then at most once a day. A dialog shows what is new; **Update now** downloads the update and restarts the app. After **Later**, a hint beside the version at the bottom left opens the dialog again. If you close the dialog during the download, the app restarts only when you ask it to. An update is accepted only if it is signed with the key built into the app. If a new version crashes before its window appears, the previous one is restored.
+The app looks for a new version when its window first opens after a start, then at most once a day. If you only use shortcuts and the tray, it checks after a capture instead and shows **Update available** in the tray menu. A dialog shows what is new; **Update now** downloads the update and restarts the app. After **Later**, a hint beside the version at the bottom left opens the dialog again. If you close the dialog during the download, the app restarts only when you ask it to. A finished download is kept if you quit first. An update is accepted only if it is signed with the key built into the app. If a new version crashes before its window appears, the previous one is restored.
 
 **Settings → System → Updates** switches the automatic check off. **Nightly builds** there also offers the newest state of development, whenever there is something new to try. The tests have passed, but nobody has tried the build. After switching this off, you keep the installed build until a newer regular version appears.
 

@@ -94,7 +94,7 @@ export const texts = {
   privacy: "Your screen is your business",
   privacyText: [
     "No account, no telemetry. Screenshots stay on your computer: an upload happens only when you start one, or after you switch on automatic uploads.",
-    `The app asks GitHub for a new version when its window first opens after a start, then at most once a day. You can switch that off. <a href="/guide/privacy">More about privacy</a>`,
+    `The app asks GitHub for a new version when its window first opens after a start or after a capture, then at most once a day. You can switch that off. <a href="/guide/privacy">More about privacy</a>`,
   ],
 
   faqTitle: "Questions",

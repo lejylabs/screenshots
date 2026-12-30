@@ -1,5 +1,5 @@
-//! Updates: a quiet check after a start and at most once a day after that, a dialog once per new
-//! version, then only a hint in the status bar. Never a download or restart nobody asked for.
+//! Updates: a quiet check when the window first opens and at most once a day after that, also after a
+//! capture without a window. A dialog once per new version, then only a hint in the status bar and tray. Never a download or restart nobody asked for.
 use super::{settings::row, *};
 use app_core::{AvailableUpdate, ReadyUpdate, UpdateChannel, UpdateOutcome, UpdateState};
 use crate::ui::{Progress, TextView, WindowExt as _};
@@ -26,11 +26,42 @@ enum Phase {
     Failed(String),
 }
 
+/// What reaches the settings file, the network and the login entry. Tests put their own here.
+#[derive(Clone, Copy)]
+struct Source {
+    started: fn() -> anyhow::Result<Option<UpdateOutcome>>,
+    load: fn() -> UpdateState,
+    check: fn(UpdateChannel) -> anyhow::Result<Option<AvailableUpdate>>,
+    checked: fn() -> anyhow::Result<UpdateState>,
+}
+
+impl Default for Source {
+    fn default() -> Self {
+        Self {
+            started: || {
+                let outcome = UpdateState::started();
+                // Not earlier: a version that never gets here may be replaced by the old one.
+                #[cfg(target_os = "windows")]
+                CaptureWorkspace::migrate_autostart();
+                outcome
+            },
+            load: UpdateState::load,
+            check: app_core::check_for_update,
+            checked: || UpdateState::change(UpdateState::checked),
+        }
+    }
+}
+
 #[derive(Default)]
 pub(crate) struct Updates {
     /// Off in tests and tools: no settings file, no network.
     live: bool,
+    /// Off in a development build, which is always older than what it would find.
+    automatic: bool,
+    source: Source,
     state: UpdateState,
+    /// `state` has been read from its file.
+    loaded: bool,
     phase: Phase,
     offer: Option<AvailableUpdate>,
     /// Found something new: the next frame opens the dialog, unless work is running.
@@ -52,8 +83,19 @@ impl Updates {
     pub(crate) fn new(live: bool) -> Self {
         Self {
             live,
+            automatic: live && !cfg!(debug_assertions),
             ..Default::default()
         }
+    }
+
+    /// Found a new version that is not being installed yet.
+    pub(crate) fn waiting(&self) -> bool {
+        self.offer.is_some() && matches!(self.phase, Phase::Available | Phase::Ready(_) | Phase::Failed(_))
+    }
+
+    /// The next frame of the window shows what was found.
+    pub(crate) fn announce_again(&mut self) {
+        self.announce = self.waiting();
     }
 }
 
@@ -66,16 +108,12 @@ impl CaptureWorkspace {
             return;
         }
         let first = self.updates.window.replace(id).is_none();
+        let source = self.updates.source;
         cx.spawn(async move |this, cx| {
             let (outcome, state) = cx
                 .background_spawn(async move {
-                    let outcome = if first { UpdateState::started() } else { Ok(None) };
-                    // Not earlier: a version that never gets here may be replaced by the old one.
-                    #[cfg(target_os = "windows")]
-                    if first {
-                        CaptureWorkspace::migrate_autostart();
-                    }
-                    (outcome, UpdateState::load())
+                    let outcome = if first { (source.started)() } else { Ok(None) };
+                    (outcome, (source.load)())
                 })
                 .await;
             this.update(cx, |this, cx| {
@@ -84,13 +122,41 @@ impl CaptureWorkspace {
                     Ok(outcome) => this.updates.outcome = outcome,
                     Err(error) => tracing::warn!(%error, "update state could not be saved"),
                 }
-                let due = state.is_due(first);
+                // Found after a capture: opening the window shows it instead of asking again.
+                let due = state.is_due(first && !this.updates.waiting());
                 this.updates.state = state;
-                // A development build is always older than what it would find.
-                if due && !cfg!(debug_assertions) {
+                this.updates.loaded = true;
+                if due && this.updates.automatic {
                     this.check_for_updates(false, cx);
                 }
                 cx.notify();
+            })
+            .ok();
+        })
+        .detach();
+    }
+
+    /// The daily check of a program that stays in the tray. A capture is an occasion that needs no timer.
+    pub(crate) fn check_for_updates_after_capture(&mut self, cx: &mut Context<Self>) {
+        if !self.updates.automatic || self.update_busy() || self.quitting {
+            return;
+        }
+        if self.updates.loaded {
+            if self.updates.state.is_due(false) {
+                self.check_for_updates(false, cx);
+            }
+            return;
+        }
+        self.updates.loaded = true;
+        let load = self.updates.source.load;
+        cx.spawn(async move |this, cx| {
+            let state = cx.background_spawn(async move { load() }).await;
+            this.update(cx, |this, cx| {
+                // A window that opened meanwhile has read it too and checks on its own.
+                if this.updates.window.is_none() {
+                    this.updates.state = state;
+                    this.check_for_updates_after_capture(cx);
+                }
             })
             .ok();
         })
@@ -109,19 +175,22 @@ impl CaptureWorkspace {
             return;
         }
         let channel = self.updates.state.channel();
+        let source = self.updates.source;
         self.updates.phase = Phase::Checking;
         cx.spawn(async move |this, cx| {
             let (found, state) = cx
                 .background_spawn(async move {
-                    let found = app_core::check_for_update(channel);
+                    let found = (source.check)(channel);
                     // A failed check counts too, so being offline does not mean asking all day.
-                    let state = UpdateState::change(UpdateState::checked);
+                    let state = (source.checked)();
                     (found, state)
                 })
                 .await;
             this.update(cx, |this, cx| {
-                if let Ok(state) = state {
-                    this.updates.state = state;
+                match state {
+                    Ok(state) => this.updates.state = state,
+                    // Otherwise every capture would ask again.
+                    Err(_) => this.updates.state.checked(),
                 }
                 this.update_checked(found, asked, cx);
             })
@@ -144,8 +213,9 @@ impl CaptureWorkspace {
                 let known = self.updates.state.skipped.as_ref() == Some(&offer.version)
                     || matches!(&self.updates.outcome, Some(UpdateOutcome::RolledBack(version)) if *version == offer.version);
                 self.updates.announce = asked || !known;
+                let ready = offer.ready().cloned();
                 self.updates.offer = Some(offer);
-                Phase::Available
+                ready.map_or(Phase::Available, Phase::Ready)
             }
             // Nobody waits for an automatic check, so it fails silently.
             Err(error) if asked => Phase::Failed(format!("{error:#}")),
@@ -447,6 +517,10 @@ impl CaptureWorkspace {
                     format!("Update to {version} undone"),
                     format!("Version {version} did not work here, so the previous version was kept. Click to hide."),
                 ),
+                UpdateOutcome::Blocked(version) => (
+                    format!("Update to {version} postponed"),
+                    format!("Version {version} could not be installed because its file was blocked or changed. The previous version was kept, please try again. Click to hide."),
+                ),
             };
             hints.push(hint("update-outcome", text, tooltip).on_click(cx.listener(
                 |this, _, _, cx| {
@@ -512,7 +586,7 @@ impl CaptureWorkspace {
         row(
             cx,
             "Check automatically",
-            "Asks GitHub when the app starts, then at most once a day. Nothing is downloaded or installed without you.",
+            "Asks GitHub when the window first opens or after a capture, then at most once a day. Nothing is downloaded or installed without you.",
         )
         .child(
             Switch::new("update-automatic")
@@ -685,7 +759,171 @@ mod tests {
             .unwrap();
         assert_eq!(shown(cx), (available, false));
 
+        // Downloaded before the last quit: the dialog goes straight to the restart.
+        checked(Ok(Some(AvailableUpdate::synthetic_ready("9.0.2", notes))), false, cx);
+        assert_eq!(shown(cx), (Some("Restart to update".into()), true));
+        cx.update_window(handle.into(), |_, window, _| {
+            assert!(window.try_find("update-restart").is_some() && window.try_find("update-now").is_none());
+        })
+        .unwrap();
+        click("update-later", cx);
+        assert_eq!(shown(cx), (Some("Restart to update".into()), false));
+        // The tray entry brings the dialog back.
+        handle
+            .update(cx, |this, _, cx| {
+                assert!(this.updates.waiting());
+                this.updates.announce_again();
+                cx.notify();
+            })
+            .unwrap();
+        assert!(shown(cx).1);
+        click("update-later", cx);
+
         assert!(is_web_link("https://example.com"));
         assert!(!is_web_link("file:///C:/Windows/notepad.exe") && !is_web_link("ms-settings:"));
+    }
+
+    /// Nothing here reaches the settings file or the network.
+    #[gpui::test]
+    fn a_program_in_the_tray_asks_once_a_day_after_a_capture(cx: &mut gpui::TestAppContext) {
+        use std::sync::atomic::AtomicUsize;
+        static LOADS: AtomicUsize = AtomicUsize::new(0);
+        static CHECKS: AtomicUsize = AtomicUsize::new(0);
+        fn asked_today() -> UpdateState {
+            let mut state = UpdateState::default();
+            state.checked();
+            state
+        }
+        let finds: Source = Source {
+            started: || Ok(None),
+            load: || {
+                LOADS.fetch_add(1, Ordering::Relaxed);
+                UpdateState::default()
+            },
+            check: |_| {
+                CHECKS.fetch_add(1, Ordering::Relaxed);
+                Ok(Some(AvailableUpdate::synthetic("9.0.0", "")))
+            },
+            checked: || Ok(asked_today()),
+        };
+        let program = |source, automatic, cx: &mut gpui::TestAppContext| {
+            LOADS.store(0, Ordering::Relaxed);
+            CHECKS.store(0, Ordering::Relaxed);
+            cx.update(|cx| {
+                crate::ui::init(cx);
+                cx.new(|cx| {
+                    let mut this = CaptureWorkspace::with_native_services(None, false, cx);
+                    this.updates = Updates { live: true, automatic, source, ..Default::default() };
+                    this
+                })
+            })
+        };
+        // How often the file was read and GitHub was asked after this many captures.
+        let captured = |this: &gpui::Entity<CaptureWorkspace>, times, cx: &mut gpui::TestAppContext| {
+            for _ in 0..times {
+                this.update(cx, |this, cx| {
+                    this.begin_capturing(cx);
+                    this.finish_capturing(cx);
+                });
+                cx.run_until_parked();
+            }
+            (LOADS.load(Ordering::Relaxed), CHECKS.load(Ordering::Relaxed))
+        };
+
+        let tray = program(finds, true, cx);
+        assert_eq!(captured(&tray, 1, cx), (1, 1));
+        tray.read_with(cx, |this, _| {
+            assert!(this.updates.waiting() && this.updates.announce && this.tray_menu().update);
+        });
+        assert_eq!(captured(&tray, 3, cx), (1, 1));
+        // The next day.
+        tray.update(cx, |this, _| this.updates.state = UpdateState::default());
+        assert_eq!(captured(&tray, 2, cx), (1, 2));
+
+        // Asked earlier today, before the program was started again.
+        let source = Source {
+            load: || {
+                LOADS.fetch_add(1, Ordering::Relaxed);
+                asked_today()
+            },
+            ..finds
+        };
+        let tray = program(source, true, cx);
+        assert_eq!(captured(&tray, 3, cx), (1, 0));
+        tray.read_with(cx, |this, _| assert!(!this.updates.waiting() && !this.tray_menu().update));
+
+        // Offline and with a full disk, one attempt a day is enough as well.
+        let source = Source {
+            check: |_| {
+                CHECKS.fetch_add(1, Ordering::Relaxed);
+                anyhow::bail!("offline")
+            },
+            checked: || anyhow::bail!("disk full"),
+            ..finds
+        };
+        let tray = program(source, true, cx);
+        assert_eq!(captured(&tray, 3, cx), (1, 1));
+        tray.read_with(cx, |this, _| assert!(!this.updates.waiting()));
+
+        // Switched off by the user, and a development build.
+        let source = Source {
+            load: || {
+                LOADS.fetch_add(1, Ordering::Relaxed);
+                let mut state = UpdateState::default();
+                state.automatic = false;
+                state
+            },
+            ..finds
+        };
+        let tray = program(source, true, cx);
+        assert_eq!(captured(&tray, 2, cx), (1, 0));
+        let tray = program(finds, false, cx);
+        assert_eq!(captured(&tray, 2, cx), (0, 0));
+    }
+
+    #[gpui::test]
+    fn opening_the_window_shows_what_a_capture_found(cx: &mut gpui::TestAppContext) {
+        use crate::ui::test::TestWindowExt as _;
+        use std::sync::atomic::AtomicUsize;
+        static CHECKS: AtomicUsize = AtomicUsize::new(0);
+        let handle = crate::ui_tests::open_workspace(cx);
+        handle
+            .update(cx, |this, _, cx| {
+                this.output_directory = Some(std::env::temp_dir());
+                this.settings_loading = false;
+                this.updates = Updates {
+                    live: true,
+                    automatic: true,
+                    source: Source {
+                        started: || Ok(None),
+                        load: || {
+                            let mut state = UpdateState::default();
+                            state.checked();
+                            state
+                        },
+                        check: |_| {
+                            CHECKS.fetch_add(1, Ordering::Relaxed);
+                            Ok(Some(AvailableUpdate::synthetic("9.0.0", "")))
+                        },
+                        checked: || {
+                            let mut state = UpdateState::default();
+                            state.checked();
+                            Ok(state)
+                        },
+                    },
+                    ..Default::default()
+                };
+                // As after a capture from the tray.
+                this.updates.state.checked();
+                this.updates.loaded = true;
+                this.update_checked(Ok(Some(AvailableUpdate::synthetic("9.0.0", ""))), false, cx);
+            })
+            .unwrap();
+        for _ in 0..3 {
+            cx.run_until_parked();
+            cx.update_window(handle.into(), |_, window, cx| window.render_frame(cx)).unwrap();
+        }
+        cx.update_window(handle.into(), |_, window, cx| assert!(window.has_active_dialog(cx))).unwrap();
+        assert_eq!(CHECKS.load(Ordering::Relaxed), 0);
     }
 }

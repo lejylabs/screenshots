@@ -6,6 +6,8 @@ use std::time::Duration;
 #[derive(Default)]
 pub(super) struct TrayState {
     shown: TrayActivity,
+    /// Whether the hint names a new version.
+    update: bool,
     /// What the menu shows; nothing before the first time and after a click on a switch, which
     /// the system flips on its own.
     menu: Option<app_core::TrayMenuState>,
@@ -33,8 +35,10 @@ impl CaptureWorkspace {
     /// Runs after every change of the program state, so it only compares in most cases.
     pub(super) fn update_tray(&mut self) {
         let activity = self.tray_activity();
-        if activity != self.tray_state.shown {
+        let update = self.updates.waiting();
+        if (activity, update) != (self.tray_state.shown, self.tray_state.update) {
             self.tray_state.shown = activity;
+            self.tray_state.update = update;
             self.show_tray_activity();
         }
         let menu = self.tray_menu();
@@ -66,7 +70,7 @@ impl CaptureWorkspace {
         }
     }
 
-    fn tray_menu(&self) -> app_core::TrayMenuState {
+    pub(super) fn tray_menu(&self) -> app_core::TrayMenuState {
         app_core::TrayMenuState {
             region: self.last_region.is_some(),
             latest: self.last_capture.is_some() || self.last_saved.is_some(),
@@ -78,6 +82,7 @@ impl CaptureWorkspace {
             recording: self.recording_paused(),
             #[cfg(not(target_os = "windows"))]
             recording: None,
+            update: self.updates.waiting(),
         }
     }
 
@@ -122,6 +127,10 @@ impl CaptureWorkspace {
                 self.show_settings(workspace::SettingsSection::General, cx);
                 self.show_control(cx);
             }
+            Tray::Update => {
+                self.updates.announce_again();
+                self.show_control(cx);
+            }
             _ => {}
         }
         cx.notify();
@@ -131,6 +140,7 @@ impl CaptureWorkspace {
         let activity = self.tray_state.shown;
         let hint = match activity.text() {
             Some(text) => format!("Shotlet · {}", language::tr_text(&text)),
+            None if self.tray_state.update => format!("Shotlet · {}", language::tr_text("Update available")),
             None => "Shotlet".to_owned(),
         };
         #[cfg(target_os = "windows")]

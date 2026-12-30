@@ -26,6 +26,7 @@ pub enum TrayCommand {
     ToggleEditor,
     OpenFolder,
     Settings,
+    Update,
     Show,
     Quit,
 }

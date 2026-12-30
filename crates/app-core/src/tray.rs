@@ -38,6 +38,8 @@ pub struct SpikeTray {
     pause: MenuItem,
     recording_line: PredefinedMenuItem,
     recording: Cell<Option<bool>>,
+    /// Whether the entry for an update is in the menu.
+    update: Cell<bool>,
 }
 
 fn build(
@@ -91,6 +93,7 @@ impl SpikeTray {
             pause: MenuItem::new(PAUSE, true, None),
             recording_line: PredefinedMenuItem::separator(),
             recording: Cell::new(None),
+            update: Cell::new(true),
         };
         tray.update_menu(TrayMenuState::default(), str::to_owned);
         tray.mark_first();
@@ -126,6 +129,7 @@ impl SpikeTray {
                 Item::Menu(_) => {}
             }
         }
+        self.show_update(state.visible(TrayCommand::Update));
         let before = self.recording.replace(state.recording);
         if before != state.recording {
             self.name_pause(translate);
@@ -143,6 +147,27 @@ impl SpikeTray {
             tracing::warn!(%error, "the tray menu was not changed");
         }
         self.mark_first();
+    }
+
+    fn show_update(&self, show: bool) {
+        if self.update.replace(show) == show {
+            return;
+        }
+        let Some(item) = self.items.iter().find_map(|(_, item)| match item {
+            Item::Entry(TrayCommand::Update, item) => Some(item),
+            _ => None,
+        }) else {
+            return;
+        };
+        let changed = if show {
+            // Above the line and Quit, which end the menu.
+            self.menu.insert(item, self.menu.items().len() - 2)
+        } else {
+            self.menu.remove(item)
+        };
+        if let Err(error) = changed {
+            tracing::warn!(%error, "the tray menu was not changed");
+        }
     }
 
     /// Shows every entry in the chosen language, starting from the English names.
@@ -248,6 +273,15 @@ mod tests {
         assert!(!repeat.is_enabled());
         tray.update_menu(TrayMenuState::default(), str::to_owned);
         assert_eq!(tray.menu.items().len(), rows);
+        let update = entry(&tray, TrayCommand::Update).id().clone();
+        assert!(tray.menu.items().iter().all(|item| *item.id() != update));
+        for recording in [None, Some(false)] {
+            tray.update_menu(TrayMenuState { update: true, recording, ..Default::default() }, str::to_owned);
+            let items = tray.menu.items();
+            assert_eq!(*items[items.len() - 3].id(), update);
+            tray.update_menu(TrayMenuState::default(), str::to_owned);
+            assert_eq!(tray.menu.items().len(), rows);
+        }
         tray.show_shortcuts(&CaptureHotkeys::default());
         drop(tray);
         Ok(())
