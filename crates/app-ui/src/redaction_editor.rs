@@ -1402,6 +1402,7 @@ pub(super) struct RedactionEditor {
     toolbar_height: std::rc::Rc<std::cell::Cell<f32>>,
     edits: RectEdits,
     drag: Option<[f32; 2]>,
+    press: crate::selection::Press,
     end: [f32; 2],
     /// Space is held while an area is drawn: the area moves instead of growing.
     carrying: bool,
@@ -3235,6 +3236,7 @@ impl RedactionEditor {
             toolbar_height: std::rc::Rc::new(std::cell::Cell::new(0.0)),
             edits: RectEdits::default(),
             drag: None,
+            press: crate::selection::Press::new(),
             carrying: false,
             end: [0.0; 2],
             crop_grip: None,
@@ -3314,8 +3316,7 @@ impl RedactionEditor {
             let delta = [(end[0] - start[0]) / scale, (end[1] - start[1]) / scale];
             return Some(crate::selection::adjust(area, grip, delta, image));
         }
-        let travel = (end[0] - start[0]).abs().max((end[1] - start[1]).abs());
-        if self.in_overlay() && travel < crate::selection::CLICK_DISTANCE {
+        if self.in_overlay() && !self.press.drags(crate::selection::travel(start, end)) {
             return Some(self.target_at(end.map(|value| value / scale)));
         }
         PixelRegion::from_drag_constrained(
@@ -3349,7 +3350,10 @@ impl RedactionEditor {
         let Some(crop) = crop else {
             return;
         };
-        let finishes = self.finishes_on_release() && !modifiers.secondary(cx);
+        // A tiny area is probably an accident: it stays open and can be adjusted or confirmed.
+        let finishes = self.finishes_on_release()
+            && !modifiers.secondary(cx)
+            && !crate::selection::tiny(crop, scale);
         if finishes && self.unchanged() {
             self.finish_instantly(crop, cx);
             return;
@@ -4259,6 +4263,7 @@ impl Render for RedactionEditor {
                                         this.pointer = Some(event.position);
                                         this.carrying = false;
                                         this.drag = Some(position);
+                                        this.press = crate::selection::Press::new();
                                         this.end = position;
                                         cx.notify();
                                     }
@@ -4276,6 +4281,9 @@ impl Render for RedactionEditor {
                                                 this.drag = this.drag.map(|start| crate::selection::carry(start, this.end, end, size));
                                             }
                                             this.end = end;
+                                            if let Some(start) = this.drag {
+                                                this.press.moved(crate::selection::travel(start, end));
+                                            }
                                         } else {
                                             this.drag = None;
                                         }

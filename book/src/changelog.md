@@ -5,6 +5,7 @@ Downloads for every version are on the [releases page](https://github.com/lejyla
 ## 0.1.6
 
 - GIF recordings have 30 instead of 12 pictures per second. **Smooth recording**, until now **Smooth video**, raises this to 50, the most that browsers play. If a large area moves a lot, Shotlet finishes the GIF after **Stop** instead of leaving pictures out; the bar shows the progress.
+- Fixed: a quick click that selects a window or the whole screen could save a tiny, almost invisible picture when the mouse moved a little. An area below 24 pixels in both directions now always waits for **Enter**.
 - Versions contain files for macOS on Apple Silicon again, as a preview.
 
 ## 0.1.5

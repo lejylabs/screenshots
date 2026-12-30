@@ -98,7 +98,7 @@ impl Overlay {
 
     fn drafted(&self, window: &Window) -> Option<ScreenArea> {
         let (start, end) = (self.drag_start?, self.drag_end);
-        if (end.x - start.x).abs().max((end.y - start.y).abs()) < px(selection::CLICK_DISTANCE) {
+        if !self.press.drags(travel(start, end)) {
             return None;
         }
         let viewport = window.viewport_size();

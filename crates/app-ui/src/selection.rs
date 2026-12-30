@@ -7,6 +7,43 @@ use std::sync::atomic::{AtomicI64, Ordering};
 
 /// Pointer travel below this distance is a click, not a drag.
 pub(super) const CLICK_DISTANCE: f32 = 4.0;
+/// While an area is chosen, a quick click may slip this far. Otherwise it would take a tiny area
+/// instead of the outlined window or display.
+const SLIP_DISTANCE: f32 = 24.0;
+/// An area below this in both directions is hardly visible, so it is never taken on its own.
+const TINY: f32 = 24.0;
+const QUICK_CLICK: std::time::Duration = std::time::Duration::from_millis(250);
+
+/// The left button is held while an area is chosen.
+#[derive(Clone, Copy)]
+pub(super) struct Press {
+    at: std::time::Instant,
+    slow: bool,
+}
+
+impl Press {
+    pub(super) fn new() -> Self {
+        Self { at: std::time::Instant::now(), slow: false }
+    }
+
+    /// Only movements decide, so what is outlined is also what a release takes.
+    pub(super) fn moved(&mut self, travel: f32) {
+        self.slow |= travel >= CLICK_DISTANCE && self.at.elapsed() >= QUICK_CLICK;
+    }
+
+    pub(super) fn drags(self, travel: f32) -> bool {
+        travel >= if self.slow { CLICK_DISTANCE } else { SLIP_DISTANCE }
+    }
+}
+
+/// `scale` is the size of a source pixel on the screen.
+pub(super) fn tiny(area: PixelRegion, scale: f32) -> bool {
+    area.width.max(area.height) as f32 * scale < TINY
+}
+
+pub(super) fn travel(start: [f32; 2], end: [f32; 2]) -> f32 {
+    (end[0] - start[0]).abs().max((end[1] - start[1]).abs())
+}
 const MAGNIFIER_EDGE: f32 = 150.0;
 /// Source pixels along one edge of the magnifier, always odd. Kept until the program ends.
 static MAGNIFIER_CELLS: AtomicI64 = AtomicI64::new(15);
@@ -51,12 +88,9 @@ pub(super) fn window_targets(
         .filter_map(|window| {
             let (x, width) = axis(window.x, window.width, geometry.x, source.width);
             let (y, height) = axis(window.y, window.height, geometry.y, source.height);
-            (width >= 8 && height >= 8).then_some(PixelRegion {
-                x,
-                y,
-                width,
-                height,
-            })
+            let area = PixelRegion { x, y, width, height };
+            // What contains a tiny control is offered instead.
+            (width >= 8 && height >= 8 && !tiny(area, 1.)).then_some(area)
         })
         .take(MAX_TARGETS)
         .collect()
@@ -482,6 +516,20 @@ mod tests {
             assert!(fills(area_bounds(area(0, 0, width, height), image.origin, scale), image));
             assert!(!fills(area_bounds(area(0, 0, width, height - 40), image.origin, scale), image));
         }
+    }
+
+    #[test]
+    fn a_quick_click_may_slip_and_a_slow_drag_may_be_small() {
+        let mut press = Press::new();
+        press.moved(13.);
+        assert!(!press.drags(13.) && press.drags(24.));
+        press.at -= QUICK_CLICK;
+        assert!(!press.drags(13.), "nothing changes without a movement");
+        press.moved(3.);
+        assert!(!press.drags(13.));
+        press.moved(13.);
+        assert!(press.drags(13.) && !press.drags(3.));
+        assert_eq!(travel([10., 10.], [4., 23.]), 13.);
     }
 
     #[test]

@@ -8158,6 +8158,10 @@ fn fit_inside([width, height]: [u32; 2], limit: [u32; 2]) -> [u32; 2] {
     [width, height].map(|side| ((f64::from(side) * scale).round() as u32).max(1))
 }
 
+fn travel(start: gpui::Point<Pixels>, end: gpui::Point<Pixels>) -> f32 {
+    selection::travel([start.x.into(), start.y.into()], [end.x.into(), end.y.into()])
+}
+
 struct Overlay {
     selection_generation: (u64, u64),
     geometry: capture_lifecycle::SelectionFence,
@@ -8175,6 +8179,7 @@ struct Overlay {
     snapshot: Option<CapturedImage>,
     render_image: Option<Arc<gpui::RenderImage>>,
     drag_start: Option<gpui::Point<Pixels>>,
+    press: selection::Press,
     drag_end: gpui::Point<Pixels>,
     /// Space is held while an area is drawn: the area moves instead of growing.
     carrying: bool,
@@ -8223,6 +8228,7 @@ impl Overlay {
             snapshot: None,
             render_image: None,
             drag_start: None,
+            press: selection::Press::new(),
             drag_end: point(px(0.0), px(0.0)),
             carrying: false,
             close_on_release: false,
@@ -8306,7 +8312,7 @@ impl Overlay {
     ) -> Option<app_core::PixelRegion> {
         let start = self.drag_start?;
         let snapshot = self.snapshot.as_ref()?;
-        if (end.x - start.x).abs().max((end.y - start.y).abs()) < px(selection::CLICK_DISTANCE) {
+        if !self.press.drags(travel(start, end)) {
             return None;
         }
         app_core::PixelRegion::from_drag_constrained(
@@ -8509,6 +8515,7 @@ impl Render for Overlay {
                     if this.snapshot.is_some() {
                         this.carrying = false;
                         this.drag_start = Some(event.position);
+                        this.press = selection::Press::new();
                         this.drag_end = event.position;
                         this.pointer = Some(event.position);
                         cx.notify();
@@ -8573,6 +8580,9 @@ impl Render for Overlay {
                         });
                     }
                     this.drag_end = event.position;
+                    if let Some(start) = this.drag_start {
+                        this.press.moved(travel(start, event.position));
+                    }
                     #[cfg(target_os = "windows")]
                     this.drag_pick(window, cx);
                     cx.notify();
