@@ -805,7 +805,16 @@ mod protocol_tests {
     fn private_packets_reject_wrong_nonce_and_unknown_fields() {
         let (first, second) = pair();
         let nonce = [17; 16];
-        assert!(send(&first, &Packet::Repeat { available: true }, &nonce).unwrap());
+        assert!(
+            send(
+                &first,
+                &Packet::Look {
+                    look: Default::default()
+                },
+                &nonce
+            )
+            .unwrap()
+        );
         assert!(receive(&second, &[18; 16]).is_err());
         let mut malformed = MAGIC.to_vec();
         malformed.extend_from_slice(&nonce);
