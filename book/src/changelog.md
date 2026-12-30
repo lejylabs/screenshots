@@ -2,7 +2,7 @@
 
 Downloads for every version are on the [releases page](https://github.com/lejylabs/shotlet/releases).
 
-## Unreleased
+## 0.1.8
 
 - The window is tidier. The ways to capture are large buttons on top, with **After capture** directly below. **⋯** has every other way, and a right click on a button sets a delay, a result or an upload destination for that way alone.
 - Tools such as **Copy text** and **Measure** start with one click from the left column. The command search is in the middle of the title bar. At the bottom, the version and updates are on the left, messages and the save folder on the right.
