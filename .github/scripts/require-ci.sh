@@ -6,6 +6,7 @@
 set -euo pipefail
 scripts=$(dirname "$0")
 hint="Re-run this job once CI is green on main."
+running=
 
 while read -r id sha; do
   git merge-base --is-ancestor "$sha" HEAD 2>/dev/null || continue
@@ -19,11 +20,16 @@ while read -r id sha; do
       elif length >= 4 then "passed" else "failed" end' | tr -d '\r')
   case $state in
     passed) echo "CI has passed: run $id"; exit 0 ;;
-    running) echo "::error::CI is still running: run $id. $hint"; exit 1 ;;
+    # An earlier run may have passed for the same files, for instance if only documentation followed.
+    running) running=${running:-$id} ;;
     failed) echo "::error::CI did not pass: run $id. $hint"; exit 1 ;;
   esac
 done < <(gh run list --workflow ci.yml --branch main --limit 100 --json databaseId,headSha,event \
   --jq '.[] | select(.event != "pull_request") | "\(.databaseId) \(.headSha)"' | tr -d '\r')
 
+if [ -n "$running" ]; then
+  echo "::error::CI is still running: run $running. $hint"
+  exit 1
+fi
 echo "::error::CI has not run on main for this content. Start it with: gh workflow run ci.yml --ref main. $hint"
 exit 1
