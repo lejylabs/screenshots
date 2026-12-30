@@ -27,6 +27,10 @@ The same tools are available on the frozen screen and in the editor window.
 | Arrow keys, with `Shift` | Move the selected mark by 1 or 10 pixels |
 | `Ctrl+C`, `Ctrl+S`, `Enter` | Copy, save, finish |
 
+Rectangle and ellipse, arrow and line, and redact, pixelate and blur share a place in the bar. It shows the one you used last; the row below has the others.
+
+The palette beside the colors mixes any other color.
+
 `Shift` while drawing makes squares and circles and snaps lines to 45°. In the editor window, `Ctrl` with the mouse wheel zooms.
 
 - **Speech balloon:** drag from what you explain to where the text goes. Moving the text later leaves the tip where it points; the tip has its own handle.

@@ -105,7 +105,7 @@ impl ThemeDialog {
         let picker = cx.new(|cx| {
             ColorPicker::new(colors.values()[0], tr(ThemeColors::LABELS[0]), cx)
         });
-        cx.subscribe_in(&picker, window, |this, _, ColorPicked(color), window, cx| {
+        cx.subscribe_in(&picker, window, |this, _, ColorPicked { color, .. }, window, cx| {
             let color = format_color(*color);
             this.colors[this.active].update(cx, |input, cx| input.set_value(color, window, cx));
             this.changed(cx);

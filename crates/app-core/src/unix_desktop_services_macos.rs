@@ -137,9 +137,13 @@ impl Services {
     pub(super) fn set_quitting(&mut self, quitting: bool) {
         self.gate.set(QUIT, quitting);
     }
-    pub(super) fn set_repeat_region_available(&self, available: bool) {
+    pub(super) fn update_tray_menu(
+        &self,
+        state: crate::TrayMenuState,
+        translate: fn(&str) -> String,
+    ) {
         if let Some(tray) = &self.tray {
-            tray.set_repeat_region_available(available);
+            tray.update_menu(state, translate);
         }
     }
     pub(super) fn show_activity(&self, activity: crate::TrayActivity, hint: &str) {
@@ -152,6 +156,11 @@ impl Services {
     pub(super) fn translate_tray(&self, translate: fn(&str) -> String) {
         if let Some(tray) = &self.tray {
             tray.translate(translate);
+        }
+    }
+    pub(super) fn show_shortcuts(&self, shortcuts: &CaptureHotkeys) {
+        if let Some(tray) = &self.tray {
+            tray.show_shortcuts(shortcuts);
         }
     }
     pub(super) fn shortcut_status(&self) -> String {

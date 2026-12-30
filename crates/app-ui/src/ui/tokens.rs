@@ -505,6 +505,8 @@ pub mod motion {
     pub const SCROLLBAR_EXIT: u64 = 300;
     /// How long a message stays.
     pub const TOAST_STAY: u64 = 5000;
+    /// A message that offers something to do.
+    pub const TOAST_STAY_ACTION: u64 = 9000;
     pub const EASE_DIALOG: [f32; 4] = [1. / 3., 0.72, 2. / 3., 1.];
     pub const EASE_TOAST: [f32; 4] = [0.25, 0.1, 0.25, 1.];
     pub const EASE_MOVE: [f32; 4] = [0.2, 0., 0., 1.];

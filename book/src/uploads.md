@@ -2,7 +2,7 @@
 
 Nothing is uploaded until you set up a destination. After that, an upload starts only when you ask for it, or after every capture if you switch on **Settings → Uploads → Upload right away**.
 
-Set up destinations under **Settings → Upload destinations** and switch between saved ones with **Upload to** in the left column.
+Set up destinations under **Settings → Uploads** and switch between saved ones with **Upload to** in the left column.
 
 ## Your own web server
 
@@ -53,4 +53,5 @@ Tokens and passwords are stored in the Windows Credential Manager, never in the 
 - A web server is told the neutral name `screenshot.png`. **Settings → Uploads → Name on the server** can send the name of the file or a random one instead. The name of the file may contain a window title. Copied text always keeps a neutral name.
 - **Remove metadata** sends saved images as PNG without embedded metadata. It is off by default.
 - Canceling stops sending, but a server may already have received the picture.
+- The upload history opens or copies a link again. It shows a picture if the library knows exactly one file with that name.
 - Removing an entry from the upload history does not delete anything on the server.

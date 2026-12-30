@@ -33,31 +33,40 @@ never changes annotation colors, masks or exported pixels.
 - Command search (Ctrl+K) lists every command with its shortcut. Menus, search and
   keyboard run the same `Cmd` list, so a command is added once in `commands.rs`.
 - The status bar shows the latest result, the save folder and the app version in every
-  appearance. The title bar has a red bug button that opens the issue list.
+  appearance. The title bar has a bug button that opens the issue list.
   An update opens one dialog per version, then stays as a hint beside the version.
 - Capture overlay: the frozen image dims outside the target. A click takes the
   outlined window, the control inside it (Windows) or the display, a drag takes an
   area. Size label and pixel magnifier follow the pointer; the wheel zooms the
   magnifier. Shift draws a square, Space moves the area while dragging or takes the
   display, arrow keys move by a pixel. Right-click steps back; Escape cancels.
+- Tray menu: the system's own menu, from one list for every system
+  (`app-core/src/tray_menu.rs`). The default action is bold, Windows and macOS show the
+  shortcuts, rarer captures and tools are submenus, and what is impossible is disabled.
+  Stop and Pause come first while recording.
 - Editor: one icon row for tools and history, one row with options of the current
-  tool or selected mark. On a frozen capture the outputs sit beside the selection
+  tool or selected mark. Tools of one kind (shapes, lines, covering) share a place in the
+  first row, which shows the last used one; the second row offers the others. Widths are
+  drawn as strokes, and an own color is mixed in a panel below the rows. On a frozen capture the outputs sit beside the selection
   and all chrome hides while dragging; the standalone window has a footer instead.
-- Images is the home page: search, filter and Add above a picture grid, and a detail
-  panel for the chosen image that stays in view while the grid scrolls. Below 620px of
-  content width the panel moves above the grid. A click chooses, a double click edits,
+- Images is the home page: search, filter and Add above a picture grid by days, and a
+  detail panel for the chosen image that stays in view while the grid scrolls. Below 620px
+  of content width the panel is the first row of the list. Older images are read while
+  scrolling, up to 2000; only pictures near the screen stay in memory (20, or what fits). A click chooses, a double click edits,
   a right click or ⋯ shows everything else. Arrow keys, Enter, Ctrl+C and Delete work
   on the grid. An unsaved latest capture is the first card and is marked "Not saved".
-- Every card names format, resolution and file size. Recordings also show their length;
+- A card says what it shows: program and window title when known, otherwise the time.
+  Format, size and file name are in the detail panel. Recordings show format and length;
   they open in the default app and offer no image tools. An upload reports its progress
   on the card it belongs to, and "Upload failed" stays there until the next attempt.
-- Tags and the remembered window sit below the chosen image. Trim, convert and
+- Removing an image offers Undo for nine seconds, with the entry's old place and tags.
+- Tags sit below the chosen image, each with its own remove button. Trim, convert and
   background dialogs show a preview and always save a new file.
 - Text stays English in code and is translated only where it is shown (`tr`).
 - Selection actions appear only with a selection. Running uploads, exports and
   countdowns show a banner that can be canceled.
 - Secondary pages (exact region, upload history) have a way back to Images.
-- Settings fill the window: General, Capture, Files, Shortcuts, Upload destinations,
+- Settings fill the window: General, Capture, Files, Shortcuts, Uploads, System,
   with one search over all of them.
 - Menus list only commands that work. Unavailable ones are disabled, not hidden.
 - `Palette.capture` marks selections, chosen tools and active filters.

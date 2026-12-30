@@ -18,7 +18,7 @@ use gpui_base::{
     StyledExt as _, Toast, ToastManager, ToastMotion, ToastOptions, ToastStack, ToastStackState,
     ToastTransitionStatus, animation::cubic_bezier, v_flex,
 };
-use std::time::Duration;
+use std::{rc::Rc, time::Duration};
 
 const WIDTH: Pixels = px(382.);
 const MARGIN: Pixels = px(16.);
@@ -55,15 +55,28 @@ impl Kind {
     }
 }
 
+type Run = Rc<dyn Fn(&mut Window, &mut App)>;
+
 pub struct Notification {
     kind: Kind,
     title: Option<SharedString>,
     message: SharedString,
+    action: Option<(SharedString, Run)>,
 }
 
 impl Notification {
     fn new(kind: Kind, message: impl Into<SharedString>) -> Self {
-        Self { kind, title: None, message: message.into() }
+        Self { kind, title: None, message: message.into(), action: None }
+    }
+
+    /// A button; the message leaves once it was used.
+    pub fn action(
+        mut self,
+        label: impl Into<SharedString>,
+        run: impl Fn(&mut Window, &mut App) + 'static,
+    ) -> Self {
+        self.action = Some((label.into(), Rc::new(run)));
+        self
     }
 
     pub fn success(message: impl Into<SharedString>) -> Self {
@@ -146,6 +159,20 @@ impl Render for Message {
                     })
                     .child(self.content.message.clone()),
             )
+            .children(self.content.action.clone().filter(|_| !closing).map(|(label, run)| {
+                Button::new("notification-action")
+                    .label(label)
+                    .outline()
+                    .small()
+                    .on_click(cx.listener(move |this, _, window, cx| {
+                        cx.stop_propagation();
+                        // A second click before the message is gone must do nothing.
+                        if this.content.action.take().is_some() {
+                            run(window, cx);
+                            this.dismiss(window, cx);
+                        }
+                    }))
+            }))
             .child(
                 div()
                     .absolute()
@@ -210,6 +237,8 @@ impl NotificationList {
         let id = self.next_id;
         self.next_id += 1;
         let list = cx.weak_entity();
+        let stay =
+            if content.action.is_some() { motion::TOAST_STAY_ACTION } else { motion::TOAST_STAY };
         let message = cx.new(|_| Message {
             id,
             content,
@@ -219,7 +248,7 @@ impl NotificationList {
         self.messages.push(
             id,
             message,
-            ToastOptions { timeout: Some(Duration::from_millis(motion::TOAST_STAY)) },
+            ToastOptions { timeout: Some(Duration::from_millis(stay)) },
             cx.background_executor().now(),
         );
         self.start_advancing(window, cx);

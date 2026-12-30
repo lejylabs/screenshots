@@ -2,16 +2,6 @@
 use super::flyout::{Entry, Menu};
 use super::*;
 
-/// Copy, save and annotate as switches; the stored value stays one of the four profiles.
-fn profile_from(copy: bool, save: bool) -> Option<CaptureOutputProfile> {
-    match (copy, save) {
-        (true, true) => Some(CaptureOutputProfile::SaveAndCopy),
-        (true, false) => Some(CaptureOutputProfile::CopyOnly),
-        (false, true) => Some(CaptureOutputProfile::SaveOnly),
-        (false, false) => None,
-    }
-}
-
 fn profile_summary(profile: CaptureOutputProfile) -> &'static str {
     match profile {
         CaptureOutputProfile::SaveAndCopy => "Copy and save",
@@ -246,7 +236,7 @@ impl CaptureWorkspace {
                 "Paste it right away",
                 copy,
                 edits,
-                profile_from(!copy, save),
+                CaptureOutputProfile::from_switches(!copy, save),
                 cx,
             ))
             .child(option(
@@ -255,7 +245,7 @@ impl CaptureWorkspace {
                 "Keeps it in your images",
                 save,
                 edits,
-                profile_from(copy, !save),
+                CaptureOutputProfile::from_switches(copy, !save),
                 cx,
             ))
             .child(option(
@@ -298,7 +288,7 @@ impl CaptureWorkspace {
         if self.uploads_blocked() || self.quitting {
             return;
         }
-        self.show_settings(SettingsSection::Destinations, cx);
+        self.show_settings(SettingsSection::Uploads, cx);
         self.open_destination_form(true, cx);
     }
 
@@ -477,28 +467,8 @@ fn destination_menu(
         &[
             Cmd::AddDestination,
             Cmd::ImportShareX,
-            Cmd::Settings(SettingsSection::Destinations),
+            Cmd::Settings(SettingsSection::Uploads),
         ],
         cx,
     )
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn output_switches_map_to_stored_profiles_and_never_to_nothing() {
-        for profile in [
-            CaptureOutputProfile::CopyOnly,
-            CaptureOutputProfile::SaveOnly,
-            CaptureOutputProfile::SaveAndCopy,
-        ] {
-            assert_eq!(
-                profile_from(profile.copies(), profile.saves()),
-                Some(profile)
-            );
-        }
-        assert_eq!(profile_from(false, false), None);
-    }
 }

@@ -5,53 +5,70 @@ use std::path::{Path, PathBuf};
 
 /// Wall-clock time of this computer, asked from the system once per saved picture.
 fn local_now() -> DateTime {
-    system_local_time()
-        .unwrap_or_else(|| jiff::tz::TimeZone::UTC.to_datetime(jiff::Timestamp::now()))
+    local(jiff::Timestamp::now())
 }
 
-fn system_local_time() -> Option<DateTime> {
-    #[cfg(target_os = "windows")]
-    {
-        // SAFETY: the system fills this plain structure completely.
-        let now = unsafe {
-            let mut now = std::mem::zeroed();
-            windows_sys::Win32::System::SystemInformation::GetLocalTime(&mut now);
-            now
-        };
-        civil(
-            i32::from(now.wYear),
-            i32::from(now.wMonth),
-            i32::from(now.wDay),
-            i32::from(now.wHour),
-            i32::from(now.wMinute),
-            i32::from(now.wSecond),
-            i32::from(now.wMilliseconds) * 1_000_000,
-        )
-    }
-    #[cfg(unix)]
-    {
-        let elapsed = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap_or_default();
-        let seconds = elapsed.as_secs() as libc::time_t;
-        // SAFETY: both pointers are valid for the call and the result lives on this stack.
-        unsafe {
-            let mut now: libc::tm = std::mem::zeroed();
-            (!libc::localtime_r(&seconds, &mut now).is_null())
-                .then(|| {
-                    civil(
-                        now.tm_year + 1900,
-                        now.tm_mon + 1,
-                        now.tm_mday,
-                        now.tm_hour,
-                        now.tm_min,
-                        now.tm_sec,
-                        elapsed.subsec_nanos() as i32,
-                    )
-                })
-                .flatten()
-        }
-    }
+/// Wall-clock time here at a stored UTC time, or now; `None` when it is not a timestamp.
+pub fn local_time(created_at: Option<&str>) -> Option<DateTime> {
+    Some(match created_at {
+        Some(created_at) => local(created_at.parse().ok()?),
+        None => local_now(),
+    })
+}
+
+fn local(at: jiff::Timestamp) -> DateTime {
+    let utc = jiff::tz::TimeZone::UTC.to_datetime(at);
+    system_local_time(at, utc).unwrap_or(utc)
+}
+
+#[cfg(target_os = "windows")]
+fn system_local_time(_: jiff::Timestamp, utc: DateTime) -> Option<DateTime> {
+    use windows_sys::Win32::{
+        Foundation::SYSTEMTIME, System::Time::SystemTimeToTzSpecificLocalTime,
+    };
+    let utc = SYSTEMTIME {
+        wYear: u16::try_from(utc.year()).ok()?,
+        wMonth: utc.month() as u16,
+        wDayOfWeek: 0,
+        wDay: utc.day() as u16,
+        wHour: utc.hour() as u16,
+        wMinute: utc.minute() as u16,
+        wSecond: utc.second() as u16,
+        wMilliseconds: utc.millisecond() as u16,
+    };
+    // SAFETY: both structures live on this stack; no time zone means the one in use.
+    let local = unsafe {
+        let mut local = std::mem::zeroed();
+        (SystemTimeToTzSpecificLocalTime(std::ptr::null(), &utc, &mut local) != 0).then_some(local)
+    }?;
+    civil(
+        i32::from(local.wYear),
+        i32::from(local.wMonth),
+        i32::from(local.wDay),
+        i32::from(local.wHour),
+        i32::from(local.wMinute),
+        i32::from(local.wSecond),
+        i32::from(local.wMilliseconds) * 1_000_000,
+    )
+}
+
+#[cfg(unix)]
+fn system_local_time(at: jiff::Timestamp, _: DateTime) -> Option<DateTime> {
+    let seconds = at.as_second() as libc::time_t;
+    // SAFETY: both pointers are valid for the call and the result lives on this stack.
+    let local = unsafe {
+        let mut local: libc::tm = std::mem::zeroed();
+        (!libc::localtime_r(&seconds, &mut local).is_null()).then_some(local)
+    }?;
+    civil(
+        local.tm_year + 1900,
+        local.tm_mon + 1,
+        local.tm_mday,
+        local.tm_hour,
+        local.tm_min,
+        local.tm_sec,
+        at.subsec_nanosecond().max(0),
+    )
 }
 
 fn civil(
@@ -659,6 +676,16 @@ pub fn web_file_name(name: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn stored_times_are_shown_in_the_time_of_this_computer() {
+        let shown = local_time(Some("2026-07-01T12:30:15Z")).unwrap();
+        let utc = jiff::civil::date(2026, 7, 1).at(12, 30, 15, 0);
+        let minutes = (shown.duration_since(utc).as_secs() / 60).abs();
+        assert!(minutes <= 14 * 60 && minutes % 15 == 0, "{shown}");
+        assert!(local_time(Some("fixture")).is_none());
+        assert!(local_time(None).is_some());
+    }
 
     fn noon() -> DateTime {
         jiff::civil::date(2026, 11, 12).at(18, 4, 5, 123_000_000)

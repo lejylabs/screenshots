@@ -10,7 +10,6 @@ pub enum SettingsSection {
     Recording,
     Files,
     Shortcuts,
-    Destinations,
     Uploads,
     System,
 }
@@ -23,7 +22,6 @@ impl SettingsSection {
         Self::Recording,
         Self::Files,
         Self::Shortcuts,
-        Self::Destinations,
         Self::Uploads,
         Self::System,
     ];
@@ -36,7 +34,6 @@ impl SettingsSection {
             Self::Recording => "Videos and GIFs",
             Self::Files => "Files",
             Self::Shortcuts => "Shortcuts",
-            Self::Destinations => "Upload destinations",
             Self::Uploads => "Uploads",
             Self::System => "System",
         }
@@ -50,8 +47,10 @@ impl SettingsSection {
             Self::Recording => &["recording", "sound", "microphone", "camera"],
             Self::Files => &["folder", "names", "jpeg", "quality", "format", "library"],
             Self::Shortcuts => &["hotkeys", "keyboard", "keys"],
-            Self::Destinations => &["login", "token", "server", "sharex"],
-            Self::Uploads => &["automatic upload", "copy link", "metadata", "privacy"],
+            Self::Uploads => &[
+                "Upload destinations", "login", "token", "server", "sharex", "automatic upload",
+                "copy link", "metadata", "privacy",
+            ],
             Self::System => &["updates", "nightly builds", "proxy", "backup", "diagnostics"],
         }
     }
@@ -64,7 +63,6 @@ impl SettingsSection {
             Self::Recording => "record-screen",
             Self::Files => "settings-files",
             Self::Shortcuts => "settings-shortcuts",
-            Self::Destinations => "nav-destination",
             Self::Uploads => "nav-uploads",
             Self::System => "check-updates",
         }
@@ -199,6 +197,10 @@ impl CaptureWorkspace {
             Some("conflict") => (
                 false,
                 "Another entry with the same name exists. It was left untouched.",
+            ),
+            Some("blocked") => (
+                false,
+                "Switched off in Windows. Allow it there under Settings → Apps → Startup.",
             ),
             Some(_) => (false, "Waits in the tray so the shortcuts work right away."),
             None if crate::tools::installed() => (false, "Checking…"),
@@ -1103,6 +1105,7 @@ impl CaptureWorkspace {
                                         this.choose_output_task_profile(task, index, cx)
                                     },
                                 )))
+                                .children(self.render_task_destination(task, cx))
                                 .children(self.shortcut_note(task).map(|note| {
                                     div()
                                         .id(("shortcut-note", task))
@@ -1114,6 +1117,12 @@ impl CaptureWorkspace {
                         },
                     )),
             )
+            .when(!self.upload_named.is_empty(), |view| {
+                view.child(hint(
+                    cx,
+                    "The destination is selected when that command starts. This alone does not upload anything.",
+                ))
+            })
             .map(|_page| {
                 #[cfg(target_os = "windows")]
                 let _page = _page.child(self.render_extra_shortcuts(disabled, cx));
@@ -1190,6 +1199,30 @@ impl CaptureWorkspace {
                     )))
             })
     }
+}
+
+/// The Store keeps its copy up to date by itself, so nothing can be chosen there.
+fn updates(owner: &gpui::WeakEntity<CaptureWorkspace>) -> SettingGroup {
+    let group = SettingGroup::new(tr("Updates"))
+        .item(item(
+            owner,
+            &["update", "version", "Check for updates"],
+            |this, _, cx| this.render_update_status(cx),
+        ));
+    if app_core::from_store() {
+        return group;
+    }
+    group
+        .item(item(
+            owner,
+            &["Check automatically", "automatic updates", "github"],
+            |this, _, cx| this.render_update_automatic(cx),
+        ))
+        .item(item(
+            owner,
+            &["Nightly builds", "beta", "preview versions", "development"],
+            |this, _, cx| this.render_update_nightlies(cx),
+        ))
 }
 
 fn section_groups(
@@ -1392,11 +1425,11 @@ fn section_groups(
             group("Shortcuts and results")
                 .item(item(
                     owner,
-                    &["Shortcuts", "hotkeys", "keyboard", "after capture"],
+                    &["Shortcuts", "hotkeys", "keyboard", "after capture", "destination"],
                     |this, page, cx| this.render_commands(page, cx),
                 )),
         ],
-        SettingsSection::Destinations => vec![
+        SettingsSection::Uploads => vec![
             group("Current destination")
                 .item(item(
                     owner,
@@ -1415,15 +1448,6 @@ fn section_groups(
                     &["names", "profiles"],
                     |this, _, cx| this.render_saved_destinations(cx),
                 )),
-            group("Import and export")
-                .description(tr("Exported files never contain passwords or tokens."))
-                .item(item(
-                    owner,
-                    &["import destinations", "export destinations", "sharex", "backup"],
-                    |this, _, cx| this.render_destination_files(cx),
-                )),
-        ],
-        SettingsSection::Uploads => vec![
             group("After a capture")
                 .item(item(
                     owner,
@@ -1446,30 +1470,16 @@ fn section_groups(
                     &["Remove metadata", "privacy", "exif"],
                     |this, _, cx| this.render_strip_metadata(cx),
                 )),
-            group("Destination per command")
+            group("Import and export")
+                .description(tr("Exported files never contain passwords or tokens."))
                 .item(item(
                     owner,
-                    &["destination", "task"],
-                    |this, _, cx| this.render_task_destinations(cx),
+                    &["import destinations", "export destinations", "sharex", "backup"],
+                    |this, _, cx| this.render_destination_files(cx),
                 )),
         ],
         SettingsSection::System => vec![
-            group("Updates")
-                .item(item(
-                    owner,
-                    &["update", "version", "Check for updates"],
-                    |this, _, cx| this.render_update_status(cx),
-                ))
-                .item(item(
-                    owner,
-                    &["Check automatically", "automatic updates", "github"],
-                    |this, _, cx| this.render_update_automatic(cx),
-                ))
-                .item(item(
-                    owner,
-                    &["Nightly builds", "beta", "preview versions", "development"],
-                    |this, _, cx| this.render_update_nightlies(cx),
-                )),
+            updates(owner),
             group("Network")
                 .item(item(
                     owner,

@@ -647,56 +647,37 @@ impl CaptureWorkspace {
         )
     }
 
-    pub(super) fn render_task_destinations(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+    /// Beside the shortcut of a command, once there is something to choose from.
+    pub(super) fn render_task_destination(
+        &self,
+        task: usize,
+        cx: &mut Context<Self>,
+    ) -> Option<impl IntoElement + use<>> {
         let disabled = self.settings_loading
             || self.settings_saving
             || self.output_directory.is_none()
             || self.uploads_blocked();
         let names: Vec<&str> = self.upload_named.iter().map(|entry| entry.name()).collect();
-        let labels: Vec<gpui::SharedString> = std::iter::once("Current destination")
-            .chain(names.iter().copied())
-            .map(|name| name.to_owned().into())
-            .collect();
-        let rows = (0..app_core::CaptureHotkeys::LABELS.len())
-            .filter(|_| !names.is_empty())
-            .map(|task| {
-                let label = app_core::CaptureHotkeys::LABELS[task];
-                let wanted = &self.upload_task_defaults[task];
-                let selected = names
-                    .iter()
-                    .position(|name| !wanted.is_empty() && name == wanted)
-                    .map_or(0, |index| index + 1);
-                div()
-                    .flex()
-                    .items_center()
-                    .gap_2()
-                    .child(div().flex_1().text_sm().child(tr(label)))
-                    .child(choice_menu(
-                        cx,
-                        ("upload-task-default", task),
-                        format!("Destination for {label}"),
-                        labels.clone(),
-                        selected,
-                        disabled,
-                        move |this, index, cx| this.choose_upload_task_default(task, index, cx),
-                    ))
-            })
-            .collect::<Vec<_>>();
-        div()
-            .id("upload-task-defaults")
-            .test_support()
-            .flex()
-            .flex_col()
-            .gap_2()
-            .child(hint(
-                cx,
-                if names.is_empty() {
-                    "Save a destination with a name first."
-                } else {
-                    "Selected when that command starts. This alone does not upload anything."
-                },
-            ))
-            .children(rows)
+        if names.is_empty() {
+            return None;
+        }
+        let wanted = &self.upload_task_defaults[task];
+        let selected = names
+            .iter()
+            .position(|name| !wanted.is_empty() && name == wanted)
+            .map_or(0, |index| index + 1);
+        Some(div().w(px(150.)).child(choice_menu(
+            cx,
+            ("upload-task-default", task),
+            format!("Destination for {}", app_core::CaptureHotkeys::LABELS[task]),
+            std::iter::once("Current destination")
+                .chain(names)
+                .map(|name| name.to_owned().into())
+                .collect(),
+            selected,
+            disabled,
+            move |this, index, cx| this.choose_upload_task_default(task, index, cx),
+        )))
     }
 
     pub(super) fn render_uploads(&self, cx: &mut Context<Self>) -> gpui::Div {
@@ -719,6 +700,7 @@ impl CaptureWorkspace {
                     .children(self.upload_history_entries.iter().map(|entry| {
                         let id = entry.id;
                         let url = entry.url.clone();
+                        let page = url.clone();
                         div()
                             .id(gpui::SharedString::from(format!("upload-history-{id}")))
                             .px_3()
@@ -731,6 +713,26 @@ impl CaptureWorkspace {
                             .flex_wrap()
                             .items_center()
                             .gap_2()
+                            .child(
+                                div()
+                                    .flex_none()
+                                    .w(px(64.))
+                                    .h(px(44.))
+                                    .rounded(px(theme::current(cx).radius))
+                                    .overflow_hidden()
+                                    .bg(colors.background)
+                                    .flex()
+                                    .items_center()
+                                    .justify_center()
+                                    .map(|view| match self.upload_history_pictures.get(&id) {
+                                        Some(picture) => view.child(
+                                            img(picture.clone())
+                                                .size_full()
+                                                .object_fit(gpui::ObjectFit::Contain),
+                                        ),
+                                        None => view.child(ui_icon(cx, "upload-picture", 16.)),
+                                    }),
+                            )
                             .child(
                                 div()
                                     .flex_1()
@@ -764,6 +766,14 @@ impl CaptureWorkspace {
                                         cx.notify();
                                     }
                                 }),
+                            ))
+                            .child(ui_button(
+                                cx,
+                                "open-upload-history-link",
+                                "Open in browser",
+                                false,
+                                false,
+                                move |_, _, cx| cx.open_url(&page),
                             ))
                             .child(capture_button(
                                 cx,

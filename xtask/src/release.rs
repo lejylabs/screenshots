@@ -1,5 +1,6 @@
 //! Update releases: one signing key, kept outside Git, and the signed files for a GitHub release.
 //! Nothing here publishes anything.
+use crate::package_app;
 use anyhow::{Context, Result, bail, ensure};
 use aws_lc_rs::{
     digest,
@@ -14,6 +15,7 @@ use std::{
 
 const PRIVATE_KEY: &str = "release-keys/update-private.pk8";
 const PUBLIC_KEY: &str = "config/update-public-key.txt";
+const STORE_IDENTITY: &str = "config/store-identity.json";
 const TARGET: &str = "x86_64-pc-windows-msvc";
 const PROGRAM: &str = "shotlet-windows-x64.exe";
 const SETUP: &str = "shotlet-windows-x64-setup.exe";
@@ -88,6 +90,37 @@ pub fn setup_main(args: &[String]) -> Result<()> {
     ensure!(status.success(), "Inno Setup failed");
     println!("Created {}", binary.with_file_name("shotlet-setup.exe").display());
     Ok(())
+}
+
+/// Wraps the finished program into the package for the Microsoft Store. Until config/store-identity.json
+/// holds the values from Partner Center, the result is good for tests only and is named so.
+pub fn store_main(args: &[String]) -> Result<()> {
+    let binary = program(args)?;
+    let version = app_core::version();
+    let base = version.split('-').next().unwrap_or(version);
+    let config = root().join(STORE_IDENTITY);
+    let identity = if config.exists() { Some(store_identity(&fs::read(config)?)?) } else { None };
+    // A preview would have the version number of the release that follows it.
+    let ready = identity.is_some() && base == version;
+    let output = binary.with_file_name(if ready { "shotlet-store.msix" } else { "shotlet-store-test.msix" });
+    for old in ["shotlet-store.msix", "shotlet-store-test.msix"] {
+        let old = binary.with_file_name(old);
+        if old.exists() {
+            fs::remove_file(old)?;
+        }
+    }
+    package_app::store_package(&binary, base, &identity.unwrap_or_else(|| package_app::Identity::own("CN=Shotlet")), &output)?;
+    println!("Created {}", output.display());
+    if !ready {
+        println!("For tests only: the Store needs {STORE_IDENTITY} and a regular version. See docs/store.md.");
+    }
+    Ok(())
+}
+
+fn store_identity(json: &[u8]) -> Result<package_app::Identity> {
+    let values: serde_json::Value = serde_json::from_slice(json).context("Unreadable store identity")?;
+    let value = |name: &str| values[name].as_str().filter(|text| !text.is_empty()).map(str::to_owned).with_context(|| format!("{STORE_IDENTITY} has no {name}"));
+    Ok(package_app::Identity { name: value("name")?, publisher: value("publisher")?, publisher_name: value("publisherDisplayName")? })
 }
 
 pub fn main(args: &[String]) -> Result<()> {

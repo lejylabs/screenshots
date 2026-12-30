@@ -22,12 +22,17 @@ pub use save::{
 #[path = "history_details.rs"]
 mod details;
 pub use details::{CaptureDetails, record_capture_window, set_capture_tags};
+#[path = "history_undo.rs"]
+mod undo;
+pub use undo::{RemovedCapture, remove_history_captures, restore_history_captures};
 #[path = "history_library.rs"]
 mod library;
 pub use library::HistoryLibrary;
 #[path = "history_thumbnails.rs"]
 pub(crate) mod thumbnails;
-pub use thumbnails::{HistoryPicture, load_history_picture, record_capture_thumbnail};
+pub use thumbnails::{
+    HistoryPicture, load_history_picture, load_pictures_by_name, record_capture_thumbnail,
+};
 #[path = "history_file_ops.rs"]
 mod file_ops;
 pub use file_ops::{

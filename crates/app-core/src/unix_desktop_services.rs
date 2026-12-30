@@ -94,8 +94,9 @@ impl UnixDesktopServices {
     pub fn set_quitting(&mut self, quitting: bool) {
         self.0.set_quitting(quitting);
     }
-    pub fn set_repeat_region_available(&self, available: bool) {
-        self.0.set_repeat_region_available(available);
+    /// Which entries of the menu can be used and which are checked.
+    pub fn update_tray_menu(&self, state: crate::TrayMenuState, translate: fn(&str) -> String) {
+        self.0.update_tray_menu(state, translate);
     }
     /// Icon and hint for what the program does at the moment.
     pub fn show_activity(&self, activity: crate::TrayActivity, hint: &str) {
@@ -104,6 +105,10 @@ impl UnixDesktopServices {
     /// Shows the menu in the chosen language, starting from the English names.
     pub fn translate_tray(&self, translate: fn(&str) -> String) {
         self.0.translate_tray(translate);
+    }
+    #[cfg(target_os = "macos")]
+    pub fn show_shortcuts(&self, shortcuts: &CaptureHotkeys) {
+        self.0.show_shortcuts(shortcuts);
     }
     pub fn shortcut_status(&self) -> String {
         bounded_status(&self.0.shortcut_status())

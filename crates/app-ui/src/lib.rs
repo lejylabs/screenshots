@@ -308,7 +308,7 @@ pub struct CaptureWorkspace {
     status: workspace::StatusLine,
     grid_focus: FocusHandle,
     grid_columns: usize,
-    grid_scroll: gpui::ScrollHandle,
+    library_grid: workspace::LibraryGrid,
     /// Shortcuts need a focused element; belongs to the window it was made for.
     focus_guard: Option<(gpui::WindowId, gpui::Subscription)>,
     focus_handle: FocusHandle,
@@ -360,7 +360,9 @@ pub struct CaptureWorkspace {
     capture_number: Option<u64>,
     proxy_input: Option<gpui::Entity<crate::ui::InputState>>,
     /// Belongs to the entry in the detail panel.
+    /// Open while a tag is typed for this entry.
     tags_input: Option<(i64, gpui::Entity<crate::ui::InputState>, gpui::Subscription)>,
+    tags_saving: bool,
     jpeg_quality_input: Option<gpui::Entity<crate::ui::InputState>>,
     last_region: Option<app_core::RememberedRegion>,
     exact_region_inputs: Option<[gpui::Entity<crate::ui::InputState>; 4]>,
@@ -385,6 +387,8 @@ pub struct CaptureWorkspace {
     history_revision: u64,
     history_cancel: Option<Arc<std::sync::atomic::AtomicBool>>,
     history_loading: bool,
+    /// Reads the next page below the entries that are shown.
+    history_append: Option<Arc<std::sync::atomic::AtomicBool>>,
     history_mutating: bool,
     history_action_status: String,
     history_refresh_pending: bool,
@@ -434,6 +438,8 @@ pub struct CaptureWorkspace {
     upload_history_revision: u64,
     upload_history_cancel: Option<Arc<std::sync::atomic::AtomicBool>>,
     upload_history_entries: Vec<app_core::UploadHistoryEntry>,
+    /// Small pictures for the shown page.
+    upload_history_pictures: HashMap<i64, Arc<gpui::RenderImage>>,
     upload_history_more: bool,
     upload_history_status: String,
     history_status: String,
@@ -897,7 +903,7 @@ impl CaptureWorkspace {
         self.exact_region_status.clear();
         self.shortcuts = Default::default();
         self.hide_history(cx);
-        self.hide_upload_history();
+        self.hide_upload_history(cx);
         self.last_render = None;
         let mut windows: Vec<AnyWindowHandle> = self.overlays.drain(..).map(Into::into).collect();
         self.last_capture_used |= self.control.is_some();
@@ -1167,7 +1173,7 @@ impl CaptureWorkspace {
             status: workspace::StatusLine::default(),
             grid_focus: cx.focus_handle().tab_stop(true),
             grid_columns: 1,
-            grid_scroll: gpui::ScrollHandle::new(),
+            library_grid: Default::default(),
             focus_guard: None,
             focus_handle: cx.focus_handle(),
             overlays: Vec::new(),
@@ -1219,6 +1225,7 @@ impl CaptureWorkspace {
             capture_number: None,
             proxy_input: None,
             tags_input: None,
+            tags_saving: false,
             jpeg_quality_input: None,
             last_region: None,
             exact_region_inputs: None,
@@ -1241,13 +1248,16 @@ impl CaptureWorkspace {
             history_query: String::new(),
             flyouts: Default::default(),
             updates: workspace::Updates::new(
-                native_services && !cfg!(any(test, screenshots_native_drop_acceptance)),
+                native_services
+                    && !app_core::from_store()
+                    && !cfg!(any(test, screenshots_native_drop_acceptance)),
             ),
             history_search_input: None,
             history_search_subscription: None,
             history_revision: 0,
             history_cancel: None,
             history_loading: false,
+            history_append: None,
             history_mutating: false,
             history_action_status: String::new(),
             history_refresh_pending: false,
@@ -1294,6 +1304,7 @@ impl CaptureWorkspace {
             upload_history_revision: 0,
             upload_history_cancel: None,
             upload_history_entries: Vec::new(),
+            upload_history_pictures: HashMap::new(),
             upload_history_more: false,
             upload_history_status: String::new(),
             history_status: String::new(),
@@ -2371,7 +2382,7 @@ impl CaptureWorkspace {
             return;
         }
         self.hide_history(cx);
-        self.hide_upload_history();
+        self.hide_upload_history(cx);
         self.flyouts = Default::default();
         self.page = page;
         self.close_upload_forms();
@@ -2545,6 +2556,8 @@ impl CaptureWorkspace {
             cancel.store(true, std::sync::atomic::Ordering::Relaxed);
         }
         self.history_refresh_pending = false;
+        self.cancel_history_append();
+        self.library_grid = Default::default();
         self.history_entries.clear();
         self.history_selected.clear();
         self.history_focus = None;
@@ -2643,6 +2656,7 @@ impl CaptureWorkspace {
         if let Some(cancel) = &self.history_cancel {
             cancel.store(true, std::sync::atomic::Ordering::Relaxed);
         }
+        self.cancel_history_append();
         self.history_entries.clear();
         self.history_selected.clear();
         self.history_has_more = false;
@@ -2663,6 +2677,7 @@ impl CaptureWorkspace {
             cx.notify();
             return;
         };
+        self.cancel_history_append();
         self.history_selected.clear();
         self.history_revision = self.history_revision.wrapping_add(1);
         self.clear_history_preview(cx);
@@ -2696,7 +2711,7 @@ impl CaptureWorkspace {
                                 if this.history_entries.is_empty() {
                                     "No matching history entries"
                                 } else {
-                                    "Search results · newest first"
+                                    ""
                                 }
                                 .into()
                             } else if this.history_entries.is_empty() {
@@ -2714,19 +2729,7 @@ impl CaptureWorkspace {
                                 }
                                 .into()
                             } else {
-                                match filter {
-                                    app_core::HistoryFilter::All => "Saved captures · newest first",
-                                    app_core::HistoryFilter::Captures => {
-                                        "App captures · newest first"
-                                    }
-                                    app_core::HistoryFilter::Imports => {
-                                        "Imported images · newest first"
-                                    }
-                                    app_core::HistoryFilter::Recordings => {
-                                        "Recordings · newest first"
-                                    }
-                                }
-                                .into()
+                                String::new()
                             };
                             this.request_history_thumbs(cx);
                         }
@@ -2744,6 +2747,62 @@ impl CaptureWorkspace {
         })
         .detach();
         cx.notify();
+    }
+
+    fn cancel_history_append(&mut self) {
+        if let Some(cancel) = self.history_append.take() {
+            cancel.store(true, std::sync::atomic::Ordering::Relaxed);
+        }
+    }
+
+    /// Adds the next page below; what is on screen stays where it is.
+    fn load_more_history(&mut self, cx: &mut Context<Self>) {
+        if self.quitting
+            || !self.history_visible
+            || !self.history_has_more
+            || self.history_loading
+            || self.history_mutating
+            || self.history_append.is_some()
+            || self.history_entries.len() >= workspace::MAX_HISTORY_ENTRIES
+        {
+            return;
+        }
+        let (Some(before), Some(library)) =
+            (self.history_entries.last().map(|entry| entry.id), self.history_library())
+        else {
+            return;
+        };
+        let cancel = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        self.history_append = Some(cancel.clone());
+        let (filter, query) = (self.history_filter, self.history_query.clone());
+        cx.spawn(async move |this, cx| {
+            let flag = cancel.clone();
+            let result = cx
+                .background_spawn(async move { library.search(Some(before), filter, &query, flag) })
+                .await;
+            this.update(cx, |this, cx| {
+                // Another page, search or refresh took over.
+                if !this.history_append.as_ref().is_some_and(|active| Arc::ptr_eq(active, &cancel)) {
+                    return;
+                }
+                this.history_append = None;
+                match result {
+                    Ok(mut entries) => {
+                        this.history_has_more = entries.len() > 20;
+                        entries.truncate(20);
+                        this.history_entries.extend(entries);
+                    }
+                    Err(error) => {
+                        // Not again on its own: that would repeat with every frame.
+                        this.history_has_more = false;
+                        this.history_status = format!("History could not be loaded: {error:#}");
+                    }
+                }
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
     }
 
     fn refresh_xcap_lists(&mut self, cx: &mut Context<Self>) {
@@ -3178,10 +3237,10 @@ impl CaptureWorkspace {
                             cx.open_with_system(folder);
                         }
                     }
-                    Some(app_core::TrayCommand::UploadLatest) => self.upload_latest_from_tray(cx),
                     Some(app_core::TrayCommand::Show) => self.show_control(cx),
                     Some(app_core::TrayCommand::Quit) => cx.defer(close_application),
-                    _ => {}
+                    Some(command) => self.run_tray_command(command, cx),
+                    None => {}
                 }
             }
         }
@@ -3687,14 +3746,7 @@ impl CaptureWorkspace {
 
     fn set_last_region(&mut self, region: Option<app_core::RememberedRegion>) {
         self.last_region = region;
-        #[cfg(any(target_os = "linux", target_os = "macos"))]
-        if let Some(services) = &self.unix_services {
-            services.set_repeat_region_available(self.last_region.is_some());
-        }
-        #[cfg(target_os = "windows")]
-        if let Some(tray) = &self.tray {
-            tray.set_repeat_region_available(self.last_region.is_some());
-        }
+        self.update_tray();
     }
 
     fn repeat_last_region(&mut self, cx: &mut Context<Self>) {
@@ -4816,6 +4868,26 @@ impl CaptureWorkspace {
             || self.capture_delay.is_some()
     }
 
+    /// Entries whose picture may be in memory: those on screen and the chosen one.
+    fn wanted_history_thumbs(&self) -> impl Iterator<Item = &app_core::HistoryEntry> {
+        let shown = self.library_grid.pictures(self.history_entries.len());
+        let chosen = self.history_focus;
+        self.history_entries[shown]
+            .iter()
+            .chain(self.history_entries.iter().filter(move |entry| Some(entry.id) == chosen))
+    }
+
+    /// Releases the pictures that were scrolled away and reads the ones that came into view.
+    fn follow_history_scroll(&mut self, cx: &mut Context<Self>) {
+        let wanted: HashSet<_> = self.wanted_history_thumbs().map(|entry| entry.id).collect();
+        let left: Vec<_> =
+            self.history_thumbs.keys().copied().filter(|id| !wanted.contains(id)).collect();
+        let images: Vec<_> =
+            left.iter().filter_map(|id| self.history_thumbs.remove(id)).collect();
+        self.drop_history_images(images, cx);
+        self.request_history_thumbs(cx);
+    }
+
     fn request_history_thumbs(&mut self, cx: &mut Context<Self>) {
         if self.history_thumbs_blocked()
             || self.history_thumb_loading.is_some()
@@ -4826,7 +4898,7 @@ impl CaptureWorkspace {
         {
             return;
         }
-        let Some(entry) = self.history_entries.iter().find(|entry| {
+        let Some(entry) = self.wanted_history_thumbs().find(|entry| {
             !self.history_thumbs.contains_key(&entry.id)
                 && !self.history_thumb_failed.contains(&entry.id)
         }) else {
@@ -4866,7 +4938,7 @@ impl CaptureWorkspace {
                 if this.history_visible
                     && this.history_revision == revision
                     && !cancel.load(std::sync::atomic::Ordering::Relaxed)
-                    && this.history_entries.iter().any(|entry| entry.id == id)
+                    && this.wanted_history_thumbs().any(|entry| entry.id == id)
                 {
                     match result {
                         Ok(render) => {
@@ -5189,20 +5261,130 @@ impl CaptureWorkspace {
         self.history_action_status = "Removing history entries…".into();
         cx.spawn(async move |this, cx| {
             let result = cx
-                .background_spawn(async move { app_core::remove_history_entries(&database, &ids) })
+                .background_spawn(async move { app_core::remove_history_captures(&database, &ids) })
                 .await;
             this.update(cx, |this, cx| {
-                let refresh = result.is_ok();
-                this.history_action_status = match result {
-                    Ok(removed) => format!("Removed {removed} history entries. Image files kept."),
-                    Err(error) => format!("Could not remove entries: {error:#}"),
-                };
+                match result {
+                    Ok(removed) => {
+                        this.history_action_status = format!(
+                            "Removed {} history entries. Image files kept.",
+                            removed.len()
+                        );
+                        this.forget_history_entries(&removed, cx);
+                        if !removed.is_empty() {
+                            this.offer_history_undo(removed, cx);
+                        }
+                    }
+                    Err(error) => {
+                        this.history_action_status = format!("Could not remove entries: {error:#}");
+                    }
+                }
+                // The rest of the list stays; only an empty page has to read on.
+                let refresh = this.history_entries.is_empty();
                 this.finish_history_mutation(refresh, cx);
             })
             .ok();
         })
         .detach();
         cx.notify();
+    }
+
+    /// Takes removed entries off the list and chooses the neighbor of a removed image.
+    fn forget_history_entries(
+        &mut self,
+        removed: &[app_core::RemovedCapture],
+        cx: &mut Context<Self>,
+    ) {
+        let gone: HashSet<_> = removed.iter().map(|removed| removed.entry.id).collect();
+        let next = self
+            .history_focus
+            .filter(|id| gone.contains(id))
+            .and_then(|id| self.history_entries.iter().position(|entry| entry.id == id));
+        self.history_entries.retain(|entry| !gone.contains(&entry.id));
+        self.history_selected.retain(|id| !gone.contains(id));
+        if self.history_preview.as_ref().is_some_and(|(id, _)| gone.contains(id)) {
+            self.clear_history_preview(cx);
+        }
+        if let Some(index) = next {
+            self.history_focus = self
+                .history_entries
+                .get(index)
+                .or(self.history_entries.last())
+                .map(|entry| entry.id);
+        }
+        self.follow_history_scroll(cx);
+    }
+
+    fn offer_history_undo(
+        &mut self,
+        removed: Vec<app_core::RemovedCapture>,
+        cx: &mut Context<Self>,
+    ) {
+        let owner = cx.entity().downgrade();
+        let revision = self.history_revision;
+        let count = removed.len();
+        self.show_notification(
+            crate::ui::Notification::success(tr(if count == 1 {
+                "Removed from the library. The file stays.".to_owned()
+            } else {
+                format!("Removed {count} images from the library. The files stay.")
+            }))
+            .action(tr("Undo"), move |_, cx| {
+                owner.update(cx, |this, cx| this.restore_history_captures(&removed, revision, cx)).ok();
+            }),
+            cx,
+        );
+    }
+
+    fn restore_history_captures(
+        &mut self,
+        removed: &[app_core::RemovedCapture],
+        revision: u64,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(database) = self.history_database.clone().filter(|_| !self.quitting) else {
+            return;
+        };
+        let removed = removed.to_vec();
+        cx.spawn(async move |this, cx| {
+            let count = removed.len();
+            let result = cx
+                .background_spawn(async move {
+                    app_core::restore_history_captures(&database, &removed)
+                })
+                .await;
+            this.update(cx, |this, cx| {
+                let restored = match result {
+                    Ok(restored) => restored,
+                    Err(error) => {
+                        this.history_action_status = format!("Could not restore entries: {error:#}");
+                        cx.notify();
+                        return;
+                    }
+                };
+                this.history_action_status = if restored.len() == count {
+                    format!("Restored {count} history entries")
+                } else {
+                    format!("Restored {} of {count} history entries", restored.len())
+                };
+                if this.history_visible
+                    && !this.history_loading
+                    && this.history_revision == revision
+                {
+                    // Newest first, like the pages; the list stays where it is.
+                    for entry in restored {
+                        let at = this.history_entries.partition_point(|other| other.id > entry.id);
+                        this.history_entries.insert(at, entry);
+                    }
+                    this.follow_history_scroll(cx);
+                } else {
+                    this.refresh_history(None, cx);
+                }
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
     }
 
     fn import_history_images(&mut self, cx: &mut Context<Self>) {
@@ -6721,7 +6903,8 @@ impl CaptureWorkspace {
         cx.notify();
     }
 
-    fn hide_upload_history(&mut self) {
+    fn hide_upload_history(&mut self, cx: &mut Context<Self>) {
+        self.drop_upload_pictures(cx);
         self.upload_history_visible = false;
         self.upload_history_revision = self.upload_history_revision.wrapping_add(1);
         if let Some(cancel) = &self.upload_history_cancel {
@@ -6730,6 +6913,62 @@ impl CaptureWorkspace {
         self.upload_history_entries.clear();
         self.upload_history_more = false;
         self.upload_history_status.clear();
+    }
+
+    fn drop_upload_pictures(&mut self, cx: &mut Context<Self>) {
+        let pictures: Vec<_> =
+            self.upload_history_pictures.drain().map(|(_, picture)| picture).collect();
+        self.drop_history_images(pictures, cx);
+    }
+
+    /// The library may still know the uploaded files; others keep a symbol.
+    fn load_upload_pictures(&mut self, cx: &mut Context<Self>) {
+        let Some(database) =
+            self.history_database.clone().filter(|_| !self.upload_history_entries.is_empty())
+        else {
+            return;
+        };
+        let revision = self.upload_history_revision;
+        let cancel = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        self.upload_history_cancel = Some(cancel.clone());
+        let (ids, names): (Vec<_>, Vec<_>) = self
+            .upload_history_entries
+            .iter()
+            .map(|entry| (entry.id, entry.filename.clone()))
+            .unzip();
+        cx.spawn(async move |this, cx| {
+            let pictures = cx
+                .background_spawn(async move {
+                    app_core::load_pictures_by_name(&database, &names, || {
+                        cancel.load(std::sync::atomic::Ordering::Relaxed)
+                    })
+                })
+                .await;
+            this.update(cx, |this, cx| {
+                if this.quitting
+                    || !this.upload_history_visible
+                    || this.upload_history_revision != revision
+                {
+                    return;
+                }
+                this.upload_history_cancel = None;
+                match pictures {
+                    Ok(pictures) => {
+                        this.upload_history_pictures = ids
+                            .into_iter()
+                            .zip(pictures)
+                            .filter_map(|(id, picture)| {
+                                Some((id, thumbnail_render_image(picture?)))
+                            })
+                            .collect();
+                        cx.notify();
+                    }
+                    Err(error) => tracing::debug!(%error, "no pictures for the upload history"),
+                }
+            })
+            .ok();
+        })
+        .detach();
     }
 
     fn refresh_upload_history(&mut self, before: Option<i64>, cx: &mut Context<Self>) {
@@ -6741,6 +6980,10 @@ impl CaptureWorkspace {
             return;
         };
         self.upload_history_loading = true;
+        self.drop_upload_pictures(cx);
+        if let Some(cancel) = &self.upload_history_cancel {
+            cancel.store(true, std::sync::atomic::Ordering::Relaxed);
+        }
         self.upload_history_revision = self.upload_history_revision.wrapping_add(1);
         let revision = self.upload_history_revision;
         let cancel = Arc::new(std::sync::atomic::AtomicBool::new(false));
@@ -6757,6 +7000,7 @@ impl CaptureWorkspace {
                             this.upload_history_more = entries.len()>20; entries.truncate(20);
                             this.upload_history_status = if entries.is_empty() { "No successful uploads yet" } else { "Successful uploads · Newest first · Removing entries does not delete remote files" }.into();
                             this.upload_history_entries = entries;
+                            this.load_upload_pictures(cx);
                         }
                         Err(error) => this.upload_history_status = format!("Could not load upload history: {error}"),
                     }
@@ -7509,7 +7753,7 @@ impl CaptureWorkspace {
         self.discard_failed_capture_saves();
         self.replace_last_render(render, cx);
         self.history_focus = None;
-        self.grid_scroll.scroll_to_item(0);
+        self.library_grid.scroll_to_top();
         self.last_saved = None;
         self.last_capture = Some(shot);
         if !profile.saves() {
@@ -8954,12 +9198,15 @@ fn close_application(cx: &mut App) {
 /// A file-opening process has no tray/hotkey owner and never forwards only Show.
 /// All file I/O and decode still go through the existing editor worker.
 pub fn run_open_image(path: PathBuf) {
-    run_desktop(Some(path), || ());
+    run_desktop(Some(path), false, || ());
 }
 
 /// Enters the desktop after native-worker and CLI admission. Linux takes its startup
 /// environment before either GPUI's own threads or the supplied services can start.
-pub fn run_desktop<S>(open_image: Option<PathBuf>, start_services: impl FnOnce() -> S) {
+/// `at_login` keeps the window closed, like `--tray`; only Windows needs it.
+pub fn run_desktop<S>(open_image: Option<PathBuf>, at_login: bool, start_services: impl FnOnce() -> S) {
+    #[cfg(not(target_os = "windows"))]
+    let _ = at_login;
     #[cfg(any(target_os = "linux", target_os = "macos"))]
     let instance = {
         let probe = std::env::args_os().any(|arg| {
@@ -9001,6 +9248,8 @@ pub fn run_desktop<S>(open_image: Option<PathBuf>, start_services: impl FnOnce()
             } else {
                 run_prepared(
                     platform,
+                    #[cfg(target_os = "windows")]
+                    at_login,
                     #[cfg(any(target_os = "linux", target_os = "macos"))]
                     instance,
                 );
@@ -9332,11 +9581,12 @@ fn file_open_url(url: &str) -> anyhow::Result<PathBuf> {
 }
 
 pub fn run() {
-    run_desktop(None, || ());
+    run_desktop(None, false, || ());
 }
 
 fn run_prepared(
     platform: Option<std::rc::Rc<dyn gpui::Platform>>,
+    #[cfg(target_os = "windows")] at_login: bool,
     #[cfg(any(target_os = "linux", target_os = "macos"))] instance: Option<UnixLaunchOwner>,
 ) {
     #[cfg(target_os = "macos")]
@@ -9353,7 +9603,7 @@ fn run_prepared(
     #[cfg(target_os = "windows")]
     {
         drop(platform);
-        run_resident();
+        run_resident(at_login);
     }
     #[cfg(not(any(target_os = "windows", target_os = "macos")))]
     {
@@ -9461,7 +9711,7 @@ fn run_prepared(
 }
 
 #[cfg(target_os = "windows")]
-fn run_resident() {
+fn run_resident(at_login: bool) {
     let instance = match app_core::SingleInstance::acquire() {
         Ok(Some(instance)) => Arc::new(Mutex::new(instance)),
         Ok(None) => return,
@@ -9472,7 +9722,7 @@ fn run_resident() {
     };
     let listener = instance.clone();
     // Only the entry that starts the app at login asks for this.
-    let hidden = std::env::args().any(|arg| arg == "--tray");
+    let hidden = at_login || std::env::args().any(|arg| arg == "--tray");
     let deadline = std::env::args()
         .find_map(|arg| {
             arg.strip_prefix("--exit-after=")
@@ -10241,7 +10491,7 @@ mod tests {
                         controller.update(cx, |this, cx| {
                             this.upload_history_visible = true;
                             this.refresh_upload_history(None, cx);
-                            this.hide_upload_history();
+                            this.hide_upload_history(cx);
                             this.upload_history_visible = true;
                             this.refresh_upload_history(None, cx);
                         });
@@ -10277,7 +10527,7 @@ mod tests {
                                             "Upload history removal did not finish".to_owned()
                                         );
                                     }
-                                    this.hide_upload_history();
+                                    this.hide_upload_history(cx);
                                 }
                                 Ok(())
                             })?;

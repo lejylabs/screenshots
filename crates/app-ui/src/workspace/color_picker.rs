@@ -52,9 +52,14 @@ enum Area {
 }
 
 /// A person chose this color; [`ColorPicker::show`] does not report one.
-pub(super) struct ColorPicked(pub(super) u32);
+pub(crate) struct ColorPicked {
+    pub(crate) color: u32,
+    /// Still the same drag or held key as the color before it.
+    pub(crate) same_change: bool,
+}
 
-pub(super) struct ColorPicker {
+pub(crate) struct ColorPicker {
+    changing: bool,
     color: Hsv,
     dragged: Option<Area>,
     focus: [FocusHandle; 2],
@@ -64,9 +69,9 @@ pub(super) struct ColorPicker {
 impl EventEmitter<ColorPicked> for ColorPicker {}
 
 impl ColorPicker {
-    pub(super) fn new(color: u32, label: gpui::SharedString, cx: &mut Context<Self>) -> Self {
+    pub(crate) fn new(color: u32, label: gpui::SharedString, cx: &mut Context<Self>) -> Self {
         let focus = std::array::from_fn(|_| cx.focus_handle().tab_stop(true));
-        Self { color: Hsv::from_rgb(color), dragged: None, focus, label }
+        Self { changing: false, color: Hsv::from_rgb(color), dragged: None, focus, label }
     }
 
     pub(super) fn show(&mut self, color: u32, label: gpui::SharedString, cx: &mut Context<Self>) {
@@ -84,7 +89,8 @@ impl ColorPicker {
         let before = self.color.rgb();
         self.color = color;
         if color.rgb() != before {
-            cx.emit(ColorPicked(color.rgb()));
+            let same_change = std::mem::replace(&mut self.changing, true);
+            cx.emit(ColorPicked { color: color.rgb(), same_change });
         }
         cx.notify();
     }
@@ -128,6 +134,7 @@ impl ColorPicker {
                 Hsv { hue: (self.color.hue + (x + y) * step / 360.).clamp(0., 1.), ..self.color }
             }
         };
+        self.changing &= event.is_held;
         self.pick(color, cx);
         cx.stop_propagation();
     }
@@ -160,6 +167,7 @@ impl ColorPicker {
                 cx.listener(move |this, event: &MouseDownEvent, window, cx| {
                     window.focus(&this.focus[area as usize], cx);
                     this.dragged = Some(area);
+                    this.changing = false;
                     this.drag(area, event.position, bounds.get(), cx);
                 }),
             )

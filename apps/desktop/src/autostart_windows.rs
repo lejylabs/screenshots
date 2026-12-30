@@ -250,15 +250,51 @@ fn manage_value(action: &str, key_path: &str, value: &str, command: &Command) ->
     }
 }
 
+/// The Store copy declares this task in its manifest (xtask/src/package_app.rs), because Windows ignores
+/// Run entries made inside a package. `blocked`: only the user can switch it on again, in Windows.
+fn store_task(action: &str) -> Result<&'static str> {
+    use windows::ApplicationModel::{StartupTask, StartupTaskState as State};
+    let task = StartupTask::GetAsync(&"ShotletStartup".into())?.join()?;
+    let state = match action {
+        "enable" => task.RequestEnableAsync()?.join()?,
+        "disable" => {
+            task.Disable()?;
+            task.State()?
+        }
+        _ => task.State()?,
+    };
+    Ok(match state {
+        State::Enabled | State::EnabledByPolicy => "enabled",
+        State::Disabled => "disabled",
+        _ => "blocked",
+    })
+}
+
+/// Whether Windows started the Store copy at login. Its startup task cannot pass `--tray`.
+pub fn started_by_store_task() -> bool {
+    use windows::ApplicationModel::{Activation::ActivationKind, AppInstance};
+    app_core::from_store()
+        && AppInstance::GetActivatedEventArgs()
+            .and_then(|event| event.Kind())
+            .is_ok_and(|kind| kind == ActivationKind::StartupTask)
+}
+
 /// Reads or changes only the entry that starts this executable.
 pub fn state(action: &str) -> Result<&'static str> {
+    if app_core::from_store() {
+        return store_task(action);
+    }
     let executable = std::env::current_exe()?.canonicalize()?;
     manage(action, RUN_KEY, &Command::new(&executable)?)
 }
 
 pub fn run(action: &str) -> Result<()> {
     let status = state(action)?;
-    let result = serde_json::json!({"scope":"managed_user_entry", "status":status, "registry_key":format!("HKEY_CURRENT_USER\\{RUN_KEY}"), "value_name":VALUE_NAME});
+    let result = if app_core::from_store() {
+        serde_json::json!({"scope":"store_startup_task", "status":status})
+    } else {
+        serde_json::json!({"scope":"managed_user_entry", "status":status, "registry_key":format!("HKEY_CURRENT_USER\\{RUN_KEY}"), "value_name":VALUE_NAME})
+    };
     let mut stdout = std::io::stdout().lock();
     writeln!(stdout, "{result}")
         .and_then(|_| stdout.flush())

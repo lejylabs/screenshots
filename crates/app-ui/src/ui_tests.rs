@@ -767,7 +767,9 @@ fn copy_file_path_requires_a_saved_capture_and_reports_worker_failure(cx: &mut T
         .unwrap();
     cx.update_window(handle.into(), |_, window, cx| {
         window.render_frame(cx);
-        assert_eq!(window.find("copy-last-file-path").disabled(), Some(true));
+        window.click("image-more", cx);
+        assert_eq!(window.find_by_label("Copy file path").disabled(), Some(true));
+        window.press("escape", cx);
     })
     .unwrap();
     let path = PathBuf::from("C:/Saved captures/Grüße image.png");
@@ -795,8 +797,11 @@ fn copy_file_path_requires_a_saved_capture_and_reports_worker_failure(cx: &mut T
         .unwrap();
     cx.update_window(handle.into(), |_, window, cx| {
         window.render_frame(cx);
-        assert_ne!(window.find("copy-last-file-path").disabled(), Some(true));
-        window.click("copy-last-file-path", cx);
+        window.click("image-more", cx);
+        let bounds = window.find_by_label("Copy file path").bounds();
+        use crate::ui::test::TestWindowExt;
+        window.pointer_down(bounds.center(), gpui::MouseButton::Left, cx);
+        window.pointer_up(bounds.center(), gpui::MouseButton::Left, cx);
     })
     .unwrap();
     handle
@@ -914,7 +919,11 @@ fn copy_file_failure_is_reported_without_changing_clipboard_or_capture(cx: &mut 
         .unwrap();
     cx.update_window(handle.into(), |_, window, cx| {
         window.render_frame(cx);
-        window.click("copy-last-file", cx);
+        window.click("image-more", cx);
+        let bounds = window.find_by_label("Copy file").bounds();
+        use crate::ui::test::TestWindowExt;
+        window.pointer_down(bounds.center(), gpui::MouseButton::Left, cx);
+        window.pointer_up(bounds.center(), gpui::MouseButton::Left, cx);
     })
     .unwrap();
     cx.run_until_parked();
@@ -2494,20 +2503,34 @@ fn library_decodes_visible_page_thumbnails_and_releases_them(cx: &mut TestAppCon
             this.preview_history_image(cached, this.history_revision, cx);
             assert!(this.history_preview.is_none());
             assert!(this.history_thumbs.contains_key(&cached));
-            this.refresh_history(Some(this.history_entries.last().unwrap().id), cx);
+            // Reading on keeps what is there.
+            this.load_more_history(cx);
+            this.load_more_history(cx);
             cached
         })
         .unwrap();
     cx.run_until_parked();
     handle
         .update(cx, |this, _, cx| {
-            assert_eq!(this.history_entries.len(), 1);
-            assert!(!this.history_has_more);
-            assert_eq!(this.history_thumbs.len(), 1);
-            assert!(this.history_thumb_failed.is_empty());
-            assert!(!this.history_thumbs.contains_key(&newest));
-            let older = this.history_entries[0].id;
+            assert_eq!(this.history_entries.len(), 21);
+            assert!(!this.history_has_more && this.history_append.is_none());
+            assert!(this.history_thumbs.len() <= 20);
+            assert!(this.history_thumbs.contains_key(&newest));
+            // Scrolled to the end: the first pictures leave, the last one comes.
+            this.library_grid.scroll_to_end();
+            cx.notify();
+        })
+        .unwrap();
+    for _ in 0..3 {
+        cx.update_window(handle.into(), |_, window, cx| window.render_frame(cx)).unwrap();
+        cx.run_until_parked();
+    }
+    handle
+        .update(cx, |this, _, cx| {
+            let older = this.history_entries[20].id;
             assert!(this.history_thumbs.contains_key(&older));
+            assert!(!this.history_thumbs.contains_key(&newest));
+            assert!(this.history_thumbs.len() <= 20);
             this.show_page(ControlPage::Sources, cx);
             assert!(this.history_thumbs.is_empty());
             assert!(this.history_thumb_failed.is_empty());
@@ -2758,7 +2781,7 @@ fn upload_setup_validates_without_network_and_discards_closed_form_results(
                 )
                 .unwrap(),
             );
-            this.show_settings(workspace::SettingsSection::Destinations, cx);
+            this.show_settings(workspace::SettingsSection::Uploads, cx);
         })
         .unwrap();
     cx.update_window(handle.into(), |_, window, cx| {
@@ -2862,7 +2885,7 @@ fn upload_credential_form_validates_without_writing_secrets(cx: &mut TestAppCont
                 )
                 .unwrap(),
             );
-            this.show_settings(workspace::SettingsSection::Destinations, cx);
+            this.show_settings(workspace::SettingsSection::Uploads, cx);
         })
         .unwrap();
     cx.update_window(handle.into(), |_, window, cx| {
@@ -2961,7 +2984,7 @@ fn named_upload_destinations_switch_in_session_without_writing_catalog(cx: &mut 
     let handle = open_workspace(cx);
     handle
         .update(cx, |this, _, cx| {
-            this.show_settings(workspace::SettingsSection::Destinations, cx);
+            this.show_settings(workspace::SettingsSection::Uploads, cx);
         })
         .unwrap();
     cx.update_window(handle.into(), |_, window, cx| {
@@ -2982,7 +3005,7 @@ fn named_upload_destinations_switch_in_session_without_writing_catalog(cx: &mut 
                 .unwrap(),
             );
             this.upload_url = Some("https://old.invalid/share/kept".into());
-            this.show_settings(workspace::SettingsSection::Destinations, cx);
+            this.show_settings(workspace::SettingsSection::Uploads, cx);
         })
         .unwrap();
     cx.update_window(handle.into(), |_, window, cx| {
@@ -3061,13 +3084,12 @@ fn upload_task_defaults_apply_on_capture_without_uploading_or_persisting(cx: &mu
     let handle = open_workspace(cx);
     handle
         .update(cx, |this, _, cx| {
-            this.show_settings(workspace::SettingsSection::Uploads, cx);
+            this.show_settings(workspace::SettingsSection::Shortcuts, cx);
         })
         .unwrap();
     cx.update_window(handle.into(), |_, window, cx| {
         window.render_frame(cx);
-        let _ = window.find("upload-task-defaults");
-        assert!(window.try_find("upload-task-default-0").is_none());
+        assert!(window.try_find(("upload-task-default", 0usize)).is_none());
     })
     .unwrap();
     handle
@@ -3097,12 +3119,12 @@ fn upload_task_defaults_apply_on_capture_without_uploading_or_persisting(cx: &mu
                 )
                 .unwrap(),
             ];
-            this.show_settings(workspace::SettingsSection::Uploads, cx);
+            this.show_settings(workspace::SettingsSection::Shortcuts, cx);
         })
         .unwrap();
     cx.update_window(handle.into(), |_, window, cx| {
         window.render_frame(cx);
-        let _ = window.find("upload-task-defaults");
+        assert!(window.try_find(("upload-task-default", 0usize)).is_some());
         assert!(window.try_find("use-named-upload-save").is_none());
     })
     .unwrap();
@@ -3281,7 +3303,7 @@ fn upload_configuration_export_writes_a_chosen_file_without_importing(cx: &mut T
     handle
         .update(cx, |this, _, cx| {
             this.output_directory = Some(root.clone());
-            this.show_settings(workspace::SettingsSection::Destinations, cx);
+            this.show_settings(workspace::SettingsSection::Uploads, cx);
         })
         .unwrap();
     cx.update_window(handle.into(), |_, window, cx| {
@@ -3419,7 +3441,7 @@ fn sharex_import_applies_a_session_destination_without_writing_settings(cx: &mut
                 .unwrap(),
             );
             this.upload_url = Some("https://old.invalid/share/kept".into());
-            this.show_settings(workspace::SettingsSection::Destinations, cx);
+            this.show_settings(workspace::SettingsSection::Uploads, cx);
         })
         .unwrap();
     cx.update_window(handle.into(), |_, window, cx| {
@@ -3491,7 +3513,7 @@ fn sharex_export_writes_a_chosen_file_without_secrets(cx: &mut TestAppContext) {
     handle
         .update(cx, |this, _, cx| {
             this.output_directory = Some(root.clone());
-            this.show_settings(workspace::SettingsSection::Destinations, cx);
+            this.show_settings(workspace::SettingsSection::Uploads, cx);
         })
         .unwrap();
     cx.update_window(handle.into(), |_, window, cx| {
@@ -3512,7 +3534,7 @@ fn sharex_export_writes_a_chosen_file_without_secrets(cx: &mut TestAppContext) {
                 .unwrap(),
             );
             this.upload_url = Some("https://sharex.invalid/share/kept".into());
-            this.show_settings(workspace::SettingsSection::Destinations, cx);
+            this.show_settings(workspace::SettingsSection::Uploads, cx);
         })
         .unwrap();
     cx.update_window(handle.into(), |_, window, cx| {
@@ -3605,7 +3627,7 @@ fn load_destination_applies_custom_headers_without_uploading_or_persisting(
                 .unwrap(),
             );
             this.upload_url = Some("https://old.invalid/share/kept".into());
-            this.show_settings(workspace::SettingsSection::Destinations, cx);
+            this.show_settings(workspace::SettingsSection::Uploads, cx);
         })
         .unwrap();
     cx.update_window(handle.into(), |_, window, cx| {
@@ -3694,7 +3716,7 @@ fn load_destination_applies_query_parameters_without_uploading_or_persisting(
                 .unwrap(),
             );
             this.upload_url = Some("https://old.invalid/share/kept".into());
-            this.show_settings(workspace::SettingsSection::Destinations, cx);
+            this.show_settings(workspace::SettingsSection::Uploads, cx);
         })
         .unwrap();
     cx.update_window(handle.into(), |_, window, cx| {
@@ -3781,7 +3803,7 @@ fn load_destination_applies_form_fields_without_uploading_or_persisting(cx: &mut
                 .unwrap(),
             );
             this.upload_url = Some("https://old.invalid/share/kept".into());
-            this.show_settings(workspace::SettingsSection::Destinations, cx);
+            this.show_settings(workspace::SettingsSection::Uploads, cx);
         })
         .unwrap();
     cx.update_window(handle.into(), |_, window, cx| {
@@ -3866,7 +3888,7 @@ fn load_destination_applies_json_body_without_uploading_or_persisting(cx: &mut T
                 .unwrap(),
             );
             this.upload_url = Some("https://old.invalid/share/kept".into());
-            this.show_settings(workspace::SettingsSection::Destinations, cx);
+            this.show_settings(workspace::SettingsSection::Uploads, cx);
         })
         .unwrap();
     cx.update_window(handle.into(), |_, window, cx| {
@@ -3960,7 +3982,7 @@ fn load_destination_applies_composed_result_link_without_uploading_or_persisting
                 .unwrap(),
             );
             this.upload_url = Some("https://old.invalid/share/kept".into());
-            this.show_settings(workspace::SettingsSection::Destinations, cx);
+            this.show_settings(workspace::SettingsSection::Uploads, cx);
         })
         .unwrap();
     cx.update_window(handle.into(), |_, window, cx| {
@@ -4057,7 +4079,7 @@ fn load_destination_applies_extra_result_urls_without_uploading_or_persisting(
         assert!(window.try_find("copy-upload-deletion").is_some());
     })
     .unwrap();
-    show_settings(handle, workspace::SettingsSection::Destinations, cx);
+    show_settings(handle, workspace::SettingsSection::Uploads, cx);
     cx.update_window(handle.into(), |_, window, cx| {
         window.render_frame(cx);
         window.click("load-upload-destination", cx);
@@ -4145,7 +4167,7 @@ fn load_destination_applies_regex_result_without_uploading_or_persisting(cx: &mu
                 .unwrap(),
             );
             this.upload_url = Some("https://old.invalid/share/kept".into());
-            this.show_settings(workspace::SettingsSection::Destinations, cx);
+            this.show_settings(workspace::SettingsSection::Uploads, cx);
         })
         .unwrap();
     cx.update_window(handle.into(), |_, window, cx| {
@@ -4226,7 +4248,7 @@ fn load_destination_applies_xml_result_without_uploading_or_persisting(cx: &mut 
                 .unwrap(),
             );
             this.upload_url = Some("https://old.invalid/share/kept".into());
-            this.show_settings(workspace::SettingsSection::Destinations, cx);
+            this.show_settings(workspace::SettingsSection::Uploads, cx);
         })
         .unwrap();
     cx.update_window(handle.into(), |_, window, cx| {
@@ -4458,7 +4480,7 @@ fn upload_remove_credential_stays_idle_without_an_attached_reference(cx: &mut Te
     let handle = open_workspace(cx);
     handle
         .update(cx, |this, _, cx| {
-            this.show_settings(workspace::SettingsSection::Destinations, cx);
+            this.show_settings(workspace::SettingsSection::Uploads, cx);
         })
         .unwrap();
     cx.update_window(handle.into(), |_, window, cx| {
@@ -4488,7 +4510,7 @@ fn upload_remove_credential_stays_idle_without_an_attached_reference(cx: &mut Te
                     .credential_reference(),
                 None
             );
-            this.show_settings(workspace::SettingsSection::Destinations, cx);
+            this.show_settings(workspace::SettingsSection::Uploads, cx);
         })
         .unwrap();
     cx.update_window(handle.into(), |_, window, cx| {
@@ -4526,17 +4548,12 @@ fn upload_remove_credential_stays_idle_without_an_attached_reference(cx: &mut Te
                 Some("main")
             );
             this.upload_config_loading = false;
-            this.show_settings(workspace::SettingsSection::Destinations, cx);
+            this.show_settings(workspace::SettingsSection::Uploads, cx);
         })
         .unwrap();
     cx.update_window(handle.into(), |_, window, cx| {
         window.render_frame(cx);
-        window.scroll(
-            "setup-upload-destination",
-            gpui::ScrollDelta::Pixels(point(px(0.), px(-450.))),
-            cx,
-        );
-        window.render_frame(cx);
+        scroll_to_control("remove-upload-credential", window, cx);
         assert_ne!(
             window.find("remove-upload-credential").disabled(),
             Some(true)
@@ -4569,7 +4586,7 @@ fn upload_destination_probe_stays_idle_without_a_destination_or_saved_image(
     let handle = open_workspace(cx);
     handle
         .update(cx, |this, _, cx| {
-            this.show_settings(workspace::SettingsSection::Destinations, cx);
+            this.show_settings(workspace::SettingsSection::Uploads, cx);
         })
         .unwrap();
     cx.update_window(handle.into(), |_, window, cx| {
@@ -4612,7 +4629,7 @@ fn upload_destination_probe_stays_idle_without_a_destination_or_saved_image(
             assert!(!this.upload_probe);
             this.upload_cancel = None;
             this.upload_generation = 0;
-            this.show_settings(workspace::SettingsSection::Destinations, cx);
+            this.show_settings(workspace::SettingsSection::Uploads, cx);
         })
         .unwrap();
     cx.update_window(handle.into(), |_, window, cx| {
@@ -4628,7 +4645,7 @@ fn upload_destination_probe_stays_idle_without_a_destination_or_saved_image(
         .update(cx, |this, _, cx| {
             this.upload_probe = true;
             this.upload_cancel = Some(app_core::UploadCancellation::default());
-            this.show_settings(workspace::SettingsSection::Destinations, cx);
+            this.show_settings(workspace::SettingsSection::Uploads, cx);
         })
         .unwrap();
     cx.update_window(handle.into(), |_, window, cx| {
@@ -5650,6 +5667,76 @@ fn library_entries(count: i64) -> Vec<app_core::HistoryEntry> {
             details: Default::default(),
         })
         .collect()
+}
+
+#[gpui::test]
+fn removed_images_come_back_and_tags_are_changed_one_by_one(cx: &mut TestAppContext) {
+    let handle = open_workspace(cx);
+    let root = std::env::temp_dir().join(format!("shotlet-undo-ui-{}", std::process::id()));
+    std::fs::create_dir_all(&root).unwrap();
+    let database = root.join("history.sqlite3");
+    for index in 0..3 {
+        let path = root.join(format!("shot-{index}.png"));
+        image::RgbaImage::new(2, 3).save(&path).unwrap();
+        app_core::record_saved_capture(&database, &path).unwrap();
+    }
+    handle.update(cx, |this, _, _| this.history_database = Some(database.clone())).unwrap();
+    cx.update_window(handle.into(), |_, window, cx| window.press(&shortcut("1"), cx)).unwrap();
+    cx.run_until_parked();
+    let ids = handle
+        .update(cx, |this, _, _| {
+            this.history_entries.iter().map(|entry| entry.id).collect::<Vec<_>>()
+        })
+        .unwrap();
+    cx.update_window(handle.into(), |_, window, cx| {
+        window.render_frame(cx);
+        window.click(format!("history-entry-{}", ids[1]), cx);
+        window.render_frame(cx);
+        window.click("add-image-tag", cx);
+        window.render_frame(cx);
+        window.input("tax, 2026", cx);
+        window.press("enter", cx);
+    })
+    .unwrap();
+    cx.run_until_parked();
+    cx.update_window(handle.into(), |_, window, cx| {
+        window.render_frame(cx);
+        window.click(("remove-image-tag", 0usize), cx);
+    })
+    .unwrap();
+    cx.run_until_parked();
+    let revision = handle
+        .update(cx, |this, _, cx| {
+            assert_eq!(this.history_entries[1].details.tags, "2026");
+            this.remove_history_capture(ids[1], cx);
+            this.history_revision
+        })
+        .unwrap();
+    cx.run_until_parked();
+    handle
+        .update(cx, |this, _, _| {
+            assert_eq!(this.history_entries.len(), 2);
+            assert_eq!(this.history_revision, revision, "the list is not read again");
+            assert_eq!(this.history_focus, Some(ids[2]), "the neighbor is chosen");
+        })
+        .unwrap();
+    for _ in 0..2 {
+        // The message slides in from the side.
+        cx.executor().advance_clock(std::time::Duration::from_millis(400));
+        cx.run_until_parked();
+        cx.update_window(handle.into(), |_, window, cx| window.render_frame(cx)).unwrap();
+    }
+    cx.update_window(handle.into(), |_, window, cx| window.click("notification-action", cx))
+        .unwrap();
+    cx.run_until_parked();
+    handle
+        .update(cx, |this, _, _| {
+            let now: Vec<_> = this.history_entries.iter().map(|entry| entry.id).collect();
+            assert_eq!(now, ids);
+            assert_eq!(this.history_entries[1].details.tags, "2026");
+        })
+        .unwrap();
+    std::fs::remove_dir_all(root).ok();
 }
 
 #[gpui::test]

@@ -676,6 +676,15 @@ impl CaptureOutputProfile {
     pub fn saves(self) -> bool {
         matches!(self, Self::SaveOnly | Self::SaveAndCopy)
     }
+    /// Copying and saving as two switches; a capture without a result is no choice.
+    pub fn from_switches(copy: bool, save: bool) -> Option<Self> {
+        match (copy, save) {
+            (true, true) => Some(Self::SaveAndCopy),
+            (true, false) => Some(Self::CopyOnly),
+            (false, true) => Some(Self::SaveOnly),
+            (false, false) => None,
+        }
+    }
     pub fn requires_single_image(self) -> bool {
         matches!(self, Self::CopyOnly | Self::AnnotateFirst)
     }
@@ -1047,6 +1056,15 @@ mod format_backup_tests;
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn output_switches_map_to_stored_profiles_and_never_to_nothing() {
+        for profile in CaptureOutputProfile::ALL {
+            let found = CaptureOutputProfile::from_switches(profile.copies(), profile.saves());
+            let expected = (profile != CaptureOutputProfile::AnnotateFirst).then_some(profile);
+            assert_eq!(found, expected);
+        }
+    }
 
     #[test]
     fn capture_delay_persists_preserves_preferences_and_rejects_invalid_settings() -> Result<()> {

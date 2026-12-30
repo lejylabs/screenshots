@@ -102,7 +102,6 @@ impl Cmd {
         Self::Settings(SettingsSection::Recording),
         Self::Settings(SettingsSection::Files),
         Self::Settings(SettingsSection::Shortcuts),
-        Self::Settings(SettingsSection::Destinations),
         Self::Settings(SettingsSection::Uploads),
         Self::Settings(SettingsSection::System),
         Self::Quit,
@@ -346,7 +345,7 @@ impl Cmd {
             Self::UploadHistory => app.show_page(ControlPage::Uploads, cx),
             Self::AddDestination => app.add_destination(cx),
             Self::ImportShareX => {
-                app.show_settings(SettingsSection::Destinations, cx);
+                app.show_settings(SettingsSection::Uploads, cx);
                 app.import_sharex_destination(cx);
             }
             Self::Images => app.show_page(ControlPage::History, cx),

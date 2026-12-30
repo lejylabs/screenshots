@@ -150,7 +150,11 @@ fn main() {
                 .filter(|arg| arg == "--open")
                 .and_then(|_| args.next())
                 .map(|path| std::path::absolute(path).expect("Could not resolve image path"));
-            let desktop = move || app_ui::run_desktop(open_image, file_logging::init);
+            #[cfg(target_os = "windows")]
+            let at_login = open_image.is_none() && autostart_windows::started_by_store_task();
+            #[cfg(not(target_os = "windows"))]
+            let at_login = false;
+            let desktop = move || app_ui::run_desktop(open_image, at_login, file_logging::init);
             #[cfg(target_os = "linux")]
             linux_start::run(desktop);
             #[cfg(not(target_os = "linux"))]

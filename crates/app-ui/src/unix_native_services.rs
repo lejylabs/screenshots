@@ -29,6 +29,7 @@ impl CaptureWorkspace {
                 }
             };
         self.unix_services = Some(services);
+        self.tray_state = Default::default();
         self.translate_tray();
         self.hotkey_status = "Waiting for saved shortcut settings".into();
         self.tray_status = "Starting native tray…".into();
@@ -147,9 +148,9 @@ impl CaptureWorkspace {
                     cx.open_with_system(folder);
                 }
             }
-            A::Tray(T::UploadLatest) => self.upload_latest_from_tray(cx),
+            A::Tray(command) => self.run_tray_command(command, cx),
             // Windows only; the services here never offer them.
-            A::Capture(C::Custom(_)) | A::Tray(T::Scroll | T::RecordVideo | T::RecordGif) => {}
+            A::Capture(C::Custom(_)) => {}
         }
     }
     pub(super) fn close_unix_control(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -186,7 +187,7 @@ impl CaptureWorkspace {
             cx.notify();
         }
         self.hide_history(cx);
-        self.hide_upload_history();
+        self.hide_upload_history(cx);
         if self.resident {
             self.retire_ui(cx);
         } else {

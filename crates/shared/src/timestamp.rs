@@ -1,7 +1,8 @@
 //! The application's legacy RFC3339 boundary. Calendar/arithmetic are provided by Jiff;
 //! the spelling is checked here because history preserves leap seconds and every fraction digit.
 use anyhow::{Context, Result, ensure};
-use jiff::{SignedDuration, Timestamp, ToSpan, civil::Date};
+pub use jiff::civil::Date;
+use jiff::{SignedDuration, Timestamp, ToSpan};
 use std::cmp::Ordering;
 
 #[derive(Clone, Copy, Debug)]

@@ -37,7 +37,7 @@ pub trait ScrollableElement: InteractiveElement + Styled + ParentElement + Eleme
 
     /// Shows a scroll bar over this element for a scrolling area inside it.
     #[track_caller]
-    fn vertical_scrollbar(self, handle: &ScrollHandle) -> Self {
+    fn vertical_scrollbar<H: ScrollbarHandle + Clone>(self, handle: &H) -> Self {
         let id = ElementId::CodeLocation(*Location::caller());
         self.child(scrollbar(id, handle))
     }

@@ -70,8 +70,6 @@ struct Shared {
     policy_changed: AtomicBool,
     allow_capture: Arc<AtomicBool>,
     tray_status: Mutex<String>,
-    repeat: Arc<AtomicBool>,
-    repeat_changed: AtomicBool,
     look: Arc<Mutex<sni::TrayLook>>,
     look_changed: AtomicBool,
     tray_available: Arc<AtomicBool>,
@@ -87,8 +85,6 @@ fn shared() -> Arc<Shared> {
         policy_changed: AtomicBool::new(false),
         allow_capture: Arc::new(AtomicBool::new(true)),
         tray_status: Mutex::new("Tray starting".into()),
-        repeat: Arc::new(AtomicBool::new(false)),
-        repeat_changed: AtomicBool::new(false),
         look: Arc::default(),
         look_changed: AtomicBool::new(false),
         tray_available: Arc::new(AtomicBool::new(false)),
@@ -211,11 +207,8 @@ impl Services {
         self.shared.policy_changed.store(true, Ordering::Release);
         self.wake();
     }
-    pub(super) fn set_repeat_region_available(&self, available: bool) {
-        if self.shared.repeat.swap(available, Ordering::AcqRel) != available {
-            self.shared.repeat_changed.store(true, Ordering::Release);
-            self.wake();
-        }
+    pub(super) fn update_tray_menu(&self, state: crate::TrayMenuState, _: fn(&str) -> String) {
+        self.change_look(|look| look.menu = state);
     }
     pub(super) fn show_activity(&self, activity: crate::TrayActivity, hint: &str) {
         self.change_look(|look| {
@@ -224,7 +217,7 @@ impl Services {
         });
     }
     pub(super) fn translate_tray(&self, translate: fn(&str) -> String) {
-        self.change_look(|look| look.names = sni::ROWS.map(translate).to_vec());
+        self.change_look(|look| look.names = sni::names().map(translate).collect());
     }
     fn change_look(&self, change: impl FnOnce(&mut sni::TrayLook)) {
         change(&mut self.shared.look.lock().unwrap());
@@ -346,7 +339,6 @@ fn run_native(state: Arc<Shared>, wayland: bool, display: Option<String>) -> Res
     let mut tray = sni::Tray::install(
         &connection,
         events.clone(),
-        state.repeat.clone(),
         state.look.clone(),
         state.tray_available.clone(),
     )?;
@@ -435,9 +427,6 @@ fn run_native(state: Arc<Shared>, wayland: bool, display: Option<String>) -> Res
             state
                 .tray_available
                 .store(tray.available(), Ordering::Release);
-            if state.repeat_changed.swap(false, Ordering::AcqRel) {
-                tray.repeat_changed(&connection);
-            }
             if state.look_changed.swap(false, Ordering::AcqRel) {
                 tray.look_changed(&connection);
             }
@@ -572,7 +561,6 @@ fn run_native(state: Arc<Shared>, wayland: bool, display: Option<String>) -> Res
             }
             if handled
                 || full_batch
-                || state.repeat_changed.load(Ordering::Acquire)
                 || state.look_changed.load(Ordering::Acquire)
             {
                 continue;

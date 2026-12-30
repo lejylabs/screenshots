@@ -151,6 +151,28 @@ jobs:
             target/release/shotlet-setup.exe
           if-no-files-found: error
           retention-days: ${{ github.ref_type == 'tag' && 90 || 14 }}
+      # Handed in at the Microsoft Store by hand (docs/store.md) and not part of the GitHub release,
+      # which therefore does not fail with it.
+      - name: Build the package for the Microsoft Store
+        id: store
+        continue-on-error: true
+        run: cargo xtask windows-store
+      - name: Try the package for the Microsoft Store
+        if: steps.store.outcome == 'success'
+        id: try-store
+        continue-on-error: true
+        shell: powershell
+        run: packaging/windows/check-store.ps1 -Package (Get-Item target/release/shotlet-store*.msix).FullName
+      - name: Warn about the package for the Microsoft Store
+        if: steps.store.outcome != 'success' || steps.try-store.outcome != 'success'
+        run: echo "::warning::The package for the Microsoft Store was not built or did not work. Do not hand it in."
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.store.outcome == 'success'
+        with:
+          name: shotlet-store-v${{ needs.check.outputs.version }}
+          path: target/release/shotlet-store*.msix
+          if-no-files-found: error
+          retention-days: ${{ github.ref_type == 'tag' && 90 || 14 }}
 
   build-linux:
     needs: check

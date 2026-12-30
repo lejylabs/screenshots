@@ -119,7 +119,7 @@ pub use file_identity::FileIdentity;
 mod filenames;
 pub use arrows::ArrowAnnotation;
 pub use filenames::{
-    CaptureNaming, MAX_NAME_TEMPLATE, NAME_PLACEHOLDERS, NameDetails, capture_number, cuid2,
+    CaptureNaming, MAX_NAME_TEMPLATE, NAME_PLACEHOLDERS, NameDetails, capture_number, cuid2, local_time,
     restart_capture_number, validate_capture_folder_template, validate_capture_name_template,
     web_file_name,
 };
@@ -254,10 +254,10 @@ pub use history::{
     HistoryEntry, HistoryFilter, ImportReport, MoveOutcome, MoveRecovery, PendingMove,
     UploadHistoryEntry, capture_history_page, capture_history_page_filtered, history_database_path,
     import_capture_files, lookup_history_entry, move_history_file, pending_history_move,
-    CaptureDetails, HistoryLibrary, HistoryPicture, load_history_picture, record_capture_thumbnail,
+    CaptureDetails, HistoryLibrary, HistoryPicture, load_history_picture, load_pictures_by_name, record_capture_thumbnail,
     record_capture_window, set_capture_tags,
     record_saved_capture, record_saved_recording, record_uploaded_png, recover_history_move, relink_history_entry,
-    remove_history_entries, remove_history_entry, remove_upload_history_entry,
+    remove_history_entries, remove_history_entry, RemovedCapture, remove_history_captures, restore_history_captures, remove_upload_history_entry,
     search_capture_history, upload_history_page,
 };
 pub use history::{IdentityIndexReport, prime_history_file_identities};
@@ -317,8 +317,11 @@ pub(crate) fn hex(bytes: impl AsRef<[u8]>) -> String {
 mod capture_command;
 #[cfg(any(target_os = "windows", target_os = "linux", target_os = "macos"))]
 mod hotkey;
+mod store;
 mod tray_command;
 mod tray_look;
+mod tray_menu;
+pub use store::from_store;
 
 /// The app's own folder of one kind. Copies from before the app was called Shotlet keep theirs:
 /// moving it would strand the previous version, which an update restores if the new one fails.
@@ -326,6 +329,9 @@ fn app_folder(kind: fn(&directories::ProjectDirs) -> &std::path::Path) -> Option
     let folder = |name| {
         directories::ProjectDirs::from("", "lejylabs", name).map(|folders| kind(&folders).to_owned())
     };
+    if let Some(store) = store::folder() {
+        return folder("shotlet")?.file_name().map(|name| store.join(name));
+    }
     folder("shotlet").map(|current| former_or(current, folder("screenshots")))
 }
 
@@ -351,6 +357,7 @@ pub use capture_command::CaptureCommand;
 pub use hotkey::CaptureHotkey;
 pub use tray_command::TrayCommand;
 pub use tray_look::TrayActivity;
+pub use tray_menu::TrayMenuState;
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 mod unix_desktop_services;
 #[cfg(any(target_os = "linux", target_os = "macos"))]

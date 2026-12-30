@@ -81,7 +81,7 @@ fn short(text: &str, most: usize) -> String {
         .to_owned()
 }
 
-fn write(connection: &Connection, id: i64, details: &CaptureDetails) -> Result<()> {
+pub(super) fn write(connection: &Connection, id: i64, details: &CaptureDetails) -> Result<()> {
     let words = [&details.title, &details.app, &details.tags]
         .map(|text| text.to_lowercase())
         .join("\n");

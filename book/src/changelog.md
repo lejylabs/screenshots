@@ -2,6 +2,15 @@
 
 Downloads for every version are on the [releases page](https://github.com/lejylabs/shotlet/releases).
 
+## Unreleased
+
+- The tray menu is shorter and shows the shortcuts. **New screenshot** is on top, rarer captures and tools are in submenus, **Latest screenshot** edits, copies, uploads or pins it, and **After capture** can be changed there. **Stop recording** and **Pause** come first while recording.
+- The library is sorted by day and reads older pictures while you scroll. Cards name the program and window instead of the file, and copy with one click. **Undo** brings a removed picture back.
+- Tags are added and removed one by one.
+- The editor bar is shorter: related tools share a place. Stroke widths are drawn, and you can mix any color.
+- Upload destinations and upload settings share one page, and the destination per command is beside its shortcut. The upload history shows small pictures and opens links in the browser.
+- Fixed: the right-click menu of text fields was dark in light themes.
+
 ## 0.1.7
 
 - Fixed: on a computer without the Visual C++ runtime, Shotlet did not start and Windows reported that `VCRUNTIME140.dll` was missing. The program no longer needs it.

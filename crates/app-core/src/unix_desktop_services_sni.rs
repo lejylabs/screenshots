@@ -1,5 +1,6 @@
 //! StatusNotifierItem and DBusMenu over the worker's existing private session connection.
 use super::*;
+use crate::tray_menu::{MENU as ROWS, Row};
 use dbus::{
     Message, Path,
     arg::{PropMap, RefArg, Variant},
@@ -19,21 +20,43 @@ const MENU: &str = "/Menu";
 const WATCHER: &str = "org.kde.StatusNotifierWatcher";
 const SNI: &str = "org.kde.StatusNotifierItem";
 const DBUSMENU: &str = "com.canonical.dbusmenu";
-pub(super) const ROWS: [&str; 12] = [
-    "New screenshot",
-    "Region",
-    "Primary display",
-    "Active window, delayed",
-    "Active display, delayed",
-    "Last region again",
-    "Copy text from screen",
-    "Copy a color",
-    "Upload latest image",
-    "Open screenshot folder",
-    "Open Shotlet",
-    "Quit",
-];
-const LAST: i32 = ROWS.len() as i32;
+
+/// One entry of the menu; its number is its place in the list, counted from 1.
+struct Entry {
+    parent: i32,
+    row: &'static Row,
+}
+
+/// The whole menu in the order it is shown, every submenu before its entries.
+fn entries() -> &'static [Entry] {
+    fn add(rows: &'static [Row], parent: i32, list: &mut Vec<Entry>) {
+        for row in rows {
+            list.push(Entry { parent, row });
+            if let Row::Menu(_, rows) = row {
+                add(rows, list.len() as i32, list);
+            }
+        }
+    }
+    static ENTRIES: std::sync::OnceLock<Vec<Entry>> = std::sync::OnceLock::new();
+    ENTRIES.get_or_init(|| {
+        let mut list = Vec::new();
+        add(ROWS, 0, &mut list);
+        list
+    })
+}
+fn entry(id: i32) -> Option<&'static Entry> {
+    entries().get(usize::try_from(id).ok()?.checked_sub(1)?)
+}
+fn last() -> i32 {
+    entries().len() as i32
+}
+/// The English name of every entry; a line has none.
+pub(super) fn names() -> impl Iterator<Item = &'static str> {
+    entries().iter().map(|entry| match entry.row {
+        Row::Entry(_, name) | Row::Check(_, name) | Row::Menu(name, _) => *name,
+        Row::Separator => "",
+    })
+}
 
 /// Everything about the tray that is only shown.
 #[derive(Clone, Default, serde::Serialize, serde::Deserialize)]
@@ -43,55 +66,61 @@ pub(super) struct TrayLook {
     pub hint: String,
     /// The menu in another language; empty means English.
     pub names: Vec<String>,
+    pub menu: crate::TrayMenuState,
 }
 impl TrayLook {
     pub(super) fn valid(&self) -> bool {
         self.hint.len() <= 4096
-            && (self.names.is_empty() || self.names.len() == ROWS.len())
+            && (self.names.is_empty() || self.names.len() == entries().len())
             && self.names.iter().all(|name| name.len() <= 1024)
     }
 }
 
-#[derive(Clone, Copy)]
-struct State<'a> {
-    repeat: bool,
-    look: &'a TrayLook,
-}
 fn value(value: impl RefArg + 'static) -> Variant<Box<dyn RefArg>> {
     Variant(Box::new(value))
 }
-fn action(id: i32, repeat: bool) -> Option<TrayCommand> {
-    Some(match id {
-        1 => TrayCommand::EditRegion,
-        2 => TrayCommand::Region,
-        3 => TrayCommand::Capture,
-        4 => TrayCommand::ActiveWindow,
-        5 => TrayCommand::ActiveDisplay,
-        6 if repeat => TrayCommand::RepeatRegion,
-        7 => TrayCommand::ScreenText,
-        8 => TrayCommand::ScreenColor,
-        9 => TrayCommand::UploadLatest,
-        10 => TrayCommand::OpenFolder,
-        11 => TrayCommand::Show,
-        12 => TrayCommand::Quit,
-        _ => return None,
-    })
+fn action(id: i32, look: &TrayLook) -> Option<TrayCommand> {
+    match entry(id)?.row {
+        Row::Entry(command, _) | Row::Check(command, _) => {
+            look.menu.enabled(*command).then_some(*command)
+        }
+        Row::Menu(..) | Row::Separator => None,
+    }
 }
-fn properties(id: i32, state: State) -> PropMap {
+fn properties(id: i32, look: &TrayLook) -> PropMap {
     let mut map = PropMap::new();
     if id == 0 {
         map.insert("children-display".into(), value("submenu".to_owned()));
-    } else if let Some(label) = usize::try_from(id - 1).ok().and_then(|i| ROWS.get(i)) {
-        let name = state.look.names.get((id - 1) as usize);
-        let label = name.map_or(*label, String::as_str);
-        map.insert("label".into(), value(label.to_owned()));
-        map.insert("enabled".into(), value(id != 6 || state.repeat));
-        map.insert("visible".into(), value(true));
+        return map;
     }
+    let Some(entry) = entry(id) else {
+        return map;
+    };
+    map.insert("visible".into(), value(true));
+    let (name, enabled) = match entry.row {
+        Row::Separator => {
+            map.insert("type".into(), value("separator".to_owned()));
+            return map;
+        }
+        Row::Menu(name, _) => {
+            map.insert("children-display".into(), value("submenu".to_owned()));
+            (name, true)
+        }
+        Row::Entry(command, name) => (name, look.menu.enabled(*command)),
+        Row::Check(command, name) => {
+            map.insert("toggle-type".into(), value("checkmark".to_owned()));
+            let state = i32::from(look.menu.checked(*command));
+            map.insert("toggle-state".into(), value(state));
+            (name, look.menu.enabled(*command))
+        }
+    };
+    let label = look.names.get((id - 1) as usize).map_or(*name, String::as_str);
+    map.insert("label".into(), value(label.to_owned()));
+    map.insert("enabled".into(), value(enabled));
     map
 }
-fn selected_properties(id: i32, state: State, names: &[String]) -> PropMap {
-    let mut properties = properties(id, state);
+fn selected_properties(id: i32, look: &TrayLook, names: &[String]) -> PropMap {
+    let mut properties = properties(id, look);
     if !names.is_empty() {
         properties.retain(|name, _| names.contains(name));
     }
@@ -99,16 +128,17 @@ fn selected_properties(id: i32, state: State, names: &[String]) -> PropMap {
 }
 fn layout(
     id: i32,
-    state: State,
+    look: &TrayLook,
     depth: i32,
     names: &[String],
 ) -> (i32, PropMap, Vec<Variant<Box<dyn RefArg>>>) {
     (
         id,
-        selected_properties(id, state, names),
-        if id == 0 && depth != 0 {
-            (1..=LAST)
-                .map(|id| value(layout(id, state, depth.saturating_sub(1), names)))
+        selected_properties(id, look, names),
+        if depth != 0 {
+            (1..=last())
+                .filter(|child| entry(*child).is_some_and(|child| child.parent == id))
+                .map(|id| value(layout(id, look, depth.saturating_sub(1), names)))
                 .collect()
         } else {
             Vec::new()
@@ -174,7 +204,7 @@ fn menu_properties() -> PropMap {
 }
 fn reply(
     message: &Message,
-    state: State,
+    look: &TrayLook,
     sender: &mpsc::Sender<UnixDesktopEvent>,
 ) -> Result<Message> {
     let interface = message
@@ -195,7 +225,7 @@ fn reply(
     if interface == "org.freedesktop.DBus.Properties" {
         let (target,): (String,) = message.read1().map(|s| (s,))?;
         let mut p = match (path.as_str(), target.as_str()) {
-            (ITEM, SNI) => item_properties(state.look),
+            (ITEM, SNI) => item_properties(look),
             (MENU, DBUSMENU) => menu_properties(),
             _ => anyhow::bail!("Unknown property interface"),
         };
@@ -235,51 +265,51 @@ fn reply(
         "GetLayout" => {
             let (parent, depth, names): (i32, i32, Vec<String>) = message.read3()?;
             anyhow::ensure!(
-                (0..=LAST).contains(&parent) && names.len() <= 32,
+                (0..=last()).contains(&parent) && names.len() <= 32,
                 "Invalid menu request"
             );
             Ok(message
                 .method_return()
-                .append2(1u32, layout(parent, state, depth, &names)))
+                .append2(1u32, layout(parent, look, depth, &names)))
         }
         "GetGroupProperties" => {
             let (ids, names): (Vec<i32>, Vec<String>) = message.read2()?;
             anyhow::ensure!(
-                ids.len() <= ROWS.len() + 1 && names.len() <= 32,
+                ids.len() <= entries().len() + 1 && names.len() <= 32,
                 "Menu request exceeds its limit"
             );
             let ids = if ids.is_empty() {
-                (0..=LAST).collect()
+                (0..=last()).collect()
             } else {
                 ids
             };
             Ok(message.method_return().append1(
                 ids.into_iter()
-                    .filter(|id| (0..=LAST).contains(id))
-                    .map(|id| (id, selected_properties(id, state, &names)))
+                    .filter(|id| (0..=last()).contains(id))
+                    .map(|id| (id, selected_properties(id, look, &names)))
                     .collect::<Vec<_>>(),
             ))
         }
         "GetProperty" => {
             let (id, name): (i32, String) = message.read2()?;
             Ok(message.method_return().append1(
-                properties(id, state)
+                properties(id, look)
                     .remove(&name)
                     .ok_or_else(|| anyhow::anyhow!("Unknown menu property"))?,
             ))
         }
         "AboutToShow" => {
             let id: i32 = message.read1()?;
-            anyhow::ensure!((0..=LAST).contains(&id), "Unknown menu entry");
+            anyhow::ensure!((0..=last()).contains(&id), "Unknown menu entry");
             Ok(message.method_return().append1(false))
         }
         "AboutToShowGroup" => {
             let ids: Vec<i32> = message.read1()?;
-            anyhow::ensure!(ids.len() <= ROWS.len() + 1, "Menu request exceeds its limit");
+            anyhow::ensure!(ids.len() <= entries().len() + 1, "Menu request exceeds its limit");
             Ok(message.method_return().append2(
                 Vec::<i32>::new(),
                 ids.into_iter()
-                    .filter(|id| !(0..=LAST).contains(id))
+                    .filter(|id| !(0..=last()).contains(id))
                     .collect::<Vec<_>>(),
             ))
         }
@@ -287,7 +317,7 @@ fn reply(
             let (id, event, _data, _timestamp): (i32, String, Variant<Box<dyn RefArg>>, u32) =
                 message.read4()?;
             if event == "clicked"
-                && let Some(command) = action(id, state.repeat) {
+                && let Some(command) = action(id, look) {
                     deliver(
                         sender,
                         UnixDesktopEvent::Action(UnixDesktopAction::Tray(command)),
@@ -298,10 +328,10 @@ fn reply(
         "EventGroup" => {
             type MenuEvent = (i32, String, Variant<Box<dyn RefArg>>, u32);
             let events: Vec<MenuEvent> = message.read1()?;
-            anyhow::ensure!(events.len() <= ROWS.len() + 1, "Menu request exceeds its limit");
+            anyhow::ensure!(events.len() <= entries().len() + 1, "Menu request exceeds its limit");
             let mut errors = Vec::new();
             for (id, event, _, _) in events {
-                if let Some(command) = action(id, state.repeat) {
+                if let Some(command) = action(id, look) {
                     if event == "clicked" {
                         deliver(
                             sender,
@@ -319,10 +349,10 @@ fn reply(
 }
 
 pub(super) struct Tray {
-    pub repeat: Arc<AtomicBool>,
     look: Arc<std::sync::Mutex<TrayLook>>,
     /// The names the panel knows.
     names: Vec<String>,
+    menu: crate::TrayMenuState,
     pub changed: Arc<AtomicBool>,
     available: Arc<AtomicBool>,
     owner: Arc<std::sync::Mutex<Option<String>>>,
@@ -331,11 +361,9 @@ impl Tray {
     pub(super) fn install(
         connection: &Connection,
         events: mpsc::Sender<UnixDesktopEvent>,
-        repeat: Arc<AtomicBool>,
         look: Arc<std::sync::Mutex<TrayLook>>,
         available: Arc<AtomicBool>,
     ) -> Result<Self> {
-        let repeat_state = repeat.clone();
         let look_state = look.clone();
         let sender = events.clone();
         let mut rule = MatchRule::new_method_call();
@@ -345,11 +373,7 @@ impl Tray {
             rule,
             Box::new(move |message, connection| {
                 let look = look_state.lock().unwrap().clone();
-                let state = State {
-                    repeat: repeat_state.load(Ordering::Acquire),
-                    look: &look,
-                };
-                let response = reply(&message, state, &sender)
+                let response = reply(&message, &look, &sender)
                     .unwrap_or_else(|_| {
                         message.error(
                             &"org.freedesktop.DBus.Error.InvalidArgs".into(),
@@ -426,9 +450,9 @@ impl Tray {
             )?;
         }
         Ok(Self {
-            repeat,
             look,
             names: Vec::new(),
+            menu: Default::default(),
             changed,
             available,
             owner,
@@ -480,19 +504,11 @@ impl Tray {
     pub(super) fn available(&self) -> bool {
         self.available.load(Ordering::Acquire)
     }
-    pub(super) fn repeat_changed(&self, connection: &Connection) {
-        self.rows_changed(connection, 6..=6);
-    }
-    fn rows_changed(&self, connection: &Connection, rows: std::ops::RangeInclusive<i32>) {
-        let look = self.look.lock().unwrap().clone();
-        let state = State {
-            repeat: self.repeat.load(Ordering::Acquire),
-            look: &look,
-        };
+    fn rows_changed(&self, connection: &Connection, look: &TrayLook) {
         let message = Message::new_signal(MENU, DBUSMENU, "ItemsPropertiesUpdated")
             .unwrap()
             .append2(
-                rows.map(|id| (id, properties(id, state))).collect::<Vec<_>>(),
+                (1..=last()).map(|id| (id, properties(id, look))).collect::<Vec<_>>(),
                 Vec::<(i32, Vec<String>)>::new(),
             );
         let _ = connection.send(message);
@@ -502,10 +518,11 @@ impl Tray {
         for signal in ["NewIcon", "NewToolTip"] {
             let _ = connection.send(Message::new_signal(ITEM, SNI, signal).unwrap());
         }
-        let names = self.look.lock().unwrap().names.clone();
-        if self.names != names {
-            self.names = names;
-            self.rows_changed(connection, 1..=LAST);
+        let look = self.look.lock().unwrap().clone();
+        if self.names != look.names || self.menu != look.menu {
+            self.rows_changed(connection, &look);
+            self.names = look.names;
+            self.menu = look.menu;
         }
     }
 }
@@ -513,29 +530,48 @@ impl Tray {
 #[cfg(test)]
 mod tests {
     use super::*;
-    fn state(look: &TrayLook) -> State<'_> {
-        State { repeat: false, look }
+    fn id_of(wanted: TrayCommand) -> i32 {
+        let place = entries().iter().position(|entry| {
+            matches!(entry.row, Row::Entry(command, _) | Row::Check(command, _) if *command == wanted)
+        });
+        place.unwrap() as i32 + 1
     }
     #[test]
     fn menu_contains_existing_commands_and_honors_requested_depth_and_properties() {
         let look = TrayLook::default();
-        let all = layout(0, state(&look), -1, &[]);
-        assert_eq!(all.2.len(), ROWS.len());
-        assert!(layout(0, state(&look), 0, &[]).2.is_empty());
-        let leaf = layout(2, state(&look), -1, &["label".into()]);
+        assert_eq!(layout(0, &look, -1, &[]).2.len(), ROWS.len());
+        assert!(layout(0, &look, 0, &[]).2.is_empty());
+        let menu = 1 + entries()
+            .iter()
+            .position(|entry| matches!(entry.row, Row::Menu("After capture", _)))
+            .unwrap() as i32;
+        let menu = layout(menu, &look, -1, &[]);
+        assert_eq!(menu.2.len(), 4);
+        assert_eq!(menu.1["children-display"].0.as_str(), Some("submenu"));
+        let leaf = layout(id_of(TrayCommand::Region), &look, -1, &["label".into()]);
         assert!(leaf.2.is_empty());
         assert_eq!(leaf.1.len(), 1);
         assert_eq!(leaf.1["label"].0.as_str(), Some("Region"));
     }
     #[test]
-    fn repeat_cannot_be_invoked_until_the_controller_has_a_region() {
-        assert_eq!(action(6, false), None);
-        assert_eq!(action(6, true), Some(TrayCommand::RepeatRegion));
-        for id in [-1, 0, LAST + 1, i32::MAX] {
-            assert_eq!(action(id, true), None);
+    fn only_enabled_entries_can_be_invoked() {
+        let mut look = TrayLook::default();
+        let repeat = id_of(TrayCommand::RepeatRegion);
+        assert_eq!(action(repeat, &look), None);
+        look.menu.region = true;
+        assert_eq!(action(repeat, &look), Some(TrayCommand::RepeatRegion));
+        for id in [-1, 0, last() + 1, i32::MAX] {
+            assert_eq!(action(id, &look), None);
         }
-        assert_eq!(action(LAST - 1, false), Some(TrayCommand::Show));
-        assert_eq!(action(LAST, false), Some(TrayCommand::Quit));
+        assert_eq!(action(last(), &look), Some(TrayCommand::Quit));
+    }
+    #[test]
+    fn switches_report_their_state() {
+        let mut look = TrayLook::default();
+        let copy = id_of(TrayCommand::ToggleCopy);
+        assert_eq!(properties(copy, &look)["toggle-state"].0.as_i64(), Some(0));
+        look.menu.copies = true;
+        assert_eq!(properties(copy, &look)["toggle-state"].0.as_i64(), Some(1));
     }
     #[test]
     fn a_language_needs_a_name_for_every_row() {
@@ -543,9 +579,9 @@ mod tests {
         assert!(look.valid());
         look.names = vec!["Bereich".into()];
         assert!(!look.valid());
-        look.names = ROWS.map(|name| format!("de {name}")).to_vec();
+        look.names = names().map(|name| format!("de {name}")).collect();
         assert!(look.valid());
-        let row = properties(2, state(&look));
+        let row = properties(id_of(TrayCommand::Region), &look);
         assert_eq!(row["label"].0.as_str(), Some("de Region"));
     }
 }

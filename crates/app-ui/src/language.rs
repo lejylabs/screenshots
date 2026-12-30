@@ -140,6 +140,18 @@ pub(crate) fn keywords(words: &[&'static str]) -> Vec<SharedString> {
     words.iter().filter_map(|word| catalog().exact.get(word)).map(|word| (*word).into()).collect()
 }
 
+/// A day in the way the language writes it.
+pub(crate) fn date(day: shared::timestamp::Date) -> String {
+    const MONTHS: [&str; 12] =
+        ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    let (year, month, number) = (day.year(), day.month(), day.day());
+    if USE_GERMAN.load(Ordering::Relaxed) {
+        format!("{number}. {month}. {year}")
+    } else {
+        format!("{number} {} {year}", MONTHS[usize::from(month.unsigned_abs()) - 1])
+    }
+}
+
 /// Texts for menus of the system.
 pub(crate) fn tr_text(text: &str) -> String {
     tr(text.to_owned()).to_string()
@@ -190,7 +202,7 @@ mod tests {
         assert_eq!(german("Region in 3 s"), "Bereich in 3 s");
         assert_eq!(german("Copied · Saved"), "Kopiert · Gespeichert");
         assert_eq!(german("Uploaded a.png · Link copied"), "a.png hochgeladen · Link kopiert");
-        assert_eq!(german("Saved captures · newest first"), "Gespeicherte Bilder · neueste zuerst");
+        assert_eq!(german("Tags saved · Today"), "Tags gespeichert · Heute");
         assert_eq!(german("Primary display: F9 | Region: disabled"), "Hauptbildschirm: F9 | Bereich: aus");
         assert_eq!(german("Saved holiday · beach.mp4 · 3.0 MB"), "holiday gespeichert · beach.mp4 · 3.0 MB");
         assert_eq!(german(r"C:\Pictures\Copied"), r"C:\Pictures\Copied");

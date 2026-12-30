@@ -2,26 +2,140 @@
 use super::*;
 use crate::upload_source::{CardUpload, UploadTarget};
 use crate::ui::{ContextMenuExt as _, Empty, PopupMenu};
+use library_rows::{Row, neighbor, row_of, rows};
+use shared::timestamp::Date;
+use std::ops::Range;
 
 const CARD_WIDTH: f32 = 176.;
 const THUMB_HEIGHT: f32 = 112.;
 /// Fixed, because a scrolling grid would otherwise squeeze its rows.
-const CARD_HEIGHT: f32 = THUMB_HEIGHT + 68.;
+const CARD_HEIGHT: f32 = THUMB_HEIGHT + 50.;
+const GAP: f32 = 12.;
+const DAY_HEIGHT: f32 = 32.;
+/// Pictures in memory, unless more cards are on screen.
+const MOST_PICTURES: usize = 20;
+/// Entries the list keeps; the search finds older ones.
+pub(crate) const MAX_HISTORY_ENTRIES: usize = 2000;
 const DETAIL_WIDTH: f32 = 248.;
 /// Below this content width the detail panel moves above the grid.
 const SIDE_BY_SIDE: f32 = 620.;
 
-pub(super) fn side_by_side(width: f32) -> bool {
+fn side_by_side(width: f32) -> bool {
     width >= SIDE_BY_SIDE
 }
 
-pub(super) fn columns(width: f32) -> usize {
+fn columns(width: f32) -> usize {
     let grid = if side_by_side(width) {
         width - DETAIL_WIDTH - 16.
     } else {
         width
     };
-    ((grid + 12.) / (CARD_WIDTH + 12.)).floor().clamp(1., 6.) as usize
+    // Room for the scrollbar beside the cards.
+    (grid / (CARD_WIDTH + GAP)).floor().clamp(1., 6.) as usize
+}
+
+/// What the rows were made from; they are made again when it changes.
+#[derive(Clone, PartialEq)]
+struct RowSource {
+    revision: u64,
+    entries: usize,
+    ends: Option<(i64, i64)>,
+    columns: usize,
+    unsaved: bool,
+    detail: bool,
+    limit: bool,
+    today: Option<Date>,
+    width: gpui::Pixels,
+}
+
+pub(crate) struct LibraryGrid {
+    list: gpui::ListState,
+    rows: Vec<Row>,
+    source: Option<RowSource>,
+    /// Entries on or near the screen.
+    near: Range<usize>,
+}
+
+impl Default for LibraryGrid {
+    fn default() -> Self {
+        Self {
+            list: gpui::ListState::new(0, gpui::ListAlignment::Top, px(CARD_HEIGHT)),
+            rows: Vec::new(),
+            source: None,
+            near: 0..MOST_PICTURES,
+        }
+    }
+}
+
+impl LibraryGrid {
+    pub(crate) fn scroll_to_top(&self) {
+        self.list.scroll_to(gpui::ListOffset::default());
+    }
+
+    #[cfg(test)]
+    pub(crate) fn scroll_to_end(&self) {
+        self.list.scroll_to_end();
+    }
+
+    pub(crate) fn pictures(&self, entries: usize) -> Range<usize> {
+        self.near.start.min(entries)..self.near.end.min(entries)
+    }
+
+    /// Same list with other rows: the image at the top stays there.
+    fn replace_rows(&mut self, rows: Vec<Row>, keep_place: bool) {
+        let place = self.list.logical_scroll_top();
+        let at_top = place.item_ix == 0 && place.offset_in_item == px(0.);
+        let target = (keep_place && !at_top)
+            .then(|| {
+                let below = self.rows.get(place.item_ix..)?;
+                let (skipped, entry) = below.iter().enumerate().find_map(|(index, row)| match row {
+                    Row::Cards { entries, .. } if !entries.is_empty() => {
+                        Some((index, entries.start))
+                    }
+                    _ => None,
+                })?;
+                let row = row_of(&rows, entry).unwrap_or(rows.len().saturating_sub(1));
+                Some(gpui::ListOffset {
+                    item_ix: row.saturating_sub(skipped),
+                    offset_in_item: place.offset_in_item,
+                })
+            })
+            .flatten();
+        // A height for rows that were never on screen, so the scrollbar is right.
+        self.list.reset_with_uniform_height(rows.len(), px(CARD_HEIGHT + GAP));
+        if let Some(target) = target {
+            self.list.scroll_to(target);
+        }
+        self.rows = rows;
+    }
+
+    /// The entries on screen, and whether the end of the list is near.
+    fn on_screen(&self) -> (Range<usize>, bool) {
+        let top = self.list.logical_scroll_top();
+        let height = f32::from(self.list.viewport_bounds().size.height);
+        let mut covered = -f32::from(top.offset_in_item);
+        let (mut first, mut end) = (None, 0);
+        for (index, row) in self.rows.iter().enumerate().skip(top.item_ix) {
+            if covered >= height {
+                return (first.unwrap_or(0)..end, index + 2 >= self.rows.len());
+            }
+            covered += match row {
+                Row::Cards { entries, .. } => {
+                    if !entries.is_empty() {
+                        first.get_or_insert(entries.start);
+                        end = entries.end;
+                    }
+                    CARD_HEIGHT + GAP
+                }
+                Row::Day(_) => DAY_HEIGHT,
+                Row::Detail | Row::Limit => {
+                    self.list.bounds_for_item(index).map_or(0., |b| f32::from(b.size.height))
+                }
+            };
+        }
+        // Without a height nothing was shown yet.
+        (first.unwrap_or(0)..end, height > 0.)
+    }
 }
 
 enum Subject<'a> {
@@ -114,86 +228,233 @@ fn image_menu(
     menu
 }
 
-impl CaptureWorkspace {
-    /// Follows the entry in the detail panel, so a draft never lands on another image.
-    pub(super) fn init_tags_input(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        use crate::ui::{InputEvent, InputState};
-        let focused = (self.page == ControlPage::History)
-            .then(|| self.focused_entry())
-            .flatten()
-            .map(|entry| (entry.id, entry.details.tags.clone()));
-        let Some((id, tags)) = focused else {
-            self.tags_input = None;
-            return;
-        };
-        if self.tags_input.as_ref().is_some_and(|(current, ..)| *current == id) {
-            return;
-        }
-        let input = cx.new(|cx| {
-            InputState::new(window, cx)
-                .default_value(tags)
-                .placeholder(tr("Tags, separated by commas"))
-                .validate(|value, _| value.len() <= 1024 && !value.chars().any(char::is_control))
-        });
-        let enter = cx.subscribe(&input, |this, _, event, cx| {
-            if matches!(event, InputEvent::PressEnter { .. }) {
-                this.save_tags(cx);
+/// The rarer actions for the capture of this session.
+fn latest_menu(menu: PopupMenu, owner: &gpui::WeakEntity<CaptureWorkspace>, cx: &App) -> PopupMenu {
+    let Some(app) = owner.upgrade() else {
+        return menu;
+    };
+    let app = app.read(cx);
+    let blocked = app.busy() || app.preview_active;
+    let unsaved = app.last_saved.is_none();
+    type Run = fn(&mut CaptureWorkspace, &mut Context<CaptureWorkspace>);
+    let items: &[(&'static str, bool, Run)] = &[
+        ("Background and effects…", blocked, |this, cx| {
+            let source = match (&this.last_capture, &this.last_saved) {
+                (Some(shot), _) => StyleSource::Pixels(shot.pixels.clone()),
+                (None, Some(path)) => StyleSource::File(path.clone()),
+                (None, None) => return,
+            };
+            this.open_style_dialog(source, cx)
+        }),
+        ("Show in folder", unsaved, |this, cx| {
+            if let Some(path) = &this.last_saved {
+                cx.reveal_path(path);
             }
-        });
-        self.tags_input = Some((id, input, enter));
+        }),
+        #[cfg(target_os = "windows")]
+        ("Copy file", blocked || unsaved, |this, cx| this.copy_last_file(cx)),
+        ("Copy file path", blocked || unsaved, |this, cx| this.copy_last_file_path(cx)),
+    ];
+    items.iter().fold(menu.min_w(px(210.)), |menu, (label, disabled, run)| {
+        let (owner, run) = (owner.clone(), *run);
+        menu.item(PopupMenuItem::new(tr(*label)).disabled(*disabled).on_click(move |_, _, cx| {
+            owner.update(cx, run).ok();
+        }))
+    })
+}
+
+impl CaptureWorkspace {
+    /// Makes the rows for this width and follows the scrolling: pictures come and go with it, and
+    /// the next page is read near the end.
+    pub(super) fn prepare_library_grid(&mut self, width: f32, cx: &mut Context<Self>) {
+        self.grid_columns = columns(width);
+        let today = app_core::local_time(None).map(|now| now.date());
+        let entries = &self.history_entries;
+        let source = RowSource {
+            revision: self.history_revision,
+            entries: entries.len(),
+            ends: entries.first().zip(entries.last()).map(|(first, last)| (first.id, last.id)),
+            columns: self.grid_columns,
+            unsaved: self.unsaved_latest(),
+            detail: !side_by_side(width) && self.subject().is_some(),
+            limit: self.history_has_more && entries.len() >= MAX_HISTORY_ENTRIES,
+            today,
+            width: self.library_grid.list.viewport_bounds().size.width,
+        };
+        if self.library_grid.source.as_ref() != Some(&source) {
+            let mut made = Vec::new();
+            made.extend(source.detail.then_some(Row::Detail));
+            let days = entries.iter().map(|entry| {
+                app_core::local_time(Some(&entry.created_at)).map(|time| time.date())
+            });
+            made.extend(rows(days, today.filter(|_| source.unsaved), source.columns));
+            made.extend(source.limit.then_some(Row::Limit));
+            let same_list = self
+                .library_grid
+                .source
+                .as_ref()
+                .is_some_and(|before| before.revision == source.revision);
+            self.library_grid.replace_rows(made, same_list);
+            self.library_grid.source = Some(source);
+        }
+        let (shown, end) = self.library_grid.on_screen();
+        // One row above, so turning back does not show an empty one.
+        let start = shown.start.saturating_sub(self.grid_columns);
+        let near = start..shown.end.max(start + MOST_PICTURES);
+        let more = end && self.history_has_more && self.history_append.is_none();
+        if near != self.library_grid.near || more {
+            self.library_grid.near = near;
+            let owner = cx.entity().downgrade();
+            cx.defer(move |cx| {
+                owner
+                    .update(cx, |this, cx| {
+                        this.follow_history_scroll(cx);
+                        if more {
+                            this.load_more_history(cx);
+                        }
+                    })
+                    .ok();
+            });
+        }
     }
 
-    fn save_tags(&mut self, cx: &mut Context<Self>) {
-        let (Some((id, input, _)), Some(database)) = (&self.tags_input, &self.history_database)
-        else {
-            return;
+    /// A tag that is being typed never lands on another image.
+    pub(super) fn close_tags_input(&mut self) {
+        if let Some((id, ..)) = &self.tags_input {
+            let id = *id;
+            let shown = self.page == ControlPage::History
+                && self.focused_entry().is_some_and(|entry| entry.id == id);
+            if !shown {
+                self.tags_input = None;
+            }
+        }
+    }
+
+    fn open_tags_input(&mut self, id: i64, window: &mut Window, cx: &mut Context<Self>) {
+        use crate::ui::{InputEvent, InputState};
+        let input = cx.new(|cx| {
+            InputState::new(window, cx)
+                .placeholder(tr("New tag"))
+                .validate(|value, _| value.len() <= 160 && !value.chars().any(char::is_control))
+        });
+        input.update(cx, |input, cx| input.focus(window, cx));
+        let events = cx.subscribe_in(&input, window, move |this, input, event, window, cx| {
+            let stay = matches!(event, InputEvent::PressEnter { .. });
+            if !stay && !matches!(event, InputEvent::Blur) {
+                return;
+            }
+            let typed = input.read(cx).value().trim().to_owned();
+            if typed.is_empty() {
+                this.tags_input = None;
+                if stay {
+                    window.focus(&this.grid_focus, cx);
+                }
+                cx.notify();
+            } else if this.change_tags(id, |tags| tags.extend([typed]), cx) {
+                input.update(cx, |input, cx| input.set_value("", window, cx));
+                if !stay {
+                    this.tags_input = None;
+                }
+            }
+        });
+        self.tags_input = Some((id, input, events));
+        cx.notify();
+    }
+
+    /// Shows the change at once and takes it back when it could not be saved. False while another
+    /// change is being saved.
+    fn change_tags(
+        &mut self,
+        id: i64,
+        change: impl FnOnce(&mut Vec<String>),
+        cx: &mut Context<Self>,
+    ) -> bool {
+        let Some(database) = self.history_database.clone().filter(|_| !self.tags_saving) else {
+            return false;
         };
-        let (id, database) = (*id, database.clone());
-        let tags = input.read(cx).value().to_string();
+        let Some(entry) = self.history_entries.iter_mut().find(|entry| entry.id == id) else {
+            return false;
+        };
+        let before = entry.details.tags.clone();
+        let mut tags = tag_list(&before);
+        change(&mut tags);
+        let tags = tags.join(", ");
+        entry.details.tags = tags.clone();
+        self.tags_saving = true;
         cx.spawn(async move |this, cx| {
             let saved = cx
                 .background_spawn(async move { app_core::set_capture_tags(&database, id, &tags) })
                 .await;
             this.update(cx, |this, cx| {
-                match saved {
-                    Ok(tags) => {
-                        if let Some(entry) =
-                            this.history_entries.iter_mut().find(|entry| entry.id == id)
-                        {
-                            entry.details.tags = tags;
-                        }
-                        this.history_status = "Tags saved".into();
-                    }
-                    Err(error) => this.history_status = format!("Tags not saved: {error:#}"),
+                this.tags_saving = false;
+                let (tags, status) = match saved {
+                    Ok(tags) => (tags, "Tags saved".into()),
+                    Err(error) => (before, format!("Tags not saved: {error:#}")),
+                };
+                if let Some(entry) = this.history_entries.iter_mut().find(|entry| entry.id == id) {
+                    entry.details.tags = tags;
                 }
+                this.history_action_status = status;
                 cx.notify();
             })
             .ok();
         })
         .detach();
+        cx.notify();
+        true
     }
 
     fn render_tags(&self, cx: &mut Context<Self>) -> Option<gpui::Div> {
-        let (_, input, _) = self.tags_input.as_ref()?;
+        let entry = self.focused_entry()?;
+        let id = entry.id;
+        let colors = cx.theme().colors;
+        let radius = px(theme::current(cx).radius);
+        let typing = self.tags_input.as_ref().filter(|(open, ..)| *open == id);
         Some(
             div()
                 .flex()
+                .flex_wrap()
                 .items_center()
-                .gap_2()
-                .child(
-                    div()
-                        .flex_1()
-                        .min_w_0()
-                        .child(Input::new(input).id("image-tags").small().aria_label(tr("Tags"))),
-                )
-                .child(quiet_button(
-                    cx,
-                    "save-image-tags",
-                    "Save",
-                    false,
-                    false,
-                    cx.listener(|this, _, _, cx| this.save_tags(cx)),
-                )),
+                .gap_1()
+                .children(tag_list(&entry.details.tags).into_iter().enumerate().map(
+                    |(index, tag)| {
+                        div()
+                            .max_w_full()
+                            .pl_2()
+                            .flex()
+                            .items_center()
+                            .rounded(radius)
+                            .bg(colors.button)
+                            .text_xs()
+                            .child(div().min_w_0().text_ellipsis().child(tag.clone()))
+                            .child(
+                                Button::new(("remove-image-tag", index))
+                                    .ghost()
+                                    .xsmall()
+                                    .icon(crate::ui::IconName::Close)
+                                    .accessibility_label(tr(format!("Remove tag {tag}")))
+                                    .on_click(cx.listener(move |this, _, _, cx| {
+                                        this.change_tags(id, |tags| tags.retain(|t| *t != tag), cx);
+                                    })),
+                            )
+                    },
+                ))
+                .child(match typing {
+                    Some((_, input, _)) => div()
+                        .w(px(120.))
+                        .child(Input::new(input).id("image-tag").small().aria_label(tr("New tag")))
+                        .into_any_element(),
+                    None => Button::new("add-image-tag")
+                        .ghost()
+                        .xsmall()
+                        .label(tr("+ Tag"))
+                        .on_click(
+                            cx.listener(move |this, _, window, cx| {
+                                this.open_tags_input(id, window, cx)
+                            }),
+                        )
+                        .into_any_element(),
+                }),
         )
     }
 
@@ -234,7 +495,13 @@ impl CaptureWorkspace {
         cx.notify();
     }
 
-    fn move_focus(&mut self, by: isize, window: &Window, cx: &mut Context<Self>) {
+    /// Moves to the image `next` finds from the current one, and scrolls to it.
+    fn move_focus(
+        &mut self,
+        next: impl FnOnce(&[Row], usize) -> usize,
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) {
         if !self.grid_focus.is_focused(window) || self.history_entries.is_empty() {
             cx.propagate();
             return;
@@ -244,12 +511,20 @@ impl CaptureWorkspace {
             .map(|entry| entry.id)
             .and_then(|id| self.history_entries.iter().position(|entry| entry.id == id));
         let next = match current {
-            Some(index) => index.saturating_add_signed(by).min(self.history_entries.len() - 1),
+            Some(index) => {
+                next(&self.library_grid.rows, index).min(self.history_entries.len() - 1)
+            }
             None => 0,
         };
         self.focus_entry(self.history_entries[next].id, cx);
-        self.grid_scroll
-            .scroll_to_item(next + usize::from(self.unsaved_latest()));
+        if let Some(row) = row_of(&self.library_grid.rows, next) {
+            // The day above the first row of a day belongs to it.
+            let heading = row > 0 && matches!(self.library_grid.rows[row - 1], Row::Day(_));
+            let top = self.library_grid.list.logical_scroll_top().item_ix;
+            self.library_grid
+                .list
+                .scroll_to_reveal_item(if heading && row <= top + 1 { row - 1 } else { row });
+        }
     }
 
     /// A capture that is not in the library still gets the first place.
@@ -280,70 +555,44 @@ impl CaptureWorkspace {
     pub(super) fn render_library(&self, page: Page, cx: &mut Context<Self>) -> gpui::Div {
         let side = side_by_side(page.width);
         let nothing = self.history_entries.is_empty() && !self.has_latest();
-        let detail = self.render_detail(page, side, cx);
+        let detail = side.then(|| self.render_detail(page, side, cx)).flatten();
+        let status = (!self.history_status.is_empty()
+            && (nothing || !self.history_loading))
+            .then(|| hint(cx, self.history_status.clone()).text_xs());
         let grid = div()
             .flex_1()
             .min_w_0()
+            .h_full()
             .flex()
             .flex_col()
             .gap_3()
             .when(!self.history_selected.is_empty(), |view| {
                 view.child(self.render_library_selection(page, cx))
             })
-            .when(nothing && !self.history_loading, |view| {
-                view.child(self.render_empty(page, cx))
-            })
-            .when(!nothing, |view| {
-                let cards = self.render_grid(page, cx);
-                view.child(if side {
-                    div()
-                        .relative()
-                        .flex_1()
-                        .min_h_0()
-                        .child(
-                            cards
-                                .size_full()
-                                // Room for the scrollbar beside the cards.
-                                .pr(px(12.))
-                                .overflow_y_scroll()
-                                .track_scroll(&self.grid_scroll),
-                        )
-                        .vertical_scrollbar(&self.grid_scroll)
-                        .into_any_element()
-                } else {
-                    cards.into_any_element()
-                })
-                .child(self.render_paging(cx).when(side, |bar| bar.pb_2()))
+            .children(status)
+            .map(|view| match nothing {
+                true if self.history_loading => view,
+                true => view.child(self.render_empty(page, cx)),
+                false => view.child(self.render_grid(page, cx)),
             });
         div()
             .flex()
             .flex_col()
             .gap_3()
-            .when(side, |view| view.flex_1().min_h_0())
+            .flex_1()
+            .min_h_0()
             .child(self.render_library_bar(page, cx))
-            .map(|view| {
-                if side {
-                    view.child(
-                        div()
-                            .flex_1()
-                            .min_h_0()
-                            .flex()
-                            .gap_4()
-                            .child(grid.h_full())
-                            .children(detail.map(|detail| {
-                                div()
-                                    .id("image-detail")
-                                    .flex_none()
-                                    .h_full()
-                                    .pb_3()
-                                    .overflow_y_scroll()
-                                    .child(detail)
-                            })),
-                    )
-                } else {
-                    view.children(detail).child(grid)
-                }
-            })
+            .child(div().flex_1().min_h_0().flex().gap_4().child(grid).children(detail.map(
+                |detail| {
+                    div()
+                        .id("image-detail")
+                        .flex_none()
+                        .h_full()
+                        .pb_3()
+                        .overflow_y_scroll()
+                        .child(detail)
+                },
+            )))
     }
 
     fn render_library_bar(&self, page: Page, cx: &mut Context<Self>) -> gpui::Div {
@@ -441,11 +690,6 @@ impl CaptureWorkspace {
     }
 
     fn render_grid(&self, page: Page, cx: &mut Context<Self>) -> gpui::Stateful<gpui::Div> {
-        let columns = self.grid_columns;
-        let focused = self.focused_entry().map(|entry| entry.id);
-        let unsaved = self
-            .unsaved_latest()
-            .then(|| self.render_unsaved_card(cx));
         div()
             .id("capture-history-list")
             .key_context("LibraryGrid")
@@ -459,24 +703,76 @@ impl CaptureWorkspace {
             .on_action(cx.listener(|this, _: &RemoveImage, window, cx| {
                 this.focused_command(HistoryCommand::Remove, window, cx)
             }))
-            .on_action(
-                cx.listener(|this, _: &PreviousImage, window, cx| this.move_focus(-1, window, cx)),
-            )
-            .on_action(cx.listener(|this, _: &NextImage, window, cx| this.move_focus(1, window, cx)))
+            .on_action(cx.listener(|this, _: &PreviousImage, window, cx| {
+                this.move_focus(|_, index| index.saturating_sub(1), window, cx)
+            }))
+            .on_action(cx.listener(|this, _: &NextImage, window, cx| {
+                this.move_focus(|_, index| index + 1, window, cx)
+            }))
             .on_action(cx.listener(|this, _: &ImageAbove, window, cx| {
-                this.move_focus(-(this.grid_columns as isize), window, cx)
+                this.move_focus(|rows, index| neighbor(rows, index, false), window, cx)
             }))
             .on_action(cx.listener(|this, _: &ImageBelow, window, cx| {
-                this.move_focus(this.grid_columns as isize, window, cx)
+                this.move_focus(|rows, index| neighbor(rows, index, true), window, cx)
             }))
-            .grid()
-            .grid_cols(columns as u16)
-            .gap_3()
-            .content_start()
-            .children(unsaved)
-            .children(self.history_entries.iter().map(|entry| {
-                self.render_library_card(entry, focused == Some(entry.id), page, cx)
-            }))
+            .relative()
+            .flex_1()
+            .min_h_0()
+            .child(
+                gpui::list(
+                    self.library_grid.list.clone(),
+                    cx.processor(move |this, index, _, cx| this.render_row(index, page, cx)),
+                )
+                .size_full()
+                // Room for the scrollbar beside the cards.
+                .pr(px(GAP)),
+            )
+            .vertical_scrollbar(&self.library_grid.list)
+    }
+
+    fn render_row(&self, index: usize, page: Page, cx: &mut Context<Self>) -> gpui::AnyElement {
+        let colors = cx.theme().colors;
+        match self.library_grid.rows.get(index).cloned() {
+            None => gpui::Empty.into_any_element(),
+            Some(Row::Detail) => {
+                div().pb_3().children(self.render_detail(page, false, cx)).into_any_element()
+            }
+            Some(Row::Day(day)) => {
+                let today = app_core::local_time(None).map(|now| now.date());
+                div()
+                    .h(px(DAY_HEIGHT))
+                    .pb_2()
+                    .flex()
+                    .items_end()
+                    .text_sm()
+                    .font_weight(gpui::FontWeight::SEMIBOLD)
+                    .text_color(colors.muted_foreground)
+                    .child(day_name(day, today))
+                    .into_any_element()
+            }
+            Some(Row::Limit) => hint(
+                cx,
+                format!("The newest {MAX_HISTORY_ENTRIES} are shown. Search finds older images."),
+            )
+            .py_3()
+            .text_xs()
+            .into_any_element(),
+            Some(Row::Cards { unsaved, entries }) => {
+                let focused = self.focused_entry().map(|entry| entry.id);
+                div()
+                    .pb(px(GAP))
+                    .grid()
+                    .grid_cols(self.grid_columns as u16)
+                    .gap(px(GAP))
+                    .children(unsaved.then(|| self.render_unsaved_card(cx)))
+                    .children(self.history_entries.get(entries).unwrap_or_default().iter().map(
+                        |entry| {
+                            self.render_library_card(entry, focused == Some(entry.id), page, cx)
+                        },
+                    ))
+                    .into_any_element()
+            }
+        }
     }
 
     fn card_frame(&self, focused: bool, cx: &App) -> gpui::Div {
@@ -560,11 +856,14 @@ impl CaptureWorkspace {
         let failed = self.history_thumb_failed.contains(&id);
         let recording = entry.is_recording();
         let upload = self.render_card_upload(&UploadTarget::File(entry.path.clone()), cx);
-        let badge = match self.history_lengths.get(&id) {
+        // Only what plays needs a mark; other formats are in the detail panel.
+        let badge = recording.then(|| match self.history_lengths.get(&id) {
             Some(length) => format!("{} · {}", entry.format_name(), clock(*length)),
             None => entry.format_name().to_owned(),
-        };
+        });
         let name = file_name(&entry.path);
+        let (title, below) = card_texts(entry);
+        let copy_label = if recording { "Copy file" } else { "Copy" };
         let group = gpui::SharedString::from(format!("image-card-{id}"));
         let (menu_owner, context_owner) = (cx.entity().downgrade(), cx.entity().downgrade());
         self.card_frame(focused || selected, cx)
@@ -614,7 +913,7 @@ impl CaptureWorkspace {
                             .rounded(px(theme.radius))
                             .bg(colors.group_box)
                             .when(!selected && !selecting, |view| {
-                                view.opacity(0.).group_hover(group, |view| view.opacity(1.))
+                                view.opacity(0.).group_hover(group.clone(), |view| view.opacity(1.))
                             })
                             .child(
                                 crate::ui::Checkbox::new("select-history-entry")
@@ -630,9 +929,40 @@ impl CaptureWorkspace {
                                     })),
                             ),
                     )
-                    .map(|view| match upload {
-                        Some(upload) => view.child(upload),
-                        None => view.child(
+                    .when(!selecting, |view| {
+                        view.child(
+                            div()
+                                .absolute()
+                                .top_1()
+                                .right_1()
+                                .rounded(px(theme.radius))
+                                .bg(colors.group_box)
+                                .opacity(0.)
+                                .group_hover(group, |view| view.opacity(1.))
+                                .child(
+                                    Button::new("card-copy")
+                                        .ghost()
+                                        .xsmall()
+                                        .icon(ui_icon(cx, "card-copy", 14.))
+                                        .accessibility_label(tr(copy_label))
+                                        .tooltip(tr(copy_label))
+                                        .disabled(page.busy)
+                                        .on_click(cx.listener(move |this, _, _, cx| {
+                                            cx.stop_propagation();
+                                            this.run_history_command(
+                                                id,
+                                                revision,
+                                                HistoryCommand::CopyImage,
+                                                cx,
+                                            );
+                                        })),
+                                ),
+                        )
+                    })
+                    .map(|view| match (upload, badge) {
+                        (Some(upload), _) => view.child(upload),
+                        (None, None) => view,
+                        (None, Some(badge)) => view.child(
                             div()
                                 .absolute()
                                 .bottom_1()
@@ -657,20 +987,13 @@ impl CaptureWorkspace {
                             .min_w_0()
                             .flex()
                             .flex_col()
-                            .child(div().text_sm().text_ellipsis().child(name))
+                            .child(div().text_sm().text_ellipsis().child(title))
                             .child(
                                 div()
                                     .text_xs()
                                     .text_color(colors.muted_foreground)
                                     .text_ellipsis()
-                                    .child(size_facts(entry)),
-                            )
-                            .child(
-                                div()
-                                    .text_xs()
-                                    .text_color(colors.muted_foreground)
-                                    .text_ellipsis()
-                                    .child(tr(age(&entry.created_at))),
+                                    .child(below),
                             ),
                     )
                     .child(
@@ -728,51 +1051,6 @@ impl CaptureWorkspace {
         )
     }
 
-    fn render_paging(&self, cx: &mut Context<Self>) -> gpui::Div {
-        let revision = self.history_revision;
-        let paging = self.history_loading || self.history_mutating;
-        div()
-            .flex()
-            .flex_wrap()
-            .items_center()
-            .gap_1()
-            .child(
-                div()
-                    .flex_1()
-                    .text_xs()
-                    .text_color(cx.theme().muted_foreground)
-                    .child(tr(self.history_status.clone())),
-            )
-            .child(quiet_button(
-                cx,
-                "select-history-page",
-                "Select all",
-                paging || self.history_entries.is_empty(),
-                false,
-                cx.listener(move |this, _, _, cx| this.select_history_page(revision, cx)),
-            ))
-            .child(quiet_button(
-                cx,
-                "history-latest",
-                "Newest",
-                paging,
-                false,
-                cx.listener(|this, _, _, cx| this.refresh_history(None, cx)),
-            ))
-            .child(quiet_button(
-                cx,
-                "history-older",
-                "Older",
-                paging || !self.history_has_more,
-                false,
-                cx.listener(|this, _, _, cx| {
-                    if let Some(entry) = this.history_entries.last() {
-                        this.refresh_history(Some(entry.id), cx);
-                    }
-                }),
-            ))
-    }
-
     fn render_library_selection(&self, page: Page, cx: &mut Context<Self>) -> gpui::Div {
         let colors = cx.theme().colors;
         let revision = self.history_revision;
@@ -793,6 +1071,15 @@ impl CaptureWorkspace {
                     .text_sm()
                     .child(tr(format!("{} selected", self.history_selected.len()))),
             )
+            .child(quiet_button(
+                cx,
+                "select-history-page",
+                // More than this cannot be handled at once.
+                if self.history_entries.len() > 20 { "Select the newest 20" } else { "Select all" },
+                self.history_loading || self.history_mutating,
+                false,
+                cx.listener(move |this, _, _, cx| this.select_history_page(revision, cx)),
+            ))
             .child(quiet_button(
                 cx,
                 "export-history-selection",
@@ -851,8 +1138,9 @@ impl CaptureWorkspace {
                         let id = self.focused_entry()?.id;
                         self.history_thumbs.get(&id).cloned()
                     }),
-                    saved.map_or_else(|| language::tr_text("Latest screenshot"), file_name),
+                    language::tr_text("Latest screenshot"),
                     [
+                        saved.map(file_name),
                         size,
                         self.focused_entry().map(|entry| {
                             format!("{} · {}", entry.format_name(), file_size(entry.bytes))
@@ -867,8 +1155,9 @@ impl CaptureWorkspace {
             }
             Subject::Saved(entry) => (
                 self.history_thumbs.get(&entry.id).cloned(),
-                file_name(&entry.path),
+                card_texts(entry).0.to_string(),
                 [
+                    Some(file_name(&entry.path)),
                     self.history_lengths.get(&entry.id).map(|length| clock(*length)),
                     Some(format!("{} × {}", entry.width, entry.height)),
                     Some(entry.format_name().to_owned()),
@@ -887,7 +1176,8 @@ impl CaptureWorkspace {
                 .into_iter()
                 .filter(|text| !text.is_empty())
                 .collect();
-            (!known.is_empty()).then(|| known.join(" · "))
+            // The title above says it already, unless this is the latest capture.
+            (!known.is_empty() && matches!(subject, Subject::Latest)).then(|| known.join(" · "))
         });
         let actions = match &subject {
             Subject::Latest => self.latest_actions(page, cx),
@@ -995,38 +1285,46 @@ impl CaptureWorkspace {
             }
         };
         let recording = entry.is_recording();
-        action_row()
-            .child(ui_button(
+        action_grid(
+            ui_button(
                 cx,
                 "edit-history-file",
                 if recording { "Open" } else { "Edit" },
                 page.busy,
                 true,
                 cx.listener(run(HistoryCommand::Edit)),
-            ))
-            .child(ui_button(
-                cx,
-                "copy-history-file",
-                if recording { "Copy file" } else { "Copy" },
-                page.busy,
-                false,
-                cx.listener(run(HistoryCommand::CopyImage)),
-            ))
-            .child(
-                more_button(cx, self.history_loading || self.history_mutating)
+            ),
+            [
+                Some(ui_button(
+                    cx,
+                    "copy-history-file",
+                    if recording { "Copy file" } else { "Copy" },
+                    page.busy,
+                    false,
+                    cx.listener(run(HistoryCommand::CopyImage)),
+                ).into_any_element()),
+                Some(self.upload_button(cx, page.busy, move |this, cx| {
+                    this.run_history_command(id, revision, HistoryCommand::Upload, cx)
+                }).into_any_element()),
+                (!recording).then(|| ui_button(
+                    cx,
+                    "pin-history-file",
+                    "Pin",
+                    self.quitting,
+                    false,
+                    cx.listener(run(HistoryCommand::Pin)),
+                ).into_any_element()),
+                Some(more_button(cx, self.history_loading || self.history_mutating)
                     .dropdown_menu_with_anchor(gpui::Anchor::TopRight, move |menu, _, cx| {
                         image_menu(menu, &owner, id, revision, cx)
-                    }),
-            )
-            .child(self.upload_button(cx, page.busy, move |this, cx| {
-                this.run_history_command(id, revision, HistoryCommand::Upload, cx)
-            }))
+                    }).into_any_element()),
+            ],
+        )
     }
 
     fn latest_actions(&self, page: Page, cx: &mut Context<Self>) -> gpui::Div {
         let blocked = page.busy || self.preview_active;
-        let file_blocked = blocked || self.last_saved.is_none();
-        let last_saved = self.last_saved.clone();
+        let owner = cx.entity().downgrade();
         let notes: Vec<_> = [&self.save_status, &self.clipboard_status]
             .into_iter()
             .filter(|status| !status.is_empty())
@@ -1036,78 +1334,39 @@ impl CaptureWorkspace {
             .flex()
             .flex_col()
             .gap_3()
-            .child(
-                action_row()
-                    .child(ui_button(
-                        cx,
-                        "redact-last-capture",
-                        "Edit",
-                        page.busy,
-                        true,
-                        cx.listener(|this, _, _, cx| this.open_redaction_editor(cx)),
-                    ))
-                    .child(ui_button(
+            .child(action_grid(
+                ui_button(
+                    cx,
+                    "redact-last-capture",
+                    "Edit",
+                    page.busy,
+                    true,
+                    cx.listener(|this, _, _, cx| this.open_redaction_editor(cx)),
+                ),
+                [
+                    Some(ui_button(
                         cx,
                         "copy-last-capture",
                         "Copy",
                         page.busy,
                         false,
                         cx.listener(|this, _, _, cx| this.copy_last_capture(cx)),
-                    ))
-                    .child(self.upload_button(cx, page.busy, |this, cx| this.start_upload(cx))),
-            )
-            .child(
-                div()
-                    .flex()
-                    .flex_wrap()
-                    .gap_1()
-                    .child(capture_button(
+                    ).into_any_element()),
+                    Some(self.upload_button(cx, page.busy, |this, cx| this.start_upload(cx)).into_any_element()),
+                    Some(ui_button(
                         cx,
-                        "reveal-last-capture",
-                        "Show in folder",
-                        self.last_saved.is_none(),
-                        move |_, _, cx| {
-                            if let Some(path) = &last_saved {
-                                cx.reveal_path(path);
-                            }
-                        },
-                    ))
-                    .child(capture_button(
-                        cx,
-                        "style-last-capture",
-                        "Background and effects",
-                        blocked,
-                        cx.listener(|this, _, _, cx| {
-                            let source = match (&this.last_capture, &this.last_saved) {
-                                (Some(shot), _) => StyleSource::Pixels(shot.pixels.clone()),
-                                (None, Some(path)) => StyleSource::File(path.clone()),
-                                (None, None) => return,
-                            };
-                            this.open_style_dialog(source, cx)
-                        }),
-                    ))
-                    .child(capture_button(
-                        cx,
-                        "copy-last-file-path",
-                        "Copy path",
-                        file_blocked,
-                        cx.listener(|this, _, _, cx| this.copy_last_file_path(cx)),
-                    ))
-                    .when(cfg!(target_os = "windows"), |view| {
-                        view.child(capture_button(
-                            cx,
-                            "copy-last-file",
-                            "Copy file",
-                            file_blocked,
-                            cx.listener(|this, _, _, cx| {
-                                #[cfg(target_os = "windows")]
-                                this.copy_last_file(cx);
-                                #[cfg(not(target_os = "windows"))]
-                                let _ = (this, cx);
-                            }),
-                        ))
-                    }),
-            )
+                        "pin-last-capture",
+                        "Pin",
+                        self.quitting,
+                        false,
+                        cx.listener(|this, _, _, cx| this.pin_latest(cx)),
+                    ).into_any_element()),
+                    Some(more_button(cx, false)
+                        .dropdown_menu_with_anchor(gpui::Anchor::TopRight, move |menu, _, cx| {
+                            latest_menu(menu, &owner, cx)
+                        }).into_any_element()),
+                ],
+            ))
             .child(self.render_save_as(blocked, cx))
             .children(notes)
     }
@@ -1226,7 +1485,53 @@ impl CaptureWorkspace {
 }
 
 fn size_facts(entry: &app_core::HistoryEntry) -> String {
-    format!("{} × {} · {}", entry.width, entry.height, file_size(entry.bytes))
+    format!("{} × {}", entry.width, entry.height)
+}
+
+/// The window it shows and the time; without a known window the time and the size.
+fn card_texts(entry: &app_core::HistoryEntry) -> (gpui::SharedString, gpui::SharedString) {
+    let time = app_core::local_time(Some(&entry.created_at))
+        .map(|time| format!("{:02}:{:02}", time.hour(), time.minute()));
+    let details = &entry.details;
+    let known: Vec<_> = [details.app.as_str(), details.title.as_str()]
+        .into_iter()
+        .filter(|text| !text.is_empty())
+        .collect();
+    let name = file_name(&entry.path);
+    match time {
+        Some(time) if !known.is_empty() => (known.join(" · ").into(), time.into()),
+        // Names the app gave say nothing but the time; others were chosen by somebody.
+        Some(time) => {
+            let kind = ["Screenshot", "Recording"].into_iter().find(|kind| {
+                name.strip_prefix(kind).is_some_and(|rest| rest.starts_with([' ', '-', '_']))
+            });
+            match kind {
+                Some(kind) => (format!("{} {time}", tr(kind)).into(), size_facts(entry).into()),
+                None => (name.into(), time.into()),
+            }
+        }
+        None => (name.into(), size_facts(entry).into()),
+    }
+}
+
+fn tag_list(tags: &str) -> Vec<String> {
+    tags.split(',').map(str::trim).filter(|tag| !tag.is_empty()).map(str::to_owned).collect()
+}
+
+fn day_name(day: Option<Date>, today: Option<Date>) -> gpui::SharedString {
+    const WEEKDAYS: [&str; 7] =
+        ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+    let Some(day) = day else {
+        return tr("Unknown date");
+    };
+    if Some(day) == today {
+        return tr("Today");
+    }
+    if today.and_then(|today| today.yesterday().ok()) == Some(day) {
+        return tr("Yesterday");
+    }
+    let weekday = usize::from(day.weekday().to_monday_zero_offset().unsigned_abs());
+    format!("{}, {}", tr(WEEKDAYS[weekday]), language::date(day)).into()
 }
 
 /// The label, and how much of the request was handed over while that is known.
@@ -1262,15 +1567,27 @@ fn file_name(path: &std::path::Path) -> String {
         .into_owned()
 }
 
-fn action_row() -> gpui::Div {
-    div().flex().flex_wrap().items_center().gap_2()
+/// The main action over the full width and the others below it, two in a row.
+fn action_grid(main: Button, others: [Option<gpui::AnyElement>; 4]) -> gpui::Div {
+    div()
+        .flex()
+        .flex_col()
+        .gap_2()
+        .child(main.w_full())
+        .child(
+            div()
+                .grid()
+                .grid_cols(2)
+                .gap_2()
+                .children(others.into_iter().flatten().map(|button| div().flex().flex_col().child(button))),
+        )
 }
 
-fn more_button(cx: &App, disabled: bool) -> Button {
+fn more_button(_: &App, disabled: bool) -> Button {
     Button::new("image-more")
-        .ghost()
         .small()
-        .icon(ui_icon(cx, "history-more-actions", 16.))
+        .label(tr("More"))
+        .dropdown_caret(true)
         .accessibility_label(tr("More actions for this image"))
         .tooltip(tr("Text, QR code, file, export, remove…"))
         .disabled(disabled)

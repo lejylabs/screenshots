@@ -550,7 +550,6 @@ fn gallery() {
                             (workspace::SettingsSection::Recording, "recording"),
                             (workspace::SettingsSection::Files, "files"),
                             (workspace::SettingsSection::Shortcuts, "shortcuts"),
-                            (workspace::SettingsSection::Destinations, "destinations"),
                             (workspace::SettingsSection::Uploads, "uploads"),
                             (workspace::SettingsSection::System, "system"),
                         ] {
@@ -586,7 +585,7 @@ fn gallery() {
                         step(cx, "escape")?;
                         handle
                             .update(cx, |state, _, cx| {
-                                state.show_settings(workspace::SettingsSection::Destinations, cx)
+                                state.show_settings(workspace::SettingsSection::Uploads, cx)
                             })
                             .map_err(|e| e.to_string())?;
                         for (kind, name) in [

@@ -12,7 +12,7 @@ pub struct ImageTools {
     pub text_languages: fn() -> anyhow::Result<Vec<(String, String)>>,
     pub qr: fn(image::RgbaImage) -> anyhow::Result<String>,
     pub sha256: fn(&Path) -> anyhow::Result<String>,
-    /// Takes `status`, `enable` or `disable`; answers `enabled`, `disabled` or `conflict`.
+    /// Takes `status`, `enable` or `disable`; answers `enabled`, `disabled`, `conflict` or `blocked`.
     pub autostart: fn(&str) -> anyhow::Result<&'static str>,
     /// Submits a system notification with title and text.
     pub notify: fn(&str, &str) -> anyhow::Result<()>,

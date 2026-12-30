@@ -84,7 +84,7 @@ fn exact_public_profiles_reject_secrets_and_wrong_platform_before_tools() {
 
 #[test]
 fn publisher_is_exact_and_xml_escaped() {
-    let manifest = crate::package_app::appx_manifest("0.1.0", "x64", windows()["publisher"].as_str().unwrap()).unwrap();
+    let manifest = crate::package_app::appx_manifest("0.1.0", "x64", &crate::package_app::Identity::own(windows()["publisher"].as_str().unwrap())).unwrap();
     assert!(manifest.contains("Publisher=\"CN=Test &quot;quoted&quot; &amp; Company\""));
 }
 

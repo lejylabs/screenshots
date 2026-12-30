@@ -172,6 +172,17 @@ impl CaptureWorkspace {
         self.recording.as_ref().map(|recording| recording.control.paused())
     }
 
+    pub(super) fn pause_recording(&mut self, cx: &mut Context<Self>) {
+        if let Some(recording) = &self.recording {
+            recording.control.pause(!recording.control.paused());
+            if let Some(window) = recording.window {
+                cx.defer(move |cx| {
+                    window.update(cx, |_, window, _| window.refresh()).ok();
+                });
+            }
+        }
+    }
+
     pub(super) fn end_recording(&mut self) {
         if let Some(recording) = &self.recording {
             recording.control.stop();
@@ -207,9 +218,6 @@ impl CaptureWorkspace {
             control: control.clone(),
             window: None,
         });
-        if let Some(tray) = &self.tray {
-            tray.set_recording(true, language::tr_text);
-        }
         self.capture_status = "Recording…".into();
         let choice = self.preferences.recording;
         let options = RecordingOptions {
@@ -313,9 +321,6 @@ impl CaptureWorkspace {
     }
 
     fn close_recording_bar(&mut self, cx: &mut Context<Self>) {
-        if let Some(tray) = &self.tray {
-            tray.set_recording(false, language::tr_text);
-        }
         if let Some(window) = self.recording.take().and_then(|recording| recording.window) {
             cx.defer(move |cx| {
                 window.update(cx, |_, window, _| window.remove_window()).ok();

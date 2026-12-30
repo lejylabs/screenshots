@@ -32,6 +32,7 @@ pub(super) fn show(
     let pixel = |value: Pixels| (f32::from(value) * scale).round() as i32;
     let point = POINT { x: pixel(position.x), y: pixel(position.y) };
     let window = Window::window_handle(window);
+    app_core::apply_native_menus(crate::theme::current(cx).is_dark());
     // The menu runs its own message loop. In a task GPUI is not borrowed meanwhile,
     // so the window keeps drawing.
     cx.spawn(async move |cx| {
@@ -63,7 +64,7 @@ fn run(hwnd: isize, entries: &[Entry], mut point: POINT) -> Option<Box<dyn Actio
         }
         ClientToScreen(hwnd, &mut point);
         SetForegroundWindow(hwnd);
-        use_dark_menus(hwnd);
+        follow_app_mode(hwnd);
         let flags = TPM_LEFTALIGN | TPM_TOPALIGN | TPM_RETURNCMD | TPM_NONOTIFY;
         let chosen = TrackPopupMenuEx(menu, flags, point.x, point.y, hwnd, null());
         DestroyMenu(menu);
@@ -73,34 +74,21 @@ fn run(hwnd: isize, entries: &[Entry], mut point: POINT) -> Option<Box<dyn Actio
     entries.get(ix)?.as_ref().map(|item| item.action.boxed_clone())
 }
 
-/// All appearances of the app are dark. Windows offers this only by number.
-unsafe fn use_dark_menus(hwnd: HWND) {
+/// Lets the menu of this window follow the mode of the app. Windows offers this only by number.
+unsafe fn follow_app_mode(hwnd: HWND) {
     const ALLOW_FOR_WINDOW: usize = 133;
-    const SET_APP_MODE: usize = 135;
-    const FLUSH_MENU_THEMES: usize = 136;
-    const FORCE_DARK: i32 = 2;
-    // SAFETY: The module comes from the system folder and stays loaded; the numbers
-    // have named these functions with these signatures since Windows 10 1903, and a
-    // missing one is skipped.
+    // SAFETY: The module comes from the system folder and stays loaded; the number has named
+    // this function with this signature since Windows 10 1903, and a missing one is skipped.
     unsafe {
         let module: HMODULE =
             LoadLibraryExW(w!("uxtheme.dll"), null_mut(), LOAD_LIBRARY_SEARCH_SYSTEM32);
         if module.is_null() {
             return;
         }
-        let find = |number: usize| GetProcAddress(module, number as *const u8);
-        if let Some(function) = find(ALLOW_FOR_WINDOW) {
+        if let Some(function) = GetProcAddress(module, ALLOW_FOR_WINDOW as *const u8) {
             let allow: unsafe extern "system" fn(HWND, BOOL) -> BOOL =
                 std::mem::transmute(function);
             allow(hwnd, 1);
-        }
-        if let Some(function) = find(SET_APP_MODE) {
-            let set: unsafe extern "system" fn(i32) -> i32 = std::mem::transmute(function);
-            set(FORCE_DARK);
-        }
-        if let Some(function) = find(FLUSH_MENU_THEMES) {
-            let flush: unsafe extern "system" fn() = std::mem::transmute(function);
-            flush();
         }
     }
 }

@@ -18,7 +18,7 @@ mod toolbar;
 const FOOTER_HEIGHT: f32 = 44.0;
 const TOOLBAR_MARGIN: f32 = 8.0;
 /// Room kept for the action pill so it never leaves the display.
-const ACTIONS_WIDTH: f32 = 260.0;
+const ACTIONS_WIDTH: f32 = 440.0;
 const ACTIONS_HEIGHT: f32 = 40.0;
 const TEXT_ENTRY_WIDTH: f32 = 320.0;
 const TEXT_ENTRY_HEIGHT: f32 = 140.0;
@@ -1011,14 +1011,17 @@ impl RectEdits {
             self.last_number = 0;
         }
     }
-    fn set_color(&mut self, selected: Selected, color: u32) {
+    /// `same_change` belongs to the color before it, so one undo takes both back.
+    fn set_color(&mut self, selected: Selected, color: u32, same_change: bool) {
         let Some(previous) = self.color(selected) else {
             return;
         };
         if previous == color || color > 0xffffff {
             return;
         }
-        self.checkpoint();
+        if !same_change {
+            self.checkpoint();
+        }
         match selected {
             Selected::Frame(i) => self.frames[i].color = color,
             Selected::Highlight(i) => self.highlights[i].color = color,
@@ -1294,6 +1297,17 @@ const TOOLBAR_TOOLS: [(Tool, &str, &str, bool); 18] = [
     (Tool::Blur, "tool-blur", "Blur (B)", false),
 ];
 
+/// Tools of one kind share a place in the toolbar; the row below offers the others.
+const FAMILIES: [&[Tool]; 3] = [
+    &[Tool::Frame, Tool::Ellipse],
+    &[Tool::Arrow, Tool::Line],
+    &[Tool::Redact, Tool::Pixelate, Tool::Blur],
+];
+
+fn family(tool: Tool) -> Option<usize> {
+    FAMILIES.iter().position(|family| family.contains(&tool))
+}
+
 fn tool_icon(cx: &App, tool: Tool) -> crate::ui::Icon {
     let id = TOOLBAR_TOOLS
         .iter()
@@ -1362,6 +1376,7 @@ pub(super) struct OverlaySession {
 
 /// Tool choice that follows the pointer to another display.
 pub(super) struct ToolState {
+    family_tools: [Tool; 3],
     instant: bool,
     toolbar_bottom: bool,
     tool: Tool,
@@ -1412,6 +1427,10 @@ pub(super) struct RedactionEditor {
     pick_targets: Vec<PixelRegion>,
     layout: Option<[f32; 2]>,
     tool: Tool,
+    /// The one of each family that was used last.
+    family_tools: [Tool; 3],
+    /// Open below the toolbar while a color is mixed.
+    color_picker: Option<(gpui::Entity<crate::workspace::ColorPicker>, gpui::Subscription)>,
     selected: Option<Selected>,
     resize_handle: Option<ResizeHandle>,
     frame_color: u32,
@@ -1723,6 +1742,7 @@ impl RedactionEditor {
         } else {
             self.edits.undo();
         }
+        self.color_picker = None;
         self.selected = None;
         self.drag = None;
         self.sync_orientation(window, cx);
@@ -1908,6 +1928,10 @@ impl RedactionEditor {
             return;
         }
         self.tool = tool;
+        if let Some(family) = family(tool) {
+            self.family_tools[family] = tool;
+        }
+        self.color_picker = None;
         self.offered = None;
         self.pen_trace.clear();
         self.pen_limit_hit = false;
@@ -2932,6 +2956,7 @@ impl RedactionEditor {
         if self.tool == Tool::Select
             && let Some(selected) = self.selected.take()
         {
+            self.color_picker = None;
             self.edits.delete_selected(selected);
             self.drag = None;
             cx.notify();
@@ -3119,11 +3144,13 @@ impl RedactionEditor {
 
     pub(super) fn hand_over(&mut self, window: &Window, cx: &mut Context<Self>) -> ToolState {
         let instant = self.session().is_some_and(|session| session.instant);
+        self.color_picker = None;
         self.set_lead(false, window, cx);
         ToolState {
             instant,
             toolbar_bottom: self.toolbar_bottom,
             tool: self.tool,
+            family_tools: self.family_tools,
             frame_color: self.frame_color,
             highlight_opacity: self.highlight_opacity,
             spotlight_color: self.spotlight_color,
@@ -3148,6 +3175,7 @@ impl RedactionEditor {
             session.instant = tools.instant;
         }
         self.toolbar_bottom = tools.toolbar_bottom;
+        self.family_tools = tools.family_tools;
         self.frame_color = tools.frame_color;
         self.highlight_opacity = tools.highlight_opacity;
         self.spotlight_color = tools.spotlight_color;
@@ -3250,6 +3278,8 @@ impl RedactionEditor {
             } else {
                 Tool::Arrow
             },
+            family_tools: FAMILIES.map(|family| family[0]),
+            color_picker: None,
             frame_color: 0xef4444,
             highlight_opacity: 85,
             spotlight_color: 0,
@@ -4041,7 +4071,7 @@ impl Render for RedactionEditor {
             .on_key_up(cx.listener(|this, event: &gpui::KeyUpEvent, _, _| {
                 if event.keystroke.key == "space" { this.carrying = false; }
             }))
-            .on_action(cx.listener(|this, _: &CloseOverlay, window, cx| {if this.text_draft.is_some(){this.cancel_text(window,cx);}else if this.tool==Tool::Pen && this.drag.is_some(){this.cancel_pen(cx);}else{this.cancel(cx);}}))
+            .on_action(cx.listener(|this, _: &CloseOverlay, window, cx| {if this.color_picker.take().is_some(){window.focus(&this.focus,cx);cx.notify();}else if this.text_draft.is_some(){this.cancel_text(window,cx);}else if this.tool==Tool::Pen && this.drag.is_some(){this.cancel_pen(cx);}else{this.cancel(cx);}}))
             .on_action(cx.listener(|this, _: &DeleteAnnotation, _, cx| this.delete_selection(cx)))
             .on_action(cx.listener(|this, _: &DuplicateAnnotation, _, cx| this.duplicate_selection(cx)))
             .on_modifiers_changed(cx.listener(|this, _, _, cx| {
@@ -4106,6 +4136,11 @@ impl Render for RedactionEditor {
                     .gap(px(6.))
                     .child(self.render_tools(cx).occlude())
                     .child(self.render_options(view_state, cx).occlude())
+                    .children(self.color_picker.as_ref().map(|(picker, _)| {
+                        toolbar::pill(cx).w(px(240.)).p_2().occlude().child(
+                            div().w_full().child(picker.clone()),
+                        )
+                    }))
                     .children(self.notice().map(|notice| {
                         crate::selection::chip(cx).id("editor-notice").py_1().child(tr(notice))
                     })),
@@ -4261,6 +4296,7 @@ impl Render for RedactionEditor {
                                         this.pointer = Some(event.position);
                                         this.carrying = false;
                                         this.drag = Some(position);
+                                        this.color_picker = None;
                                         this.press = crate::selection::Press::new();
                                         this.end = position;
                                         cx.notify();
@@ -4886,6 +4922,48 @@ mod tests {
             .update(cx, |this, _, _| assert_eq!(this.edits.frames.len(), 1))
             .unwrap();
         assert_eq!(crop(cx), Some([100, 120, 240, 130]));
+        // The row below offers the other shape, and the toolbar remembers it.
+        cx.update_window(handle.into(), |_, window, cx| {
+            assert!(window.try_find("tool-ellipse").is_none());
+            window.click(("tool-kind", Tool::Ellipse as usize), cx);
+            window.render_frame(cx);
+            window.click("tool-text", cx);
+            window.render_frame(cx);
+            assert!(window.try_find("tool-frame").is_none());
+            window.click("tool-ellipse", cx);
+            window.render_frame(cx);
+            window.click("frame-custom", cx);
+            window.render_frame(cx);
+            window.click("color-hue", cx);
+        })
+        .unwrap();
+        // An own color of a chosen mark is one step back, however long it was mixed.
+        handle
+            .update(cx, |this, _, cx| {
+                assert_ne!(this.frame_color, 0xef4444);
+                assert_eq!(this.tool, Tool::Ellipse);
+                this.tool = Tool::Select;
+                this.selected = Some(Selected::Frame(0));
+                let steps = this.edits.past.len();
+                this.use_color(0x123456, false, false, cx);
+                this.use_color(0x123457, false, true, cx);
+                assert_eq!(this.edits.past.len(), steps + 1);
+                assert_eq!(this.edits.frames[0].color, 0x123457);
+                this.tool = Tool::Ellipse;
+                this.selected = None;
+            })
+            .unwrap();
+        cx.update_window(handle.into(), |_, window, cx| {
+            window.render_frame(cx);
+            window.dispatch_action(Box::new(CloseOverlay), cx);
+        })
+        .unwrap();
+        handle
+            .update(cx, |this, _, _| {
+                assert!(this.color_picker.is_none(), "Escape closes the colors first");
+                assert_eq!(this.edits.frames.len(), 1);
+            })
+            .unwrap();
         // Clearing the area keeps the marks.
         handle
             .update(cx, |this, window, cx| {
@@ -5243,7 +5321,7 @@ mod tests {
         assert!(edits.add_pen(line));
         let selected = Selected::Pen(0);
         assert_eq!(edits.pick([40.0, 20.0], 0.5), Some(selected));
-        edits.set_color(selected, 0);
+        edits.set_color(selected, 0, false);
         edits.undo();
         assert_eq!(edits.color(selected), Some(0xff0000));
         edits.set_stroke_width(selected, 12);
@@ -5353,7 +5431,7 @@ mod tests {
                 [5.0, 7.0],
                 [120, 120],
             );
-            edits.set_color(selected, 0);
+            edits.set_color(selected, 0, false);
             let copy = edits.duplicate(selected, [120, 120]).unwrap();
             assert_eq!(edits.filled(copy), Some(true));
             assert_eq!(edits.color(copy), Some(0));
@@ -5390,7 +5468,7 @@ mod tests {
         edits.undo();
         assert_eq!(edits.highlights[0], mark);
         edits.redo();
-        edits.set_color(selected, 0x22c55e);
+        edits.set_color(selected, 0x22c55e, false);
         assert!(edits.highlights[0].outside);
         assert_eq!(edits.highlights[0].opacity, 128);
         assert_eq!(edits.color(selected), Some(0x22c55e));
@@ -5838,7 +5916,7 @@ mod tests {
             };
             edits.transform_selected(selected, Some(handle), [4.0, 5.0], [256, 128]);
             assert_eq!(edits.stroke_width(selected), Some(12));
-            edits.set_color(selected, 0x22c55e);
+            edits.set_color(selected, 0x22c55e, false);
             assert_eq!(edits.stroke_width(selected), Some(12));
             edits.delete_selected(selected);
             edits.undo();
@@ -6010,7 +6088,7 @@ mod tests {
         let selected = Selected::Pen(0);
         assert_eq!(edits.pick([20.0, 10.5], 0.5), Some(selected));
         assert_eq!(edits.pick([15.0, 25.0], 0.5), None);
-        edits.set_color(selected, 0x22c55e);
+        edits.set_color(selected, 0x22c55e, false);
         assert_eq!(edits.color(selected), Some(0x22c55e));
         edits.undo();
         assert_eq!(edits.color(selected), Some(0xef4444));
@@ -6087,7 +6165,7 @@ mod tests {
         let selected = Selected::Highlight(0);
         assert_eq!(edits.pick([20.0, 20.0], 1.0), Some(selected));
         assert_eq!(Tool::shortcut("h"), Some(Tool::Highlight));
-        edits.set_color(selected, 0x22c55e);
+        edits.set_color(selected, 0x22c55e, false);
         assert_eq!(edits.color(selected), Some(0x22c55e));
         edits.undo();
         assert_eq!(edits.color(selected), Some(0xfacc15));
@@ -6367,12 +6445,12 @@ mod tests {
         });
         for selected in [Selected::Frame(0), Selected::Arrow(0), Selected::Ellipse(0)] {
             let before = edits.past.len();
-            edits.set_color(selected, 0x22c55e);
+            edits.set_color(selected, 0x22c55e, false);
             assert_eq!(edits.color(selected), Some(0x22c55e));
             assert_eq!(edits.past.len(), before + 1);
             assert_eq!(edits.bounds(selected), Some(area));
-            edits.set_color(selected, 0x22c55e);
-            edits.set_color(selected, 0x1000000);
+            edits.set_color(selected, 0x22c55e, false);
+            edits.set_color(selected, 0x1000000, false);
             assert_eq!(edits.past.len(), before + 1);
             edits.undo();
             assert_eq!(edits.color(selected), Some(mark.color));
@@ -6380,8 +6458,8 @@ mod tests {
             assert_eq!(edits.color(selected), Some(0x22c55e));
         }
         let before = edits.past.len();
-        edits.set_color(Selected::Redaction(0), 0x22c55e);
-        edits.set_color(Selected::Frame(100), 0x22c55e);
+        edits.set_color(Selected::Redaction(0), 0x22c55e, false);
+        edits.set_color(Selected::Frame(100), 0x22c55e, false);
         assert_eq!(edits.past.len(), before);
         assert_eq!(edits.regions, vec![area]);
         assert_eq!(edits.color(Selected::Redaction(0)), None);
@@ -6704,7 +6782,7 @@ mod tests {
             for index in 0..2000 {
                 let start = std::time::Instant::now();
                 if command == "recolor" {
-                    edits.set_color(selected, if index % 2 == 0 { 0x22c55e } else { 0xef4444 });
+                    edits.set_color(selected, if index % 2 == 0 { 0x22c55e } else { 0xef4444 }, false);
                 } else if command == "width" {
                     edits.set_stroke_width(selected, if index % 2 == 0 { 12 } else { 3 });
                 } else if command == "fill" {

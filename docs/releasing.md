@@ -19,6 +19,10 @@ The **Winget** workflow offers every regular version to `microsoft/winget-pkgs` 
 is published. It needs the repository secret `WINGET_GITHUB_TOKEN`, a classic GitHub token with only the scope
 `public_repo`, and does nothing until Microsoft has accepted a first version, which is submitted by hand.
 
+## Microsoft Store
+
+The same workflow builds a package for the Microsoft Store, which is handed in by hand: [store.md](store.md).
+
 ## The signing key
 
 `release-keys/update-private.pk8` is ignored by Git. Keep an offline backup. If it is lost, installed

@@ -23,11 +23,11 @@ const COLORS: [(&str, &str, u32); 7] = [
     ("frame-white", "White", 0xffffff),
     ("frame-black", "Black", 0),
 ];
-const WIDTHS: [(&str, &str, &str, u8); 4] = [
-    ("stroke-width-1", "1", "Width 1 px", 1),
-    ("stroke-width-3", "3", "Width 3 px", 3),
-    ("stroke-width-6", "6", "Width 6 px", 6),
-    ("stroke-width-12", "12", "Width 12 px", 12),
+const WIDTHS: [(&str, &str, u8); 4] = [
+    ("stroke-width-1", "Width 1 px", 1),
+    ("stroke-width-3", "Width 3 px", 3),
+    ("stroke-width-6", "Width 6 px", 6),
+    ("stroke-width-12", "Width 12 px", 12),
 ];
 const OPACITIES: [(&str, &str, &str, u8); 5] = [
     ("highlight-25", "25%", "Opacity 25%", 64),
@@ -145,6 +145,34 @@ fn color_swatch(
                         .bg(rgb(color)),
                 ),
         )
+}
+
+/// The stroke itself instead of its number.
+fn width_choice(
+    cx: &App,
+    id: &'static str,
+    description: &'static str,
+    width: u8,
+    selected: bool,
+    disabled: bool,
+    on_click: impl Fn(&gpui::ClickEvent, &mut Window, &mut App) + 'static,
+) -> Button {
+    let color = gpui::Hsla::from(rgb(crate::theme::current(cx).icon));
+    let button = Button::new(id)
+        .ghost()
+        .small()
+        .accessibility_label(tr(description))
+        .tooltip(tr(description))
+        .disabled(disabled)
+        .on_click(on_click)
+        .child(
+            div()
+                .w(px(18.))
+                .h(px(f32::from(width)))
+                .rounded_full()
+                .bg(color.opacity(if disabled { 0.3 } else { 1. })),
+        );
+    chosen(cx, button, selected)
 }
 
 fn separator(cx: &App) -> gpui::Div {
@@ -279,7 +307,16 @@ impl RedactionEditor {
     pub(super) fn render_tools(&self, cx: &mut Context<Self>) -> gpui::Div {
         let theme = crate::theme::current(cx);
         pill(cx)
-            .children(TOOLBAR_TOOLS.into_iter().map(|(tool, id, label, divided)| {
+            .children(TOOLBAR_TOOLS.into_iter().filter(|(tool, ..)| {
+                family(*tool).is_none_or(|family| FAMILIES[family][0] == *tool)
+            }).map(|(tool, id, label, divided)| {
+                // A family shows the tool that was used last.
+                let (tool, id, label) = family(tool)
+                    .and_then(|family| {
+                        let used = self.family_tools[family];
+                        TOOLBAR_TOOLS.into_iter().find(|(tool, ..)| *tool == used)
+                    })
+                    .map_or((tool, id, label), |(tool, id, label, _)| (tool, id, label));
                 let label = if tool == Tool::Crop && self.in_overlay() {
                     "Select area (C)"
                 } else {
@@ -404,6 +441,25 @@ impl RedactionEditor {
         };
         let text = matches!(self.tool, Tool::Text | Tool::Balloon | Tool::Number);
         let mut row = pill(cx).px_2();
+        if let Some(family) = family(self.tool) {
+            row = row
+                .children(FAMILIES[family].iter().map(|tool| {
+                    let tool = *tool;
+                    let label = TOOLBAR_TOOLS
+                        .iter()
+                        .find(|(other, ..)| *other == tool)
+                        .map_or("", |(_, _, label, _)| *label);
+                    let button = Button::new(("tool-kind", tool as usize))
+                        .ghost()
+                        .small()
+                        .accessibility_label(tr(label))
+                        .tooltip(tr(label))
+                        .icon(tool_icon(cx, tool))
+                        .on_click(cx.listener(move |this, _, _, cx| this.select_tool(tool, cx)));
+                    chosen(cx, button, self.tool == tool)
+                }))
+                .child(separator(cx));
+        }
         if let Some(current) = color {
             row = row.children(COLORS.map(|(id, label, color)| {
                 color_swatch(
@@ -414,29 +470,42 @@ impl RedactionEditor {
                     current == color,
                     self.text_loading,
                     cx.listener(move |this, _, _, cx| {
-                        if spotlight {
-                            this.spotlight_color = color;
-                        } else {
-                            this.frame_color = color;
-                        }
-                        if let (Tool::Select, Some(mark)) = (this.tool, this.selected) {
-                            this.edits.set_color(mark, color);
-                        }
-                        this.drag = None;
-                        cx.notify();
+                        this.color_picker = None;
+                        this.use_color(color, spotlight, false, cx);
                     }),
                 )
             }));
+            let own = COLORS.iter().all(|(_, _, color)| *color != current);
+            row = row.child(
+                Button::new("frame-custom")
+                    .ghost()
+                    .small()
+                    .accessibility_label(tr("Own color"))
+                    .tooltip(tr("Own color"))
+                    .toggled(own || self.color_picker.is_some())
+                    .disabled(self.text_loading)
+                    .icon(Icon::new(Glyph::Palette).size(gpui::rems(1.)).text_color(if own {
+                        gpui::Hsla::from(rgb(current))
+                    } else {
+                        gpui::Hsla::from(rgb(theme.icon))
+                    }))
+                    .when(own || self.color_picker.is_some(), |button| {
+                        button.bg(rgba(theme.capture << 8 | 0x40))
+                    })
+                    .on_click(cx.listener(move |this, _, window, cx| {
+                        this.toggle_color_picker(current, spotlight, window, cx)
+                    })),
+            );
         }
         if let Some(current) = stroke {
             row = row
                 .child(separator(cx))
-                .children(WIDTHS.map(|(id, label, description, width)| {
-                    choice(
+                .children(WIDTHS.map(|(id, description, width)| {
+                    width_choice(
                         cx,
                         id,
-                        label,
                         description,
+                        width,
                         current == width && filled != Some(true),
                         filled == Some(true) || locked,
                         cx.listener(move |this, _, _, cx| {
@@ -685,6 +754,45 @@ impl RedactionEditor {
         row
     }
 
+    pub(super) fn use_color(
+        &mut self,
+        color: u32,
+        spotlight: bool,
+        same_change: bool,
+        cx: &mut Context<Self>,
+    ) {
+        if spotlight {
+            self.spotlight_color = color;
+        } else {
+            self.frame_color = color;
+        }
+        if let (Tool::Select, Some(mark)) = (self.tool, self.selected) {
+            self.edits.set_color(mark, color, same_change);
+        }
+        self.drag = None;
+        cx.notify();
+    }
+
+    fn toggle_color_picker(
+        &mut self,
+        current: u32,
+        spotlight: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        use crate::workspace::{ColorPicked, ColorPicker};
+        if self.color_picker.take().is_some() {
+            window.focus(&self.focus, cx);
+        } else {
+            let picker = cx.new(|cx| ColorPicker::new(current, tr("Own color"), cx));
+            let picked = cx.subscribe(&picker, move |this, _, picked: &ColorPicked, cx| {
+                this.use_color(picked.color, spotlight, picked.same_change, cx)
+            });
+            self.color_picker = Some((picker, picked));
+        }
+        cx.notify();
+    }
+
     fn orientation_buttons(&self, cx: &mut Context<Self>) -> Vec<Button> {
         let blocked = !self.base_transform_available();
         let label = |name: &str| {
@@ -815,7 +923,8 @@ impl RedactionEditor {
                 label("Save and copy", OutputMode::SaveAndCopy),
                 blocked,
                 output(OutputMode::SaveAndCopy),
-            ),
+            )
+            .label(tr("Copy and save")),
             action(
                 cx,
                 "export-upload",
@@ -827,7 +936,8 @@ impl RedactionEditor {
                 },
                 blocked || !self.upload_available,
                 output(OutputMode::Upload),
-            ),
+            )
+            .label(tr("Upload")),
         ]
     }
 

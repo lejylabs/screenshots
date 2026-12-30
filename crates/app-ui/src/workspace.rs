@@ -1,5 +1,6 @@
 //! Workspace presentation; jobs, persistence and pixels belong to the controller.
 mod color_picker;
+pub(crate) use color_picker::{ColorPicked, ColorPicker};
 mod commands;
 #[cfg(target_os = "windows")]
 mod cut;
@@ -7,6 +8,8 @@ mod cut;
 pub(crate) use cut::Cutting;
 mod flyout;
 mod library;
+mod library_rows;
+pub(super) use library::{LibraryGrid, MAX_HISTORY_ENTRIES};
 #[cfg(target_os = "windows")]
 pub(crate) use library::{clock, file_size};
 mod nav;
@@ -395,7 +398,7 @@ impl Render for CaptureWorkspace {
             self.drop_name_inputs();
             self.proxy_input = None;
         }
-        self.init_tags_input(window, cx);
+        self.close_tags_input();
         if self.page == ControlPage::Sources
             && self.capture_capabilities().capture_region
             && self.exact_region_inputs.is_none()
@@ -451,10 +454,10 @@ impl Render for CaptureWorkspace {
             width: f32::from(window.viewport_size().width) - NAV_WIDTH - padding * 2.,
         };
         if self.page == ControlPage::History {
-            self.grid_columns = library::columns(page.width);
+            self.prepare_library_grid(page.width, cx);
         }
-        // Beside the grid, the chosen image must stay in view while the grid scrolls.
-        let fixed = self.page == ControlPage::History && library::side_by_side(page.width);
+        // The library scrolls its own list.
+        let fixed = self.page == ControlPage::History;
         let shown = match self.page {
             ControlPage::Uploads => Some(self.render_uploads(cx)),
             ControlPage::Sources => Some(self.render_sources(page, cx)),
@@ -715,7 +718,7 @@ impl CaptureWorkspace {
                                 .ghost()
                                 .small()
                                 .when(workbench, |button| button.xsmall())
-                                .icon(ui_icon(cx, "report-bug", 14.).text_color(colors.danger))
+                                .icon(ui_icon(cx, "report-bug", 14.))
                                 .accessibility_label(tr("Report a bug"))
                                 .tooltip(tr("Report a bug on GitHub"))
                                 .on_click(|_, _, cx| cx.open_url(&app_core::issues_page())),
@@ -834,7 +837,7 @@ pub(super) fn ui_icon(cx: &App, id: &'static str, edge: f32) -> Icon {
         "nav-settings" => Glyph::Settings,
         "sidebar-folder" => Glyph::FolderOpen,
         "sidebar-quit" => Glyph::LogOut,
-        "copy-history-file" => Glyph::Copy,
+        "copy-history-file" | "card-copy" => Glyph::Copy,
         "edit-history-file" => Glyph::Pencil,
         "history-more-actions" => Glyph::Ellipsis,
         "select-history-entry" => Glyph::Check,

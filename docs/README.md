@@ -32,7 +32,7 @@ Examples for upload profiles are the `upload-destination.*` files in this folder
 
 - [Development guide](../book/src/development.md), [engineering rules](../AGENTS.md), [design system](../DESIGN.md), [project plan](../PLAN.md)
 - **Website:** [shotlet.net](https://shotlet.net), its source and how it is published are in [`website/`](../website/README.md)
-- **Release:** [releases and updates](releasing.md) · [packaging](packaging.md) · [signing](native-signing.md) · [desktop integration](desktop-integration.md)
+- **Release:** [releases and updates](releasing.md) · [Microsoft Store](store.md) · [packaging](packaging.md) · [signing](native-signing.md) · [desktop integration](desktop-integration.md)
 - **Dependencies:** [policy](dependency-policy.md) · [maintenance](dependency-maintenance.md)
 - **App:** [UI implementation](ui-redesign.md) · [capture lifecycle](capture-lifecycle.md) · [capture process](native-capture-isolation.md) · [saving safely](capture-save-recovery.md) · [canceling image work](image-cancellation.md) · [clipboard, import and output](clipboard-import-output.md) · [log files](file-logging.md)
 - **Windows:** [child processes](windows-child-startup.md) · [display geometry](physical-display-capture.md) · [window policies](native-window-policies.md)

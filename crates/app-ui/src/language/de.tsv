@@ -358,7 +358,6 @@ Copy text from image	Text aus dem Bild kopieren
 Read QR code	QR-Code lesen
 Export a copy…	Kopie exportieren…
 Relink image…	Bild neu verknüpfen…
-Tags, separated by commas	Tags, mit Komma
 Tags saved	Tags gespeichert
 Tags not saved: {}	Tags nicht gespeichert: {}
 Tags	Tags
@@ -389,7 +388,6 @@ Clear	Auswahl aufheben
 Set up upload	Upload einrichten
 Open	Öffnen
 Background and effects	Hintergrund und Effekte
-Copy path	Pfad kopieren
 Save as…	Speichern unter…
 Size for Save as	Größe für „Speichern unter“
 Original size	Originalgröße
@@ -445,6 +443,8 @@ Classic (default)	Klassisch (Standard)
 Language	Sprache
 Error details from the system may stay in English.	Einzelheiten zu Fehlern können auf Englisch bleiben.
 Waits in the tray so the shortcuts work right away.	Wartet im Infobereich, damit die Tastenkürzel sofort gehen.
+Switched off in Windows. Allow it there under Settings → Apps → Startup.	In Windows ausgeschaltet. Dort unter Einstellungen → Apps → Autostart erlauben.
+Installed: {}. The Microsoft Store updates this copy.	Installiert: {}. Der Microsoft Store aktualisiert diese Kopie.
 Another entry with the same name exists. It was left untouched.	Es gibt schon einen anderen Eintrag mit diesem Namen. Er blieb unverändert.
 Checking…	Wird geprüft…
 Not available in this build.	In dieser Version nicht verfügbar.
@@ -627,7 +627,6 @@ Current destination	Aktuelles Ziel
 Saved destinations	Gespeicherte Ziele
 Login	Anmeldung
 Privacy	Datenschutz
-Destination per command	Ziel pro Befehl
 Import and export	Import und Export
 Exported files never contain passwords or tokens.	Exportierte Dateien enthalten nie Passwörter oder Token.
 this shortcut	dieses Tastenkürzel
@@ -842,15 +841,14 @@ Token	Token
 Upload credential secret	Geheimnis der Anmeldung
 Save login	Anmeldung speichern
 Destination for {}	Ziel für {}
-Save a destination with a name first.	Speichere zuerst ein Ziel mit Namen.
-Selected when that command starts. This alone does not upload anything.	Wird gewählt, wenn der Befehl startet. Das allein lädt nichts hoch.
 Upload history link copied	Link aus dem Upload-Verlauf kopiert
 Active window, delayed	Aktives Fenster, verzögert
 Active display, delayed	Aktiver Bildschirm, verzögert
 Copy a color	Farbe kopieren
 Stop recording	Aufnahme beenden
 Open screenshot folder	Screenshot-Ordner öffnen
-Upload latest image	Letztes Bild hochladen
+More captures	Weitere Aufnahmen
+Screen tools	Bildschirm-Werkzeuge
 Open Shotlet	Shotlet öffnen
 {}: disabled	{}: aus
 {}: {} unavailable: {}	{}: {} nicht verfügbar: {}
@@ -1011,16 +1009,11 @@ Default export format unchanged: {}	Standardformat unverändert: {}
 Search by name, date, window, program or tag…	Nach Name, Datum, Fenster, Programm oder Tag suchen…
 Loading history…	Bibliothek wird geladen…
 No matching history entries	Keine passenden Einträge
-Search results	Suchergebnisse
-newest first	neueste zuerst
 Newest first	Neueste zuerst
 No saved captures yet	Noch keine gespeicherten Aufnahmen
 No app captures in history	Keine eigenen Aufnahmen
 No imported images in history	Keine hinzugefügten Bilder
 No recordings in history	Keine Videos und GIFs
-Saved captures	Gespeicherte Bilder
-App captures	Eigene Aufnahmen
-Imported images	Hinzugefügte Bilder
 History could not be loaded: {}	Bibliothek konnte nicht geladen werden: {}
 Loading displays and windows…	Bildschirme und Fenster werden gelesen…
 Source refresh canceled	Einlesen abgebrochen
@@ -1356,3 +1349,29 @@ Error	Fehler
 Warning	Warnung
 Success	Erfolg
 Name	Name
+Undo	Rückgängig
+More	Mehr
+New tag	Neuer Tag
++ Tag	+ Tag
+Remove tag {}	Tag {} entfernen
+Screenshot	Screenshot
+Today	Heute
+Yesterday	Gestern
+Monday	Montag
+Tuesday	Dienstag
+Wednesday	Mittwoch
+Thursday	Donnerstag
+Friday	Freitag
+Saturday	Samstag
+Sunday	Sonntag
+Unknown date	Unbekanntes Datum
+Select the newest 20	Die neuesten 20 auswählen
+The newest {} are shown. Search finds older images.	Die neuesten {} werden gezeigt. Ältere Bilder findet die Suche.
+Removed from the library. The file stays.	Aus der Bibliothek entfernt. Die Datei bleibt.
+Removed {} images from the library. The files stay.	{} Bilder aus der Bibliothek entfernt. Die Dateien bleiben.
+Restored {} history entries	{} Einträge wiederhergestellt
+Restored {} of {} history entries	{} von {} Einträgen wiederhergestellt
+Could not restore entries: {}	Einträge konnten nicht wiederhergestellt werden: {}
+Own color	Eigene Farbe
+Open in browser	Im Browser öffnen
+The destination is selected when that command starts. This alone does not upload anything.	Das Ziel wird gewählt, wenn der Befehl startet. Das allein lädt nichts hoch.

@@ -139,6 +139,47 @@ fn stored(
     .transpose()
 }
 
+/// Tiny stored pictures for files known only by name, in the same order. Nothing when the library
+/// does not know the name, or knows several files with it. Never reads the files themselves.
+pub fn load_pictures_by_name(
+    database: &Path,
+    names: &[String],
+    cancelled: impl Fn() -> bool,
+) -> Result<Vec<Option<RgbaImage>>> {
+    let connection = super::open_existing(database)?;
+    // None after a second file with the same name.
+    let mut found: std::collections::HashMap<&str, Option<i64>> = Default::default();
+    let mut captures = connection.prepare("SELECT id,file_path FROM captures")?;
+    let mut rows = captures.query([])?;
+    while let Some(row) = rows.next()? {
+        ensure!(!cancelled(), "Preview request canceled");
+        let path = row.get_ref(1)?.as_str()?;
+        let name = Path::new(path).file_name().and_then(|name| name.to_str());
+        if let Some(name) = names.iter().find(|wanted| Some(wanted.as_str()) == name) {
+            let id = row.get(0)?;
+            found.entry(name).and_modify(|other| *other = None).or_insert(Some(id));
+        }
+    }
+    let mut picture =
+        connection.prepare("SELECT picture FROM capture_thumbnails WHERE capture_id=?1")?;
+    names
+        .iter()
+        .map(|name| {
+            ensure!(!cancelled(), "Preview request canceled");
+            let Some(id) = found.get(name.as_str()).copied().flatten() else {
+                return Ok(None);
+            };
+            let bytes: Option<Vec<u8>> = picture.query_row([id], |row| row.get(0)).optional()?;
+            Ok(bytes.and_then(|bytes| decode(&bytes).ok()).map(|picture| {
+                let (width, height) = picture.dimensions();
+                let scale = (128. / width as f32).min(88. / height as f32).min(1.);
+                let edge = |edge: u32| ((edge as f32 * scale).round() as u32).max(1);
+                image::imageops::thumbnail(&picture, edge(width), edge(height))
+            }))
+        })
+        .collect()
+}
+
 /// Keeps the small picture of an image that was just saved, from the pixels still in memory.
 pub fn record_capture_thumbnail(
     library: &HistoryLibrary,
@@ -195,6 +236,10 @@ mod tests {
     use super::super::*;
     use super::*;
 
+    fn lookup_newest(database: &Path) -> Result<i64> {
+        Ok(capture_history_page(database, None)?.first().context("an entry")?.id)
+    }
+
     #[test]
     fn pictures_are_reused_checked_and_leave_with_their_entry() -> Result<()> {
         let root =
@@ -223,6 +268,16 @@ mod tests {
         let kept = stored(&library, &entry, stamp(&path)?)?.context("stored while saving")?;
         assert_eq!(kept.0.dimensions(), (400, 240));
         assert_eq!(kept.0.get_pixel(9, 9).0, [10, 20, 30, 255]);
+        let names = ["a.png", "other.png"].map(str::to_owned);
+        let pictures = load_pictures_by_name(&database, &names, || false)?;
+        assert_eq!(pictures[0].as_ref().context("known by name")?.dimensions(), (128, 77));
+        assert!(pictures[1].is_none());
+        let folder = root.join("b");
+        std::fs::create_dir_all(&folder)?;
+        pixels.save(folder.join("a.png"))?;
+        record_saved_capture(&database, &folder.join("a.png"))?;
+        assert!(load_pictures_by_name(&database, &names, || false)?[0].is_none(), "not sure which");
+        remove_history_entry(&database, lookup_newest(&database)?)?;
 
         // Changed outside the app.
         RgbaImage::from_pixel(80, 48, image::Rgba([200, 0, 0, 255])).save(&path)?;

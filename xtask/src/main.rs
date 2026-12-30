@@ -27,6 +27,7 @@ const USAGE: &str = "usage: cargo xtask <command>
   update-release [--binary <shotlet.exe>]  (Windows, signs the files for a GitHub release;
                  expects shotlet-setup.exe beside the program)
   windows-setup [--binary <shotlet.exe>]  (Windows, writes shotlet-setup.exe beside the program)
+  windows-store [--binary <shotlet.exe>]  (Windows, writes the package for the Microsoft Store beside it)
   native-tests uploads|x11  (Linux, private keyring or X server)";
 
 fn main() {
@@ -47,6 +48,8 @@ fn main() {
         Some("update-release") => release::main(&args[1..]),
         #[cfg(windows)]
         Some("windows-setup") => release::setup_main(&args[1..]),
+        #[cfg(windows)]
+        Some("windows-store") => release::store_main(&args[1..]),
         #[cfg(target_os = "linux")]
         Some("native-tests") => native_tests::main(&args[1..]),
         _ => {
