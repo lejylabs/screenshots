@@ -98,7 +98,7 @@ impl Overlay {
 
     fn drafted(&self, window: &Window) -> Option<ScreenArea> {
         let (start, end) = (self.drag_start?, self.drag_end);
-        if !self.press.drags(travel(start, end)) {
+        if !self.press.drags(pair(start), pair(end)) {
             return None;
         }
         let viewport = window.viewport_size();
@@ -127,7 +127,7 @@ impl Overlay {
         let area = self.drafted(window).or_else(|| {
             let snapshot = self.snapshot.as_ref()?;
             let place = self.display_place()?;
-            let at = self.source_position(end, window.viewport_size())?;
+            let at = self.source_position(self.drag_start?, window.viewport_size())?;
             let region = selection::target_at(&self.targets, at, [snapshot.width, snapshot.height]);
             Some(ScreenArea {
                 x: place.x + region.x as i32,

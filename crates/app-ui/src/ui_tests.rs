@@ -6577,26 +6577,16 @@ fn a_click_that_slips_takes_the_whole_display(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-fn a_tiny_area_is_never_saved_without_a_confirmation(cx: &mut TestAppContext) {
-    let selection = Selection::open("tiny", SelectionSetup::default(), cx);
+fn a_small_area_drawn_on_purpose_is_taken_at_once(cx: &mut TestAppContext) {
+    let selection = Selection::open("small", SelectionSetup::default(), cx);
     let scale = cx
         .update_window(selection.overlay.into(), |_, window, _| {
             f32::from(window.viewport_size().width) / 192.
         })
         .unwrap();
     let to = [70. + 13. / scale, 60. + 7. / scale];
-    let held = std::time::Duration::from_millis(300);
+    let held = std::time::Duration::from_millis(420);
     selection.drag_after(cx, held, [70., 60.], to, Default::default());
-    assert!(selection.is_open(cx));
-    selection.editor(cx, |editor, _| assert!(editor.contents().1.is_some()));
-    selection
-        .control
-        .update(cx, |this, _, _| {
-            assert!(this.last_saved.is_none() && this.last_capture.is_none())
-        })
-        .unwrap();
-    // It was wanted.
-    selection.key(cx, "enter");
     assert!(selection.saved(cx).width() < 24);
 }
 

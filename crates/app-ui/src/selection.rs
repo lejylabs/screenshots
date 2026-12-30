@@ -7,14 +7,15 @@ use std::sync::atomic::{AtomicI64, Ordering};
 
 /// Pointer travel below this distance is a click, not a drag.
 pub(super) const CLICK_DISTANCE: f32 = 4.0;
-/// While an area is chosen, a quick click may slip this far. Otherwise it would take a tiny area
-/// instead of the outlined window or display.
+/// A quick click may slip this far. Otherwise it would take a tiny area instead of the outlined
+/// window or display.
 const SLIP_DISTANCE: f32 = 24.0;
-/// An area below this in both directions is hardly visible, so it is never taken on its own.
-const TINY: f32 = 24.0;
-const QUICK_CLICK: std::time::Duration = std::time::Duration::from_millis(250);
+const QUICK_CLICK: std::time::Duration = std::time::Duration::from_millis(400);
+/// A small area that is drawn on purpose has at least this width and height.
+const SMALLEST_SIDE: f32 = 5.0;
 
-/// The left button is held while an area is chosen.
+/// The left button is held while an area is chosen. What is no drag takes the window or display
+/// that was under the pointer when the button went down.
 #[derive(Clone, Copy)]
 pub(super) struct Press {
     at: std::time::Instant,
@@ -27,23 +28,16 @@ impl Press {
     }
 
     /// Only movements decide, so what is outlined is also what a release takes.
-    pub(super) fn moved(&mut self, travel: f32) {
-        self.slow |= travel >= CLICK_DISTANCE && self.at.elapsed() >= QUICK_CLICK;
+    pub(super) fn moved(&mut self) {
+        self.slow |= self.at.elapsed() >= QUICK_CLICK;
     }
 
-    pub(super) fn drags(self, travel: f32) -> bool {
-        travel >= if self.slow { CLICK_DISTANCE } else { SLIP_DISTANCE }
+    pub(super) fn drags(self, start: [f32; 2], end: [f32; 2]) -> bool {
+        let [width, height] = [0, 1].map(|axis| (end[axis] - start[axis]).abs());
+        width.max(height) >= SLIP_DISTANCE || self.slow && width.min(height) >= SMALLEST_SIDE
     }
 }
 
-/// `scale` is the size of a source pixel on the screen.
-pub(super) fn tiny(area: PixelRegion, scale: f32) -> bool {
-    area.width.max(area.height) as f32 * scale < TINY
-}
-
-pub(super) fn travel(start: [f32; 2], end: [f32; 2]) -> f32 {
-    (end[0] - start[0]).abs().max((end[1] - start[1]).abs())
-}
 const MAGNIFIER_EDGE: f32 = 150.0;
 /// Source pixels along one edge of the magnifier, always odd. Kept until the program ends.
 static MAGNIFIER_CELLS: AtomicI64 = AtomicI64::new(15);
@@ -51,6 +45,7 @@ static MAGNIFIER_CELLS: AtomicI64 = AtomicI64::new(15);
 pub(super) const DIM: u32 = 0x00000059;
 const MAGNIFIER_LABEL: f32 = 26.0;
 const MAGNIFIER_OFFSET: f32 = 24.0;
+const SMALLEST_TARGET: u32 = 24;
 const MAX_TARGETS: usize = 2048;
 const HANDLE: f32 = 8.0;
 
@@ -90,7 +85,7 @@ pub(super) fn window_targets(
             let (y, height) = axis(window.y, window.height, geometry.y, source.height);
             let area = PixelRegion { x, y, width, height };
             // What contains a tiny control is offered instead.
-            (width >= 8 && height >= 8 && !tiny(area, 1.)).then_some(area)
+            (width.min(height) >= 8 && width.max(height) >= SMALLEST_TARGET).then_some(area)
         })
         .take(MAX_TARGETS)
         .collect()
@@ -521,15 +516,14 @@ mod tests {
     #[test]
     fn a_quick_click_may_slip_and_a_slow_drag_may_be_small() {
         let mut press = Press::new();
-        press.moved(13.);
-        assert!(!press.drags(13.) && press.drags(24.));
+        let drags = |press: Press, width: f32, height: f32| press.drags([50., 50.], [50. + width, 50. - height]);
+        press.moved();
+        assert!(!drags(press, 13., 7.) && drags(press, 24., 0.) && drags(press, 0., 24.));
         press.at -= QUICK_CLICK;
-        assert!(!press.drags(13.), "nothing changes without a movement");
-        press.moved(3.);
-        assert!(!press.drags(13.));
-        press.moved(13.);
-        assert!(press.drags(13.) && !press.drags(3.));
-        assert_eq!(travel([10., 10.], [4., 23.]), 13.);
+        assert!(!drags(press, 13., 7.), "nothing changes without a movement");
+        press.moved();
+        assert!(drags(press, 13., 7.) && drags(press, 5., 5.));
+        assert!(!drags(press, 13., 4.) && !drags(press, 0., 0.));
     }
 
     #[test]

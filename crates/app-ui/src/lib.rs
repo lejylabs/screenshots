@@ -8158,8 +8158,8 @@ fn fit_inside([width, height]: [u32; 2], limit: [u32; 2]) -> [u32; 2] {
     [width, height].map(|side| ((f64::from(side) * scale).round() as u32).max(1))
 }
 
-fn travel(start: gpui::Point<Pixels>, end: gpui::Point<Pixels>) -> f32 {
-    selection::travel([start.x.into(), start.y.into()], [end.x.into(), end.y.into()])
+fn pair(at: gpui::Point<Pixels>) -> [f32; 2] {
+    [at.x.into(), at.y.into()]
 }
 
 struct Overlay {
@@ -8312,7 +8312,7 @@ impl Overlay {
     ) -> Option<app_core::PixelRegion> {
         let start = self.drag_start?;
         let snapshot = self.snapshot.as_ref()?;
-        if !self.press.drags(travel(start, end)) {
+        if !self.press.drags(pair(start), pair(end)) {
             return None;
         }
         app_core::PixelRegion::from_drag_constrained(
@@ -8406,12 +8406,13 @@ impl Overlay {
         let viewport = window.viewport_size();
         let dragged = self.drag_area(end, viewport, window.modifiers().shift);
         let clicked = self.source_position(end, viewport);
-        if self.drag_start.take().is_none() {
+        let Some(pressed) = self.drag_start.take() else {
             return;
-        }
+        };
+        let pressed = self.source_position(pressed, viewport);
         cx.notify();
-        let (Some(tool), Some(snapshot), Some(clicked)) =
-            (self.tool, self.snapshot.clone(), clicked)
+        let (Some(tool), Some(snapshot), Some(clicked), Some(pressed)) =
+            (self.tool, self.snapshot.clone(), clicked, pressed)
         else {
             return;
         };
@@ -8419,7 +8420,7 @@ impl Overlay {
         let region = dragged.unwrap_or_else(|| {
             selection::target_at(
                 &self.targets,
-                clicked,
+                pressed,
                 [snapshot.width, snapshot.height],
             )
         });
@@ -8488,6 +8489,8 @@ impl Render for Overlay {
             .and_then(|pointer| self.source_position(pointer, viewport));
         let area = self.snapshot.as_ref().zip(at).map(|(snapshot, at)| {
             dragged.unwrap_or_else(|| {
+                let pressed = self.drag_start.and_then(|start| self.source_position(start, viewport));
+                let at = pressed.unwrap_or(at);
                 selection::target_at(&self.targets, at, [snapshot.width, snapshot.height])
             })
         });
@@ -8571,7 +8574,6 @@ impl Render for Overlay {
                     }
                     if this.carrying {
                         let viewport = window.viewport_size();
-                        let pair = |at: gpui::Point<Pixels>| [at.x.into(), at.y.into()];
                         this.drag_start = this.drag_start.map(|start| {
                             let limit = [viewport.width.into(), viewport.height.into()];
                             let [x, y] =
@@ -8580,9 +8582,7 @@ impl Render for Overlay {
                         });
                     }
                     this.drag_end = event.position;
-                    if let Some(start) = this.drag_start {
-                        this.press.moved(travel(start, event.position));
-                    }
+                    this.press.moved();
                     #[cfg(target_os = "windows")]
                     this.drag_pick(window, cx);
                     cx.notify();

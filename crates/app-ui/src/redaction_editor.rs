@@ -3316,8 +3316,8 @@ impl RedactionEditor {
             let delta = [(end[0] - start[0]) / scale, (end[1] - start[1]) / scale];
             return Some(crate::selection::adjust(area, grip, delta, image));
         }
-        if self.in_overlay() && !self.press.drags(crate::selection::travel(start, end)) {
-            return Some(self.target_at(end.map(|value| value / scale)));
+        if self.in_overlay() && !self.press.drags(start, end) {
+            return Some(self.target_at(start.map(|value| value / scale)));
         }
         PixelRegion::from_drag_constrained(
             start,
@@ -3350,10 +3350,7 @@ impl RedactionEditor {
         let Some(crop) = crop else {
             return;
         };
-        // A tiny area is probably an accident: it stays open and can be adjusted or confirmed.
-        let finishes = self.finishes_on_release()
-            && !modifiers.secondary(cx)
-            && !crate::selection::tiny(crop, scale);
+        let finishes = self.finishes_on_release() && !modifiers.secondary(cx);
         if finishes && self.unchanged() {
             self.finish_instantly(crop, cx);
             return;
@@ -4281,9 +4278,7 @@ impl Render for RedactionEditor {
                                                 this.drag = this.drag.map(|start| crate::selection::carry(start, this.end, end, size));
                                             }
                                             this.end = end;
-                                            if let Some(start) = this.drag {
-                                                this.press.moved(crate::selection::travel(start, end));
-                                            }
+                                            this.press.moved();
                                         } else {
                                             this.drag = None;
                                         }
