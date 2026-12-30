@@ -1796,21 +1796,22 @@ impl RedactionEditor {
     #[cfg(all(test, target_os = "windows"))]
     pub(super) fn prepare_toolbar_probe(&mut self, cx: &mut Context<Self>) {
         if self.edits.frames.is_empty() {
+            // Around the meeting point on the sample map, or across the plain test picture.
+            let (area, from, to) = if crate::ui_gallery::samples().is_some() {
+                (PixelRegion { x: 528, y: 472, width: 184, height: 62 }, [400., 370.], [518., 466.])
+            } else {
+                (PixelRegion { x: 270, y: 135, width: 920, height: 120 }, [480., 370.], [300., 220.])
+            };
             self.edits.add_frame(FrameAnnotation {
-                area: PixelRegion {
-                    x: 270,
-                    y: 135,
-                    width: 920,
-                    height: 120,
-                },
+                area,
                 color: 0xef4444,
                 width: 3,
                 filled: false,
             });
             self.edits.add_arrow(
                 ArrowAnnotation::from_drag(
-                    [480., 370.],
-                    [300., 220.],
+                    from,
+                    to,
                     [1280., 720.],
                     [1280, 720],
                     0xef4444,
@@ -1831,11 +1832,11 @@ impl RedactionEditor {
         match stage {
             0 => self.pointer = Some(gpui::point(px(700.), px(330.))),
             1 => {
-                self.edits.crop = Some(PixelRegion {
-                    x: 250,
-                    y: 90,
-                    width: 960,
-                    height: 480,
+                // The window on the sample desktop, or a little more than the test target.
+                self.edits.crop = Some(if crate::ui_gallery::samples().is_some() {
+                    PixelRegion { x: 270, y: 110, width: 930, height: 480 }
+                } else {
+                    PixelRegion { x: 250, y: 90, width: 960, height: 480 }
                 })
             }
             2 => {

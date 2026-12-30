@@ -161,7 +161,8 @@ button {
 
 .top nav {
   display: flex;
-  gap: 1.5rem;
+  flex-wrap: wrap;
+  gap: 0 1.5rem;
 }
 
 .top nav a {
@@ -377,11 +378,48 @@ h1 {
   color: var(--text);
 }
 
+/* Pictures of the app */
+
+.shot {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin-top: 2.5rem;
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px var(--border);
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 clamp(2rem, 5vw, 4rem);
+}
+
+.pair h2 {
+  font-size: clamp(1.5rem, 3vw, 2rem);
+}
+
+/* Pictures of the same row begin at the same height, however long the text is. */
+.pair > div {
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  row-gap: 0;
+}
+
+.upload {
+  align-items: center;
+}
+
+.upload .shot {
+  margin-top: 0;
+}
+
 /* Features and shortcuts */
 
 .features {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14.5rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
   gap: 2.5rem 2rem;
   margin-top: 3rem;
 }
@@ -544,6 +582,47 @@ kbd.main {
   margin-top: 1rem;
 }
 
+.faq details {
+  border-top: 1px solid var(--line);
+}
+
+.faq details:last-child {
+  border-bottom: 1px solid var(--line);
+}
+
+.faq summary {
+  padding-block: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.faq summary::marker {
+  color: var(--accent);
+}
+
+.faq summary:hover {
+  color: var(--link);
+}
+
+.faq p {
+  padding: 0 0 1.25rem 1.125rem;
+}
+
+.faq b,
+.news b {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.news li {
+  color: var(--muted);
+  text-wrap: pretty;
+}
+
+.news li + li {
+  margin-top: 1rem;
+}
+
 .download {
   display: grid;
   grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
@@ -626,8 +705,15 @@ kbd.main {
 @media (max-width: 52rem) {
   .hero,
   .split,
+  .pair,
   .download {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 52rem) {
+  .pair > div + div {
+    margin-top: var(--gap);
   }
 }
 

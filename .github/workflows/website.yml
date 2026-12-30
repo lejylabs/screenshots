@@ -13,6 +13,11 @@ on:
       - "crates/app-ui/src/ui/tokens.rs"
   pull_request:
     paths: *paths
+  # The page names the published version, so a new release builds it again.
+  workflow_run:
+    workflows: [Release build]
+    types: [completed]
+    branches: ["v*"]
   workflow_dispatch:
 
 permissions:
@@ -40,7 +45,11 @@ jobs:
 
       - name: Build
         working-directory: website
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          SHOTLET_VERSION=$(gh release view --json tagName --jq '.tagName | ltrimstr("v")')
+          export SHOTLET_VERSION
           bun install --frozen-lockfile
           bun run build
           bun run build:guide

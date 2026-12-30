@@ -1,0 +1,228 @@
+---
+import { Image } from "astro:assets";
+import libraryEn from "../../../book/src/images/library.png";
+import libraryDe from "../assets/app/library-de.png";
+import styleDe from "../assets/app/style-de.png";
+import styleEn from "../assets/app/style-en.png";
+import trimDe from "../assets/app/trim-de.png";
+import trimEn from "../assets/app/trim-en.png";
+import uploadDe from "../assets/app/upload-de.png";
+import uploadEn from "../assets/app/upload-en.png";
+import { news, version } from "../release";
+import { home, texts, type Lang } from "../texts";
+import { themes } from "../themes";
+import Demo from "./Demo.astro";
+import Footer from "./Footer.astro";
+import Icon from "./Icon.astro";
+import Layout from "./Layout.astro";
+import Logo from "./Logo.astro";
+
+const { lang } = Astro.props as { lang: Lang };
+const t = texts[lang];
+const other = lang === "en" ? "de" : "en";
+const pictures = {
+  en: { library: libraryEn, style: styleEn, trim: trimEn, upload: uploadEn },
+  de: { library: libraryDe, style: styleDe, trim: trimDe, upload: uploadDe },
+}[lang];
+
+const repo = "https://github.com/lejylabs/shotlet";
+const latest = `${repo}/releases/latest`;
+const setup = `${latest}/download/shotlet-windows-x64-setup.exe`;
+const standalone = `${latest}/download/shotlet-windows-x64.exe`;
+
+const shotlet = {
+  name: "Shotlet", light: false, background: "#1b1e24", surface: "#23272e", bar: "#16191e", border: "#3a404b",
+  text: "#e6e9ee", muted: "#adb3bf", accent: "#f0603a",
+};
+---
+
+<Layout title={t.title} description={t.description} lang={lang} index>
+  <a class="skip" href="#main">{t.skip}</a>
+
+  <header class="wrap top">
+    <a href={home[lang]}><Logo /></a>
+    <nav aria-label={t.menu}>
+      <a href="/guide/" hreflang="en">{t.guide}</a>
+      <a href={repo}>GitHub</a>
+      <a href="#download">{t.download}</a>
+      <a href={home[other]} hreflang={other} lang={other}>{t.other}</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="wrap hero">
+      <h1>{t.hero}</h1>
+      <div>
+        <p class="lead">{t.lead}</p>
+        <div class="actions">
+          <a class="button primary" href={setup}>{t.get}</a>
+          <a class="button" href={repo}>{t.source}</a>
+        </div>
+        <p class="note">{t.version} {version}, {t.since}</p>
+      </div>
+    </section>
+
+    <div class="wrap wide"><Demo text={t.demo} /></div>
+
+    <section class="wrap section" aria-labelledby="library">
+      <h2 id="library">{t.library.title}</h2>
+      <p class="intro">{t.library.text}</p>
+      <Image class="shot" src={pictures.library} alt={t.library.alt} widths={[540, 800, 1060]} sizes="(max-width: 72rem) 92vw, 1060px" quality={88} />
+    </section>
+
+    <section class="wrap section pair">
+      {
+        ([["style", t.style], ["trim", t.trim]] as const).map(([id, item]) => (
+          <div>
+            <h2 id={id}>{item.title}</h2>
+            <p class="intro">{item.text}</p>
+            <Image class="shot" src={pictures[id]} alt={item.alt} quality={88} />
+          </div>
+        ))
+      }
+    </section>
+
+    <section class="wrap section split upload" aria-labelledby="upload">
+      <div>
+        <h2 id="upload">{t.upload.title}</h2>
+        <p class="intro">{t.upload.text}</p>
+        <p class="note" set:html={t.upload.more} />
+      </div>
+      <Image class="shot" src={pictures.upload} alt={t.upload.alt} quality={88} />
+    </section>
+
+    <section class="wrap section" aria-labelledby="features">
+      <h2 id="features">{t.toolbox}</h2>
+      <ul class="features">
+        {
+          t.features.map(([icon, name, text]) => (
+            <li>
+              <Icon name={icon} />
+              <h3>{name}</h3>
+              <p set:html={text} />
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <section class="wrap section" aria-labelledby="keys">
+      <h2 id="keys">{t.keysTitle}</h2>
+      <ul class="keys">
+        {
+          t.keys.map(([key, name, text]) => (
+            <li>
+              <p class="combo"><kbd>{t.ctrl}</kbd> <kbd>{t.shift}</kbd> <kbd class="main">{key}</kbd></p>
+              <h3>{name}</h3>
+              <p>{text}</p>
+            </li>
+          ))
+        }
+      </ul>
+      <p class="note" set:html={t.keysNote} />
+    </section>
+
+    <section class="band" aria-labelledby="performance">
+      <div class="wrap">
+        <h2 id="performance">{t.quiet}</h2>
+        <dl class="figures">
+          {t.figures.map(([value, name]) => <div><dt>{name}</dt><dd>{value}</dd></div>)}
+        </dl>
+        <p class="note" set:html={t.figuresNote} />
+      </div>
+    </section>
+
+    <section class="wrap section" aria-labelledby="themes">
+      <h2 id="themes">{t.looks}</h2>
+      <p class="intro">{t.looksText}</p>
+      <div class="themes" role="group" aria-label={t.looksLabel} data-themes>
+        {
+          [shotlet, ...themes].map((theme, index) => (
+            <button
+              type="button"
+              aria-pressed={index === 0 ? "true" : "false"}
+              data-theme={JSON.stringify(theme)}
+              style={`--b:${theme.background};--s:${theme.surface};--l:${theme.border};--t:${theme.text};--m:${theme.muted};--a:${theme.accent}`}
+            >
+              <span class="mini" aria-hidden="true"><i /><i /><i /><i /></span>
+              {theme.name}
+            </button>
+          ))
+        }
+      </div>
+    </section>
+
+    <section class="wrap section split" aria-labelledby="privacy">
+      <h2 id="privacy">{t.privacy}</h2>
+      <div>{t.privacyText.map((text) => <p set:html={text} />)}</div>
+    </section>
+
+    <section class="wrap section split" aria-labelledby="questions">
+      <h2 id="questions">{t.faqTitle}</h2>
+      <div class="faq">
+        {
+          t.faq.map(([question, answer]) => (
+            <details>
+              <summary>{question}</summary>
+              <p set:html={answer} />
+            </details>
+          ))
+        }
+      </div>
+    </section>
+
+    {
+      // The changelog is written in English only.
+      news.length > 0 && lang === "en" && (
+        <section class="wrap section split" aria-labelledby="news">
+          <h2 id="news">
+            {t.news} {version}
+          </h2>
+          <div>
+            <ul class="news">
+              {news.map((line) => <li set:html={line} />)}
+            </ul>
+            <p class="note" set:html={t.newsAll} />
+          </div>
+        </section>
+      )
+    }
+
+    <section class="wrap section" aria-labelledby="download">
+      <div class="download">
+        <div>
+          <h2 id="download">{t.getTitle}</h2>
+          <p class="intro" set:html={t.getText} />
+          <div class="actions">
+            <a class="button primary" href={setup}>{t.installer}</a>
+            <a class="button" href={standalone}>{t.standalone}</a>
+          </div>
+          <p class="note">{t.version} {version}. {t.getNote}</p>
+        </div>
+        <dl>
+          {t.systems.map(([name, text]) => <div><dt>{name}</dt><dd set:html={text} /></div>)}
+        </dl>
+      </div>
+    </section>
+  </main>
+
+  <Footer lang={lang} />
+</Layout>
+
+<script>
+  const group = document.querySelector("[data-themes]");
+  group?.addEventListener("click", (event) => {
+    const chosen = (event.target as Element).closest<HTMLButtonElement>("button");
+    if (!chosen) return;
+    for (const button of group.querySelectorAll("button")) {
+      button.setAttribute("aria-pressed", String(button === chosen));
+    }
+    const { name, light, ...colors } = JSON.parse(chosen.dataset.theme!);
+    const { style } = document.documentElement;
+    style.colorScheme = light ? "light" : "dark";
+    for (const [key, value] of Object.entries<string>(colors)) style.setProperty(`--${key}`, value);
+    style.setProperty("--on-accent", light ? "#ffffff" : "#16191e");
+    if (name === "Shotlet") document.documentElement.removeAttribute("style");
+    document.dispatchEvent(new Event("themechange"));
+  });
+</script>

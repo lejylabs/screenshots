@@ -1,35 +1,38 @@
 ---
 import scene from "../assets/scene.svg?url";
+import type { Texts } from "../texts";
 import Icon from "./Icon.astro";
 
+const { text } = Astro.props as { text: Texts["demo"] };
+
 const tools = [
-  ["rect", "Rectangle", "square"],
-  ["arrow", "Arrow", "arrow-up-right"],
-  ["pen", "Pen", "pencil"],
-  ["step", "Numbered step", "list-ordered"],
-  ["pixelate", "Pixelate", "grid-2x2"],
-  ["redact", "Redact", "shield"],
+  ["rect", text.rect, "square"],
+  ["arrow", text.arrow, "arrow-up-right"],
+  ["pen", text.pen, "pencil"],
+  ["step", text.step, "list-ordered"],
+  ["pixelate", text.pixelate, "grid-2x2"],
+  ["redact", text.redact, "shield"],
 ];
 const colors = [
-  ["#ef4444", "Red"],
-  ["#facc15", "Yellow"],
-  ["#22c55e", "Green"],
-  ["#3b82f6", "Blue"],
+  ["#ef4444", text.red],
+  ["#facc15", text.yellow],
+  ["#22c55e", text.green],
+  ["#3b82f6", text.blue],
 ];
 ---
 
-<div class="demo" data-demo>
+<div class="demo" data-demo data-copied={text.copied} data-refused={text.refused} data-saved={text.saved}>
   <div class="stage" data-stage>
     <img
       src={scene}
       width="1280"
       height="760"
-      alt="A desktop with a group chat asking where to meet, and a trail map around a lake."
+      alt={text.picture}
       fetchpriority="high"
     />
-    <canvas tabindex="-1" role="img" aria-label="Frozen screen. Drag with the pointer to choose an area or to draw."></canvas>
-    <div class="bar tools" role="group" aria-label="Tools">
-      <button type="button" data-action="new" title="New capture" aria-label="New capture"><Icon name="crop" /></button>
+    <canvas tabindex="-1" role="img" aria-label={text.canvas}></canvas>
+    <div class="bar tools" role="group" aria-label={text.tools}>
+      <button type="button" data-action="new" title={text.new} aria-label={text.new}><Icon name="crop" /></button>
       <i></i>
       {
         tools.map(([id, name, icon], index) => (
@@ -47,16 +50,16 @@ const colors = [
         ))
       }
       <i></i>
-      <button type="button" data-action="undo" data-undo title="Undo" aria-label="Undo"><Icon name="undo-2" /></button>
+      <button type="button" data-action="undo" data-undo title={text.undo} aria-label={text.undo}><Icon name="undo-2" /></button>
     </div>
     <div class="bar outputs" data-outputs>
-      <button type="button" class="copy" data-action="copy">Copy</button>
-      <button type="button" data-action="save"><Icon name="save" />Save</button>
+      <button type="button" class="copy" data-action="copy">{text.copy}</button>
+      <button type="button" data-action="save"><Icon name="save" />{text.save}</button>
     </div>
-    <p class="hint" data-hint hidden>Drag an area, or click a window</p>
+    <p class="hint" data-hint hidden>{text.hint}</p>
   </div>
   <p class="caption">
-    <span class="live">Try it: draw on the selection, or drag outside it for a new one. Copy puts a real picture on your clipboard.</span>
+    <span class="live">{text.caption}</span>
     <span role="status" data-status></span>
   </p>
 </div>

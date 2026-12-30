@@ -59,6 +59,22 @@ fn synthetic(index: u32, width: u32, height: u32) -> image::RgbaImage {
     })
 }
 
+/// The folder with sample pictures for the images in the guide and on the website, see
+/// website/README.md.
+pub(super) fn samples() -> Option<PathBuf> {
+    std::env::var_os("UI_GALLERY_PICTURES").map(PathBuf::from)
+}
+
+/// The sample picture `<index>.png`; without samples the plain one above.
+fn sample(index: u32, width: u32, height: u32) -> image::RgbaImage {
+    match samples() {
+        Some(folder) => image::open(folder.join(format!("{index}.png")))
+            .unwrap()
+            .into_rgba8(),
+        None => synthetic(index, width, height),
+    }
+}
+
 /// Overlay and frozen editor in ordinary windows; never covers the desktop.
 async fn direct_pictures(
     shot: &CapturedImage,
@@ -213,7 +229,7 @@ fn gallery() {
             let mut gif = image::codecs::gif::GifEncoder::new(std::fs::File::create(&path).unwrap());
             for part in 0..2 {
                 gif.encode_frame(image::Frame::from_parts(
-                    synthetic(index + part, width, height),
+                    if part == 0 { sample(index, width, height) } else { synthetic(index, width, height) },
                     0,
                     0,
                     image::Delay::from_saturating_duration(std::time::Duration::from_secs(12)),
@@ -226,7 +242,7 @@ fn gallery() {
             continue;
         }
         let path = work.join(format!("2026-12-{:02}_14-2{}-07.png", 10 + index, index % 10));
-        synthetic(index, width, height).save(&path).unwrap();
+        sample(index, width, height).save(&path).unwrap();
         app_core::record_saved_capture(&database, &path).unwrap();
     }
     let latest = work.join("2026-12-20_14-20-07.png");
@@ -237,7 +253,7 @@ fn gallery() {
         width: 1280,
         height: 720,
         png_path: latest.clone(),
-        pixels: Arc::new(synthetic(0, 1280, 720)),
+        pixels: Arc::new(sample(10, 1280, 720)),
         elapsed_ms: 0,
         source_format: app_core::PixelFormat::Rgba8UnormSrgb,
         display_geometry: None,
@@ -280,7 +296,11 @@ fn gallery() {
                     |window, cx| {
                         let view = cx.new(|cx| CaptureWorkspace::isolated_ui(window, cx));
                         view.update(cx, |state, _| {
-                            state.output_directory = Some(folder.clone());
+                            state.output_directory = Some(match samples() {
+                                // Published pictures must not show who made them.
+                                Some(_) => r"C:\Users\Alex\Pictures\Shotlet".into(),
+                                None => folder.clone(),
+                            });
                             state.history_database = Some(database.clone());
                             state.xcap_displays = (0..2)
                                 .map(|index| DisplayInfo {
@@ -366,6 +386,9 @@ fn gallery() {
                                         state.history_entries[index].path.clone(),
                                     ))
                                 };
+                                if samples().is_some() {
+                                    return;
+                                }
                                 let (failed, running) = (card(3), card(2));
                                 state.card_uploads.start(failed);
                                 state.card_uploads.end(Some("The server did not answer"));

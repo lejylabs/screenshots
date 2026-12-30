@@ -1,11 +1,10 @@
-# Build the mdBook guide and publish it to GitHub Pages.
+# The guide used to live on GitHub Pages. This publishes pages there that lead to shotlet.net/guide.
 name: Pages
 
 on:
   push:
     branches: [main]
     paths:
-      - "book/**"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -21,21 +20,37 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - uses: taiki-e/install-action@ab49d3c64680143e184118bed66a46419fc15519 # v2.90.5
-        with:
-          tool: mdbook
-
-      - name: Build book
-        run: mdbook build book
+      - name: Write redirects
+        run: |
+          mkdir site
+          redirect() {
+            cat > "site/$1.html" <<EOF
+          <!doctype html>
+          <html lang="en">
+          <meta charset="utf-8">
+          <title>Shotlet Guide</title>
+          <link rel="canonical" href="$2">
+          <script>location.replace("$2" + location.hash)</script>
+          <meta http-equiv="refresh" content="1; url=$2">
+          <p>The guide has moved to <a href="$2">$2</a>.</p>
+          EOF
+          }
+          for page in book/src/*.md; do
+            name=$(basename "$page" .md)
+            [ "$name" = SUMMARY ] || redirect "$name" "https://shotlet.net/guide/$name"
+          done
+          redirect index https://shotlet.net/guide/
+          redirect 404 https://shotlet.net/guide/
 
       - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4.0.0
         with:
-          path: book/book
+          path: site
 
   deploy:
     needs: build

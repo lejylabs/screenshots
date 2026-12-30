@@ -333,9 +333,9 @@ export async function startDemo(root: HTMLElement) {
     try {
       // Safari wants the promise, not the finished picture.
       await navigator.clipboard.write([new ClipboardItem({ "image/png": render() })]);
-      status.textContent = "Copied. Paste it into a chat, a mail or a document.";
+      status.textContent = root.dataset.copied!;
     } catch {
-      status.textContent = "This browser did not allow copying. Save the picture instead.";
+      status.textContent = root.dataset.refused!;
     }
   }
 
@@ -347,7 +347,7 @@ export async function startDemo(root: HTMLElement) {
     link.download = "shotlet-demo.png";
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 10_000);
-    status.textContent = "Sent to your downloads.";
+    status.textContent = root.dataset.saved!;
   }
 
   function takeBack() {
