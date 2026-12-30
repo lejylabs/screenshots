@@ -2,3 +2,5 @@ node_modules/
 dist/
 .astro/
 .wrangler/
+# Only for making the product video
+scripts/video*.mjs

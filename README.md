@@ -13,7 +13,9 @@ A fast, open-source screenshot tool for Windows: capture, annotate, copy, save a
 
 > **Early version.** Usable every day on Windows, but expect rough edges. The Linux and macOS packages are new: they are built and tested automatically, but have hardly been tried on real computers.
 
-![Annotating a frozen capture before copying it](book/src/images/capture.png)
+[![Freezing the screen, marking up an area and pasting it into a chat](.github/media/shotlet.webp)](.github/media/shotlet.mp4)
+
+<sub>An animation of how it works. Click it for the video with sound.</sub>
 
 ## Install
 
