@@ -31,8 +31,10 @@ the whole repository, because every workflow could read it there.
    **Unreleased** in `book/src/changelog.md` to the version: that section becomes the release notes,
    followed by `.github/release-downloads.md`.
    Commit, best together with the last change of the release.
-2. Run `cargo xtask check`, push `main` and wait until **CI** is green (`gh run watch`). Only then tag
-   the commit: `git tag v<version>`, then `git push origin v<version>`. The **Release build** workflow
+2. Run `cargo xtask check`, push `main` and wait until **CI** is green (`gh run watch`). Then
+   start **Publish a version** on the Actions page (**Run workflow**, `main`). It tags the newest commit
+   and starts the build. By hand: `git tag v<version>`, then `git push origin v<version>`. Never create the
+   release on GitHub yourself: it would be published without files and could not be changed. The **Release build** workflow
    (`.github/workflows/release.yml`) builds Windows, Linux and macOS in parallel. It stops within seconds if
    the tag does not match the version, if the changelog has no section for it, or if the tests or the
    license check have not passed on `main` for the same code. If the tag came too early, re-run the
@@ -54,7 +56,9 @@ it on the computer with the key, with the tagged commit checked out. It writes t
 
 ## Protection of the repository
 
-- Only admins can create version tags. Nightly tags are created by the workflow.
+- Only admins can create version tags, and the workflow **Publish a version**, which only admins can
+  start. For that the rule "Only admins create version tags" lets GitHub Actions pass. Nightly tags are
+  created by the workflow.
 - `main` cannot be deleted or overwritten with a force push.
 - Published releases are immutable.
 - The environment `release` admits only tags `v*` and needs the approval of an admin, which admins
