@@ -5,11 +5,7 @@
 name: Winget
 
 on:
-  # A release made by a workflow does not start others, so this follows the workflow itself.
-  workflow_run:
-    workflows: [Release build]
-    types: [completed]
-    branches: ["v*"]
+  # release.yml starts this after a release.
   workflow_dispatch:
     inputs:
       tag:
@@ -21,11 +17,10 @@ permissions:
 
 jobs:
   submit:
-    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      TAG: ${{ inputs.tag || github.event.workflow_run.head_branch }}
+      TAG: ${{ inputs.tag }}
     steps:
       - name: Check whether there is something to submit
         id: check

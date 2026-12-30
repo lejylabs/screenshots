@@ -519,3 +519,21 @@ jobs:
           fi
           case "$VERSION" in *-*) kind=(--prerelease --latest=false) ;; *) kind=(--latest) ;; esac
           gh release create "v$VERSION" --verify-tag --title "v$VERSION" "${kind[@]}" --notes-file notes.md release/*
+
+  # A release made by a workflow does not start others. The macOS tests can still be waiting here.
+  announce:
+    needs: [check, publish-version]
+    if: ${{ !cancelled() && needs.publish-version.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      VERSION: ${{ needs.check.outputs.version }}
+    steps:
+      - name: Update the website and offer the version to winget
+        run: |
+          gh workflow run website.yml --ref main
+          gh workflow run winget.yml --ref main -f tag="v$VERSION"
