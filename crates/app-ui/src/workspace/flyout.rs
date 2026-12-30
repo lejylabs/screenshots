@@ -16,10 +16,8 @@ const CLOSE_DELAY: Duration = Duration::from_millis(300);
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum Entry {
-    Capture,
     Upload,
     Tools,
-    AfterCapture,
     Destination,
 }
 

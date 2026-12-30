@@ -4,6 +4,11 @@ Downloads for every version are on the [releases page](https://github.com/lejyla
 
 ## Unreleased
 
+- The window is tidier. The ways to capture are large buttons on top, with **After capture** directly below. **⋯** has every other way, and a right click on a button sets a delay, a result or an upload destination for that way alone.
+- Tools such as **Copy text** and **Measure** start with one click from the left column. The command search is in the middle of the title bar. At the bottom, the version and updates are on the left, messages and the save folder on the right.
+- While no screenshot is saved, the latest one is shown large and Shotlet says that it is only in memory.
+- The editor window has its tools in one bar with **Copy**, **Save** and **Upload** at the top right.
+- Settings use the layout of the main window, with fewer and clearer groups, and some themes can be chosen by their picture. Shortcuts are a table with columns. A changed number is kept when you press `Enter` or leave the field.
 - The tray menu is shorter and shows the shortcuts. **New screenshot** is on top, rarer captures and tools are in submenus, **Latest screenshot** edits, copies, uploads or pins it, and **After capture** can be changed there. **Stop recording** and **Pause** come first while recording.
 - The library is sorted by day and reads older pictures while you scroll. Cards name the program and window instead of the file, and copy with one click. **Undo** brings a removed picture back.
 - Tags are added and removed one by one.

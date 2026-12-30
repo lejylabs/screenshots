@@ -1,11 +1,11 @@
-//! The strip along the bottom of the window.
+//! The strip along the bottom of the window: a fixed left side, and a right side that
+//! gives way when space runs out.
 use super::{
     ActiveTheme as _,
     tokens::{space, text},
 };
 use gpui::{
     AnyElement, App, IntoElement, ParentElement, RenderOnce, StyleRefinement, Styled, Window,
-    prelude::FluentBuilder as _,
 };
 use gpui_base::{StyledExt as _, h_flex};
 
@@ -13,7 +13,6 @@ use gpui_base::{StyledExt as _, h_flex};
 pub struct StatusBar {
     style: StyleRefinement,
     left: Vec<AnyElement>,
-    center: Vec<AnyElement>,
     right: Vec<AnyElement>,
 }
 
@@ -33,12 +32,6 @@ impl StatusBar {
     }
 }
 
-impl ParentElement for StatusBar {
-    fn extend(&mut self, elements: impl IntoIterator<Item = AnyElement>) {
-        self.center.extend(elements);
-    }
-}
-
 impl Styled for StatusBar {
     fn style(&mut self) -> &mut StyleRefinement {
         &mut self.style
@@ -48,8 +41,6 @@ impl Styled for StatusBar {
 impl RenderOnce for StatusBar {
     fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
         let theme = cx.theme();
-        let (left, right) = (!self.left.is_empty(), !self.right.is_empty());
-        let region = || h_flex().overflow_hidden().gap(space::X2);
         h_flex()
             .gap(space::X2)
             .py(space::X1)
@@ -60,14 +51,15 @@ impl RenderOnce for StatusBar {
             .text_size(text::XS)
             .text_color(theme.muted_foreground)
             .refine_style(&self.style)
-            .when(left, |bar| bar.child(region().children(self.left)))
+            .child(h_flex().flex_none().gap(space::X2).children(self.left))
             .child(
-                region()
+                h_flex()
                     .flex_1()
-                    .when(left && right, |region| region.justify_center())
-                    .when(left && !right, |region| region.justify_end())
-                    .children(self.center),
+                    .min_w_0()
+                    .overflow_hidden()
+                    .justify_end()
+                    .gap(space::X2)
+                    .children(self.right),
             )
-            .when(right, |bar| bar.child(region().children(self.right)))
     }
 }

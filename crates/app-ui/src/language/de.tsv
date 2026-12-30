@@ -371,7 +371,6 @@ Add	Hinzufügen
 No matching images	Keine passenden Bilder
 No screenshots yet	Noch keine Screenshots
 Try another word or show all images.	Versuch ein anderes Wort oder zeige alle Bilder an.
-Pick an area or a window, then copy, save or annotate it. You can also drop an image here.	Wähle einen Bereich oder ein Fenster und kopiere, speichere oder beschrifte die Aufnahme. Du kannst auch ein Bild hierher ziehen.
 Latest screenshot	Letzter Screenshot
 Not saved	Nicht gespeichert
 not saved	nicht gespeichert
@@ -414,24 +413,17 @@ Just now	Gerade eben
 1 year ago	vor 1 Jahr
 {} years ago	vor {} Jahren
 Copy and save	Kopieren, speichern
-Open editor	Editor öffnen
 Upload to	Hochladen zu
 Freeze the screen, pick an area or window, then annotate, copy or save	Bildschirm einfrieren, Bereich oder Fenster wählen, dann beschriften, kopieren oder speichern
 Show the screenshots folder	Screenshot-Ordner zeigen
 After capture	Nach Aufnahme
 Copy to clipboard	In die Zwischenablage kopieren
-Paste it right away	Gleich zum Einfügen bereit
 Save to folder	Im Ordner speichern
-Keeps it in your images	Bleibt in deinen Bildern
 Open the editor first	Zuerst den Editor öffnen
-You copy or save from there	Von dort aus kopierst oder speicherst du
-Applies to Region, Window and Display. Captures are also uploaded.	Gilt für Bereich, Fenster und Bildschirm. Aufnahmen werden auch hochgeladen.
-Applies to Region, Window and Display. Nothing uploads on its own.	Gilt für Bereich, Fenster und Bildschirm. Nichts wird von selbst hochgeladen.
 Not set up	Nicht eingerichtet
 With delay	Mit Verzögerung
 Wait for	Warten
 {} seconds	{} Sekunden
-From the screen	Vom Bildschirm
 Record	Aufnehmen
 General	Allgemein
 Files	Dateien
@@ -531,7 +523,6 @@ Until closed	Bis zum Schließen
 Position	Position
 Corner of the primary display.	Ecke des Hauptbildschirms.
 Include the mouse pointer	Mauszeiger mit aufnehmen
-Draws the pointer into new screenshots.	Zeichnet den Zeiger in neue Screenshots.
 Computer sound	Ton des Computers
 Records what you hear. Videos only, a GIF has no sound.	Nimmt auf, was du hörst. Nur bei Videos, ein GIF hat keinen Ton.
 Microphone	Mikrofon
@@ -539,7 +530,6 @@ Records your default microphone. Videos only.	Nimmt dein Standardmikrofon auf. N
 Camera	Kamera
 Shows your camera in the lower right corner of the recording.	Zeigt deine Kamera unten rechts in der Aufnahme.
 Mouse pointer	Mauszeiger
-Shows the pointer in recordings.	Zeigt den Zeiger in Aufnahmen.
 Smooth recording	Flüssige Aufnahme
 Records 60 instead of 30 pictures per second, or 50 in a GIF. The file gets larger.	Nimmt 60 statt 30 Bilder pro Sekunde auf, bei GIFs 50. Die Datei wird größer.
 Not captured · Earlier screenshots are still being saved	Nicht aufgenommen · Frühere Screenshots werden noch gespeichert
@@ -593,9 +583,6 @@ Open test overlay	Test-Overlay öffnen
 Close overlays	Overlays schließen
 Appearance	Aussehen
 Updates	Updates
-Network	Netzwerk
-Backup	Sicherung
-Troubleshooting	Fehlersuche
 After a capture	Nach einer Aufnahme
 Used for every screenshot, and by Enter in the tools. Hold Ctrl while releasing the mouse to annotate one.	Gilt für jeden Screenshot und für Enter in den Werkzeugen. Halte beim Loslassen der Maus Strg gedrückt, um einen zu beschriften.
 Countdown	Countdown
@@ -608,10 +595,8 @@ Videos and GIFs	Videos und GIFs
 Uploads	Hochladen
 System	System
 Time to get ready after choosing the area.	Zeit zum Vorbereiten, nachdem du den Bereich gewählt hast.
-Start and quit	Starten und beenden
 Taking a screenshot	Beim Aufnehmen
 Sound	Ton
-Storage location	Speicherort
 Formats	Formate
 Library	Bibliothek
 Add a destination	Ziel hinzufügen
@@ -1308,7 +1293,6 @@ Try a different keyword.	Versuch ein anderes Wort.
 Minimize	Minimieren
 Maximize	Maximieren
 Restore	Wiederherstellen
-Toggle {} submenu	Untermenü {} umschalten
 Theme	Theme
 Own themes	Eigene Themes
 Start with the colors of the chosen theme and change them. A theme is a small JSON file you can share.	Nimm die Farben des gewählten Themes als Ausgangspunkt und ändere sie. Ein Theme ist eine kleine JSON-Datei, die du teilen kannst.
@@ -1375,3 +1359,33 @@ Could not restore entries: {}	Einträge konnten nicht wiederhergestellt werden: 
 Own color	Eigene Farbe
 Open in browser	Im Browser öffnen
 The destination is selected when that command starts. This alone does not upload anything.	Das Ziel wird gewählt, wenn der Befehl startet. Das allein lädt nichts hoch.
+After this capture	Nach dieser Aufnahme
+Choose one of the ways to capture above. You can also drop an image here.	Wähle oben eine Aufnahmeart. Du kannst auch ein Bild hierher ziehen.
+Copy text	Text kopieren
+Delay, last region, exact pixels, GIF…	Verzögerung, letzter Bereich, genaue Pixel, GIF…
+Display	Bildschirm
+Edit first	Erst bearbeiten
+Every new capture is uploaded	Jede neue Aufnahme wird hochgeladen
+More capture settings	Weitere Aufnahme-Einstellungen
+More dark and light themes, and your own.	Weitere dunkle und helle Designs und deine eigenen.
+More tools	Weitere Werkzeuge
+More ways to capture	Weitere Aufnahmearten
+Nothing uploads on its own	Nichts wird von selbst hochgeladen
+Open the editor first. You copy or save from there.	Öffnet zuerst den Editor. Von dort kopierst oder speicherst du.
+Pin to screen	Anheften
+Right-click for more options	Rechtsklick für weitere Optionen
+Save every screenshot from now on	Ab jetzt jeden Screenshot speichern
+Scrolling	Scrollen
+Sharing	Teilen
+This image is only in memory. The next screenshot replaces it.	Dieses Bild liegt nur im Arbeitsspeicher. Der nächste Screenshot ersetzt es.
+Video	Video
+Window	Fenster
+Language and start	Sprache und Start
+Advanced	Erweitert
+Folder and names	Ordner und Namen
+Destinations	Ziele
+Command	Befehl
+Shortcut	Tastenkürzel
+Result	Ergebnis
+troubleshooting	Fehlersuche
+Version	Version

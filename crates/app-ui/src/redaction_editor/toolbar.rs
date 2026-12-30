@@ -200,7 +200,25 @@ pub(super) fn pill(cx: &App) -> gpui::Div {
         .shadow_md()
 }
 
+/// Full width below the title bar of a window of its own.
+fn bar(cx: &App) -> gpui::Div {
+    div()
+        .w_full()
+        .flex()
+        .flex_wrap()
+        .items_center()
+        .gap(px(2.))
+        .px_3()
+        .py_1()
+        .bg(rgb(crate::theme::current(cx).sidebar))
+}
+
 impl RedactionEditor {
+    /// Over a frozen display the tools float, in a window they are part of its frame.
+    fn tool_row(&self, cx: &App) -> gpui::Div {
+        if self.in_overlay() { pill(cx) } else { bar(cx) }
+    }
+
     fn mark_count(&self) -> usize {
         self.edits.marks()
     }
@@ -306,7 +324,12 @@ impl RedactionEditor {
 
     pub(super) fn render_tools(&self, cx: &mut Context<Self>) -> gpui::Div {
         let theme = crate::theme::current(cx);
-        pill(cx)
+        let tools = if self.in_overlay() {
+            pill(cx)
+        } else {
+            div().flex_1().min_w_0().flex().flex_wrap().items_center().gap(px(2.))
+        };
+        let tools = tools
             .children(TOOLBAR_TOOLS.into_iter().filter(|(tool, ..)| {
                 family(*tool).is_none_or(|family| FAMILIES[family][0] == *tool)
             }).map(|(tool, id, label, divided)| {
@@ -394,7 +417,15 @@ impl RedactionEditor {
                 "Cancel (Esc)",
                 false,
                 cx.listener(|this, _, _, cx| this.cancel(cx)),
-            ))
+            ));
+        if self.in_overlay() {
+            return tools;
+        }
+        // The main one at the edge, where the eye ends.
+        let outputs = self.output_buttons(cx).into_iter().rev();
+        bar(cx).pt_2().gap_2().child(tools).child(
+            div().ml_auto().flex_none().flex().items_center().gap_1().children(outputs),
+        )
     }
 
     /// Only options that apply to the current tool or selected mark.
@@ -440,7 +471,10 @@ impl RedactionEditor {
             _ => selected.and_then(|mark| self.edits.lens_zoom(mark)),
         };
         let text = matches!(self.tool, Tool::Text | Tool::Balloon | Tool::Number);
-        let mut row = pill(cx).px_2();
+        let mut row = self
+            .tool_row(cx)
+            .px_2()
+            .when(!self.in_overlay(), |row| row.px_3().border_b_1().border_color(rgb(theme.border)));
         if let Some(family) = family(self.tool) {
             row = row
                 .children(FAMILIES[family].iter().map(|tool| {
@@ -946,7 +980,7 @@ impl RedactionEditor {
         pill(cx).children(self.output_buttons(cx))
     }
 
-    /// Standalone footer: view controls, one short hint, output actions.
+    /// Standalone footer: orientation, size and zoom.
     pub(super) fn render_footer(&self, view: ViewState, cx: &mut Context<Self>) -> gpui::Div {
         let theme = crate::theme::current(cx);
         div()
@@ -955,7 +989,7 @@ impl RedactionEditor {
             .gap_2()
             .flex()
             .items_center()
-            .bg(rgb(theme.surface))
+            .bg(rgb(theme.sidebar))
             .border_t_1()
             .border_color(rgb(theme.border))
             .child(
@@ -963,8 +997,6 @@ impl RedactionEditor {
                     .flex()
                     .flex_none()
                     .items_center()
-                    .children(self.zoom_buttons(view, cx))
-                    .child(separator(cx))
                     .children(self.orientation_buttons(cx)),
             )
             .child(
@@ -977,14 +1009,7 @@ impl RedactionEditor {
                     .text_color(rgb(theme.muted))
                     .child(tr(format!("{} × {}", view.size[0], view.size[1]))),
             )
-            .child(
-                div()
-                    .flex()
-                    .flex_none()
-                    .items_center()
-                    .gap_1()
-                    .children(self.output_buttons(cx)),
-            )
+            .child(div().flex().flex_none().items_center().children(self.zoom_buttons(view, cx)))
     }
 
     /// Text entry beside the clicked position.

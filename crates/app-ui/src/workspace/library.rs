@@ -9,8 +9,10 @@ use std::ops::Range;
 const CARD_WIDTH: f32 = 176.;
 const THUMB_HEIGHT: f32 = 112.;
 /// Fixed, because a scrolling grid would otherwise squeeze its rows.
-const CARD_HEIGHT: f32 = THUMB_HEIGHT + 50.;
-const GAP: f32 = 12.;
+const CARD_HEIGHT: f32 = THUMB_HEIGHT + CARD_EDGE * 2. + 46.;
+/// Around the picture, and the ring of the chosen one.
+const CARD_EDGE: f32 = 6.;
+const GAP: f32 = 8.;
 const DAY_HEIGHT: f32 = 32.;
 /// Pictures in memory, unless more cards are on screen.
 const MOST_PICTURES: usize = 20;
@@ -22,6 +24,11 @@ const SIDE_BY_SIDE: f32 = 620.;
 
 fn side_by_side(width: f32) -> bool {
     width >= SIDE_BY_SIDE
+}
+
+/// Outside the layout, so a wide picture does not widen its card.
+fn card_picture(render: Arc<gpui::RenderImage>) -> gpui::Img {
+    img(render).absolute().inset_0().size_full()
 }
 
 fn columns(width: f32) -> usize {
@@ -136,6 +143,15 @@ impl LibraryGrid {
         // Without a height nothing was shown yet.
         (first.unwrap_or(0)..end, height > 0.)
     }
+}
+
+/// Where the chosen image and its actions are.
+#[derive(Clone, Copy, PartialEq)]
+enum Place {
+    Beside,
+    Above,
+    /// The latest capture alone, as large as the window allows.
+    Alone,
 }
 
 enum Subject<'a> {
@@ -555,7 +571,12 @@ impl CaptureWorkspace {
     pub(super) fn render_library(&self, page: Page, cx: &mut Context<Self>) -> gpui::Div {
         let side = side_by_side(page.width);
         let nothing = self.history_entries.is_empty() && !self.has_latest();
-        let detail = side.then(|| self.render_detail(page, side, cx)).flatten();
+        // Nothing saved yet: the capture itself gets the room of the empty grid.
+        let alone = side && self.has_latest() && !self.searching() && self.history_entries.is_empty();
+        if alone && let Some(detail) = self.render_detail(page, Place::Alone, cx) {
+            return detail;
+        }
+        let detail = side.then(|| self.render_detail(page, Place::Beside, cx)).flatten();
         let status = (!self.history_status.is_empty()
             && (nothing || !self.history_loading))
             .then(|| hint(cx, self.history_status.clone()).text_xs());
@@ -572,7 +593,7 @@ impl CaptureWorkspace {
             .children(status)
             .map(|view| match nothing {
                 true if self.history_loading => view,
-                true => view.child(self.render_empty(page, cx)),
+                true => view.child(self.render_empty(cx)),
                 false => view.child(self.render_grid(page, cx)),
             });
         div()
@@ -655,38 +676,23 @@ impl CaptureWorkspace {
             )
     }
 
-    fn render_empty(&self, page: Page, cx: &mut Context<Self>) -> impl IntoElement {
-        let searching = !self.history_query.trim().is_empty()
-            || self.history_filter != app_core::HistoryFilter::All;
-        let empty = Empty::new(
+    fn searching(&self) -> bool {
+        !self.history_query.trim().is_empty()
+            || self.history_filter != app_core::HistoryFilter::All
+    }
+
+    fn render_empty(&self, cx: &App) -> impl IntoElement + use<> {
+        let searching = self.searching();
+        Empty::new(
             ui_icon(cx, if searching { "search-commands" } else { "capture-options" }, 22.),
             tr(if searching { "No matching images" } else { "No screenshots yet" }),
             tr(if searching {
                 "Try another word or show all images."
             } else {
-                "Pick an area or a window, then copy, save or annotate it. You can also drop an image here."
+                "Choose one of the ways to capture above. You can also drop an image here."
             }),
         )
-        .py_12();
-        if searching {
-            return empty;
-        }
-        empty.child(
-            div()
-                .flex()
-                .items_center()
-                .justify_center()
-                .gap_3()
-                .child(ui_button(
-                    cx,
-                    "workspace-annotate",
-                    "New screenshot",
-                    page.unavailable,
-                    true,
-                    cx.listener(|this, _, _, cx| this.select_region_to_edit(cx)),
-                ))
-                .child(key_hint("n", cx)),
-        )
+        .py_12()
     }
 
     fn render_grid(&self, page: Page, cx: &mut Context<Self>) -> gpui::Stateful<gpui::Div> {
@@ -735,7 +741,7 @@ impl CaptureWorkspace {
         match self.library_grid.rows.get(index).cloned() {
             None => gpui::Empty.into_any_element(),
             Some(Row::Detail) => {
-                div().pb_3().children(self.render_detail(page, false, cx)).into_any_element()
+                div().pb_3().children(self.render_detail(page, Place::Above, cx)).into_any_element()
             }
             Some(Row::Day(day)) => {
                 let today = app_core::local_time(None).map(|now| now.date());
@@ -760,6 +766,8 @@ impl CaptureWorkspace {
             Some(Row::Cards { unsaved, entries }) => {
                 let focused = self.focused_entry().map(|entry| entry.id);
                 div()
+                    // Otherwise the row grows with its widest name.
+                    .w_full()
                     .pb(px(GAP))
                     .grid()
                     .grid_cols(self.grid_columns as u16)
@@ -783,21 +791,21 @@ impl CaptureWorkspace {
             .h(px(CARD_HEIGHT))
             .flex()
             .flex_col()
-            .overflow_hidden()
-            .rounded(px(theme.panel_radius))
-            .bg(colors.group_box)
-            .border_1()
+            .p(px(CARD_EDGE - 2.))
+            .rounded(px(theme.panel_radius + 2.))
+            .border_2()
             .border_color(if focused {
                 gpui::Hsla::from(rgb(theme.capture))
             } else {
-                colors.border
+                gpui::transparent_black()
             })
             .cursor_pointer()
-            .hover(|card| card.bg(colors.button_hover))
+            .hover(|card| card.bg(colors.button))
     }
 
     fn render_unsaved_card(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let colors = cx.theme().colors;
+        let corner = px(theme::current(cx).radius);
         let focused = matches!(self.subject(), Some(Subject::Latest));
         self.card_frame(focused, cx)
             .id("unsaved-capture")
@@ -813,10 +821,12 @@ impl CaptureWorkspace {
                 div()
                     .flex_none()
                     .h(px(THUMB_HEIGHT))
-                    .bg(colors.background)
+                    .rounded(corner)
+                    .overflow_hidden()
+                    .bg(colors.group_box)
                     .relative()
                     .children(self.last_render.clone().map(|render| {
-                        img(render).size_full().object_fit(gpui::ObjectFit::Contain)
+                        card_picture(render).rounded(corner).object_fit(gpui::ObjectFit::Cover)
                     }))
                     .children(self.last_capture.as_ref().and_then(|shot| {
                         let target = UploadTarget::Pixels(Arc::downgrade(&shot.pixels));
@@ -825,7 +835,7 @@ impl CaptureWorkspace {
             )
             .child(
                 div()
-                    .px_2()
+                    .px_1()
                     .py_1()
                     .flex()
                     .flex_col()
@@ -890,7 +900,9 @@ impl CaptureWorkspace {
                     .relative()
                     .flex_none()
                     .h(px(THUMB_HEIGHT))
-                    .bg(colors.background)
+                    .rounded(px(theme.radius))
+                    .overflow_hidden()
+                    .bg(colors.group_box)
                     .child(
                         div()
                             .size_full()
@@ -901,7 +913,9 @@ impl CaptureWorkspace {
                             .text_color(colors.muted_foreground)
                             .when(failed, |view| view.child(tr("No preview · click to retry")))
                             .children(thumb.map(|render| {
-                                img(render).size_full().object_fit(gpui::ObjectFit::Contain)
+                                card_picture(render)
+                                    .rounded(px(theme.radius))
+                                    .object_fit(gpui::ObjectFit::Cover)
                             })),
                     )
                     .child(
@@ -977,7 +991,7 @@ impl CaptureWorkspace {
             )
             .child(
                 div()
-                    .pl_2()
+                    .pl_1()
                     .py_1()
                     .flex()
                     .items_center()
@@ -1119,7 +1133,12 @@ impl CaptureWorkspace {
             ))
     }
 
-    fn render_detail(&self, page: Page, side: bool, cx: &mut Context<Self>) -> Option<gpui::Div> {
+    fn render_detail(
+        &self,
+        page: Page,
+        place: Place,
+        cx: &mut Context<Self>,
+    ) -> Option<gpui::Div> {
         let colors = cx.theme().colors;
         let subject = self.subject()?;
         let (image, name, facts) = match &subject {
@@ -1184,18 +1203,13 @@ impl CaptureWorkspace {
             Subject::Saved(entry) => self.saved_actions(entry, page, cx),
         };
         let picture = div()
-            .flex_none()
-            .rounded(px(theme::current(cx).radius))
-            .bg(colors.background)
-            .border_1()
-            .border_color(colors.border)
+            .rounded(px(theme::current(cx).panel_radius))
+            .bg(colors.group_box)
             .overflow_hidden()
-            .map(|view| {
-                if side {
-                    view.w_full().h(px(140.))
-                } else {
-                    view.w(px(150.)).h(px(96.))
-                }
+            .map(|view| match place {
+                Place::Beside => view.flex_none().w_full().h(px(150.)),
+                Place::Above => view.flex_none().w(px(150.)).h(px(96.)),
+                Place::Alone => view.flex_1().min_w_0().h_full().p_4(),
             })
             .children(image.map(|render| {
                 img(render).size_full().object_fit(gpui::ObjectFit::Contain)
@@ -1206,7 +1220,7 @@ impl CaptureWorkspace {
             .flex_col()
             .child(
                 div()
-                    .text_sm()
+                    .map(|name| if place == Place::Alone { name.text_lg() } else { name.text_sm() })
                     .font_weight(gpui::FontWeight::SEMIBOLD)
                     .text_ellipsis()
                     .child(name),
@@ -1214,24 +1228,12 @@ impl CaptureWorkspace {
             .child(hint(cx, facts).text_xs())
             .children(window.map(|window| plain_hint(cx, window).text_xs().text_ellipsis()));
         let tags = self.render_tags(cx);
-        Some(if side {
-            div()
-                .flex_none()
-                .w(px(DETAIL_WIDTH))
-                .p_3()
-                .rounded(px(theme::current(cx).panel_radius))
-                .bg(colors.group_box)
-                .border_1()
-                .border_color(colors.border)
-                .flex()
-                .flex_col()
-                .gap_3()
-                .child(picture)
-                .child(text)
-                .children(tags)
-                .child(actions)
-        } else {
-            div().flex().items_start().gap_3().child(picture).child(
+        let column = |width: f32| div().flex_none().w(px(width)).flex().flex_col().gap_3();
+        Some(match place {
+            Place::Beside => {
+                column(DETAIL_WIDTH).child(picture).child(text).children(tags).child(actions)
+            }
+            Place::Above => div().flex().items_start().gap_3().child(picture).child(
                 div()
                     .flex_1()
                     .min_w_0()
@@ -1241,7 +1243,52 @@ impl CaptureWorkspace {
                     .child(text)
                     .children(tags)
                     .child(actions),
-            )
+            ),
+            Place::Alone => div().flex_1().min_h_0().pb_4().flex().gap_5().child(picture).child(
+                // It scrolls in a low window; `my_auto` centers it otherwise.
+                div()
+                    .id("image-detail")
+                    .flex_none()
+                    .h_full()
+                    .flex()
+                    .flex_col()
+                    .overflow_y_scroll()
+                    .child(
+                        column(DETAIL_WIDTH)
+                            .my_auto()
+                            .child(text)
+                            .children(tags)
+                            .child(actions)
+                            .children(self.render_only_in_memory(cx)),
+                    ),
+            ),
+        })
+    }
+
+    /// Says that the capture will be gone, and offers to keep the coming ones.
+    fn render_only_in_memory(&self, cx: &mut Context<Self>) -> Option<gpui::Div> {
+        self.unsaved_latest().then(|| {
+            div()
+                .flex()
+                .flex_col()
+                .items_start()
+                .gap_2()
+                .child(
+                    hint(cx, "This image is only in memory. The next screenshot replaces it.")
+                        .text_xs(),
+                )
+                .children((self.output_profile == CaptureOutputProfile::CopyOnly).then(|| {
+                    quiet_button(
+                        cx,
+                        "save-from-now-on",
+                        "Save every screenshot from now on",
+                        self.busy() || self.preview_active,
+                        false,
+                        cx.listener(|this, _, _, cx| {
+                            this.choose_output_profile(CaptureOutputProfile::SaveAndCopy, cx)
+                        }),
+                    )
+                }))
         })
     }
 

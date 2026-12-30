@@ -509,8 +509,8 @@ fn classic_appearance_projects_one_dark_and_does_not_stick_to_dark(
         assert_eq!(theme.colors.danger, rgb(0xd07277).into());
         assert_eq!(theme.window_radius, px(10.));
         assert_eq!(gpui_base::Theme::global(cx).tokens.typography.md.size, px(16.));
-        assert_eq!(theme.radius, px(4.));
-        assert_eq!(theme.radius_lg, px(4.));
+        assert_eq!(theme.radius, px(6.));
+        assert_eq!(theme.radius_lg, px(8.));
         theme::apply(app_core::UiTheme::Dark, &[], cx);
         let theme = cx.theme().clone();
         assert_eq!(theme.colors.background, rgb(0x141414).into());
@@ -542,10 +542,14 @@ fn every_appearance_keeps_title_navigation_and_status(cx: &mut TestAppContext) {
             assert_eq!(window.find("workspace-heading").label(), Some("Images"));
             for id in [
                 "new-capture",
-                "nav-capture",
+                "capture-region",
+                "more-captures",
+                "nav-images",
+                "nav-upload-history",
+                "tool-screen-text",
                 "nav-upload",
                 "nav-tools",
-                "nav-after-capture",
+                "after-capture-copy",
                 "nav-destination",
                 "nav-settings",
                 "search-commands",
@@ -1392,7 +1396,7 @@ fn default_export_format_failure_retains_active_choice(cx: &mut TestAppContext) 
         .unwrap();
     show_settings(handle, workspace::SettingsSection::Files, cx);
     cx.update_window(handle.into(), |_, window, cx| {
-        scroll_to_control("save-jpeg-quality", window, cx);
+        scroll_to_control("jpeg-export-quality", window, cx);
         window.within("save-as-format").click("JPEG", cx);
     })
     .unwrap();
@@ -1441,8 +1445,9 @@ fn jpeg_quality_input_validates_preserves_failed_saves_and_releases_on_exit(
         })
         .unwrap();
     cx.update_window(handle.into(), |_, window, cx| {
-        scroll_to_control("save-jpeg-quality", window, cx);
-        window.click("save-jpeg-quality", cx);
+        scroll_to_control("jpeg-export-quality", window, cx);
+        window.click("jpeg-export-quality", cx);
+        window.press("enter", cx);
     })
     .unwrap();
     cx.run_until_parked();
@@ -2168,7 +2173,8 @@ fn capture_delay_validates_applies_snapshots_and_releases_input(cx: &mut TestApp
         .unwrap();
     cx.update_window(handle.into(), |_, window, cx| {
         window.render_frame(cx);
-        window.click("apply-capture-delay", cx);
+        window.click("capture-delay-seconds", cx);
+        window.press("enter", cx);
     })
     .unwrap();
     handle
@@ -4760,7 +4766,7 @@ fn quit_waits_for_work_inside_a_kit_root(cx: &mut TestAppContext) {
     handle
         .update(cx, |state, _, _| state.saving = true)
         .unwrap();
-    show_settings(handle, workspace::SettingsSection::General, cx);
+    show_settings(handle, workspace::SettingsSection::System, cx);
     cx.update_window(handle.into(), |_, window, cx| {
         scroll_to_control("sidebar-quit", window, cx);
         window.click("sidebar-quit", cx);
@@ -5670,6 +5676,42 @@ fn library_entries(count: i64) -> Vec<app_core::HistoryEntry> {
 }
 
 #[gpui::test]
+fn wide_pictures_and_long_names_keep_the_cards_inside_the_library(cx: &mut TestAppContext) {
+    let handle = open_workspace(cx);
+    cx.simulate_window_resize(handle.into(), size(px(1060.), px(760.)));
+    handle
+        .update(cx, |this, _, cx| {
+            this.history_entries = library_entries(7);
+            for entry in &mut this.history_entries {
+                let name = format!("{} A window with a long title.png", entry.id);
+                entry.path.set_file_name(name);
+            }
+            for id in 94..=100 {
+                let frame = image::Frame::new(image::RgbaImage::new(480, 60 + id));
+                this.history_thumbs.insert(
+                    i64::from(id),
+                    Arc::new(gpui::RenderImage::new(vec![frame])),
+                );
+            }
+            cx.notify();
+        })
+        .unwrap();
+    cx.update_window(handle.into(), |_, window, cx| {
+        window.render_frame(cx);
+        window.render_frame(cx);
+        let card = |id: i64| {
+            window.find(gpui::SharedString::from(format!("history-entry-{id}"))).bounds()
+        };
+        let detail = window.find("add-image-tag").bounds();
+        for id in 94..=100 {
+            assert!((card(id).size.width - card(100).size.width).abs() <= px(1.));
+            assert!(card(id).right() <= detail.left(), "{:?} {detail:?}", card(id));
+        }
+    })
+    .unwrap();
+}
+
+#[gpui::test]
 fn removed_images_come_back_and_tags_are_changed_one_by_one(cx: &mut TestAppContext) {
     let handle = open_workspace(cx);
     let root = std::env::temp_dir().join(format!("shotlet-undo-ui-{}", std::process::id()));
@@ -5851,6 +5893,66 @@ fn cards_show_uploads_and_recordings_only_offer_what_works(cx: &mut TestAppConte
 }
 
 #[gpui::test]
+fn the_first_capture_fills_the_empty_library_and_offers_to_save(cx: &mut TestAppContext) {
+    let handle = open_workspace(cx);
+    let shot = CapturedImage {
+        desktop_layout: None,
+        width: 40,
+        height: 30,
+        pixels: Arc::new(image::RgbaImage::new(40, 30)),
+        png_path: "unsaved.png".into(),
+        display_id: "fixture".into(),
+        window_id: None,
+        elapsed_ms: 0,
+        source_format: app_core::PixelFormat::Rgba8UnormSrgb,
+        display_geometry: None,
+    };
+    handle
+        .update(cx, |this, _, _| {
+            this.output_directory = Some(std::env::temp_dir());
+            this.output_profile = CaptureOutputProfile::CopyOnly;
+            this.last_render = Some(render_thumbnail(&shot));
+            this.last_capture = Some(shot);
+        })
+        .unwrap();
+    for (width, height, low) in [(1060., 760., false), (900., 700., false), (900., 480., true)] {
+        cx.simulate_window_resize(handle.into(), size(px(width), px(height)));
+        cx.update_window(handle.into(), |_, window, cx| {
+            window.render_frame(cx);
+            let bounds = |id: &'static str| window.find(id).bounds();
+            let tile = bounds("new-capture");
+            assert_eq!(tile.size.height, px(if low { 34. } else { 60. }));
+            // The main way is the widest, and the menu ends inside the window.
+            assert!(tile.size.width > bounds("capture-region").size.width);
+            assert!(bounds("more-captures").right() <= px(width));
+            assert!(bounds("after-capture-copy").top() >= tile.bottom());
+            let edit = bounds("redact-last-capture");
+            assert!(edit.left() > px(width / 2.) && edit.right() <= px(width));
+            assert!(edit.top() >= bounds("after-capture-copy").bottom() || low);
+            assert!(window.try_find("add-image").is_none());
+            if !low {
+                assert!(bounds("save-from-now-on").bottom() < bounds("status-bar").top());
+            }
+        })
+        .unwrap();
+    }
+    // With the smallest window the capture is a card as before.
+    cx.simulate_window_resize(handle.into(), size(px(680.), px(480.)));
+    cx.update_window(handle.into(), |_, window, cx| {
+        window.render_frame(cx);
+        assert!(window.find("more-captures").bounds().right() <= px(680.));
+        window.find("redact-last-capture");
+        window.find("add-image");
+        let status = window.find("status-bar").bounds();
+        for id in ["nav-images", "nav-tools", "sidebar-folder", "nav-settings"] {
+            let entry = window.find(id).bounds();
+            assert!(entry.bottom() <= status.top(), "{id}: {entry:?} {status:?}");
+        }
+    })
+    .unwrap();
+}
+
+#[gpui::test]
 fn after_capture_switches_never_turn_everything_off(cx: &mut TestAppContext) {
     let handle = open_workspace(cx);
     handle
@@ -5860,8 +5962,6 @@ fn after_capture_switches_never_turn_everything_off(cx: &mut TestAppContext) {
         })
         .unwrap();
     cx.update_window(handle.into(), |_, window, cx| {
-        window.render_frame(cx);
-        window.click("nav-after-capture", cx);
         window.render_frame(cx);
         assert_eq!(window.find("after-capture-copy").checked(), Some(true));
         assert_eq!(window.find("after-capture-copy").disabled(), Some(true));
@@ -5879,6 +5979,15 @@ fn status_bar_shows_the_version_and_the_title_bar_opens_the_bug_reports(cx: &mut
         window.render_frame(cx);
         let version = format!("v{}", app_core::version());
         assert_eq!(window.find("app-version").label(), Some(version.as_str()));
+        // The version keeps the left edge, what happens keeps the right one.
+        let bar = window.find("status-bar").bounds();
+        let version = window.find("app-version").bounds();
+        let message = window.find("status-message").bounds();
+        let folder = window.find("status-folder").bounds();
+        assert!(version.left() - bar.left() < px(12.));
+        assert!(message.left() > bar.center().x);
+        assert!(message.right() < folder.left());
+        assert!(folder.right() <= bar.right() && bar.right() - folder.right() < px(12.));
         let target = window.find("report-bug").bounds().center();
         let moved = target + gpui::point(px(2.), px(0.));
         window.pointer_move(target, None, cx);
@@ -5911,6 +6020,85 @@ fn settings_pages_load_their_values_however_they_are_opened(cx: &mut TestAppCont
         .unwrap();
 }
 
+/// Opening the settings must not move the column at the side, and nothing may be cut off.
+#[gpui::test]
+fn settings_keep_the_columns_of_the_main_window(cx: &mut TestAppContext) {
+    let handle = open_workspace(cx);
+    for width in [680., 1060., 1800.] {
+        cx.simulate_window_resize(handle.into(), size(px(width), px(900.)));
+        handle.update(cx, |this, _, cx| this.show_page(ControlPage::History, cx)).unwrap();
+        let entry = cx
+            .update_window(handle.into(), |_, window, cx| {
+                window.render_frame(cx);
+                window.find("nav-images").bounds()
+            })
+            .unwrap();
+        show_settings(handle, workspace::SettingsSection::Shortcuts, cx);
+        cx.update_window(handle.into(), |_, window, cx| {
+            window.render_frame(cx);
+            let page = window.find("settings-page-shortcuts").bounds();
+            assert_eq!(page.left(), entry.left());
+            assert_eq!(page.size, entry.size);
+            let keys = window.find(("capture-hotkey", 0usize)).bounds();
+            let result = window.find(("capture-output-task", 0usize)).bounds();
+            assert!(result.right() <= px(width));
+            assert!(result.right() - page.right() < px(820.));
+            for task in 1usize..4 {
+                assert_eq!(window.find(("capture-hotkey", task)).bounds().left(), keys.left());
+                assert_eq!(
+                    window.find(("capture-output-task", task)).bounds().left(),
+                    result.left()
+                );
+            }
+        })
+        .unwrap();
+    }
+}
+
+#[gpui::test]
+fn a_typed_number_is_saved_when_its_field_or_page_is_left(cx: &mut TestAppContext) {
+    let handle = open_workspace(cx);
+    let blocker =
+        std::env::temp_dir().join(format!("shotlet-number-blocker-{}", std::process::id()));
+    std::fs::write(&blocker, b"not a folder").unwrap();
+    handle.update(cx, |this, _, _| this.output_directory = Some(blocker.clone())).unwrap();
+    cx.update_window(handle.into(), |_, window, _| window.activate_window()).unwrap();
+    let write = |text: &'static str, cx: &mut TestAppContext| {
+        show_settings(handle, workspace::SettingsSection::Capture, cx);
+        cx.update_window(handle.into(), |_, window, cx| {
+            window.render_frame(cx);
+            window.click("capture-delay-seconds", cx);
+            window.press("secondary-a", cx);
+            window.input(text, cx);
+            window.render_frame(cx);
+        })
+        .unwrap();
+        cx.run_until_parked();
+        handle.update(cx, |this, _, _| assert!(!this.settings_saving)).unwrap();
+    };
+    write("7", cx);
+    cx.update_window(handle.into(), |_, window, cx| {
+        window.press("tab", cx);
+        window.render_frame(cx);
+    })
+    .unwrap();
+    cx.run_until_parked();
+    let failed = |cx: &mut TestAppContext| {
+        handle
+            .update(cx, |this, _, _| {
+                assert!(this.settings_status.starts_with("Capture delay unchanged:"));
+                this.settings_status.clear();
+            })
+            .unwrap();
+    };
+    failed(cx);
+    write("8", cx);
+    handle.update(cx, |this, _, cx| this.show_page(ControlPage::History, cx)).unwrap();
+    cx.run_until_parked();
+    failed(cx);
+    std::fs::remove_file(blocker).unwrap();
+}
+
 #[gpui::test]
 fn settings_search_finds_rows_by_the_words_on_screen(cx: &mut TestAppContext) {
     let handle = open_workspace(cx);
@@ -5920,7 +6108,7 @@ fn settings_search_finds_rows_by_the_words_on_screen(cx: &mut TestAppContext) {
         ("remove metadata", "strip-upload-metadata"),
         ("nightly", "update-nightlies"),
         // The titles of a group and of a page show everything below them.
-        ("start and quit", "sidebar-quit"),
+        ("language and start", "start-with-system"),
         ("troubleshooting", "toggle-diagnostics"),
     ] {
         show_settings(handle, workspace::SettingsSection::Shortcuts, cx);
@@ -5989,6 +6177,8 @@ fn title_bar_search_takes_the_click_instead_of_moving_the_window(cx: &mut TestAp
     cx.update_window(handle.into(), |_, window, cx| {
         window.render_frame(cx);
         let target = window.find("search-commands").bounds().center();
+        // In the middle of the window, not of what the window buttons leave free.
+        assert!((target.x - window.viewport_size().width / 2.).abs() <= px(1.), "{target:?}");
         let moved = target + gpui::point(px(2.), px(0.));
         window.pointer_move(target, None, cx);
         window.pointer_down(target, gpui::MouseButton::Left, cx);
@@ -6037,7 +6227,7 @@ fn sidebar_menus_follow_the_pointer(cx: &mut TestAppContext) {
         .unwrap();
         cx.run_until_parked();
     };
-    const UPLOAD: &str = "Upload history";
+    const UPLOAD: &str = "Upload clipboard";
     const TOOLS: &str = "Edit image from clipboard";
     cx.update_window(window, |_, window, _| window.activate_window())
         .unwrap();
@@ -6943,4 +7133,48 @@ fn tools_follow_the_pointer_until_one_display_is_being_edited(cx: &mut TestAppCo
     cx.run_until_parked();
     assert!(!selection.is_open(cx));
     std::fs::remove_dir_all(selection.folder).unwrap();
+}
+
+#[gpui::test]
+fn pointing_at_one_part_leaves_the_others_as_drawn(cx: &mut TestAppContext) {
+    let handle = open_workspace(cx);
+    let window: AnyWindowHandle = handle.into();
+    let entries = cx
+        .update_window(window, |_, window, cx| {
+            window.render_frame(cx);
+            ["nav-settings", "nav-images"].map(|id| window.find(id).bounds().center())
+        })
+        .unwrap();
+    cx.run_until_parked();
+    // How often the column, the tiles and the page were drawn.
+    let drawn = |cx: &mut TestAppContext| {
+        cx.update_window(window, |_, window, cx| window.draw(cx).clear(cx)).unwrap();
+        handle
+            .update(cx, |this, _, cx| {
+                let parts = this.parts.as_ref().unwrap();
+                [&parts.nav, &parts.tiles, &parts.page].map(|part| part.read(cx).drawn)
+            })
+            .unwrap()
+    };
+    let before = drawn(cx);
+    for position in entries {
+        cx.update_window(window, |_, window, cx| {
+            let event = gpui::MouseMoveEvent {
+                position,
+                pressed_button: None,
+                modifiers: Default::default(),
+            };
+            window.dispatch_event(gpui::PlatformInput::MouseMove(event), cx);
+        })
+        .unwrap();
+        drawn(cx);
+    }
+    let after = drawn(cx);
+    assert!(after[0] > before[0]);
+    assert_eq!(after[1..], before[1..]);
+    // A change of the app reaches every part.
+    handle.update(cx, |_, _, cx| cx.notify()).unwrap();
+    cx.run_until_parked();
+    let changed = drawn(cx);
+    assert!((0..3).all(|part| changed[part] > after[part]), "{after:?} {changed:?}");
 }

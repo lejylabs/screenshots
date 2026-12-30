@@ -1,4 +1,5 @@
 //! Preferences in pages: one topic per page, searchable, every row saves on its own.
+use super::nav::{marked, nav_button};
 use super::*;
 use crate::ui::{SettingGroup, SettingItem, SettingPage, Settings};
 
@@ -55,6 +56,19 @@ impl SettingsSection {
         }
     }
 
+    fn id(self) -> &'static str {
+        match self {
+            Self::General => "settings-page-general",
+            Self::Capture => "settings-page-capture",
+            #[cfg(target_os = "windows")]
+            Self::Recording => "settings-page-recording",
+            Self::Files => "settings-page-files",
+            Self::Shortcuts => "settings-page-shortcuts",
+            Self::Uploads => "settings-page-uploads",
+            Self::System => "settings-page-system",
+        }
+    }
+
     fn icon(self) -> &'static str {
         match self {
             Self::General => "nav-settings",
@@ -68,6 +82,10 @@ impl SettingsSection {
         }
     }
 }
+
+/// Columns of the shortcut table.
+pub(super) const OUTPUT_COLUMN: f32 = 150.;
+pub(super) const LAST_COLUMN: f32 = 150.;
 
 /// Name and short explanation on the left, the control on the right.
 pub(super) fn row(cx: &App, title: &'static str, note: impl Into<gpui::SharedString>) -> gpui::Div {
@@ -114,37 +132,18 @@ fn item<E: IntoElement>(
 }
 
 impl CaptureWorkspace {
-    pub(super) fn render_settings(&self, page: Page, cx: &mut Context<Self>) -> gpui::Div {
+    pub(super) fn render_settings(&self, padding: f32, cx: &mut Context<Self>) -> gpui::Div {
         let owner = cx.entity().downgrade();
         let shown = owner.clone();
         let selected = SettingsSection::ALL
             .iter()
             .position(|section| *section == self.settings_section)
             .unwrap_or(0);
-        let compact = page.width < 660.;
         div()
             .flex()
             .flex_col()
             .flex_1()
             .min_h_0()
-            .child(
-                div()
-                    .flex_none()
-                    .px_2()
-                    .py_1()
-                    .flex()
-                    .items_center()
-                    .gap_3()
-                    .border_b_1()
-                    .border_color(cx.theme().border)
-                    .child(self.back_to_images(cx))
-                    .child(
-                        hint(cx, self.settings_status.clone())
-                            .flex_1()
-                            .min_w_0()
-                            .text_ellipsis(),
-                    ),
-            )
             .child(
                 div().flex_1().min_h_0().child(
                     Settings::new(
@@ -154,18 +153,27 @@ impl CaptureWorkspace {
                             .map(|section| {
                                 SettingPage::new(
                                     tr(section.title()),
-                                    ui_icon(cx, section.icon(), 16.),
                                     section_groups(*section, &owner),
                                 )
                             })
                             .collect(),
+                        |page, open, cx| {
+                            let section = SettingsSection::ALL[page];
+                            let entry =
+                                nav_button(cx, section.id(), section.icon(), section.title(), None, false);
+                            marked(entry, open, cx)
+                        },
                     )
+                    .header(nav_button(cx, "back-to-images", "back", "Images", None, false).on_click(
+                        cx.listener(|this, _, _, cx| this.show_page(ControlPage::History, cx)),
+                    ))
                     .on_page(move |page, cx| {
                         if let Some(section) = SettingsSection::ALL.get(page) {
                             shown.update(cx, |this, cx| this.settings_page_shown(*section, cx)).ok();
                         }
                     })
-                    .sidebar_width(px(if compact { 180. } else { 220. }))
+                    .sidebar_width(px(NAV_WIDTH))
+                    .padding(px(padding))
                     .first_page(selected),
                 ),
             )
@@ -295,14 +303,6 @@ impl CaptureWorkspace {
                     .disabled(blocked),
             )
         }))
-        .child(ui_button(
-            cx,
-            "apply-capture-delay",
-            "Save",
-            blocked,
-            false,
-            cx.listener(|this, _, _, cx| this.apply_capture_delay(cx)),
-        ))
     }
 
     fn render_folder(&self, page: Page, cx: &mut Context<Self>) -> gpui::Div {
@@ -543,14 +543,6 @@ impl CaptureWorkspace {
                     .disabled(blocked),
             )
         }))
-        .child(ui_button(
-            cx,
-            "save-jpeg-quality",
-            "Save",
-            blocked,
-            false,
-            cx.listener(|this, _, _, cx| this.save_jpeg_quality(cx)),
-        ))
     }
 
     /// One switch of the shared preference block.
@@ -612,95 +604,75 @@ impl CaptureWorkspace {
         )
     }
 
+    /// A choice about the desktop message.
     #[cfg(target_os = "windows")]
-    fn render_message_look(&self, cx: &mut Context<Self>) -> gpui::Div {
-        use app_core::{MessagePreview, ScreenCorner};
-        const SECONDS: [u8; 6] = [3, 6, 10, 20, 60, 0];
-        let preferences = &self.preferences;
-        let disabled = !preferences.desktop_message || self.settings_saving;
-        let index = |found: Option<usize>| found.unwrap_or(0);
-        div()
-            .flex()
-            .flex_col()
-            .gap_4()
-            .child(
-                row(cx, "Preview", "The picture in the message. Click it to edit.").child(
-                    choice_menu(
-                        cx,
-                        ("message-preview", 0),
-                        "Preview".into(),
-                        MessagePreview::ALL.map(|size| size.label().into()).to_vec(),
-                        index(
-                            MessagePreview::ALL
-                                .iter()
-                                .position(|size| *size == preferences.message_preview),
-                        ),
-                        disabled,
-                        |this, index, cx| {
-                            if let Some(size) = MessagePreview::ALL.get(index) {
-                                this.change_preferences(
-                                    |preferences| preferences.message_preview = *size,
-                                    cx,
-                                );
-                            }
-                        },
-                    ),
-                ),
-            )
-            .child(
-                row(
-                    cx,
-                    "Show for",
-                    "Waits while the mouse is on the message or an upload is running.",
-                )
-                .child(choice_menu(
-                    cx,
-                    ("message-seconds", 0),
-                    "Show for".into(),
-                    SECONDS
-                        .map(|seconds| match seconds {
-                            0 => "Until closed".into(),
-                            _ => format!("{seconds} seconds").into(),
-                        })
-                        .to_vec(),
-                    index(
-                        SECONDS
-                            .iter()
-                            .position(|seconds| *seconds == preferences.message_seconds),
-                    ),
-                    disabled,
-                    |this, index, cx| {
-                        if let Some(seconds) = SECONDS.get(index) {
-                            this.change_preferences(
-                                |preferences| preferences.message_seconds = *seconds,
-                                cx,
-                            );
-                        }
-                    },
-                )),
-            )
-            .child(
-                row(cx, "Position", "Corner of the primary display.").child(choice_menu(
-                    cx,
-                    ("message-corner", 0),
-                    "Position".into(),
-                    ScreenCorner::ALL.map(|corner| corner.label().into()).to_vec(),
-                    index(
-                        ScreenCorner::ALL
-                            .iter()
-                            .position(|corner| *corner == preferences.message_corner),
-                    ),
-                    disabled,
-                    |this, index, cx| {
-                        if let Some(corner) = ScreenCorner::ALL.get(index) {
-                            this.change_preferences(
-                                |preferences| preferences.message_corner = *corner,
-                                cx,
-                            );
-                        }
-                    },
-                )),
-            )
+    fn message_choice<T: Copy + PartialEq + 'static>(
+        &self,
+        id: &'static str,
+        title: &'static str,
+        note: &'static str,
+        choices: &'static [T],
+        label: impl Fn(T) -> gpui::SharedString,
+        field: fn(&mut app_core::CapturePreferences) -> &mut T,
+        cx: &mut Context<Self>,
+    ) -> gpui::Div {
+        let mut preferences = self.preferences.clone();
+        let current = *field(&mut preferences);
+        row(cx, title, note).child(choice_menu(
+            cx,
+            (id, 0),
+            title.into(),
+            choices.iter().copied().map(label).collect(),
+            choices.iter().position(|choice| *choice == current).unwrap_or(0),
+            !preferences.desktop_message || self.settings_saving,
+            move |this, index, cx| {
+                if let Some(choice) = choices.get(index) {
+                    this.change_preferences(|preferences| *field(preferences) = *choice, cx);
+                }
+            },
+        ))
+    }
+
+    #[cfg(target_os = "windows")]
+    fn render_message_preview(&self, cx: &mut Context<Self>) -> gpui::Div {
+        self.message_choice(
+            "message-preview",
+            "Preview",
+            "The picture in the message. Click it to edit.",
+            &app_core::MessagePreview::ALL,
+            |size| size.label().into(),
+            |preferences| &mut preferences.message_preview,
+            cx,
+        )
+    }
+
+    #[cfg(target_os = "windows")]
+    fn render_message_seconds(&self, cx: &mut Context<Self>) -> gpui::Div {
+        self.message_choice(
+            "message-seconds",
+            "Show for",
+            "Waits while the mouse is on the message or an upload is running.",
+            &[3, 6, 10, 20, 60, 0],
+            |seconds| match seconds {
+                0 => "Until closed".into(),
+                _ => format!("{seconds} seconds").into(),
+            },
+            |preferences| &mut preferences.message_seconds,
+            cx,
+        )
+    }
+
+    #[cfg(target_os = "windows")]
+    fn render_message_corner(&self, cx: &mut Context<Self>) -> gpui::Div {
+        self.message_choice(
+            "message-corner",
+            "Position",
+            "Corner of the primary display.",
+            &app_core::ScreenCorner::ALL,
+            |corner| corner.label().into(),
+            |preferences| &mut preferences.message_corner,
+            cx,
+        )
     }
 
     #[cfg(target_os = "windows")]
@@ -708,7 +680,7 @@ impl CaptureWorkspace {
         self.preference(
             "capture-pointer",
             "Include the mouse pointer",
-            "Draws the pointer into new screenshots.",
+            "",
             self.preferences.capture_pointer,
             |preferences, on| preferences.capture_pointer = on,
             cx,
@@ -754,7 +726,7 @@ impl CaptureWorkspace {
             _ => self.preference(
                 "record-pointer",
                 "Mouse pointer",
-                "Shows the pointer in recordings.",
+                "",
                 recording.pointer,
                 |preferences, on| preferences.recording.pointer = on,
                 cx,
@@ -763,20 +735,11 @@ impl CaptureWorkspace {
     }
 
     #[cfg(target_os = "windows")]
-    fn render_recording_times(&self, cx: &mut Context<Self>) -> gpui::Div {
+    fn render_recording_start(&self, cx: &mut Context<Self>) -> gpui::Div {
         const WAIT: [u8; 4] = [0, 3, 5, 10];
-        const LENGTH: [(&str, u16); 7] = [
-            ("Until stopped", 0),
-            ("10 seconds", 10),
-            ("30 seconds", 30),
-            ("1 minute", 60),
-            ("5 minutes", 300),
-            ("15 minutes", 900),
-            ("30 minutes", 1800),
-        ];
         let recording = self.preferences.recording;
         let blocked = self.settings_loading || self.settings_saving;
-        let start = row(cx, "Start", "Time to get ready after choosing the area.").child(choice_menu(
+        row(cx, "Start", "Time to get ready after choosing the area.").child(choice_menu(
             cx,
             ("recording-countdown", 0),
             "Start".into(),
@@ -793,8 +756,23 @@ impl CaptureWorkspace {
                     cx,
                 )
             },
-        ));
-        let length = row(
+        ))
+    }
+
+    #[cfg(target_os = "windows")]
+    fn render_recording_length(&self, cx: &mut Context<Self>) -> gpui::Div {
+        const LENGTH: [(&str, u16); 7] = [
+            ("Until stopped", 0),
+            ("10 seconds", 10),
+            ("30 seconds", 30),
+            ("1 minute", 60),
+            ("5 minutes", 300),
+            ("15 minutes", 900),
+            ("30 minutes", 1800),
+        ];
+        let recording = self.preferences.recording;
+        let blocked = self.settings_loading || self.settings_saving;
+        row(
             cx,
             "Length",
             "A video ends after 60 minutes, a GIF after 60 seconds at the latest.",
@@ -815,8 +793,7 @@ impl CaptureWorkspace {
                     cx,
                 )
             },
-        ));
-        div().flex().flex_col().gap_4().child(start).child(length)
+        ))
     }
 
     #[cfg(target_os = "windows")]
@@ -1069,14 +1046,28 @@ impl CaptureWorkspace {
             || service_missing
             || self.output_directory.is_none();
         let labels: Vec<gpui::SharedString> = OUTPUT_CHOICES.map(Into::into).to_vec();
+        // Every row keeps the same columns, and a narrow window wraps them.
+        let last_column = !self.upload_named.is_empty() || !self.preferences.shortcuts.is_empty();
+        let room = (page.width - NAV_WIDTH - 48.).min(crate::ui::SETTINGS_WIDTH.into());
+        let table = room >= 550. + if last_column { LAST_COLUMN + 8. } else { 0. };
         div()
             .flex()
             .flex_col()
             .gap_3()
-            .child(hint(
-                cx,
-                "Click a shortcut and press the new keys. They work while the app is in the background.",
-            ))
+            .children(table.then(|| {
+                // Names of the columns below.
+                let name = |text: &'static str, width| hint(cx, text).text_xs().w(px(width));
+                div()
+                    .flex()
+                    .gap_2()
+                    .pb_2()
+                    .border_b_1()
+                    .border_color(cx.theme().border)
+                    .child(name("Command", 0.).flex_1())
+                    .child(name("Shortcut", 210.))
+                    .child(name("Result", OUTPUT_COLUMN))
+                    .when(last_column, |view| view.child(name("Upload to", LAST_COLUMN)))
+            }))
             .child(
                 div()
                     .id("capture-output-task-profiles")
@@ -1094,7 +1085,7 @@ impl CaptureWorkspace {
                                 .gap_2()
                                 .child(div().flex_1().min_w(px(150.)).text_sm().child(tr(label)))
                                 .child(self.render_shortcut_field(task, disabled, cx))
-                                .child(div().w(px(150.)).child(choice_menu(
+                                .child(div().w(px(OUTPUT_COLUMN)).child(choice_menu(
                                     cx,
                                     ("capture-output-task", task),
                                     format!("After {label}"),
@@ -1105,7 +1096,13 @@ impl CaptureWorkspace {
                                         this.choose_output_task_profile(task, index, cx)
                                     },
                                 )))
-                                .children(self.render_task_destination(task, cx))
+                                .when(last_column && (table || !self.upload_named.is_empty()), |row| {
+                                    row.child(
+                                        div()
+                                            .w(px(LAST_COLUMN))
+                                            .children(self.render_task_destination(task, cx)),
+                                    )
+                                })
                                 .children(self.shortcut_note(task).map(|note| {
                                     div()
                                         .id(("shortcut-note", task))
@@ -1240,8 +1237,18 @@ fn section_groups(
     let message = message
         .item(item(
             owner,
-            &["Preview", "Show for", "Position", "toast", "duration", "seconds", "corner"],
-            |this, _, cx| this.render_message_look(cx),
+            &["Preview", "desktop message", "toast"],
+            |this, _, cx| this.render_message_preview(cx),
+        ))
+        .item(item(
+            owner,
+            &["Show for", "desktop message", "toast", "duration", "seconds"],
+            |this, _, cx| this.render_message_seconds(cx),
+        ))
+        .item(item(
+            owner,
+            &["Position", "desktop message", "toast", "corner"],
+            |this, _, cx| this.render_message_corner(cx),
         ));
     let taking = group("Taking a screenshot")
         .item(item(
@@ -1268,23 +1275,18 @@ fn section_groups(
                     owner,
                     &["Own themes", "color", "import theme", "export theme", "share", "json"],
                     |this, _, cx| this.render_own_themes(cx),
-                ))
+                )),
+            group("Language and start")
                 // Also findable in the language somebody is looking for.
                 .item(item(
                     owner,
                     &["Language", "translation", "german", "deutsch", "sprache"],
                     |this, _, cx| this.render_language(cx),
-                )),
-            group("Start and quit")
+                ))
                 .item(item(
                     owner,
                     &["Start with the system", "startup", "autostart", "login", "tray"],
                     |this, _, cx| this.render_autostart(cx),
-                ))
-                .item(item(
-                    owner,
-                    &["Quit Shotlet", "quit", "exit"],
-                    |this, _, cx| this.render_quit(cx),
                 )),
             message,
         ],
@@ -1349,18 +1351,22 @@ fn section_groups(
             group("Start and length")
                 .item(item(
                     owner,
-                    &["Start", "Length", "countdown", "delay", "duration", "gif"],
-                    |this, _, cx| this.render_recording_times(cx),
+                    &["Start", "countdown", "delay"],
+                    |this, _, cx| this.render_recording_start(cx),
+                ))
+                .item(item(
+                    owner,
+                    &["Length", "duration", "gif"],
+                    |this, _, cx| this.render_recording_length(cx),
                 )),
         ],
         SettingsSection::Files => vec![
-            group("Storage location")
+            group("Folder and names")
                 .item(item(
                     owner,
                     &["Save folder", "directory", "path"],
                     |this, page, cx| this.render_folder(page, cx),
-                )),
-            group("File names")
+                ))
                 .item(item(
                     owner,
                     &["Normal names", "File names", "template", "date", "counter", "random", "cuid2"],
@@ -1423,6 +1429,7 @@ fn section_groups(
         ],
         SettingsSection::Shortcuts => vec![
             group("Shortcuts and results")
+                .description(tr("Click a shortcut and press the new keys. They work while the app is in the background."))
                 .item(item(
                     owner,
                     &["Shortcuts", "hotkeys", "keyboard", "after capture", "destination"],
@@ -1430,23 +1437,26 @@ fn section_groups(
                 )),
         ],
         SettingsSection::Uploads => vec![
-            group("Current destination")
+            group("Destinations")
                 .item(item(
                     owner,
-                    &["destination", "server", "test", "Login", "token", "password", "api key", "credentials"],
+                    &["Current destination", "destination", "server", "test", "Login", "token", "password", "api key", "credentials"],
                     |this, _, cx| this.render_destination(cx),
-                )),
-            group("Add a destination")
+                ))
                 .item(item(
                     owner,
-                    &["Set up", "server", "sharex", "s3", "ftp", "sftp", "cloud", "profile", "Import ShareX…"],
-                    |this, _, cx| this.render_new_destination(cx),
-                )),
-            group("Saved destinations")
-                .item(item(
-                    owner,
-                    &["names", "profiles"],
+                    &["Saved destinations", "names", "profiles"],
                     |this, _, cx| this.render_saved_destinations(cx),
+                ))
+                .item(item(
+                    owner,
+                    &["Add a destination", "Set up", "server", "sharex", "s3", "ftp", "sftp", "cloud", "profile", "Import ShareX…"],
+                    |this, _, cx| this.render_new_destination(cx),
+                ))
+                .item(item(
+                    owner,
+                    &["Import and export", "import destinations", "export destinations", "sharex", "backup"],
+                    |this, _, cx| this.render_destination_files(cx),
                 )),
             group("After a capture")
                 .item(item(
@@ -1470,33 +1480,29 @@ fn section_groups(
                     &["Remove metadata", "privacy", "exif"],
                     |this, _, cx| this.render_strip_metadata(cx),
                 )),
-            group("Import and export")
-                .description(tr("Exported files never contain passwords or tokens."))
-                .item(item(
-                    owner,
-                    &["import destinations", "export destinations", "sharex", "backup"],
-                    |this, _, cx| this.render_destination_files(cx),
-                )),
         ],
         SettingsSection::System => vec![
             updates(owner),
-            group("Network")
+            group("Advanced")
                 .item(item(
                     owner,
-                    &["Proxy", "company", "internet"],
+                    &["Proxy", "network", "company", "internet"],
                     |this, _, cx| this.render_proxy(cx),
-                )),
-            group("Backup")
+                ))
                 .item(item(
                     owner,
-                    &["Settings file", "export settings", "import settings"],
+                    &["Settings file", "backup", "export settings", "import settings"],
                     |this, page, cx| this.render_backup(page, cx),
-                )),
-            group("Troubleshooting")
+                ))
                 .item(item(
                     owner,
-                    &["Diagnostics", "overlay"],
+                    &["Diagnostics", "troubleshooting", "overlay"],
                     |this, page, cx| this.render_diagnostics(page, cx),
+                ))
+                .item(item(
+                    owner,
+                    &["Quit Shotlet", "quit", "exit"],
+                    |this, _, cx| this.render_quit(cx),
                 )),
         ],
     }

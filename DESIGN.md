@@ -9,7 +9,7 @@ interface helps it move from capture to annotation to explicit output.
 | --- | --- | --- | --- |
 | Dark | Neutral charcoal, grayscale controls, restrained borders | 6px controls / 8px panels | Segoe UI / system / Cantarell |
 | Oldschool | Compact task menu, blue selection, colorful function icons | Square controls, small tools | Segoe UI / DejaVu Sans |
-| Classic (default) | One Dark workbench: slim title bar, dense controls; editor `#282c33`, panels `#2f343e`, accent `#74ade8` | 4px controls / 4px panels, 33px titlebar, 16px rem / 14px body | Segoe UI / system / Cantarell |
+| Classic (default) | One Dark workbench: slim title bar, dense controls; editor `#282c33`, panels `#2f343e`, accent `#74ade8` | 6px controls / 8px panels, 36px titlebar, 16px rem / 14px body | Segoe UI / system / Cantarell |
 | Shotlet | Dark throughout, in the logo colors: bars `#16191e`, editor `#1b1e24`, panels `#23272e`, soft lines `#2f343e`, accent `#f0603a`; links in a lighter coral, errors toward pink | As Classic | As Classic |
 
 Color themes have the geometry of Classic. Each names eleven colors
@@ -26,14 +26,24 @@ never changes annotation colors, masks or exported pixels.
 
 ## Structure
 
-- Left column (196px): one primary capture command, then Capture, Upload and Tools as
-  menus that open beside their entry. Below the line sit the two choices that apply to
-  every capture: After capture (switches) and Upload to (destination). Folder and
-  Settings stay at the bottom.
+- Capture bar above every page except Settings: one tile per way to capture, the main one
+  wider and in the accent color. A narrow window leaves out the last tiles, a low one shows
+  them as one line. The ⋯ menu always has every way to capture. A right click on a tile has
+  what applies to that way alone: delay, own result, own destination and its shortcut.
+  Below the tiles are the switches for what happens after every capture.
+- Left column (196px): the pages, tools that start with one click, More tools, and Sharing
+  with its menus that open beside their entry. Folder and Settings stay at the bottom.
+  Where bars and column have the same color, no line divides them.
+- The column, the capture tiles and the page are parts of their own (`workspace/part.rs`):
+  pointing at one leaves the others as drawn. With a screen reader active all are drawn,
+  because it gets its entries only from drawing.
+- Simple first, everything reachable: common actions are visible, rarer ones are one menu,
+  right click, shortcut or command search away. Nothing is only in the simple view.
 - Command search (Ctrl+K) lists every command with its shortcut. Menus, search and
   keyboard run the same `Cmd` list, so a command is added once in `commands.rs`.
-- The status bar shows the latest result, the save folder and the app version in every
-  appearance. The title bar has a bug button that opens the issue list.
+- The status bar has the app version and updates on the left, the latest result and the save
+  folder on the right, in every appearance. The title bar has the command search in the middle and a bug button that opens
+  the issue list.
   An update opens one dialog per version, then stays as a hint beside the version.
 - Capture overlay: the frozen image dims outside the target. A click takes the
   outlined window, the control inside it (Windows) or the display, a drag takes an
@@ -48,14 +58,18 @@ never changes annotation colors, masks or exported pixels.
   tool or selected mark. Tools of one kind (shapes, lines, covering) share a place in the
   first row, which shows the last used one; the second row offers the others. Widths are
   drawn as strokes, and an own color is mixed in a panel below the rows. On a frozen capture the outputs sit beside the selection
-  and all chrome hides while dragging; the standalone window has a footer instead.
+  and all chrome hides while dragging. In a window of its own the rows are a flat bar over the
+  full width with the outputs at the right; the footer has orientation, size and zoom.
 - Images is the home page: search, filter and Add above a picture grid by days, and a
   detail panel for the chosen image that stays in view while the grid scrolls. Below 620px
   of content width the panel is the first row of the list. Older images are read while
   scrolling, up to 2000; only pictures near the screen stay in memory (20, or what fits). A click chooses, a double click edits,
   a right click or ⋯ shows everything else. Arrow keys, Enter, Ctrl+C and Delete work
   on the grid. An unsaved latest capture is the first card and is marked "Not saved".
-- A card says what it shows: program and window title when known, otherwise the time.
+- While nothing is saved, the latest capture fills the page. It says that the image is only
+  in memory and offers to save every screenshot from then on.
+- Cards have no box: a cropped picture with text below, and a ring around the chosen one.
+  A card says what it shows: program and window title when known, otherwise the time.
   Format, size and file name are in the detail panel. Recordings show format and length;
   they open in the default app and offer no image tools. An upload reports its progress
   on the card it belongs to, and "Upload failed" stays there until the next attempt.
@@ -67,7 +81,11 @@ never changes annotation colors, masks or exported pixels.
   countdowns show a banner that can be canceled.
 - Secondary pages (exact region, upload history) have a way back to Images.
 - Settings fill the window: General, Capture, Files, Shortcuts, Uploads, System,
-  with one search over all of them.
+  with one search over all of them. The side column has the width and the entries of the one in
+  the main window, with the way back above the search. Groups have a title and lines between
+  their rows, no boxes, and rows end after 760 px. Some appearances are small pictures, a menu
+  has all. A choice applies at once, a number with Enter or when its field is left. Only the
+  patterns for file names have a Save button, because their example is checked first.
 - Menus list only commands that work. Unavailable ones are disabled, not hidden.
 - `Palette.capture` marks selections, chosen tools and active filters.
 

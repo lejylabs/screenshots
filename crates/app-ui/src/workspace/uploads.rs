@@ -114,17 +114,13 @@ impl CaptureWorkspace {
             .flex()
             .flex_col()
             .gap_3()
-            .child(match &self.upload_destination {
-                Some(destination) => div().text_sm().child(match destination.storage_target() {
+            .child(row(cx, "Current destination", match &self.upload_destination {
+                Some(destination) => match destination.storage_target() {
                     Some(storage) => format!("{} · {}", tr(storage.label()), destination.origin()),
                     None => destination.origin(),
-                }),
-                None => hint(
-                    cx,
-                    "Not set up. Enter the address of your image host, or import a ShareX uploader (.sxcu).",
-                ),
-            })
-            .child(
+                },
+                None => "Not set up. Enter the address of your image host, or import a ShareX uploader (.sxcu).".into(),
+            }).child(
                 div()
                     .flex()
                     .flex_wrap()
@@ -167,7 +163,7 @@ impl CaptureWorkspace {
                             cx.listener(|this, _, _, cx| this.cancel_upload(cx)),
                         ))
                     }),
-            )
+            ))
             .when(!self.upload_status.is_empty(), |view| {
                 view.child(hint(cx, self.upload_status.clone()))
             })
@@ -181,7 +177,7 @@ impl CaptureWorkspace {
             .flex()
             .flex_col()
             .gap_3()
-            .child(
+            .child(row(cx, "Add a destination", "").child(
                 div()
                     .flex()
                     .flex_wrap()
@@ -236,7 +232,7 @@ impl CaptureWorkspace {
                         false,
                         cx.listener(|this, _, _, cx| this.load_upload_destination(cx)),
                     )),
-            )
+            ))
             .children(self.render_upload_form(cx))
             .children(self.render_storage_form(cx))
             // The other place for it is above and may be out of view.
@@ -253,16 +249,13 @@ impl CaptureWorkspace {
             .flex()
             .flex_col()
             .gap_3()
-            .child(if self.upload_named.is_empty() {
-                hint(
-                    cx,
-                    "Give the current destination a name to switch between several.",
-                )
-            } else {
-                self.render_named_destinations(cx)
-            })
+            .child(row(
+                cx,
+                "Saved destinations",
+                "Give the current destination a name to switch between several.",
+            )
             .when(self.upload_destination.is_some(), |view| {
-                view.child(div().flex().child(ui_button(
+                view.child(ui_button(
                     cx,
                     "save-named-upload-destination",
                     if self.upload_named_open {
@@ -284,7 +277,10 @@ impl CaptureWorkspace {
                         this.upload_named_open = open;
                         cx.notify();
                     }),
-                )))
+                ))
+            }))
+            .when(!self.upload_named.is_empty(), |view| {
+                view.child(self.render_named_destinations(cx))
             })
             .children(self.render_named_form(cx))
     }
@@ -381,7 +377,7 @@ impl CaptureWorkspace {
 
     pub(super) fn render_destination_files(&self, cx: &mut Context<Self>) -> gpui::Div {
         let blocked = self.uploads_blocked();
-        div()
+        let buttons = div()
             .flex()
             .flex_wrap()
             .gap_2()
@@ -414,7 +410,8 @@ impl CaptureWorkspace {
                     false,
                     cx.listener(|this, _, _, cx| this.export_sharex_destination(cx)),
                 ))
-            })
+            });
+        row(cx, "Import and export", "Exported files never contain passwords or tokens.").child(buttons)
     }
 
     fn render_upload_form(&self, cx: &mut Context<Self>) -> Option<gpui::Div> {
@@ -666,7 +663,7 @@ impl CaptureWorkspace {
             .iter()
             .position(|name| !wanted.is_empty() && name == wanted)
             .map_or(0, |index| index + 1);
-        Some(div().w(px(150.)).child(choice_menu(
+        Some(div().child(choice_menu(
             cx,
             ("upload-task-default", task),
             format!("Destination for {}", app_core::CaptureHotkeys::LABELS[task]),

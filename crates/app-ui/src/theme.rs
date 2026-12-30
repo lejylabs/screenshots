@@ -126,8 +126,8 @@ mod tests {
         assert_eq!(p.focus, 0x74ade8);
         assert_eq!(p.selection, 0x293b5b);
         assert_eq!(p.selection_fill, 0x74ade83d);
-        assert_eq!(p.radius, 4.);
-        assert_eq!(p.panel_radius, 4.);
+        assert_eq!(p.radius, 6.);
+        assert_eq!(p.panel_radius, 8.);
         assert_eq!(super::palette(UiTheme::Custom(9), &[]).background, p.background);
     }
 

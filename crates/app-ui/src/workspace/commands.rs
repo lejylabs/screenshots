@@ -107,7 +107,7 @@ impl Cmd {
         Self::Quit,
     ];
 
-    fn label(self, app: &CaptureWorkspace) -> gpui::SharedString {
+    pub(in crate::workspace) fn label(self, app: &CaptureWorkspace) -> gpui::SharedString {
         let delay = app.capture_delay_seconds;
         match self {
             Self::NewScreenshot => "New screenshot".into(),
@@ -154,7 +154,7 @@ impl Cmd {
         }
     }
 
-    fn icon(self) -> &'static str {
+    pub(in crate::workspace) fn icon(self) -> &'static str {
         match self {
             Self::NewScreenshot => "capture-options",
             Self::Region | Self::LastRegion | Self::ExactRegion => "select-region",
@@ -225,7 +225,7 @@ impl Cmd {
     }
 
     /// Shown next to the label: a global shortcut, or the key inside this window.
-    fn shortcut(self, app: &CaptureWorkspace) -> Option<gpui::SharedString> {
+    pub(in crate::workspace) fn shortcut(self, app: &CaptureWorkspace) -> Option<gpui::SharedString> {
         let global = |index: usize| {
             let binding = &app.hotkey_bindings.0[index];
             (!binding.is_empty()).then(|| binding.clone().into())

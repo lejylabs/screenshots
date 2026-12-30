@@ -112,7 +112,6 @@ pub struct Button {
     selected: bool,
     open: bool,
     toggled: Option<bool>,
-    expanded: Option<bool>,
     tab_stop: bool,
     focus: Option<FocusHandle>,
     on_click: Option<OnClick>,
@@ -136,7 +135,6 @@ impl Button {
             selected: false,
             open: false,
             toggled: None,
-            expanded: None,
             tab_stop: true,
             focus: None,
             on_click: None,
@@ -193,11 +191,6 @@ impl Button {
     /// For buttons that stay on until they are pressed again.
     pub fn toggled(mut self, toggled: bool) -> Self {
         self.toggled = Some(toggled);
-        self
-    }
-
-    pub(super) fn aria_expanded(mut self, expanded: bool) -> Self {
-        self.expanded = Some(expanded);
         self
     }
 
@@ -361,7 +354,6 @@ impl RenderOnce for Button {
             .when_some(self.toggled, |view, on| {
                 view.aria_toggled(if on { Toggled::True } else { Toggled::False })
             })
-            .when_some(self.expanded, |view, expanded| view.aria_expanded(expanded))
             .track_focus(&focus)
             .tab_stop(self.tab_stop)
             .child(content)

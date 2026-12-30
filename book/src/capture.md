@@ -8,7 +8,7 @@
 | Several areas | Choose as many areas as you like, also across displays, then press `Enter`. They become one picture with the gaps left transparent. Windows only |
 | With a countdown | Time to open a menu first |
 
-**After capture** in the left column decides what happens with a finished picture, for example copy and save. It also applies if you draw first and then choose the area with **Select area** (`C`). To decide each time, hold `Ctrl` while releasing the mouse or choose **Open the editor first** there. Then finish with **Copy**, **Save** or **Upload**. **Settings → Shortcuts** can set a different action for each shortcut.
+**After capture** below the capture buttons decides what happens with a finished picture, for example copy and save. It also applies if you draw first and then choose the area with **Select area** (`C`). To decide each time, hold `Ctrl` while releasing the mouse or choose **Open the editor first** there. Then finish with **Copy**, **Save** or **Upload**. **Settings → Shortcuts** can set a different action for each shortcut.
 
 While choosing an area:
 

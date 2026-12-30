@@ -1,17 +1,8 @@
-//! Left column: capture first, then what happens afterwards. Every entry opens beside itself.
+//! Left column: the pages, tools that start with one click, and menus for everything else.
 use super::flyout::{Entry, Menu};
 use super::*;
 
-fn profile_summary(profile: CaptureOutputProfile) -> &'static str {
-    match profile {
-        CaptureOutputProfile::SaveAndCopy => "Copy and save",
-        CaptureOutputProfile::CopyOnly => "Copy",
-        CaptureOutputProfile::SaveOnly => "Save",
-        CaptureOutputProfile::AnnotateFirst => "Open editor",
-    }
-}
-
-fn nav_button(
+pub(super) fn nav_button(
     cx: &App,
     id: &'static str,
     icon: &'static str,
@@ -67,17 +58,41 @@ fn nav_button(
         )
 }
 
+/// Marks the entry whose page is open.
+pub(super) fn marked(button: Button, shown: bool, cx: &App) -> Button {
+    button.toggled(shown).when(shown, |button| {
+        button.bg(cx.theme().accent).font_weight(gpui::FontWeight::MEDIUM)
+    })
+}
+
+fn nav_title(cx: &App, title: &'static str) -> gpui::Div {
+    hint(cx, title).flex_none().px_2().pt_3().pb_1().text_xs()
+}
+
 impl CaptureWorkspace {
+    /// An entry that stays marked while its page is open.
+    fn page_entry(
+        &self,
+        id: &'static str,
+        icon: &'static str,
+        label: &'static str,
+        page: ControlPage,
+        cx: &mut Context<Self>,
+    ) -> Button {
+        marked(nav_button(cx, id, icon, label, None, false), self.page == page, cx)
+            .on_click(cx.listener(move |this, _, _, cx| this.show_page(page, cx)))
+    }
+
     pub(super) fn render_nav(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        const TOOLS: [(&str, &str, Cmd); 5] = [
+            ("tool-screen-text", "Copy text", Cmd::ScreenText),
+            ("tool-screen-qr", "Read QR code", Cmd::ScreenQr),
+            ("tool-screen-color", "Pick a color", Cmd::ScreenColor),
+            ("tool-screen-measure", "Measure", Cmd::ScreenMeasure),
+            ("tool-pin-region", "Pin to screen", Cmd::PinRegion),
+        ];
         let colors = cx.theme().colors;
-        let dense = theme::current(cx).workbench || theme::current(cx).classic;
-        let capture = self.render_menu_flyout(
-            "capture-flyout",
-            Entry::Capture,
-            nav_button(cx, "nav-capture", "select-region", "Capture", None, true),
-            capture_menu,
-            cx,
-        );
+        let divided = theme::current(cx).sidebar == theme::current(cx).surface;
         let upload = self.render_menu_flyout(
             "upload-flyout",
             Entry::Upload,
@@ -88,7 +103,7 @@ impl CaptureWorkspace {
         let tools = self.render_menu_flyout(
             "tools-flyout",
             Entry::Tools,
-            nav_button(cx, "nav-tools", "nav-tools", "Tools", None, true),
+            nav_button(cx, "nav-tools", "nav-tools", "More tools", None, true),
             tools_menu,
             cx,
         );
@@ -106,6 +121,34 @@ impl CaptureWorkspace {
             destination_menu,
             cx,
         );
+        // In a low window this part scrolls; folder and settings stay in view.
+        let entries = div()
+            .id("workspace-nav-entries")
+            .flex_1()
+            .min_h_0()
+            .flex()
+            .flex_col()
+            .gap(px(2.))
+            .overflow_y_scroll()
+            .child(self.page_entry("nav-images", "nav-captures", "Images", ControlPage::History, cx))
+            .child(self.page_entry(
+                "nav-upload-history",
+                "upload-history",
+                "Upload history",
+                ControlPage::Uploads,
+                cx,
+            ))
+            .child(nav_title(cx, "Tools"))
+            .children(TOOLS.map(|(id, label, cmd)| {
+                nav_button(cx, id, cmd.icon(), label, None, false)
+                    .tooltip(tr(cmd.label(self)))
+                    .disabled(!cmd.enabled(self))
+                    .on_click(cx.listener(move |this, _, window, cx| cmd.run(this, window, cx)))
+            }))
+            .child(tools)
+            .child(nav_title(cx, "Sharing"))
+            .child(upload)
+            .child(destination);
         div()
             .id("workspace-nav")
             .flex_none()
@@ -115,34 +158,10 @@ impl CaptureWorkspace {
             .p_2()
             .flex()
             .flex_col()
-            .gap_1()
+            .gap(px(2.))
             .bg(colors.sidebar)
-            .border_r_1()
-            .border_color(colors.border)
-            .overflow_y_scroll()
-            .child(
-                Button::new("new-capture")
-                    .primary()
-                    .w_full()
-                    .flex_none()
-                    .h(px(if dense { 32. } else { 38. }))
-                    .mb_2()
-                    .icon(
-                        ui_icon(cx, "capture-options", 16.)
-                            .text_color(colors.primary_foreground),
-                    )
-                    .label(tr("New screenshot"))
-                    .tooltip(tr("Freeze the screen, pick an area or window, then annotate, copy or save"))
-                    .disabled(!Cmd::NewScreenshot.enabled(self))
-                    .on_click(cx.listener(|this, _, _, cx| this.select_region_to_edit(cx))),
-            )
-            .child(capture)
-            .child(upload)
-            .child(tools)
-            .child(div().flex_none().my_1().h(px(1.)).bg(colors.border))
-            .child(self.render_after_capture(cx))
-            .child(destination)
-            .child(div().flex_1())
+            .when(divided, |view| view.border_r_1().border_color(colors.border))
+            .child(entries)
             .child(
                 nav_button(cx, "sidebar-folder", "sidebar-folder", "Folder", None, false)
                     .tooltip(tr("Show the screenshots folder"))
@@ -157,120 +176,6 @@ impl CaptureWorkspace {
                 nav_button(cx, "nav-settings", "nav-settings", "Settings", None, false).on_click(
                     cx.listener(|this, _, _, cx| this.show_page(ControlPage::Settings, cx)),
                 ),
-            )
-    }
-
-    fn render_after_capture(&self, cx: &mut Context<Self>) -> impl IntoElement {
-        let owner = cx.entity().downgrade();
-        let trigger = nav_button(
-            cx,
-            "nav-after-capture",
-            "nav-after",
-            "After capture",
-            Some(profile_summary(self.output_profile).into()),
-            true,
-        );
-        self.render_flyout(
-            "after-capture",
-            Entry::AfterCapture,
-            trigger,
-            cx,
-            move |popover| {
-                popover.content(move |_, _, cx| {
-                    owner
-                        .update(cx, |this, cx| {
-                            this.render_after_capture_options(cx).into_any_element()
-                        })
-                        .unwrap_or_else(|_| div().into_any_element())
-                })
-            },
-        )
-    }
-
-    /// The same three choices in the menu and on the settings page.
-    pub(super) fn render_after_capture_options(&self, cx: &mut Context<Self>) -> gpui::Div {
-        let profile = self.output_profile;
-        let blocked = self.work_blocked() || self.preview_active;
-        let edits = profile == CaptureOutputProfile::AnnotateFirst;
-        let (copy, save) = (profile.copies(), profile.saves());
-        let option = |id: &'static str,
-                      title: &'static str,
-                      note: &'static str,
-                      on: bool,
-                      disabled: bool,
-                      next: Option<CaptureOutputProfile>,
-                      cx: &mut Context<Self>| {
-            div()
-                .flex()
-                .items_center()
-                .gap_4()
-                .child(
-                    div()
-                        .flex_1()
-                        .flex()
-                        .flex_col()
-                        .text_sm()
-                        .child(tr(title))
-                        .child(hint(cx, note).text_xs()),
-                )
-                .child(
-                    Switch::new(id)
-                        .checked(on)
-                        .accessibility_label(tr(title))
-                        .disabled(blocked || disabled || next.is_none())
-                        .on_change(cx.listener(move |this, _, _, cx| {
-                            if let Some(next) = next {
-                                this.choose_output_profile(next, cx);
-                            }
-                        })),
-                )
-        };
-        div()
-            .w(px(300.))
-            .flex()
-            .flex_col()
-            .gap_3()
-            .child(option(
-                "after-capture-copy",
-                "Copy to clipboard",
-                "Paste it right away",
-                copy,
-                edits,
-                CaptureOutputProfile::from_switches(!copy, save),
-                cx,
-            ))
-            .child(option(
-                "after-capture-save",
-                "Save to folder",
-                "Keeps it in your images",
-                save,
-                edits,
-                CaptureOutputProfile::from_switches(copy, !save),
-                cx,
-            ))
-            .child(option(
-                "after-capture-edit",
-                "Open the editor first",
-                "You copy or save from there",
-                edits,
-                false,
-                Some(if edits {
-                    CaptureOutputProfile::SaveAndCopy
-                } else {
-                    CaptureOutputProfile::AnnotateFirst
-                }),
-                cx,
-            ))
-            .child(
-                hint(
-                    cx,
-                    if self.preferences.upload_after_capture {
-                        "Applies to Region, Window and Display. Captures are also uploaded."
-                    } else {
-                        "Applies to Region, Window and Display. Nothing uploads on its own."
-                    },
-                )
-                .text_xs(),
             )
     }
 
@@ -299,7 +204,7 @@ impl CaptureWorkspace {
     }
 }
 
-fn capture_menu(
+pub(super) fn capture_menu(
     menu: Menu,
     owner: &gpui::WeakEntity<CaptureWorkspace>,
     window: &mut Window,
@@ -394,27 +299,17 @@ fn tools_menu(
     _: &mut Window,
     cx: &mut Context<Menu>,
 ) -> Menu {
-    let menu = commands(
-        menu.label(tr("From the screen")),
-        owner,
-        &[
-            Cmd::ScreenText,
-            Cmd::ScreenQr,
-            Cmd::ScreenColor,
-            Cmd::ScreenMeasure,
-            Cmd::PinRegion,
-        ],
-        cx,
-    );
     #[cfg(target_os = "windows")]
     let menu = commands(
-        menu.separator().label(tr("Record")),
+        menu.label(tr("Record")),
         owner,
         &[Cmd::ScrollCapture, Cmd::RecordVideo, Cmd::RecordGif],
         cx,
     );
+    #[cfg(target_os = "windows")]
+    let menu = menu.separator();
     commands(
-        menu.separator().label(tr("Images")),
+        menu.label(tr("Images")),
         owner,
         &[Cmd::OpenImage, Cmd::PasteImage, Cmd::AddImages],
         cx,

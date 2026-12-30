@@ -42,11 +42,18 @@ fn background(title_bar: Hsla, background: Hsla) -> Background {
 pub struct TitleBar {
     style: StyleRefinement,
     children: Vec<AnyElement>,
+    middle: Option<AnyElement>,
 }
 
 impl TitleBar {
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// In the middle of the window, however much room the window buttons take at one side.
+    pub fn middle(mut self, element: impl IntoElement) -> Self {
+        self.middle = Some(element.into_any_element());
+        self
     }
 
     pub fn title_bar_options() -> TitlebarOptions {
@@ -313,7 +320,17 @@ impl RenderOnce for TitleBar {
                 .child(
                     window_buttons("window-controls", right, right_corner, window, cx)
                         .test_support(),
-                ),
+                )
+                .children(self.middle.map(|middle| {
+                    // Occluded, or the drag area below would turn a click into a window move.
+                    h_flex()
+                        .absolute()
+                        .top_0()
+                        .left_0()
+                        .size_full()
+                        .justify_center()
+                        .child(div().flex_none().occlude().child(middle))
+                })),
         )
     }
 }

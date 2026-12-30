@@ -3636,6 +3636,11 @@ impl App {
                     cx.end_platform_drag(window_id);
                     cx.window_handles.remove(&window_id);
                     cx.windows.remove(window_id);
+                    if cx.windows.is_empty()
+                        && let Ok(mut arena) = cx.element_arena.try_borrow_mut()
+                    {
+                        arena.release();
+                    }
                     if let Some(tracked) = cx.tracked_entities.remove(&window_id) {
                         for entity_id in tracked {
                             if let Some(windows) =

@@ -14,6 +14,6 @@
 
 **A scrolling capture ends too early.** Choose the area without fixed columns beside the moving content. The picture also ends where the content changes too much to be joined.
 
-**An upload fails.** Use **Send test image** under **Settings → Upload destinations**. Logins need HTTPS, and redirects are not followed.
+**An upload fails.** Use **Send test image** under **Settings → Uploads**. Logins need HTTPS, and redirects are not followed.
 
 **Something else.** The red bug button in the title bar opens the [issue list](https://github.com/lejylabs/shotlet/issues). Include the version from the status bar, your Windows version and the steps. Check screenshots for private content before you attach them.

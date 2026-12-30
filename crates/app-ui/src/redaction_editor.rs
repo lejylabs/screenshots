@@ -28,7 +28,7 @@ const GRIP_REACH: f32 = 10.0;
 fn editor_title_bar(origin: EditorOrigin, cx: &App) -> TitleBar {
     let workbench = crate::theme::current(cx).workbench;
     TitleBar::new()
-        .when(workbench, |bar| bar.h(px(33.)).bg(cx.theme().title_bar))
+        .when(workbench, |bar| bar.h(px(crate::ui::tokens::WORKBENCH_BAR)).bg(cx.theme().title_bar))
         .child(
             div()
                 .text_sm()
@@ -3735,7 +3735,7 @@ impl Render for RedactionEditor {
         let titlebar_h = if in_overlay {
             0.0
         } else if theme.workbench {
-            33.0
+            crate::ui::tokens::WORKBENCH_BAR
         } else {
             f32::from(TITLE_BAR_HEIGHT)
         };
@@ -3750,7 +3750,6 @@ impl Render for RedactionEditor {
         } else {
             100.0
         };
-        let measured_toolbar = self.toolbar_height.clone();
         let toolbar_owner = cx.entity().downgrade();
         let inset = if in_overlay {
             0.0
@@ -3759,6 +3758,10 @@ impl Render for RedactionEditor {
         } else {
             16.0
         };
+        let measured_toolbar = self.toolbar_height.clone();
+        // Floating rows keep a margin on both sides, a flat bar one to the image.
+        let toolbar_margin = if in_overlay { TOOLBAR_MARGIN } else { 0.0 };
+        let toolbar_space = if in_overlay { TOOLBAR_MARGIN * 2.0 } else { inset };
         let workspace_top = if in_overlay {
             0.0
         } else {
@@ -4117,7 +4120,7 @@ impl Render for RedactionEditor {
                         let rows = &children[..children.len().min(2)];
                         let top = rows.iter().map(|b| f32::from(b.top())).fold(f32::INFINITY, f32::min);
                         let bottom = rows.iter().map(|b| f32::from(b.bottom())).fold(0.0, f32::max);
-                        let height = bottom - top + TOOLBAR_MARGIN * 2.0;
+                        let height = bottom - top + toolbar_space;
                         if height.is_finite() && (measured_toolbar.get() - height).abs() > 0.5 {
                             measured_toolbar.set(height);
                             let owner = toolbar_owner.clone();
@@ -4126,23 +4129,30 @@ impl Render for RedactionEditor {
                     })
                     .id("editor-toolbar")
                     .absolute()
-                    .left(px(TOOLBAR_MARGIN))
-                    .right(px(TOOLBAR_MARGIN))
-                    .when(!self.toolbar_bottom, |view| view.top(px(titlebar_h + TOOLBAR_MARGIN)))
+                    .left(px(toolbar_margin))
+                    .right(px(toolbar_margin))
+                    .when(!self.toolbar_bottom, |view| view.top(px(titlebar_h + toolbar_margin)))
                     .when(self.toolbar_bottom, |view| view.bottom(px(TOOLBAR_MARGIN)))
                     .flex()
                     .flex_col()
                     .items_center()
-                    .gap(px(6.))
+                    .when(in_overlay, |view| view.gap(px(6.)))
                     .child(self.render_tools(cx).occlude())
                     .child(self.render_options(view_state, cx).occlude())
                     .children(self.color_picker.as_ref().map(|(picker, _)| {
-                        toolbar::pill(cx).w(px(240.)).p_2().occlude().child(
+                        toolbar::pill(cx)
+                            .when(!in_overlay, |view| view.mt_2())
+                            .w(px(240.))
+                            .p_2()
+                            .occlude().child(
                             div().w_full().child(picker.clone()),
                         )
                     }))
                     .children(self.notice().map(|notice| {
-                        crate::selection::chip(cx).id("editor-notice").py_1().child(tr(notice))
+                        crate::selection::chip(cx)
+                            .id("editor-notice")
+                            .when(!in_overlay, |view| view.mt_2())
+                            .py_1().child(tr(notice))
                     })),
             )))
             .when(in_overlay && !moving && !picking && self.text_draft.is_none(), |view| {
@@ -4660,6 +4670,51 @@ mod tests {
         assert_eq!(edits.orientation.turns, 1);
         edits.reset();
         assert_eq!(edits.orientation, BaseOrientation::default());
+    }
+
+    #[gpui::test]
+    fn a_window_keeps_tools_and_outputs_in_a_bar_above_the_image(cx: &mut gpui::TestAppContext) {
+        use crate::ui::test::TestWindowExt as _;
+        use crate::window::OpenKitWindow as _;
+        let source = orientation_fixture(300, 200);
+        let handle = cx.update(|cx| {
+            cx.open_kit_window(crate::window::app_window_options("Edit a copy"), |window, cx| {
+                let owner = cx.new(|cx| CaptureWorkspace::isolated_ui(window, cx));
+                cx.new(|cx| {
+                    RedactionEditor::new(
+                        source.clone(),
+                        crate::render_frame(&source),
+                        owner.downgrade(),
+                        EditorOrigin::Image,
+                        false,
+                        window,
+                        cx,
+                    )
+                })
+            })
+            .unwrap()
+        });
+        for (width, height) in [(1060., 760.), (760., 400.)] {
+            cx.simulate_window_resize(handle.into(), gpui::size(px(width), px(height)));
+            // The first frame measures the rows, the next one makes room for them.
+            for _ in 0..2 {
+                cx.update_window(handle.into(), |_, window, cx| window.render_frame(cx)).unwrap();
+                cx.run_until_parked();
+            }
+            cx.update_window(handle.into(), |_, window, cx| {
+                window.render_frame(cx);
+                let bounds = |id: &'static str| window.find(id).bounds();
+                let (tool, copy) = (bounds("tool-arrow"), bounds("export-copy-only"));
+                assert!(copy.right() <= px(width) && copy.right() > px(width - 30.));
+                assert!(copy.left() > bounds("export-upload").right());
+                assert!(tool.right() < bounds("export-upload").left());
+                let image = bounds("editor-image-area");
+                assert!(copy.bottom() < image.top(), "{copy:?} {image:?}");
+                assert!(image.bottom() <= bounds("zoom-fit").top());
+                assert!(bounds("zoom-fit").bottom() <= px(height));
+            })
+            .unwrap();
+        }
     }
 
     #[gpui::test]

@@ -1,5 +1,7 @@
 //! Workspace presentation; jobs, persistence and pixels belong to the controller.
+mod capture_bar;
 mod color_picker;
+pub(crate) use part::Parts;
 pub(crate) use color_picker::{ColorPicked, ColorPicker};
 mod commands;
 #[cfg(target_os = "windows")]
@@ -13,6 +15,7 @@ pub(super) use library::{LibraryGrid, MAX_HISTORY_ENTRIES};
 #[cfg(target_os = "windows")]
 pub(crate) use library::{clock, file_size};
 mod nav;
+mod part;
 mod settings;
 mod shortcuts;
 mod storage_form;
@@ -215,6 +218,12 @@ pub(super) fn exact_region_request(
         })
 }
 
+fn page_padding(window: &Window, cx: &App) -> f32 {
+    let theme = theme::current(cx);
+    let dense = theme.classic || theme.workbench;
+    if dense || window.viewport_size().width < px(820.) { 16. } else { 24. }
+}
+
 impl Render for CaptureWorkspace {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.updates_on_screen(window, cx);
@@ -287,13 +296,7 @@ impl Render for CaptureWorkspace {
         }
         if self.page == ControlPage::Settings {
             if !self.settings_loading && self.capture_delay_input.is_none() {
-                self.capture_delay_input = Some(cx.new(|cx| {
-                    crate::ui::InputState::new(window, cx)
-                        .default_value(self.capture_delay_seconds.to_string())
-                        .validate(|value, _| {
-                            value.len() <= 2 && value.bytes().all(|byte| byte.is_ascii_digit())
-                        })
-                }));
+                self.capture_delay_input = Some(self.number_field(self.capture_delay_seconds, 2, window, cx));
             }
         } else {
             self.capture_delay_input = None;
@@ -339,13 +342,7 @@ impl Render for CaptureWorkspace {
             && !self.settings_loading
             && self.jpeg_quality_input.is_none()
         {
-            self.jpeg_quality_input = Some(cx.new(|cx| {
-                crate::ui::InputState::new(window, cx)
-                    .default_value(self.jpeg_quality.to_string())
-                    .validate(|value, _| {
-                        value.len() <= 3 && value.bytes().all(|byte| byte.is_ascii_digit())
-                    })
-            }));
+            self.jpeg_quality_input = Some(self.number_field(self.jpeg_quality, 3, window, cx));
         }
         if self.page != ControlPage::Settings {
             self.jpeg_quality_input = None;
@@ -430,7 +427,6 @@ impl Render for CaptureWorkspace {
             });
             self.focus_guard = Some((window_id, guard));
         }
-        let theme = crate::theme::current(cx);
         let colors = cx.theme().colors;
         let busy = self.busy();
         let unavailable = self.work_blocked();
@@ -445,48 +441,21 @@ impl Render for CaptureWorkspace {
             &self.clipboard_status,
             &self.save_status,
         ]);
-        let compact = window.viewport_size().width < px(820.);
-        let dense = theme.classic || theme.workbench;
-        let padding = if dense { 12. } else if compact { 16. } else { 24. };
+        let padding = page_padding(window, cx);
+        if self.parts.is_none() {
+            self.parts = Some(part::Parts::new(cx));
+        }
         let page = Page {
             busy,
             unavailable,
             width: f32::from(window.viewport_size().width) - NAV_WIDTH - padding * 2.,
         };
+        // A low window needs the room for the images. Another size is drawn anew anyway: the
+        // bounds of the tiles change with it.
+        self.tile_room = (page.width, window.viewport_size().height < px(620.));
         if self.page == ControlPage::History {
             self.prepare_library_grid(page.width, cx);
         }
-        // The library scrolls its own list.
-        let fixed = self.page == ControlPage::History;
-        let shown = match self.page {
-            ControlPage::Uploads => Some(self.render_uploads(cx)),
-            ControlPage::Sources => Some(self.render_sources(page, cx)),
-            ControlPage::History => Some(self.render_library(page, cx)),
-            // The settings have their own navigation and fill the window.
-            ControlPage::Settings => None,
-        };
-        let content = shown.map(|shown| {
-            let content = div()
-                .flex()
-                .flex_col()
-                .gap_4()
-                .when(dense, |content| content.gap_2())
-                .p(px(padding))
-                .when(fixed, |content| content.size_full().pb_0())
-                .children(self.render_running_work(cx))
-                .child(shown);
-            let area = div()
-                .id("control-content")
-                .flex_1()
-                .min_w_0()
-                .min_h_0()
-                .h_full();
-            if fixed {
-                area.child(content).into_any_element()
-            } else {
-                area.overflow_y_scrollbar().child(content).into_any_element()
-            }
-        });
         let drop_owner = cx.entity().downgrade();
         div()
             .id("capture-home")
@@ -534,15 +503,26 @@ impl Render for CaptureWorkspace {
             .on_action(cx.listener(|this, _: &ShowSettings, window, cx| { window.focus(&this.focus_handle, cx); this.show_page(ControlPage::Settings, cx); }))
             .on_action(|_: &Quit, _, cx| cx.defer(close_application))
             .child(self.render_window_titlebar(cx))
-            .child(match content {
-                None => self.render_settings(page, cx).into_any_element(),
-                Some(content) => div()
+            .child(match self.page {
+                // The settings have their own navigation and fill the window.
+                ControlPage::Settings => self.render_settings(page_padding(window, cx), cx).into_any_element(),
+                _ => div()
                     .flex()
                     .flex_1()
                     .min_h_0()
                     .min_w_0()
-                    .child(self.render_nav(cx))
-                    .child(content)
+                    .children(self.parts.as_ref().map(|parts| {
+                        let size = gpui::StyleRefinement::default()
+                            .flex_none()
+                            .w(px(NAV_WIDTH))
+                            .h_full();
+                        part::show(&parts.nav, size, window)
+                    }))
+                    .children(self.parts.as_ref().map(|parts| {
+                        let size =
+                            gpui::StyleRefinement::default().flex_1().min_w_0().min_h_0().h_full();
+                        part::show(&parts.page, size, window)
+                    }))
                     .into_any_element(),
             })
             .child(self.render_status(cx))
@@ -550,6 +530,47 @@ impl Render for CaptureWorkspace {
 }
 
 impl CaptureWorkspace {
+    /// Everything beside the left column; the settings have a frame of their own.
+    fn render_page(&self, window: &Window, cx: &mut Context<Self>) -> gpui::AnyElement {
+        let theme = theme::current(cx);
+        let dense = theme.classic || theme.workbench;
+        let padding = page_padding(window, cx);
+        let page =
+            Page { busy: self.busy(), unavailable: self.work_blocked(), width: self.tile_room.0 };
+        // The library scrolls its own list.
+        let fixed = self.page == ControlPage::History;
+        let shown = match self.page {
+            ControlPage::Uploads => Some(self.render_uploads(cx)),
+            ControlPage::Sources => Some(self.render_sources(page, cx)),
+            ControlPage::History => Some(self.render_library(page, cx)),
+            ControlPage::Settings => None,
+        };
+        let content = shown.map(|shown| {
+            let content = div()
+                .flex()
+                .flex_col()
+                .gap_4()
+                .when(dense, |content| content.gap_3())
+                .p(px(padding))
+                .when(fixed, |content| content.size_full().pb_0())
+                .child(self.render_capture_bar(page, window, cx))
+                .children(self.render_running_work(cx))
+                .child(shown);
+            let area = div()
+                .id("control-content")
+                .flex_1()
+                .min_w_0()
+                .min_h_0()
+                .h_full();
+            if fixed {
+                area.child(content).into_any_element()
+            } else {
+                area.overflow_y_scrollbar().child(content).into_any_element()
+            }
+        });
+        content.unwrap_or_else(|| gpui::Empty.into_any_element())
+    }
+
     fn busy(&self) -> bool {
         self.copying || self.saving || self.busy_apart_from_outputs()
     }
@@ -576,6 +597,31 @@ impl CaptureWorkspace {
     /// No new edit can start right now.
     fn work_blocked(&self) -> bool {
         self.busy() || self.output_directory.is_none()
+    }
+
+    /// A number that is saved with Enter or when the field is left.
+    fn number_field(
+        &self,
+        value: u8,
+        digits: usize,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> gpui::Entity<crate::ui::InputState> {
+        use crate::ui::InputEvent;
+        let input = cx.new(|cx| {
+            crate::ui::InputState::new(window, cx)
+                .default_value(value.to_string())
+                .validate(move |value, _| {
+                    value.len() <= digits && value.bytes().all(|byte| byte.is_ascii_digit())
+                })
+        });
+        cx.subscribe(&input, |this, _, event: &InputEvent, cx| {
+            if matches!(event, InputEvent::PressEnter { .. } | InputEvent::Blur) {
+                this.save_typed_numbers(cx);
+            }
+        })
+        .detach();
+        input
     }
 
     /// Way back from a secondary page.
@@ -658,10 +704,11 @@ impl CaptureWorkspace {
     }
 
     fn render_window_titlebar(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        const SEARCH: f32 = 270.;
         let colors = cx.theme().colors;
         let workbench = crate::theme::current(cx).workbench;
         TitleBar::new()
-            .when(workbench, |bar| bar.h(px(33.)).bg(colors.title_bar))
+            .when(workbench, |bar| bar.h(px(crate::ui::tokens::WORKBENCH_BAR)).bg(colors.title_bar))
             .child(
                 div()
                     .flex()
@@ -690,40 +737,43 @@ impl CaptureWorkspace {
                             .aria_label(tr(page_title(self.page)))
                             .child(tr(page_title(self.page))),
                     )
-                    // Occluded, or the drag area below would turn the click into a window move.
-                    .child(div().flex_none().occlude().child(
-                        Button::new("search-commands")
+            )
+            // Keeps the title and the button beside it away from the search.
+            .child(div().flex_none().w(px(SEARCH)))
+            .middle(
+                Button::new("search-commands")
+                    .small()
+                    .w(px(SEARCH))
+                    .border_color(gpui::transparent_black())
+                    .accessibility_label(tr("Search commands"))
+                    .tooltip(tr("Find any command by name"))
+                    .child(
+                        div()
+                            .w_full()
+                            .flex()
+                            .items_center()
+                            .gap_2()
+                            .text_color(colors.muted_foreground)
+                            .child(ui_icon(cx, "search-commands", 14.))
+                            .child(div().flex_1().child(tr("Search commands")))
+                            .child(key_hint("k", cx)),
+                    )
+                    .on_click(cx.listener(|this, _, window, cx| {
+                        this.open_palette(PaletteMode::Commands, window, cx)
+                    })),
+            )
+            .child(
+                div().flex_1().flex().justify_end().child(
+                    div().flex_none().occlude().child(
+                        Button::new("report-bug")
                             .ghost()
                             .small()
-                            .when(workbench, |button| button.xsmall())
-                            .accessibility_label(tr("Search commands"))
-                            .tooltip(tr("Find any command by name"))
-                            .child(
-                                div()
-                                    .flex()
-                                    .items_center()
-                                    .gap_2()
-                                    .text_color(colors.muted_foreground)
-                                    .child(ui_icon(cx, "search-commands", 14.))
-                                    .child(tr("Search commands"))
-                                    .child(key_hint("k", cx)),
-                            )
-                            .on_click(cx.listener(|this, _, window, cx| {
-                                this.open_palette(PaletteMode::Commands, window, cx)
-                            })),
-                    ))
-                    .child(
-                        div().flex_none().occlude().child(
-                            Button::new("report-bug")
-                                .ghost()
-                                .small()
-                                .when(workbench, |button| button.xsmall())
-                                .icon(ui_icon(cx, "report-bug", 14.))
-                                .accessibility_label(tr("Report a bug"))
-                                .tooltip(tr("Report a bug on GitHub"))
-                                .on_click(|_, _, cx| cx.open_url(&app_core::issues_page())),
-                        ),
+                            .icon(ui_icon(cx, "report-bug", 14.))
+                            .accessibility_label(tr("Report a bug"))
+                            .tooltip(tr("Report a bug on GitHub"))
+                            .on_click(|_, _, cx| cx.open_url(&app_core::issues_page())),
                     ),
+                ),
             )
     }
 
@@ -752,22 +802,23 @@ impl CaptureWorkspace {
                     bar.left(div().flex().flex_none().items_center().gap_1().children(updates))
                 })
                 .when(working, |bar| {
-                    bar.left(ui_icon(cx, "working", 12.).text_color(cx.theme().foreground))
+                    bar.right(ui_icon(cx, "working", 12.).text_color(cx.theme().foreground))
                 })
-                .child(
+                .right(
                     div()
                         .id("status-message")
                         .test_support()
-                        .flex_1()
                         .min_w_0()
                         .text_ellipsis()
                         .aria_label(message.clone())
                         .child(message),
                 )
+                .right(div().flex_none().w(px(1.)).h(px(12.)).bg(cx.theme().border))
                 .right(
                     div()
                         .id("status-folder")
                         .test_support()
+                        .flex_none()
                         .max_w(px(320.))
                         .text_ellipsis()
                         .aria_label(folder.clone())
@@ -879,8 +930,7 @@ fn quiet_button(
 ) -> Button {
     Button::new(id)
         .ghost()
-        .when(theme::current(cx).workbench, |button| button.xsmall())
-        .when(!theme::current(cx).workbench, |button| button.small())
+        .small()
         .label(tr(label))
         .disabled(disabled)
         .selected(selected)
@@ -924,7 +974,7 @@ pub(super) fn capture_button(
 }
 
 pub(super) fn ui_button(
-    cx: &App,
+    _: &App,
     id: &'static str,
     label: &'static str,
     disabled: bool,
@@ -932,8 +982,7 @@ pub(super) fn ui_button(
     on_click: impl Fn(&gpui::ClickEvent, &mut Window, &mut App) + 'static,
 ) -> Button {
     Button::new(id)
-        .when(theme::current(cx).workbench, |button| button.xsmall())
-        .when(!theme::current(cx).workbench, |button| button.small())
+        .small()
         .label(tr(label))
         .disabled(disabled)
         .when(accented, |button| button.primary())

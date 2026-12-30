@@ -2,7 +2,7 @@
 
 1. Start the app. Its window opens and an icon appears next to the clock, possibly under the hidden icons.
 2. Press `Ctrl+Shift+E`. The screen freezes.
-3. Drag over the area you want, or click a window. The picture is copied and saved unless you change **After capture** in the left column.
+3. Drag over the area you want, or click a window. The picture is copied and saved unless you change **After capture** below the capture buttons.
 
 To annotate, take a tool from the bar, draw, then choose the area with **Select area** (`C`). The picture is finished in the same way. Or hold `Ctrl` while releasing the mouse: the area stays open, and you finish with **Copy**, **Save** or **Upload**.
 
@@ -25,4 +25,4 @@ The icon shows what the app is doing. Hover over it to read the same as text.
 | Double click | Opens the window |
 | Right click | Menu |
 
-**Settings → General → Start and quit** starts the app when you sign in. It then shows only the tray icon.
+**Settings → General → Language and start** starts the app when you sign in. It then shows only the tray icon.

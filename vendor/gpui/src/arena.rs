@@ -97,7 +97,8 @@ impl Arena {
     pub fn new(chunk_size: usize) -> Self {
         let chunk_size = NonZeroUsize::try_from(chunk_size).unwrap();
         Self {
-            chunks: vec![Chunk::new(chunk_size)],
+            // The first chunk comes with the first element: a process without a window needs none.
+            chunks: Vec::new(),
             elements: Vec::new(),
             valid: Rc::new(Cell::new(true)),
             current_chunk_index: 0,
@@ -147,12 +148,21 @@ impl Arena {
         }
     }
 
+    /// Clears the arena and gives its chunks back, unless a scope is still active.
+    pub fn release(&mut self) {
+        if self.scope_depth == 0 {
+            self.force_clear();
+            self.chunks = Vec::new();
+            self.elements = Vec::new();
+        }
+    }
+
     fn force_clear(&mut self) {
         self.valid.set(false);
         self.valid = Rc::new(Cell::new(true));
         self.elements.clear();
-        for chunk_index in 0..=self.current_chunk_index {
-            self.chunks[chunk_index].reset();
+        for chunk in self.chunks.iter_mut().take(self.current_chunk_index + 1) {
+            chunk.reset();
         }
         self.current_chunk_index = 0;
     }
@@ -172,8 +182,8 @@ impl Arena {
         }
 
         let layout = alloc::Layout::new::<T>();
-        let current_chunk = &mut self.chunks[self.current_chunk_index];
-        let ptr = if let Some(ptr) = current_chunk.allocate(layout) {
+        let current_chunk = self.chunks.get_mut(self.current_chunk_index);
+        let ptr = if let Some(ptr) = current_chunk.and_then(|chunk| chunk.allocate(layout)) {
             ptr.as_ptr()
         } else {
             self.allocate_next_chunk(layout)
@@ -193,7 +203,9 @@ impl Arena {
 
     #[inline(never)]
     fn allocate_next_chunk(&mut self, layout: alloc::Layout) -> *mut u8 {
-        self.current_chunk_index += 1;
+        if !self.chunks.is_empty() {
+            self.current_chunk_index += 1;
+        }
         if self.current_chunk_index >= self.chunks.len() {
             self.chunks.push(Chunk::new(self.chunk_size));
             assert_eq!(self.current_chunk_index, self.chunks.len() - 1);
@@ -309,6 +321,28 @@ mod tests {
         arena.alloc(|| 4u32);
 
         assert_eq!(arena.capacity(), 24);
+    }
+
+    #[test]
+    fn test_arena_without_elements_holds_no_memory() {
+        let mut arena = Arena::new(16);
+        assert_eq!(arena.capacity(), 0);
+        arena.clear();
+        for value in 0..5u64 {
+            assert_eq!(*arena.alloc(|| value), value);
+        }
+        assert_eq!(arena.capacity(), 48);
+
+        // A draw that is still running keeps its elements.
+        arena.begin_scope();
+        let kept = arena.alloc(|| 7u64);
+        arena.release();
+        assert_eq!(*kept, 7);
+        arena.end_scope();
+        arena.release();
+        assert!(!kept.valid.get());
+        assert_eq!(arena.capacity(), 0);
+        assert_eq!(*arena.alloc(|| 8u64), 8);
     }
 
     #[test]

@@ -479,11 +479,11 @@ impl CaptureWorkspace {
     pub(super) fn render_update_status(&self, cx: &mut Context<Self>) -> gpui::Div {
         if app_core::from_store() {
             let text = format!("Installed: {}. The Microsoft Store updates this copy.", app_core::version());
-            return row(cx, "Updates", text);
+            return row(cx, "Version", text);
         }
         row(
             cx,
-            "Updates",
+            "Version",
             format!(
                 "Installed: {}. {}",
                 app_core::version(),

@@ -436,10 +436,9 @@ fn gallery() {
                         .map_err(|e| e.to_string())?;
                         snapshot(any, &output, format!("{prefix}-1-images-scrolled.png"), cx).await?;
                         for (button, name) in [
-                            ("nav-capture", "2-menu-capture"),
+                            ("more-captures", "2-menu-capture"),
                             ("nav-upload", "2-menu-upload"),
                             ("nav-tools", "2-menu-tools"),
-                            ("nav-after-capture", "2-menu-after"),
                             ("nav-destination", "2-menu-destination"),
                             ("image-more", "2-menu-image"),
                         ] {

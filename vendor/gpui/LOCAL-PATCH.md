@@ -22,6 +22,8 @@ Every change below is still missing upstream in 0.3.0.
   has anyway. They are converted for the upload only.
 - **Windows console policy:** the manifest sets `consoleAllocationPolicy` to `detached`. From Windows 11
   24H2 on, a double-click opens no console window, while a terminal still shows the output.
+- **Element memory only while a window is open:** the arena gets its first 1 MiB block with the first
+  element and gives all of them back with the last window.
 - **Test support only:** the test platform models minimizing as Hidden and activation as Visible, with
   one coalesced callback. Fonts for the unit tests are in `test-assets`: the exact IBM Plex Sans and
   Lilex files with their SIL OFL texts. The app does not load them.

@@ -6,6 +6,9 @@
 use app_core::{CustomTheme, ThemeColors, UiTheme, mix_colors as mix};
 use gpui::{Pixels, Rems, px, rems};
 
+/// Height of the title bar of a workbench window.
+pub const WORKBENCH_BAR: f32 = 36.;
+
 /// The colors and corners of one appearance.
 #[derive(Clone, Copy)]
 #[non_exhaustive]
@@ -38,6 +41,8 @@ pub struct Palette {
     /// Selection frame and grips drawn over arbitrary screen content.
     pub capture: u32,
     pub title_bar: u32,
+    /// The column of pages and tools; it may continue the title bar.
+    pub sidebar: u32,
     pub status_bar: u32,
     pub status_border: u32,
     pub window_border: u32,
@@ -91,6 +96,7 @@ const DARK: Palette = Palette {
     text_selection: 0x303030ff,
     capture: 0x4aa8ff,
     title_bar: 0x1b1b1b,
+    sidebar: 0x1b1b1b,
     status_bar: 0x171717,
     status_border: 0x262626,
     window_border: 0x262626,
@@ -136,6 +142,7 @@ const OLDSCHOOL: Palette = Palette {
     text_selection: 0x334e70ff,
     capture: 0x97c4ff,
     title_bar: 0x282d35,
+    sidebar: 0x282d35,
     list_edge: 0x535f70,
     radius: 0.,
     panel_radius: 0.,
@@ -167,6 +174,7 @@ const CLASSIC: Palette = Palette {
     text_selection: 0x74ade83d,
     capture: 0x74ade8,
     title_bar: 0x3b414d,
+    sidebar: 0x2f343e,
     status_bar: 0x3b414d,
     status_border: 0x464b57,
     window_border: 0x464b57,
@@ -185,8 +193,8 @@ const CLASSIC: Palette = Palette {
     scrollbar_thumb: 0xc8ccd44c,
     scrollbar_thumb_hover: 0x363c46,
     overlay: 0x00000066,
-    radius: 4.,
-    panel_radius: 4.,
+    radius: 6.,
+    panel_radius: 8.,
     window_radius: 10.,
 };
 
@@ -216,6 +224,7 @@ const SHOTLET: Palette = Palette {
     text_selection: 0xf0603a3d,
     capture: 0xf0603a,
     title_bar: 0x16191e,
+    sidebar: 0x16191e,
     status_bar: 0x16191e,
     status_border: 0x2f343e,
     window_border: 0x3a404b,
@@ -366,6 +375,7 @@ impl Palette {
             // Also colors the chosen tool, so it has to stand out from panels.
             capture: accent,
             title_bar,
+            sidebar: title_bar,
             status_bar: title_bar,
             status_border: c.border,
             window_border: c.border,
@@ -493,7 +503,6 @@ pub const FOCUS_RING_WIDTH: Pixels = px(3.);
 /// They only show where something came from; none may feel like waiting.
 /// "Reduce motion" of the system switches all movement off.
 pub mod motion {
-    pub const FAST: u64 = 80;
     pub const NORMAL: u64 = 120;
     pub const SLOW: u64 = 180;
     pub const TOOLTIP: u64 = 100;

@@ -31,7 +31,6 @@ mod title_bar;
 mod toggle;
 pub mod tokens;
 mod tooltip;
-mod tree;
 mod window_border;
 
 pub use button::Button;
@@ -50,7 +49,7 @@ pub use popover::Popover;
 pub use progress::Progress;
 pub use root::WindowExt;
 pub use scroll::ScrollableElement;
-pub use settings::{SettingGroup, SettingItem, SettingPage, Settings};
+pub use settings::{CONTENT as SETTINGS_WIDTH, SettingGroup, SettingItem, SettingPage, Settings};
 #[cfg(target_os = "windows")]
 pub use slider::{Slider, SliderEvent, SliderState};
 pub use status_bar::StatusBar;

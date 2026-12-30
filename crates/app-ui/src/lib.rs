@@ -381,6 +381,9 @@ pub struct CaptureWorkspace {
     history_filter: app_core::HistoryFilter,
     history_query: String,
     flyouts: workspace::Flyouts,
+    parts: Option<workspace::Parts>,
+    /// Width of the pages and whether the window is low, for the capture tiles.
+    tile_room: (f32, bool),
     updates: workspace::Updates,
     history_search_input: Option<gpui::Entity<crate::ui::InputState>>,
     history_search_subscription: Option<gpui::Subscription>,
@@ -892,6 +895,7 @@ impl CaptureWorkspace {
             return;
         }
         self.preview_active = false;
+        self.save_typed_numbers(cx);
         self.exact_region_inputs = None;
         self.region_preset_name = None;
         self.jpeg_quality_input = None;
@@ -1247,6 +1251,8 @@ impl CaptureWorkspace {
             history_filter: app_core::HistoryFilter::All,
             history_query: String::new(),
             flyouts: Default::default(),
+            parts: None,
+            tile_room: Default::default(),
             updates: workspace::Updates::new(
                 native_services
                     && !app_core::from_store()
@@ -2381,6 +2387,7 @@ impl CaptureWorkspace {
         {
             return;
         }
+        self.save_typed_numbers(cx);
         self.hide_history(cx);
         self.hide_upload_history(cx);
         self.flyouts = Default::default();
@@ -3292,6 +3299,23 @@ impl CaptureWorkspace {
 
     fn start_delayed_region(&mut self, cx: &mut Context<Self>) {
         self.start_delayed_capture(DelayedCapture::Region, cx);
+    }
+
+    /// Saves numbers in the settings that differ from the ones in use.
+    fn save_typed_numbers(&mut self, cx: &mut Context<Self>) {
+        let changed = |input: &Option<gpui::Entity<crate::ui::InputState>>, current: u8| {
+            input
+                .as_ref()
+                .is_some_and(|input| input.read(cx).value() != current.to_string().as_str())
+        };
+        let delay = changed(&self.capture_delay_input, self.capture_delay_seconds);
+        let quality = changed(&self.jpeg_quality_input, self.jpeg_quality);
+        if delay {
+            self.apply_capture_delay(cx);
+        }
+        if quality {
+            self.save_jpeg_quality(cx);
+        }
     }
 
     fn apply_capture_delay(&mut self, cx: &mut Context<Self>) {
@@ -5915,8 +5939,7 @@ impl CaptureWorkspace {
     }
 
     fn choose_upload_task_default(&mut self, task: usize, selected: usize, cx: &mut Context<Self>) {
-        if self.page != ControlPage::Settings
-            || self.settings_loading
+        if self.settings_loading
             || self.settings_saving
             || self.quitting
             || self.upload_config_loading
@@ -5948,8 +5971,7 @@ impl CaptureWorkspace {
         let filename_template = self.filename_template.clone();
         let strip_metadata_on_upload = self.strip_metadata_on_upload;
         let preferences = self.preferences.clone();
-        if self.page != ControlPage::Settings
-            || self.settings_loading
+        if self.settings_loading
             || self.settings_saving
             || self.quitting
             || self.upload_config_loading
@@ -6016,8 +6038,7 @@ impl CaptureWorkspace {
     }
 
     fn choose_output_task_profile(&mut self, task: usize, selected: usize, cx: &mut Context<Self>) {
-        if self.page != ControlPage::Settings
-            || self.settings_loading
+        if self.settings_loading
             || self.settings_saving
             || self.quitting
             || self.capturing
@@ -6057,8 +6078,7 @@ impl CaptureWorkspace {
         let filename_template = self.filename_template.clone();
         let strip_metadata_on_upload = self.strip_metadata_on_upload;
         let preferences = self.preferences.clone();
-        if self.page != ControlPage::Settings
-            || self.settings_loading
+        if self.settings_loading
             || self.settings_saving
             || self.quitting
         {

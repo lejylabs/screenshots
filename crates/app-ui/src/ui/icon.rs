@@ -4,7 +4,7 @@
 //! except the logo of the app.
 use super::{Sizable, Size};
 use gpui::{
-    App, Hsla, IntoElement, RenderOnce, SharedString, StyleRefinement, Styled, Transformation,
+    App, Hsla, IntoElement, RenderOnce, SharedString, StyleRefinement, Styled,
     Window, prelude::FluentBuilder as _, svg,
 };
 
@@ -130,7 +130,6 @@ pub struct Icon {
     style: StyleRefinement,
     color: Option<Hsla>,
     size: Option<Size>,
-    transformation: Option<Transformation>,
 }
 
 impl Icon {
@@ -140,13 +139,7 @@ impl Icon {
             style: StyleRefinement::default(),
             color: None,
             size: None,
-            transformation: None,
         }
-    }
-
-    pub fn transform(mut self, transformation: Transformation) -> Self {
-        self.transformation = Some(transformation);
-        self
     }
 
     pub(super) fn has_size(&self) -> bool {
@@ -194,6 +187,5 @@ impl RenderOnce for Icon {
                 Size::Small => icon.size_3p5(),
                 Size::Medium => icon.size_4(),
             })
-            .when_some(self.transformation, |icon, change| icon.with_transformation(change))
     }
 }

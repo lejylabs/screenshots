@@ -315,7 +315,91 @@ impl Render for ThemeDialog {
 impl CaptureWorkspace {
     pub(super) fn render_theme(&self, cx: &mut Context<Self>) -> gpui::Div {
         let blocked = self.appearance_blocked();
-        row(cx, "Theme", "").child(theme_menu(cx, &self.preferences.themes, blocked))
+        let selected = theme::selected(cx);
+        let mut shown =
+            vec![UiTheme::Classic, UiTheme::Shotlet, UiTheme::GitHubDark, UiTheme::GitHubLight];
+        if !shown.contains(&selected) {
+            shown.insert(0, selected);
+        }
+        let tiles: Vec<_> =
+            shown.into_iter().map(|choice| self.theme_tile(choice, blocked, cx)).collect();
+        div()
+            .flex()
+            .flex_col()
+            .gap_4()
+            .child(div().ml(px(-4.)).flex().flex_wrap().gap_3().children(tiles))
+            .child(
+                row(cx, "Theme", "More dark and light themes, and your own.")
+                    .child(theme_menu(cx, &self.preferences.themes, blocked)),
+            )
+    }
+
+    /// An appearance as a small window in its own colors.
+    fn theme_tile(
+        &self,
+        choice: UiTheme,
+        disabled: bool,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement + use<> {
+        let palette = crate::ui::tokens::palette(choice, &self.preferences.themes);
+        let chosen = theme::selected(cx) == choice;
+        let colors = cx.theme().colors;
+        let corner = px(theme::current(cx).panel_radius);
+        let own = self.preferences.themes.iter().find(|own| UiTheme::Custom(own.id) == choice);
+        let name =
+            own.map_or_else(|| built_in_name(choice), |own| gpui::SharedString::from(own.name.clone()));
+        let id = choice.label().map_or_else(|| "theme-own".into(), |label| format!("theme-{label}"));
+        let line = |width: f32, height: f32, color: u32| {
+            div().w(px(width)).h(px(height)).rounded(px(2.)).bg(rgb(color))
+        };
+        Button::new(gpui::SharedString::from(id))
+            .ghost()
+            .h_auto()
+            .p_1()
+            .disabled(disabled)
+            .toggled(chosen)
+            .accessibility_label(name.clone())
+            .on_click(cx.listener(move |this, _, _, cx| this.choose_theme(choice, cx)))
+            .child(
+                div()
+                    .w(px(128.))
+                    .flex()
+                    .flex_col()
+                    .gap_1()
+                    .child(
+                        div()
+                            .h(px(72.))
+                            .rounded(corner)
+                            .overflow_hidden()
+                            .border_2()
+                            .border_color(if chosen { colors.ring } else { colors.border })
+                            .bg(rgb(palette.background))
+                            .flex()
+                            .child(
+                                div()
+                                    .w(px(34.))
+                                    .h_full()
+                                    .rounded_l(corner - px(2.))
+                                    .bg(rgb(palette.sidebar)),
+                            )
+                            .child(
+                                div()
+                                    .p_2()
+                                    .flex()
+                                    .flex_col()
+                                    .gap_2()
+                                    .child(line(38., 8., palette.accent))
+                                    .child(line(62., 22., palette.border)),
+                            ),
+                    )
+                    .child(
+                        div()
+                            .text_sm()
+                            .text_ellipsis()
+                            .when(!chosen, |name| name.text_color(colors.muted_foreground))
+                            .child(name),
+                    ),
+            )
     }
 
     pub(super) fn render_own_themes(&self, cx: &mut Context<Self>) -> gpui::Div {

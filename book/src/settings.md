@@ -9,7 +9,7 @@
 
 Copies from before the app was called Shotlet keep using `lejylabs\screenshots` in both places.
 
-**Settings → System → Backup** exports and imports settings, without destinations, history, pictures or logins. An import never turns on automatic uploads; do that yourself afterwards if you want them.
+**Settings → System → Settings file** exports and imports settings, without destinations, history, pictures or logins. An import never turns on automatic uploads; do that yourself afterwards if you want them.
 
 | Settings page | What you find there |
 | --- | --- |
@@ -25,7 +25,7 @@ The search field covers all pages, including the titles of rows and groups.
 
 ## File names
 
-**Settings → Files → File names** decides what new screenshots, videos and GIFs are called, for example `Screenshot 2026-12-28 21-42-05.png`. **Insert** writes a placeholder at the cursor, and the example below follows what you type. Files saved earlier keep their names.
+**Settings → Files → Folder and names** decides what new screenshots, videos and GIFs are called, for example `Screenshot 2026-12-28 21-42-05.png`. **Insert** writes a placeholder at the cursor, and the example below follows what you type. Files saved earlier keep their names.
 
 | Placeholder | Stands for |
 | --- | --- |
@@ -75,4 +75,4 @@ Only `background`, `text` and `accent` are required. A light background makes a 
 
 ## Proxy
 
-**Settings → System → Network** offers the proxy of the system, none, or your own HTTP proxy such as `proxy.example:8080`. It applies to HTTP uploads, S3 and updates. FTP and SFTP always connect directly, and a proxy with a password is not supported.
+**Settings → System → Proxy** offers the proxy of the system, none, or your own HTTP proxy such as `proxy.example:8080`. It applies to HTTP uploads, S3 and updates. FTP and SFTP always connect directly, and a proxy with a password is not supported.

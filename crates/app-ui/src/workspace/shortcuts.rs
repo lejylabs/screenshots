@@ -349,7 +349,7 @@ impl CaptureWorkspace {
                         },
                     )))
                     .child(self.render_shortcut_field(task, disabled, cx))
-                    .child(div().w(px(150.)).when(with_output, |cell| {
+                    .child(div().w(px(super::settings::OUTPUT_COLUMN)).when(with_output, |cell| {
                         cell.child(choice_menu(
                             cx,
                             ("extra-shortcut-output", index),
@@ -369,7 +369,8 @@ impl CaptureWorkspace {
                             },
                         ))
                     }))
-                    .child(div().w(px(110.)).when(with_output, |cell| {
+                    // Together with the button after it as wide as the last column.
+                    .child(div().w(px(super::settings::LAST_COLUMN - 32.)).when(with_output, |cell| {
                         cell.child(
                             crate::ui::Checkbox::new(("extra-shortcut-upload", index))
                                 .label(tr("Upload"))
