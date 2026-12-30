@@ -1,15 +1,13 @@
 ---
 import favicon from "../../../book/theme/favicon.svg?url";
 import "../styles/site.css";
-import { home, type Lang } from "../texts";
 
-type Props = { title: string; description: string; lang?: Lang; index?: boolean };
-const { title, description, lang = "en", index = false } = Astro.props as Props;
-const address = (of: Lang) => new URL(home[of], Astro.site);
+type Props = { title: string; description: string; index?: boolean };
+const { title, description, index = false } = Astro.props as Props;
 ---
 
 <!doctype html>
-<html lang={lang}>
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -20,13 +18,10 @@ const address = (of: Lang) => new URL(home[of], Astro.site);
     {
       index ? (
         <>
-          <link rel="canonical" href={address(lang)} />
-          <link rel="alternate" hreflang="en" href={address("en")} />
-          <link rel="alternate" hreflang="de" href={address("de")} />
-          <link rel="alternate" hreflang="x-default" href={address("en")} />
+          <link rel="canonical" href={Astro.site} />
           <meta property="og:type" content="website" />
           <meta property="og:site_name" content="Shotlet" />
-          <meta property="og:url" content={address(lang)} />
+          <meta property="og:url" content={Astro.site} />
           <meta property="og:title" content={title} />
           <meta property="og:description" content={description} />
           <meta property="og:image" content={new URL("/social.png", Astro.site)} />

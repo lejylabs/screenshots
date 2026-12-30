@@ -1,13 +1,12 @@
 const repo = "https://github.com/lejylabs/shotlet";
 
-export const en = {
+export const texts = {
   title: "Shotlet: fast, open-source screenshots for Windows",
   description: "Capture, annotate, copy and share screenshots on Windows. Free, open source, without an account or telemetry.",
   skip: "Skip to content",
   menu: "Main",
   guide: "Guide",
   download: "Download",
-  other: "Deutsch",
   hero: "Screenshots, ready to paste.",
   lead: "Freeze the screen, choose an area, mark it up, paste it. Shotlet is a small, fast and open-source screenshot tool for Windows.",
   get: "Download for Windows",
@@ -73,8 +72,6 @@ export const en = {
   ],
 
   keysTitle: "Three shortcuts, from anywhere",
-  ctrl: "Ctrl",
-  shift: "Shift",
   keys: [
     ["E", "Choose an area or window", "Hold Ctrl while releasing to annotate it"],
     ["R", "Quick region", "The same, with its own setting for what happens next"],
@@ -124,13 +121,4 @@ export const en = {
     ["Good to know", "Shotlet is young: usable every day on Windows, with rough edges."],
   ],
 
-  footer: {
-    legal: "Legal",
-    imprint: ["/imprint", "Imprint"],
-    privacy: ["/privacy", "Privacy"],
-    project: "Project",
-    changelog: "Changelog",
-    problem: "Report a problem",
-    support: "Support on Ko-fi",
-  },
 };

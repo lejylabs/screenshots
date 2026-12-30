@@ -12,13 +12,9 @@ await Promise.all(
   [
     ["shotlet-10-frozen-annotate", null, "../book/src/images/capture"],
     ["shotlet-1-images", whole, "../book/src/images/library"],
-    ["de-shotlet-1-images", whole, `${app}/library-de`],
-    ["shotlet-2-style", { left: 222, top: 76, width: 632, height: 524 }, `${app}/style-en`],
-    ["de-shotlet-2-style", { left: 222, top: 76, width: 632, height: 465 }, `${app}/style-de`],
-    ["shotlet-2-cut", trim, `${app}/trim-en`],
-    ["de-shotlet-2-cut", trim, `${app}/trim-de`],
-    ["shotlet-5-storage-s3", form, `${app}/upload-en`],
-    ["de-shotlet-5-storage-s3", form, `${app}/upload-de`],
+    ["shotlet-2-style", { left: 222, top: 76, width: 632, height: 524 }, `${app}/style`],
+    ["shotlet-2-cut", trim, `${app}/trim`],
+    ["shotlet-5-storage-s3", form, `${app}/upload`],
   ].map(async ([from, area, to]) => {
     const picture = sharp(`${gallery}/${from}.png`).removeAlpha();
     if (area) picture.extract(area);

@@ -1,9 +1,9 @@
 ---
 import scene from "../assets/scene.svg?url";
-import type { Texts } from "../texts";
+import { texts } from "../texts";
 import Icon from "./Icon.astro";
 
-const { text } = Astro.props as { text: Texts["demo"] };
+const text = texts.demo;
 
 const tools = [
   ["rect", text.rect, "square"],

@@ -1,20 +1,16 @@
 ---
-import { texts, type Lang } from "../texts";
-
-const { lang = "en" } = Astro.props as { lang?: Lang };
-const t = texts[lang].footer;
 const repo = "https://github.com/lejylabs/shotlet";
 ---
 
 <footer class="wrap bottom">
-  <nav aria-label={t.legal}>
-    <a href={t.imprint[0]}>{t.imprint[1]}</a>
-    <a href={t.privacy[0]}>{t.privacy[1]}</a>
+  <nav aria-label="Legal">
+    <a href="/imprint">Imprint</a>
+    <a href="/privacy">Privacy</a>
     <a href={`${repo}/blob/main/LICENSE`}>GPL-3.0-or-later</a>
   </nav>
-  <nav aria-label={t.project}>
-    <a href="/guide/changelog" hreflang="en">{t.changelog}</a>
-    <a href={`${repo}/issues`}>{t.problem}</a>
-    <a href="https://ko-fi.com/lejy">{t.support}</a>
+  <nav aria-label="Project">
+    <a href="/guide/changelog">Changelog</a>
+    <a href={`${repo}/issues`}>Report a problem</a>
+    <a href="https://ko-fi.com/lejy">Support on Ko-fi</a>
   </nav>
 </footer>
