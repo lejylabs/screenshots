@@ -2,13 +2,13 @@
 
 > **Simple for beginners. Powerful for professionals.**
 
-**Status (2026-12-27):** Windows is in public alpha (0.1.0-alpha). Linux and macOS build and pass the automated tests but lack native acceptance. This plan sets direction, architecture and gates; the budgets in the performance contract are acceptance targets, not measurements. Current measurements are in [the guide](book/src/performance.md), open work and acceptance checks in [the archived checklist](docs/archive/non-ui-status.md#remaining-implementation). Dated implementation notes moved to [the plan log](docs/archive/plan-log.md).
+**Status (2026-12-30):** Windows is released as an early version for everyday use. Linux packages for x64 are released and macOS for Apple Silicon is a preview; both pass the automated tests but lack native acceptance. This plan sets direction, architecture and gates; the budgets in the performance contract are acceptance targets, not measurements. Current measurements are in [the guide](book/src/performance.md), open work and acceptance checks in [the archived checklist](docs/archive/non-ui-status.md#remaining-implementation). Dated implementation notes moved to [the plan log](docs/archive/plan-log.md).
 
 ## Standing product decisions
 
 - Independent native workbench with a compact command column and a separate workspace. Classic is the default appearance; Dark and Oldschool remain available.
-- Keep all appearances consistent through main window, editor and text input. UI colors live in `crates/app-ui/src/theme.rs`; annotation colors are document data.
-- All app-owned UI is English. Native dialogs follow the operating system.
+- Keep all appearances consistent through main window, editor and text input. UI colors live in `crates/app-ui/src/ui/tokens.rs`; annotation colors are document data.
+- App-owned UI is written in English and translated where it is shown; German can be chosen. Native dialogs follow the operating system.
 - Every editing tool is available before final output in the frozen overlay as well as in the standalone editor. Never save, copy or upload an unedited source implicitly.
 - Raw performance is mandatory; see `AGENTS.md` and the performance contract.
 - Prefer complete, practical progress with focused checks over repeated broad benchmarks.
@@ -1513,7 +1513,7 @@ These sources inform the contracts above; benchmark budgets are project requirem
 
 - [Cargo: manifests versus lockfiles](https://doc.rust-lang.org/cargo/guide/cargo-toml-vs-cargo-lock.html) — freezing resolved dependencies for release inputs.
 - [XDG Screenshot portal](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.Screenshot.html) — versioned target capabilities and the older interactive hint.
-- [Upstream GPUI layer-shell example](https://github.com/zed-industries/zed/blob/main/crates/gpui/examples/layer_shell.rs) — confirms that a blanket claim of no GPUI layer-shell support is obsolete; the pinned snapshots expose the corresponding API. Runtime validation remains necessary. Do not copy the example's timer-driven clock redraw into an idle capture application.
+- [Upstream GPUI layer-shell example](https://github.com/zed-industries/gpui/blob/531fd5df2f7fb9c6f8406f885c5254dfa5755ba9/crates/gpui/examples/layer_shell.rs) — confirms that a blanket claim of no GPUI layer-shell support is obsolete; the pinned snapshots expose the corresponding API. Runtime validation remains necessary. Do not copy the example's timer-driven clock redraw into an idle capture application.
 - [SQLite WAL](https://www.sqlite.org/wal.html) and [atomic commit](https://www.sqlite.org/atomiccommit.html) — local-filesystem constraints and database durability; not a transaction across external PNG files.
 - [tiny-skia API](https://docs.rs/tiny-skia/0.12.0/tiny_skia/) — low-level rasterization; text layout must be designed separately.
 - [FFmpeg license and legal considerations](https://ffmpeg.org/legal.html) — obligations depend on the build and distribution.

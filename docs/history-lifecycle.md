@@ -314,5 +314,5 @@ samples and scope are in `target/verification/history-lifecycle-transfer-cost.js
 Native contracts: [Windows directory case sensitivity](https://learn.microsoft.com/en-us/windows/wsl/case-sensitivity),
 [Apple rename API](https://github.com/apple-oss-distributions/xnu/blob/main/bsd/sys/stdio.h),
 [Windows moves](https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-movefileexw),
-[Windows identity](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-getfileinformationbyhandleex),
+[Windows identity](https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-getfileinformationbyhandleex),
 [Windows flushing](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-flushfilebuffers).

@@ -1,6 +1,6 @@
 # Documentation
 
-The [guide](https://lejylabs.github.io/shotlet/) explains how to use the app; its source is in [`book/`](../book/src/SUMMARY.md). Everything below is technical reference: many documents describe the exact contract of one function, including limits and the checks at the date they name. `shotlet --help` lists all commands.
+The [guide](https://shotlet.net/guide/) explains how to use the app; its source is in [`book/`](../book/src/SUMMARY.md). Everything below is technical reference: many documents describe the exact contract of one function, including limits and the checks at the date they name. `shotlet --help` lists all commands.
 
 ## Using the app
 
@@ -31,6 +31,7 @@ Examples for upload profiles are the `upload-destination.*` files in this folder
 ## Development
 
 - [Development guide](../book/src/development.md), [engineering rules](../AGENTS.md), [design system](../DESIGN.md), [project plan](../PLAN.md)
+- **Website:** [shotlet.net](https://shotlet.net), its source and how it is published are in [`website/`](../website/README.md)
 - **Release:** [releases and updates](releasing.md) · [packaging](packaging.md) · [signing](native-signing.md) · [desktop integration](desktop-integration.md)
 - **Dependencies:** [policy](dependency-policy.md) · [maintenance](dependency-maintenance.md)
 - **App:** [UI implementation](ui-redesign.md) · [capture lifecycle](capture-lifecycle.md) · [capture process](native-capture-isolation.md) · [saving safely](capture-save-recovery.md) · [canceling image work](image-cancellation.md) · [clipboard, import and output](clipboard-import-output.md) · [log files](file-logging.md)

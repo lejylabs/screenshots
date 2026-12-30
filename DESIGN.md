@@ -77,7 +77,7 @@ explicit typed access to the content inside that Root for native lifecycle jobs.
 
 `ui/tokens.rs` is the one place for colors, distances, text sizes, corners, control
 sizes, durations and curves. It uses plain numbers (hex colors, rem, px, milliseconds,
-`cubic-bezier`), so a website can take over the same values. `ui/theme.rs` turns the chosen palette
+`cubic-bezier`); the website reads its color themes from this file while it is built. `ui/theme.rs` turns the chosen palette
 into what GPUI draws with and hands it to `gpui-base`; `theme.rs` keeps the choice.
 Appearances and themes are app preferences; annotation colors are document data.
 The controls are set up only when a UI window is needed, preserving resident startup readiness. Optional script, speech,

@@ -9,7 +9,7 @@
 
 A fast, open-source screenshot tool for Windows: capture, annotate, copy, save and share, without an account and without anything running in the background that you did not ask for. Written in Rust with a native, GPU-drawn interface.
 
-[**Download**][releases] the app, read the [**Guide**][guide] or [report a problem][issues].
+[**Download**][releases] the app, try the capture demo on [**shotlet.net**][website], read the [**Guide**][guide] or [report a problem][issues].
 
 > **Early version.** Usable every day on Windows, but expect rough edges. The Linux and macOS packages are new: they are built and tested automatically, but have hardly been tried on real computers.
 
@@ -50,7 +50,7 @@ These work everywhere in Windows and can be changed under **Settings → Shortcu
 | `Ctrl+Shift+R` | Quick region: the same, with its own setting for what happens afterwards |
 | `Ctrl+Shift+S` | Primary display |
 
-The tray icon takes a new screenshot with one click, opens the window with a double click and shows the menu with a right click. The [guide](https://lejylabs.github.io/shotlet/shortcuts.html) lists the keys for selecting and editing.
+The tray icon takes a new screenshot with one click, opens the window with a double click and shows the menu with a right click. The [guide](https://shotlet.net/guide/shortcuts) lists the keys for selecting and editing.
 
 ## Privacy
 
@@ -100,7 +100,8 @@ Bug reports and pull requests are welcome. Please include the version from the s
 [download badge]: .github/badges/download.svg
 [releases]: https://github.com/lejylabs/shotlet/releases
 [guide badge]: .github/badges/guide.svg
-[guide]: https://lejylabs.github.io/shotlet/
+[website]: https://shotlet.net
+[guide]: https://shotlet.net/guide/
 [windows badge]: .github/badges/windows.svg
 [license badge]: .github/badges/license.svg
 [rust badge]: .github/badges/rust.svg

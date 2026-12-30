@@ -29,6 +29,7 @@ On Windows only one copy runs per user. Quit a running one first, otherwise the 
 | `crates/shared` | Types used by several crates |
 | `xtask` | Packaging, release and measuring: `cargo xtask` |
 | `book` | This guide, built with mdBook |
+| `website` | [shotlet.net](https://shotlet.net), built with Astro |
 | `docs` | Technical reference and evidence |
 | `vendor` | Patched dependencies. Build inside this workspace so that they apply |
 
@@ -45,11 +46,15 @@ cargo test --locked -p app-ui <name>
 - Tests marked `#[ignore]` can open windows, read the real screen or replace the clipboard. Read the test before running one.
 - Do not run `cargo fmt` on the whole workspace: it rewrites files that have nothing to do with your change. Format new files with `rustfmt --edition 2024 <file>`.
 - A new icon must be listed in `crates/app-ui/src/assets.rs`; a test checks this.
-- GitHub tests pull requests and every push to `main` on Windows and Linux; the job `check` sums up the result. Code for the other system is only compiled there. macOS is built and tested with every version and nightly build. Changes that only touch documentation skip the tests; the list is in `.github/scripts/changes.sh`.
+- GitHub tests pull requests and every push to `main` on Windows and Linux; the job `check` sums up the result. Code for the other system is only compiled there. macOS is built and tested with every version and nightly build. Changes that only touch documentation or the website skip the tests; the list is in `.github/scripts/changes.sh`.
 
 ## Change this guide
 
-The pages are in `book/src`. With [mdBook](https://rust-lang.github.io/mdBook/) installed, `mdbook serve book` shows them while you edit. Changes on `main` are published automatically.
+The pages are in `book/src`. With [mdBook](https://rust-lang.github.io/mdBook/) installed, `mdbook serve book` shows them while you edit. Changes on `main` are published automatically at [shotlet.net/guide](https://shotlet.net/guide/).
+
+## Change the website
+
+The source is in `website`; its [README](https://github.com/lejylabs/shotlet/blob/main/website/README.md) explains how to preview it. Colors, icons, themes and the logo come from the files of the app, so a change there also changes the website. Changes on `main` are published automatically.
 
 ## Measure
 
