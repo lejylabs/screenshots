@@ -1,0 +1,13 @@
+---
+// The icons of the app itself.
+const icons = import.meta.glob<string>("../../../crates/app-ui/assets/icons/*.svg", {
+  query: "?raw",
+  import: "default",
+  eager: true,
+});
+const { name } = Astro.props as { name: string };
+const svg = icons[`../../../crates/app-ui/assets/icons/${name}.svg`];
+if (!svg) throw new Error(`No icon named ${name}`);
+---
+
+<Fragment set:html={svg.replace("<svg", '<svg class="icon" aria-hidden="true"')} />

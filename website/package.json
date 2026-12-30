@@ -1,0 +1,14 @@
+{
+  "name": "shotlet-website",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bun --bun astro dev",
+    "build": "bun --bun astro build",
+    "build:guide": "mdbook build ../book --dest-dir ../website/dist/guide",
+    "preview": "bun --bun astro preview"
+  },
+  "dependencies": {
+    "astro": "7.5.5"
+  }
+}

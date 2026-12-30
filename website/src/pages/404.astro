@@ -1,0 +1,14 @@
+---
+import Footer from "../components/Footer.astro";
+import Layout from "../components/Layout.astro";
+import Logo from "../components/Logo.astro";
+---
+
+<Layout title="Page not found · Shotlet" description="This page does not exist." index={false}>
+  <main class="wrap text">
+    <a class="home" href="/"><Logo /></a>
+    <h1>Nothing to capture here</h1>
+    <p class="lead">This page does not exist. The <a href="/">start page</a> and the <a href="/guide/">guide</a> do.</p>
+  </main>
+  <Footer />
+</Layout>

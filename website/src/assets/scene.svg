@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="760" viewBox="0 0 1280 760" font-family="'Segoe UI', system-ui, Cantarell, sans-serif" font-size="15">
+  <defs>
+    <clipPath id="map"><path d="M470 130H1170V626a8 8 0 0 1-8 8H478a8 8 0 0 1-8-8Z"/></clipPath>
+    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#33406b"/><stop offset=".6" stop-color="#8a6a8f"/><stop offset="1" stop-color="#e59a7c"/></linearGradient>
+  </defs>
+  <rect width="1280" height="760" fill="url(#sky)"/>
+  <path fill="#5b4f7c" d="M0 560 150 430 260 520 430 360 610 540 760 440 930 560 1090 400 1280 540V760H0Z"/>
+  <path fill="#3b3a61" d="M0 660 190 550 360 640 560 540 800 660 1010 560 1280 670V760H0Z"/>
+  <!-- Chat -->
+  <g>
+    <rect x="70" y="110" width="520" height="470" rx="8" fill="#fbfbfd"/>
+    <path fill="#e9ebf2" d="M78 110H582a8 8 0 0 1 8 8V158H70V118a8 8 0 0 1 8-8Z"/>
+    <text x="92" y="140" fill="#20242e" font-size="16" font-weight="600">Weekend group</text>
+    <g font-size="13" fill="#667085"><text x="142" y="194">Mia</text><text x="142" y="286">Jonas</text></g>
+    <circle cx="112" cy="222" r="17" fill="#e0a458"/><circle cx="112" cy="314" r="17" fill="#5b9aa0"/>
+    <g font-size="14" fill="#fff" font-weight="600" text-anchor="middle"><text x="112" y="227">M</text><text x="112" y="319">J</text></g>
+    <rect x="142" y="202" width="240" height="42" rx="12" fill="#e9ebf2"/><text x="158" y="228" fill="#20242e">Where do we meet tomorrow?</text>
+    <rect x="142" y="294" width="196" height="42" rx="12" fill="#e9ebf2"/><text x="158" y="320" fill="#20242e">And where can I park?</text>
+    <rect x="256" y="376" width="192" height="42" rx="12" fill="#4a63c9"/><text x="272" y="402" fill="#fff">One second, I'll show you</text>
+    <rect x="92" y="516" width="476" height="42" rx="8" fill="#fff" stroke="#cdd2de"/><text x="108" y="542" fill="#667085">Write a message</text>
+  </g>
+  <!-- Map -->
+  <rect x="466" y="88" width="708" height="552" rx="10" opacity=".22"/>
+  <path fill="#f3f4f1" d="M478 86H1162a8 8 0 0 1 8 8V130H470V94a8 8 0 0 1 8-8Z"/>
+  <text x="490" y="114" fill="#262b26" font-size="16" font-weight="600">Trail map</text>
+  <path stroke="#59616e" stroke-width="1.6" fill="none" d="M1138 103l10 10M1148 103l-10 10"/>
+  <g clip-path="url(#map)">
+    <path fill="#e4ebd3" d="M470 130H1170V634H470Z"/>
+    <path fill="#c3d8a8" d="M470 330C540 290 600 330 640 400S600 500 540 510 470 480 470 480ZM850 130H1170V260C1120 290 1080 230 1010 215S880 190 850 130ZM950 634C960 560 1040 580 1100 550S1170 540 1170 540V634Z"/>
+    <g fill="none" stroke="#b9c99d" stroke-width="1.5">
+      <path d="M930 130C940 165 990 185 1040 185S1130 170 1140 130M960 130C970 150 1005 165 1040 165S1105 150 1110 130M890 130C900 180 970 205 1040 208S1150 210 1170 165"/>
+      <path d="M470 380C520 350 570 370 590 410S560 465 520 470 470 455 470 455M470 410C510 395 545 400 548 420S515 440 470 435"/>
+    </g>
+    <path fill="none" stroke="#8fc6df" stroke-width="9" d="M905 415C890 470 935 520 905 640"/>
+    <path fill="#8fc6df" d="M800 300C820 235 930 215 1000 250S1090 350 1020 400 880 430 830 390 785 345 800 300Z"/>
+    <path fill="#a8d5e8" d="M835 305C855 265 930 250 985 275S1045 345 1000 375 890 395 855 365 825 330 835 305Z"/>
+    <path fill="none" stroke="#c9cdbd" stroke-width="15" d="M460 560C600 520 700 590 860 555S1080 520 1180 470"/>
+    <path fill="none" stroke="#fff" stroke-width="11" d="M460 560C600 520 700 590 860 555S1080 520 1180 470"/>
+    <path fill="none" stroke="#7a5a3a" stroke-width="3" stroke-dasharray="8 6" d="M704 556C690 480 740 440 765 390S760 270 820 215 960 180 1040 205 1120 290 1085 380"/>
+    <rect x="691" y="543" width="26" height="26" rx="5" fill="#3f66b5"/><text x="704" y="562" fill="#fff" font-size="17" font-weight="700" text-anchor="middle">P</text>
+    <path fill="#5c4632" d="M766 394 780 381 794 394V408H766Z"/>
+    <path fill="#5c4632" d="M1028 212 1040 191 1052 212Z"/>
+    <circle cx="1085" cy="380" r="7" fill="#5c4632"/>
+    <g fill="#33402c" font-weight="600">
+      <text x="756" y="401" text-anchor="end">Boathouse</text><text x="1060" y="210">Fox Hill</text><text x="1085" y="406" text-anchor="middle">Lake café</text>
+    </g>
+    <text x="925" y="330" fill="#2f6a86" font-size="19" font-style="italic" text-anchor="middle">Lake Alder</text>
+  </g>
+  <g fill="#262b26">
+    <rect x="490" y="156" width="214" height="112" rx="8" fill="#fff" stroke="#cfd4c4"/>
+    <text x="508" y="186" font-size="17" font-weight="700">Saturday hike</text>
+    <text x="508" y="214" fill="#5b6454">8.4 km, 2 h 40 min</text>
+    <text x="508" y="246">Call Mia:</text><text x="576" y="246">555 0142</text>
+  </g>
+  <!-- Taskbar -->
+  <rect y="712" width="1280" height="48" fill="#1b1c2b"/>
+  <g><rect x="560" y="724" width="24" height="24" rx="5" fill="#5aa9e6"/><rect x="600" y="724" width="24" height="24" rx="5" fill="#f2c14e"/><rect x="640" y="724" width="24" height="24" rx="5" fill="#7ac79b"/><rect x="680" y="724" width="24" height="24" rx="5" fill="#f0603a"/></g>
+  <text x="1256" y="742" fill="#d5dae3" font-size="14" text-anchor="end">14:07</text>
+</svg>

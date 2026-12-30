@@ -1,0 +1,10 @@
+---
+import source from "../../../.github/logo/shotlet-logo-white.svg?raw";
+
+// The sign keeps its colors, the word takes the color of the text.
+const [sign, word] = source.split('<g transform="translate(1170 0)">');
+if (!word) throw new Error("The logo has a new structure");
+const logo = `${sign}<g transform="translate(1170 0)">${word.replaceAll('fill="#ffffff"', 'fill="currentColor"')}`;
+---
+
+<Fragment set:html={logo.replace("<svg", '<svg class="logo" role="img" aria-label="Shotlet"')} />

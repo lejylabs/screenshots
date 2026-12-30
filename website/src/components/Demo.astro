@@ -1,0 +1,69 @@
+---
+import scene from "../assets/scene.svg?url";
+import Icon from "./Icon.astro";
+
+const tools = [
+  ["rect", "Rectangle", "square"],
+  ["arrow", "Arrow", "arrow-up-right"],
+  ["pen", "Pen", "pencil"],
+  ["step", "Numbered step", "list-ordered"],
+  ["pixelate", "Pixelate", "grid-2x2"],
+  ["redact", "Redact", "shield"],
+];
+const colors = [
+  ["#ef4444", "Red"],
+  ["#facc15", "Yellow"],
+  ["#22c55e", "Green"],
+  ["#3b82f6", "Blue"],
+];
+---
+
+<div class="demo" data-demo>
+  <div class="stage" data-stage>
+    <img
+      src={scene}
+      width="1280"
+      height="760"
+      alt="A desktop with a group chat asking where to meet, and a trail map around a lake."
+      fetchpriority="high"
+    />
+    <canvas tabindex="-1" role="img" aria-label="Frozen screen. Drag with the pointer to choose an area or to draw."></canvas>
+    <div class="bar tools" role="group" aria-label="Tools">
+      <button type="button" data-action="new" title="New capture" aria-label="New capture"><Icon name="crop" /></button>
+      <i></i>
+      {
+        tools.map(([id, name, icon], index) => (
+          <button type="button" data-tool={id} aria-pressed={index === 0 ? "true" : "false"} title={name} aria-label={name}>
+            <Icon name={icon} />
+          </button>
+        ))
+      }
+      <i></i>
+      {
+        colors.map(([value, name], index) => (
+          <button type="button" class="color" data-color={value} aria-pressed={index === 0 ? "true" : "false"} title={name} aria-label={name}>
+            <span style={`background:${value}`} />
+          </button>
+        ))
+      }
+      <i></i>
+      <button type="button" data-action="undo" data-undo title="Undo" aria-label="Undo"><Icon name="undo-2" /></button>
+    </div>
+    <div class="bar outputs" data-outputs>
+      <button type="button" class="copy" data-action="copy">Copy</button>
+      <button type="button" data-action="save"><Icon name="save" />Save</button>
+    </div>
+    <p class="hint" data-hint hidden>Drag an area, or click a window</p>
+  </div>
+  <p class="caption">
+    <span class="live">Try it: draw on the selection, or drag outside it for a new one. Copy puts a real picture on your clipboard.</span>
+    <span role="status" data-status></span>
+  </p>
+</div>
+
+<script>
+  import { startDemo } from "../scripts/demo";
+  // Without it the plain picture stays.
+  const root = document.querySelector<HTMLElement>("[data-demo]");
+  if (root) startDemo(root).catch((error) => console.error("The demo could not start", error));
+</script>

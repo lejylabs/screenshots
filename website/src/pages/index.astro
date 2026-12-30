@@ -1,0 +1,214 @@
+---
+import Demo from "../components/Demo.astro";
+import Footer from "../components/Footer.astro";
+import Icon from "../components/Icon.astro";
+import Layout from "../components/Layout.astro";
+import Logo from "../components/Logo.astro";
+import { themes } from "../themes";
+
+const repo = "https://github.com/lejylabs/shotlet";
+const guide = "/guide";
+const latest = `${repo}/releases/latest`;
+const setup = `${latest}/download/shotlet-windows-x64-setup.exe`;
+const standalone = `${latest}/download/shotlet-windows-x64.exe`;
+
+const features = [
+  ["focus", "Capture exactly what you mean", "A region, a window, a single control, one display or all of them. Take the last region again, or start after a countdown."],
+  ["pencil", "Mark it up on the spot", "Shapes, arrows, pen, text, numbered steps, highlight and spotlight, right on the frozen screen."],
+  ["shield", "Hide what others should not see", "Solid redaction covers secrets completely. Blurred or pixelated text can sometimes be reconstructed, so keep those for the rest."],
+  ["fold-vertical", "Longer than the screen", "Scrolling capture puts long pages and chats together into one picture."],
+  ["video", "Record an area", "As MP4 or GIF, with sound, microphone and camera if you want them. Trim and convert afterwards."],
+  ["scan-text", "Take the text, not the picture", "Copy text from anything on screen, read QR codes, pick a color or measure in pixels."],
+  ["search", "Find it again", "A library with tags, searchable by the window and program a screenshot came from."],
+  ["server", "Upload to your own place", "HTTP, S3-compatible storage, SFTP, FTPS or FTP. ShareX uploaders can be imported."],
+];
+
+const keys = [
+  ["E", "Choose an area or window", "Hold Ctrl while releasing to annotate it"],
+  ["R", "Quick region", "The same, with its own setting for what happens next"],
+  ["S", "Primary display", "The whole screen at once"],
+];
+
+const figures = [
+  ["5.8 MiB", "memory in the tray"],
+  ["0 %", "processor in the tray, over 2 minutes"],
+  ["89 ms", "to copy a 2560×1440 capture"],
+];
+
+const shotlet = {
+  name: "Shotlet", light: false, background: "#1b1e24", surface: "#23272e", bar: "#16191e", border: "#3a404b",
+  text: "#e6e9ee", muted: "#adb3bf", accent: "#f0603a",
+};
+---
+
+<Layout
+  title="Shotlet: fast, open-source screenshots for Windows"
+  description="Capture, annotate, copy and share screenshots on Windows. Free, open source, without an account or telemetry."
+>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="wrap top">
+    <a href="/"><Logo /></a>
+    <nav aria-label="Main">
+      <a href={`${guide}/`}>Guide</a>
+      <a href={repo}>GitHub</a>
+      <a href="#download">Download</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="wrap hero">
+      <h1>Screenshots, ready to paste.</h1>
+      <div>
+        <p class="lead">
+          Freeze the screen, choose an area, mark it up, paste it. Shotlet is a small, fast and open-source screenshot
+          tool for Windows.
+        </p>
+        <div class="actions">
+          <a class="button primary" href={setup}>Download for Windows</a>
+          <a class="button" href={repo}>View the source</a>
+        </div>
+      </div>
+    </section>
+
+    <div class="wrap wide"><Demo /></div>
+
+    <section class="wrap section" aria-labelledby="features">
+      <h2 id="features">The rest of the toolbox</h2>
+      <ul class="features">
+        {
+          features.map(([icon, name, text]) => (
+            <li>
+              <Icon name={icon} />
+              <h3>{name}</h3>
+              <p>{text}</p>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <section class="wrap section" aria-labelledby="keys">
+      <h2 id="keys">Three shortcuts, from anywhere</h2>
+      <ul class="keys">
+        {
+          keys.map(([key, name, text]) => (
+            <li>
+              <p class="combo"><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd class="main">{key}</kbd></p>
+              <h3>{name}</h3>
+              <p>{text}</p>
+            </li>
+          ))
+        }
+      </ul>
+      <p class="note">
+        Change them, or add up to 16 more. <a href={`${guide}/shortcuts`}>All keyboard shortcuts</a>
+      </p>
+    </section>
+
+    <section class="band" aria-labelledby="performance">
+      <div class="wrap">
+        <h2 id="performance">Quiet until you need it</h2>
+        <dl class="figures">
+          {figures.map(([value, name]) => <div><dt>{name}</dt><dd>{value}</dd></div>)}
+        </dl>
+        <p class="note">
+          Measured in December 2026 on one Windows 11 PC with an AMD Ryzen; tray values before the window was first
+          opened. <a href={`${guide}/performance`}>All measurements, and what was not measured</a>
+        </p>
+      </div>
+    </section>
+
+    <section class="wrap section" aria-labelledby="themes">
+      <h2 id="themes">Looks the way you like it</h2>
+      <p class="intro">21 looks are built in, and you can make your own. Try a few of them on this page.</p>
+      <div class="themes" role="group" aria-label="Color theme of this page" data-themes>
+        {
+          [shotlet, ...themes].map((theme, index) => (
+            <button
+              type="button"
+              aria-pressed={index === 0 ? "true" : "false"}
+              data-theme={JSON.stringify(theme)}
+              style={`--b:${theme.background};--s:${theme.surface};--l:${theme.border};--t:${theme.text};--m:${theme.muted};--a:${theme.accent}`}
+            >
+              <span class="mini" aria-hidden="true"><i /><i /><i /><i /></span>
+              {theme.name}
+            </button>
+          ))
+        }
+      </div>
+    </section>
+
+    <section class="wrap section split" aria-labelledby="privacy">
+      <h2 id="privacy">Your screen is your business</h2>
+      <div>
+        <p>
+          No account, no telemetry. Screenshots stay on your computer: an upload happens only when you start one, or
+          after you switch on automatic uploads.
+        </p>
+        <p>
+          The app asks GitHub for a new version when its window first opens after a start, then at most once a day. You
+          can switch that off. <a href={`${guide}/privacy`}>More about privacy</a>
+        </p>
+      </div>
+    </section>
+
+    <section class="wrap section" aria-labelledby="download">
+      <div class="download">
+        <div>
+          <h2 id="download">Get Shotlet</h2>
+          <p class="intro">Free, for Windows 11 and Windows 10 from version 2004, 64-bit.</p>
+          <div class="actions">
+            <a class="button primary" href={setup}>Download installer</a>
+            <a class="button" href={standalone}>Standalone program</a>
+          </div>
+          <p class="note">
+            The installer needs no administrator rights. The files have no Windows code-signing certificate yet, so
+            SmartScreen may warn about the first download.
+          </p>
+        </div>
+        <dl>
+          <div>
+            <dt>Linux</dt>
+            <dd>
+              <a href={latest}>Packages for x64</a>: deb, rpm, Arch and tar.gz. New and little tested on real desktops.
+            </dd>
+          </div>
+          <div>
+            <dt>macOS</dt>
+            <dd>
+              <a href={`${repo}/releases`}>Preview for Apple Silicon</a>, not signed by Apple and not part of every version.
+            </dd>
+          </div>
+          <div>
+            <dt>Good to know</dt>
+            <dd>
+              Shotlet is young: usable every day on Windows, with rough edges. Scrolling capture and recording work on
+              Windows only.
+            </dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+  </main>
+
+  <Footer />
+</Layout>
+
+<script>
+  const group = document.querySelector("[data-themes]");
+  group?.addEventListener("click", (event) => {
+    const chosen = (event.target as Element).closest<HTMLButtonElement>("button");
+    if (!chosen) return;
+    for (const button of group.querySelectorAll("button")) {
+      button.setAttribute("aria-pressed", String(button === chosen));
+    }
+    const { name, light, ...colors } = JSON.parse(chosen.dataset.theme!);
+    const { style } = document.documentElement;
+    style.colorScheme = light ? "light" : "dark";
+    for (const [key, value] of Object.entries<string>(colors)) style.setProperty(`--${key}`, value);
+    style.setProperty("--on-accent", light ? "#ffffff" : "#16191e");
+    if (name === "Shotlet") document.documentElement.removeAttribute("style");
+    document.dispatchEvent(new Event("themechange"));
+  });
+</script>

@@ -1,0 +1,55 @@
+# Build shotlet.net with the guide and publish it on Cloudflare.
+name: Website
+
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - "website/**"
+      - "book/**"
+      - ".github/logo/**"
+      - ".github/workflows/website.yml"
+      - "crates/app-ui/assets/icons/**"
+      - "crates/app-ui/src/ui/tokens.rs"
+  pull_request:
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: website-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: taiki-e/install-action@ab49d3c64680143e184118bed66a46419fc15519 # v2.90.5
+        with:
+          tool: mdbook
+
+      - name: Install Bun
+        run: npm install --global bun@1.5.0
+
+      - name: Build
+        working-directory: website
+        run: |
+          bun install --frozen-lockfile
+          bun run build
+          bun run build:guide
+
+      # Skipped until the account is set, and never for pull requests.
+      - name: Publish
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.CLOUDFLARE_ACCOUNT_ID != ''
+        working-directory: website
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npx --yes wrangler@4.177.0 deploy

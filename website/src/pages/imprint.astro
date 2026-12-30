@@ -1,0 +1,23 @@
+---
+import Footer from "../components/Footer.astro";
+import Layout from "../components/Layout.astro";
+import Logo from "../components/Logo.astro";
+---
+
+<Layout title="Imprint · Shotlet" description="Who is responsible for shotlet.net." index={false}>
+  <main class="wrap text">
+    <a class="home" href="/"><Logo /></a>
+    <h1>Imprint</h1>
+    <p>Impressum, information according to § 5 DDG</p>
+    <address>
+      lejy<br />
+      c/o Block Services<br />
+      Stuttgarter Str. 106<br />
+      70736 Fellbach<br />
+      Germany
+    </address>
+    <p>No acceptance of parcels or packages.</p>
+    <p>Email: <a href="mailto:hi@shotlet.net">hi@shotlet.net</a></p>
+  </main>
+  <Footer />
+</Layout>

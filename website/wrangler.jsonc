@@ -1,0 +1,9 @@
+// Cloudflare delivers dist/ as static files; no code runs there.
+{
+  "name": "shotlet-website",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./dist", "not_found_handling": "404-page" },
+  "routes": [{ "pattern": "shotlet.net", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false
+}
