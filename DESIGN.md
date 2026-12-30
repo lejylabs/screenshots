@@ -82,8 +82,8 @@ never changes annotation colors, masks or exported pixels.
 - Secondary pages (exact region, upload history) have a way back to Images.
 - Settings fill the window: General, Capture, Files, Shortcuts, Uploads, System,
   with one search over all of them. The side column has the width and the entries of the one in
-  the main window, with the way back above the search. Groups have a title and lines between
-  their rows, no boxes, and rows end after 760 px. Some appearances are small pictures, a menu
+  the main window, with the way back above the search. Each group is one card below its title,
+  without lines between the rows, and cards end after 760 px. Some appearances are small pictures, a menu
   has all. A choice applies at once, a number with Enter or when its field is left. Only the
   patterns for file names have a Save button, because their example is checked first.
 - Menus list only commands that work. Unavailable ones are disabled, not hidden.

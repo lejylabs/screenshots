@@ -89,20 +89,14 @@ impl SettingGroup {
             })
             .collect();
         let theme = cx.theme();
-        // A line between two rows, none around them.
-        let rows = items.into_iter().enumerate().map(|(place, (ix, item))| {
-            div()
-                .id(SharedString::from(format!("item-{ix}")))
-                .w_full()
-                .py(space::X3)
-                .when(place > 0, |row| row.border_t_1().border_color(theme.border))
-                .child(item)
+        let rows = items.into_iter().map(|(ix, item)| {
+            div().id(SharedString::from(format!("item-{ix}"))).w_full().child(item)
         });
         v_flex()
             .id(SharedString::from(format!("group-{ix}")))
             .w_full()
             .pt(space::X6)
-            .gap(space::X1)
+            .gap(space::X2)
             .child(
                 v_flex()
                     .gap(space::X1)
@@ -120,7 +114,19 @@ impl SettingGroup {
                             .map(|text| div().text_size(text::SM).line_height(text::LINE).child(text)),
                     ),
             )
-            .child(v_flex().children(rows))
+            // One card for what belongs together; space alone parts its rows.
+            .child(
+                v_flex()
+                    .w_full()
+                    .p(space::X4)
+                    .gap(space::X4)
+                    .rounded(theme.radius_lg)
+                    .border_1()
+                    .border_color(theme.border)
+                    // Light enough that buttons still stand out from it.
+                    .bg(theme.group_box.opacity(0.4))
+                    .children(rows),
+            )
             .into_any_element()
     }
 }

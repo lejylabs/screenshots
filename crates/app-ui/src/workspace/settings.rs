@@ -1048,7 +1048,8 @@ impl CaptureWorkspace {
         let labels: Vec<gpui::SharedString> = OUTPUT_CHOICES.map(Into::into).to_vec();
         // Every row keeps the same columns, and a narrow window wraps them.
         let last_column = !self.upload_named.is_empty() || !self.preferences.shortcuts.is_empty();
-        let room = (page.width - NAV_WIDTH - 48.).min(crate::ui::SETTINGS_WIDTH.into());
+        const CARD: f32 = 34.;
+        let room = (page.width - NAV_WIDTH - 48.).min(crate::ui::SETTINGS_WIDTH.into()) - CARD;
         let table = room >= 550. + if last_column { LAST_COLUMN + 8. } else { 0. };
         div()
             .flex()
@@ -1060,9 +1061,6 @@ impl CaptureWorkspace {
                 div()
                     .flex()
                     .gap_2()
-                    .pb_2()
-                    .border_b_1()
-                    .border_color(cx.theme().border)
                     .child(name("Command", 0.).flex_1())
                     .child(name("Shortcut", 210.))
                     .child(name("Result", OUTPUT_COLUMN))
