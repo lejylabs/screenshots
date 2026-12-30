@@ -100,7 +100,7 @@ export const texts = {
   faqTitle: "Questions",
   faq: [
     ["What does it cost?", `Nothing. Shotlet is free, also at work, and its source code is open under the <a href="${repo}/blob/main/LICENSE">GPL</a>. If you like it, you can <a href="https://ko-fi.com/lejy">support it on Ko-fi</a>.`],
-    ["Why does Windows warn about the download?", `SmartScreen warns about programs that few people have downloaded and that carry no code-signing certificate. Such a certificate costs money every year, and Shotlet does not have one yet. If the file comes from this page or from <a href="${repo}/releases">GitHub</a>, choose <b>More info</b> and then <b>Run anyway</b>.`],
+    ["Why does Windows warn about the download?", `SmartScreen warns about programs that few people have downloaded and that carry no code-signing certificate. Shotlet does not have one yet; the <a href="/code-signing-policy">code signing policy</a> says what is planned. If the file comes from this page or from <a href="${repo}/releases">GitHub</a>, choose <b>More info</b> and then <b>Run anyway</b>.`],
     ["Where do my pictures go?", `Into the folder <b>Pictures\\Screenshots</b> on your computer, or another one that you choose in the settings. Nothing is uploaded until you set up a destination yourself.`],
     ["Which languages does the app speak?", "English and German. The guide is in English."],
     ["Can I use it on Linux or a Mac?", "You can try it. Packages for Linux are part of every version, and there is a preview for Macs with Apple Silicon. Both are tested automatically but have hardly been tried on real computers. Scrolling capture and recording work on Windows only."],
@@ -115,6 +115,7 @@ export const texts = {
   installer: "Download installer",
   standalone: "Standalone program",
   getNote: "The installer needs no administrator rights. The questions above explain why SmartScreen may warn about the first download.",
+  signing: `<a href="/code-signing-policy">Code signing policy</a>: the Windows files are not signed yet. We are applying to the SignPath Foundation for free code signing.`,
   systems: [
     ["Linux", `<a href="${repo}/releases/latest">Packages for x64</a>: deb, rpm, Arch and tar.gz. New and little tested on real desktops.`],
     ["macOS", `<a href="${repo}/releases">Preview for Apple Silicon</a>, not signed by Apple and not part of every version.`],

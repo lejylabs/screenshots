@@ -13,6 +13,10 @@
 
 On Windows an installed alpha offers this update itself. `release.json` and `release.json.sig` are only needed by the updater, the `.sha256` files are checksums.
 
+## Code signing policy
+
+The Windows files are not signed yet. We are applying to the [SignPath Foundation](https://signpath.org) for free code signing. Read the [code signing policy](https://shotlet.net/code-signing-policy).
+
 ## Known limits
 
 - The Windows files have no code-signing certificate, so SmartScreen can warn on the first start.

@@ -1,0 +1,50 @@
+---
+import Footer from "../components/Footer.astro";
+import Layout from "../components/Layout.astro";
+import Logo from "../components/Logo.astro";
+---
+
+<Layout title="Code signing policy · Shotlet" description="How the Windows files of Shotlet are to be signed, and who is responsible.">
+  <main class="wrap text">
+    <a class="home" href="/"><Logo /></a>
+    <h1>Code signing policy</h1>
+    <p>
+      <strong>The Windows files are not signed yet.</strong> We are applying to the SignPath Foundation. If the
+      application is accepted, this will apply: Free code signing provided by
+      <a href="https://about.signpath.io">SignPath.io</a>, certificate by
+      <a href="https://signpath.org">SignPath Foundation</a>.
+    </p>
+
+    <h2>What will be signed</h2>
+    <p>
+      Only the Windows program and its installer, built by GitHub Actions from the
+      <a href="https://github.com/lejylabs/shotlet">public source code</a> of Shotlet. Every release will need manual
+      approval before it is signed.
+    </p>
+
+    <h2>Who is responsible</h2>
+    <ul>
+      <li>
+        Committers and reviewers: <a href="https://github.com/lejyfps">lejyfps</a> and
+        <a href="https://github.com/NewtTheWolf">NewtTheWolf</a>
+      </li>
+      <li>Approver: <a href="https://github.com/lejyfps">lejyfps</a></li>
+    </ul>
+    <p>Changes from anyone else are reviewed by a team member before they are accepted.</p>
+
+    <h2>Privacy</h2>
+    <p>
+      Shotlet has no telemetry. It uploads pictures and recordings only when you start an upload or switch on automatic
+      uploads. It asks GitHub for a new version when its window first opens after a start, then at most once a day. You
+      can switch this off under <b>Settings → System → Updates</b>. Read the
+      <a href="/guide/privacy">privacy policy of the app</a>.
+    </p>
+
+    <h2>Report a problem</h2>
+    <p>
+      If a file looks wrong or suspicious, <a
+        href="https://github.com/lejylabs/shotlet/security/advisories/new">report it privately</a>.
+    </p>
+  </main>
+  <Footer />
+</Layout>

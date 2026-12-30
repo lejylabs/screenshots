@@ -184,6 +184,7 @@ const shotlet = {
             <a class="button" href={standalone}>{t.standalone}</a>
           </div>
           <p class="note">{t.version} {version}. {t.getNote}</p>
+          <p class="note" set:html={t.signing} />
         </div>
         <dl>
           {t.systems.map(([name, text]) => <div><dt>{name}</dt><dd set:html={text} /></div>)}
