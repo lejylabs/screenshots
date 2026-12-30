@@ -2,13 +2,10 @@
 
 Downloads for every version are on the [releases page](https://github.com/lejylabs/shotlet/releases).
 
-## Unreleased
-
-- Fixed: Windows did not find `shotlet` in a terminal. The setup now adds its folder to PATH unless you switch that off, and the uninstall removes it. Installed copies get this by running the new setup once; the built-in update replaces only the program.
-
-## Unreleased
+## 0.1.7
 
 - Fixed: on a computer without the Visual C++ runtime, Shotlet did not start and Windows reported that `VCRUNTIME140.dll` was missing. The program no longer needs it.
+- Fixed: Windows did not find `shotlet` in a terminal. The setup now adds its folder to PATH unless you switch that off, and the uninstall removes it. Installed copies get this by running the new setup once; the built-in update replaces only the program.
 
 ## 0.1.6
 
