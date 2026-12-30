@@ -2,6 +2,10 @@
 
 Downloads for every version are on the [releases page](https://github.com/lejylabs/shotlet/releases).
 
+## Unreleased
+
+- Fixed: Windows did not find `shotlet` in a terminal. The setup now adds its folder to PATH unless you switch that off, and the uninstall removes it. Installed copies get this by running the new setup once; the built-in update replaces only the program.
+
 ## 0.1.6
 
 - GIF recordings have 30 instead of 12 pictures per second. **Smooth recording**, until now **Smooth video**, raises this to 50, the most that browsers play. If a large area moves a lot, Shotlet finishes the GIF after **Stop** instead of leaving pictures out; the bar shows the progress.

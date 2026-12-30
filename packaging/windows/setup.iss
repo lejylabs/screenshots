@@ -34,6 +34,8 @@ MinVersion=10.0.19041
 AppMutex=Local\lejylabs.screenshots.running
 SetupMutex=Local\lejylabs.screenshots.setup
 CloseApplications=no
+; Tells running programs about the new PATH, so that a newly opened terminal finds shotlet.
+ChangesEnvironment=yes
 SetupIconFile=shotlet.ico
 WizardStyle=modern
 WizardImageFile=setup-wizard-large-100.bmp,setup-wizard-large-200.bmp
@@ -46,7 +48,12 @@ OutputBaseFilename=shotlet-setup
 Name: "en"; MessagesFile: "compiler:Default.isl"
 Name: "de"; MessagesFile: "compiler:Languages\German.isl"
 
+[CustomMessages]
+en.AddToPath=Add to PATH, to use "shotlet" in a terminal
+de.AddToPath=In PATH aufnehmen (Befehl "shotlet" im Terminal)
+
 [Tasks]
+Name: "addtopath"; Description: "{cm:AddToPath}"
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; Flags: unchecked
 
 [Files]
@@ -97,6 +104,50 @@ begin
     Log(Path + ' ' + Arguments + ' did not succeed');
 end;
 
+// False if PATH cannot be read as text; it must not be written then.
+function ReadPath(var Path: String): Boolean;
+begin
+  Path := '';
+  Result := RegQueryStringValue(HKCU, 'Environment', 'Path', Path) or not RegValueExists(HKCU, 'Environment', 'Path');
+end;
+
+procedure AddToPath(Folder: String);
+var
+  Path: String;
+begin
+  if not ReadPath(Path) or (Pos(';' + Lowercase(Folder) + ';', ';' + Lowercase(Path) + ';') > 0)
+    or (Pos(';' + Lowercase(Folder) + '\;', ';' + Lowercase(Path) + ';') > 0) then
+    exit;
+  if (Path <> '') and (Path[Length(Path)] <> ';') then
+    Path := Path + ';';
+  if not RegWriteExpandStringValue(HKCU, 'Environment', 'Path', Path + Folder) then
+    Log('PATH could not be changed');
+end;
+
+procedure RemoveFromPath(Folder: String);
+var
+  Path: String;
+  At: Integer;
+begin
+  if not ReadPath(Path) then
+    exit;
+  At := Pos(';' + Lowercase(Folder) + ';', ';' + Lowercase(Path) + ';');
+  if At = 0 then
+    exit;
+  Delete(Path, At, Length(Folder) + 1);
+  // The last entry leaves the separator in front of it.
+  if (At > 1) and (At > Length(Path)) then
+    Delete(Path, At - 1, 1);
+  if not RegWriteExpandStringValue(HKCU, 'Environment', 'Path', Path) then
+    Log('PATH could not be changed');
+end;
+
+procedure CurUninstallStepChanged(Step: TUninstallStep);
+begin
+  if Step = usPostUninstall then
+    RemoveFromPath(ExpandConstant('{app}'));
+end;
+
 procedure CurStepChanged(Step: TSetupStep);
 var
   Old, RunKey: String;
@@ -114,6 +165,8 @@ begin
     if HadAssociations then
       RunHidden(Old, 'desktop associations disable');
   end else if Step = ssPostInstall then begin
+    if WizardIsTaskSelected('addtopath') then
+      AddToPath(ExpandConstant('{app}'));
     if HadAutostart then
       RunHidden(ExpandConstant('{app}\shotlet.exe'), 'autostart enable');
     if HadAssociations then

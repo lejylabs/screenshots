@@ -7,6 +7,8 @@ $link = Join-Path ([Environment]::GetFolderPath('Programs')) 'Shotlet.lnk'
 if ((Test-Path $key) -or (Test-Path $link)) { throw 'Shotlet is already installed here' }
 $folder = Join-Path ([IO.Path]::GetTempPath()) "shotlet setup $([guid]::NewGuid())"
 $program = Join-Path $folder 'shotlet.exe'
+function Get-UserPath { [string](Get-Item 'HKCU:\Environment').GetValue('Path', '', 'DoNotExpandEnvironmentNames') }
+$pathBefore = Get-UserPath
 function Invoke-Checked([string]$File, [string[]]$Arguments) {
     $process = Start-Process $File $Arguments -PassThru
     if (-not $process.WaitForExit(120000)) { $process.Kill(); throw "$File did not finish" }
@@ -27,10 +29,12 @@ $reported = (& $program --version | Out-String).Trim()
 $listed = Get-ItemProperty $key
 if ($reported -ne "shotlet $($listed.DisplayVersion)") { throw "Installed '$reported', listed '$($listed.DisplayVersion)'" }
 if (-not (Test-Path $link)) { throw 'No Start menu entry' }
+if (@((Get-UserPath) -split ';' | Where-Object { $_ -eq $folder }).Count -ne 1) { throw 'Not exactly once in PATH' }
 # What an update leaves behind must not survive the uninstall.
 Copy-Item $program (Join-Path $folder 'shotlet.previous.exe')
 Invoke-Checked (Join-Path $folder 'unins000.exe') '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART'
 # The uninstaller removes itself a moment after it has ended.
 for ($i = 0; $i -lt 50 -and (Test-Path $folder); $i++) { Start-Sleep -Milliseconds 200 }
 foreach ($left in $folder, $key, $link) { if (Test-Path $left) { throw "Left behind: $left" } }
+if ((Get-UserPath).TrimEnd(';') -ne $pathBefore.TrimEnd(';')) { throw 'PATH differs after the uninstall' }
 "Setup installs, reinstalls and uninstalls $reported"

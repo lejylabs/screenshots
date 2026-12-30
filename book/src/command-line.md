@@ -1,6 +1,6 @@
 # Command line
 
-The same program works without a window. `shotlet --help` lists every command. The installed copy is `shotlet.exe` in `%LOCALAPPDATA%\Programs\Shotlet`, unless you chose another folder; use its full path if Windows does not find it.
+The same program works without a window. `shotlet --help` lists every command. The installed copy is `shotlet.exe` in `%LOCALAPPDATA%\Programs\Shotlet`, unless you chose another folder. The setup adds this folder to `PATH`; open a new terminal afterwards. Use the full path for the standalone file, for a copy installed with version 0.1.6 or older, or if you switched that option off.
 
 ```sh
 shotlet list displays
