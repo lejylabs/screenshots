@@ -5653,6 +5653,14 @@ mod tests {
             })
             .unwrap();
         cx.run_until_parked();
+        // Not every computer has the same fonts.
+        handle
+            .update(cx, |this, _, cx| {
+                let names = ["Arial", "Courier New", "Verdana"].map(gpui::SharedString::from);
+                this.font_picker.as_mut().unwrap().names = names.into();
+                cx.notify();
+            })
+            .unwrap();
         cx.update_window(handle.into(), |_, window, cx| window.render_frame(cx)).unwrap();
         cx.simulate_input(handle.into(), "courier new");
         cx.update_window(handle.into(), |_, window, cx| window.render_frame(cx)).unwrap();

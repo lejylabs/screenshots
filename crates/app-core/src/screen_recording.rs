@@ -137,6 +137,8 @@ struct ControlState {
     finished: AtomicU8,
     /// Why something was done differently, for the log.
     note: Mutex<Option<String>>,
+    /// The video is H.264 although H.265 was asked for.
+    no_h265: AtomicBool,
 }
 
 /// Shared with the window that shows the stop button.
@@ -174,6 +176,22 @@ impl RecordingControl {
     pub fn finished(&self) -> Option<u8> {
         self.0.finished.load(Ordering::Relaxed).checked_sub(1)
     }
+
+    fn set_note(&self, note: String) {
+        tracing::warn!("{note}");
+        if let Ok(mut last) = self.0.note.lock() {
+            *last = Some(note);
+        }
+    }
+
+    pub(crate) fn set_no_h265(&self) {
+        self.0.no_h265.store(true, Ordering::Relaxed);
+    }
+
+    pub(crate) fn no_h265(&self) -> bool {
+        self.0.no_h265.load(Ordering::Relaxed)
+    }
+
     pub(crate) fn take_note(&self) -> Option<String> {
         self.0.note.lock().ok()?.take()
     }
@@ -189,6 +207,8 @@ pub struct FinishedRecording {
     pub height: u32,
     pub length: Duration,
     pub bytes: u64,
+    /// The video is H.264 although H.265 was asked for.
+    pub no_h265: bool,
 }
 
 /// Blocks until the control ends it. `None` means the user discarded the recording.
@@ -234,6 +254,7 @@ pub fn record_screen_area(
     let bytes = staging.publish(&path)?;
     Ok(Some(FinishedRecording {
         bytes,
+        no_h265: control.no_h265(),
         path,
         width: area.width,
         height: area.height,
@@ -386,6 +407,10 @@ fn record_on_graphics_card(
     camera: Option<&Camera>,
 ) -> Result<Duration> {
     let mut screen = ScreenVideo::open(path, area, options, &|| control.ended())?;
+    if let Some(reason) = screen.no_h265() {
+        control.set_note(format!("the video is H.264: {reason}"));
+        control.set_no_h265();
+    }
     let mut sound = (options.computer_sound || options.microphone)
         .then(|| Sound::open(options.computer_sound, options.microphone))
         .transpose()?;
@@ -452,10 +477,9 @@ fn record(
         match record_on_graphics_card(area, &options, path, control, camera.as_ref()) {
             Ok(length) => return Ok(length),
             Err(error) if control.recorded().is_none_or(|at| at < EARLY) => {
-                let note = format!("the recording uses the processor: {error:#}");
-                tracing::warn!("{note}");
-                if let Ok(mut last) = control.0.note.lock() {
-                    *last = Some(note);
+                control.set_note(format!("the recording uses the processor: {error:#}"));
+                if options.h265 {
+                    control.set_no_h265();
                 }
                 let _ = std::fs::remove_file(path);
                 if control.ended() {

@@ -41,6 +41,8 @@ enum Report {
     Recorded(u64),
     /// Something for the log.
     Note(String),
+    /// The video is H.264 although H.265 was asked for.
+    NoH265,
     Done(u64),
     Failed(String),
 }
@@ -146,6 +148,7 @@ pub(crate) fn record(
         match reports.recv_timeout(Duration::from_millis(30)) {
             Ok(Report::Recorded(at)) => control.set_recorded(Duration::from_millis(at)),
             Ok(Report::Note(note)) => tracing::warn!(%note, "recording"),
+            Ok(Report::NoH265) => control.set_no_h265(),
             Ok(Report::Done(length)) => {
                 // The file is closed when the process is gone.
                 drop(input);
@@ -244,6 +247,13 @@ pub fn try_recording_child(arguments: &[OsString]) -> Result<bool> {
     });
     if control.discarded() || result.is_err() {
         let _ = std::fs::remove_file(&job.path);
+    }
+    // Whatever the other thread did not get to say.
+    if let Some(note) = control.take_note() {
+        say(&Report::Note(note));
+    }
+    if control.no_h265() {
+        say(&Report::NoH265);
     }
     say(&match result {
         Ok(length) => Report::Done(length.as_millis() as u64),

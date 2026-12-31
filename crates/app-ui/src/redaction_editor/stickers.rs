@@ -23,7 +23,7 @@ pub(super) fn last_font(cx: &App) -> Option<SharedString> {
 pub(super) struct FontPicker {
     state: gpui::Entity<CommandState>,
     /// Read in the background each time the list opens; nothing is kept afterwards.
-    names: std::rc::Rc<[SharedString]>,
+    pub(super) names: std::rc::Rc<[SharedString]>,
 }
 
 /// Names a person can choose: no hidden and no sideways variants.

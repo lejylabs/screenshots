@@ -246,6 +246,8 @@ struct GraphicsVideo {
     changed: bool,
     pushed: Option<Duration>,
     step: Duration,
+    /// Why it is not the H.265 that was asked for.
+    no_h265: Option<String>,
     file: VideoFile,
 }
 
@@ -316,9 +318,11 @@ impl GraphicsVideo {
                     Ok((manager, samples))
                 })
             };
+            let mut no_h265 = (options.h265 && !detail.h265)
+                .then(|| "this computer does not offer H.265".to_owned());
             let (file, samples) = match open(detail) {
                 Err(error) if detail.h265 => {
-                    tracing::warn!(error = %format!("{error:#}"), "the video uses H.264");
+                    no_h265 = Some(format!("{error:#}"));
                     let _ = std::fs::remove_file(path);
                     open(Detail { h265: false, ..detail })?
                 }
@@ -334,6 +338,7 @@ impl GraphicsVideo {
                     changed: false,
                     pushed: None,
                     step: Duration::from_secs(1) / rate,
+                    no_h265,
                     file,
                 },
             ))
@@ -733,6 +738,10 @@ impl ScreenVideo {
         self.video.step(at)
     }
 
+    pub(crate) fn no_h265(&self) -> Option<&str> {
+        self.video.no_h265.as_deref()
+    }
+
     pub(crate) fn push_sound(&mut self, sound: (Vec<i16>, u64)) -> Result<()> {
         self.video.file.push_sound(sound)
     }
@@ -863,6 +872,7 @@ mod tests {
                 return Ok(());
             }
         };
+        let told = video.no_h265.is_some();
         video.draw((0, 0), 640, &picture(640, 400));
         video.step(Duration::ZERO)?;
         video.finish(Duration::from_secs(1))?;
@@ -872,6 +882,7 @@ mod tests {
         eprintln!("offered: {}, written: {h265}", has_h265());
         // A card may refuse in the end; then it has to be H.264, and nothing else.
         assert!(h265 || holds(b"avc1"));
+        assert_eq!(told, !h265);
         assert!(has_h265() || !h265);
         let (shot, _) = video_picture(&path, size, Duration::ZERO)?;
         assert!(shot.get_pixel(320, 40).0[0] > 200 && shot.get_pixel(320, 360).0[2] > 200);

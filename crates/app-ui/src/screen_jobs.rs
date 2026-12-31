@@ -46,6 +46,37 @@ impl CaptureWorkspace {
     }
 }
 
+/// What the message about a finished recording says.
+fn recording_detail(file: &app_core::FinishedRecording) -> String {
+    let mut detail = format!(
+        "{} × {} · {} · {}",
+        file.width,
+        file.height,
+        clock(file.length),
+        file_size(file.bytes)
+    );
+    if file.no_h265 {
+        detail.push_str(" · H.264, because H.265 did not work");
+    }
+    detail
+}
+
+#[cfg(test)]
+#[test]
+fn a_recording_says_when_it_could_not_be_h265() {
+    let mut file = app_core::FinishedRecording {
+        path: "a.mp4".into(),
+        width: 640,
+        height: 400,
+        length: std::time::Duration::from_secs(5),
+        bytes: 2048,
+        no_h265: false,
+    };
+    assert!(!recording_detail(&file).contains("H.26"));
+    file.no_h265 = true;
+    assert!(recording_detail(&file).ends_with(" · H.264, because H.265 did not work"));
+}
+
 /// The selected area in desktop pixels.
 pub(super) fn desktop_area(
     source: &CapturedImage,
@@ -340,13 +371,7 @@ impl CaptureWorkspace {
                     this.restore_control(cx);
                     match result {
                         Ok(Some((file, listed))) => {
-                            let detail = format!(
-                                "{} × {} · {} · {}",
-                                file.width,
-                                file.height,
-                                clock(file.length),
-                                file_size(file.bytes)
-                            );
+                            let detail = recording_detail(&file);
                             let title = match format {
                                 RecordingFormat::Video => "Video saved",
                                 RecordingFormat::Gif => "GIF saved",

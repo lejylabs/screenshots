@@ -495,7 +495,7 @@ pub fn cut_recording(
     let length = cut.end.min(source_end).saturating_sub(cut.start);
     cutter.finish(length)?;
     let bytes = staging.publish(&path)?;
-    Ok(Some(FinishedRecording { path, width, height, length, bytes }))
+    Ok(Some(FinishedRecording { path, width, height, length, bytes, no_h265: false }))
 }
 
 #[cfg(test)]
