@@ -6,7 +6,7 @@
 
 **No update is offered.** Search for **Check for updates** with `Ctrl+K`.
 
-**Windows warns about the download.** The files have no Windows code-signing certificate yet. Download only from the [releases page](https://github.com/lejylabs/shotlet/releases).
+**Windows warns about the download.** The files have no Windows code-signing certificate yet. Download only from the [releases page](https://github.com/lejylabs/shotlet/releases), or take the copy from the [Microsoft Store](https://apps.microsoft.com/detail/9nb2tr1grh5s), which Microsoft signs.
 
 **Video recording does not start.** Windows N editions need the Media Feature Pack.
 

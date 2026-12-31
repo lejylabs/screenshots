@@ -1,7 +1,7 @@
 # Microsoft Store
 
 The Store offers the same program as an MSIX package. Microsoft signs it, so SmartScreen does not warn
-about this copy. The files on GitHub stay unsigned.
+about this copy. The files on GitHub stay unsigned. It is online at <https://apps.microsoft.com/detail/9nb2tr1grh5s>.
 
 ## Once
 

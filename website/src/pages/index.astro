@@ -10,7 +10,7 @@ import Icon from "../components/Icon.astro";
 import Layout from "../components/Layout.astro";
 import Logo from "../components/Logo.astro";
 import { news, version } from "../release";
-import { texts as t } from "../texts";
+import { store, texts as t } from "../texts";
 import { themes } from "../themes";
 
 const repo = "https://github.com/lejylabs/shotlet";
@@ -181,6 +181,7 @@ const shotlet = {
           <p class="intro" set:html={t.getText} />
           <div class="actions">
             <a class="button primary" href={setup}>{t.installer}</a>
+            <a class="button" href={store}>{t.store}</a>
             <a class="button" href={standalone}>{t.standalone}</a>
           </div>
           <p class="note">{t.version} {version}. {t.getNote}</p>

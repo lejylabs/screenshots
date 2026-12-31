@@ -7,6 +7,8 @@
 | Library | `%LOCALAPPDATA%\lejylabs\shotlet\data` |
 | Upload logins | Windows Credential Manager |
 
+The copy from the Microsoft Store keeps settings and library in the `LocalState` folder of its package, below `%LOCALAPPDATA%\Packages`. Windows deletes them when you uninstall it.
+
 Copies from before the app was called Shotlet keep using `lejylabs\screenshots` in both places.
 
 **Settings → System → Settings file** exports and imports settings, without destinations, history, pictures or logins. An import never turns on automatic uploads; do that yourself afterwards if you want them.

@@ -1,4 +1,5 @@
 const repo = "https://github.com/lejylabs/shotlet";
+export const store = "https://apps.microsoft.com/detail/9nb2tr1grh5s";
 
 export const texts = {
   title: "Shotlet: fast, open-source screenshots for Windows",
@@ -94,17 +95,17 @@ export const texts = {
   privacy: "Your screen is your business",
   privacyText: [
     "No account, no telemetry. Screenshots stay on your computer: an upload happens only when you start one, or after you switch on automatic uploads.",
-    `The app asks GitHub for a new version when its window first opens after a start or after a capture, then at most once a day. You can switch that off. <a href="/guide/privacy">More about privacy</a>`,
+    `The app asks GitHub for a new version when its window first opens after a start or after a capture, then at most once a day. You can switch that off, and the copy from the Microsoft Store never asks. <a href="/guide/privacy">More about privacy</a>`,
   ],
 
   faqTitle: "Questions",
   faq: [
     ["What does it cost?", `Nothing. Shotlet is free, also at work, and its source code is open under the <a href="${repo}/blob/main/LICENSE">GPL</a>. If you like it, you can <a href="https://ko-fi.com/lejy">support it on Ko-fi</a>.`],
-    ["Why does Windows warn about the download?", `SmartScreen warns about programs that few people have downloaded and that carry no code-signing certificate. Shotlet does not have one yet; the <a href="/code-signing-policy">code signing policy</a> says what is planned. If the file comes from this page or from <a href="${repo}/releases">GitHub</a>, choose <b>More info</b> and then <b>Run anyway</b>.`],
+    ["Why does Windows warn about the download?", `SmartScreen warns about programs that few people have downloaded and that carry no code-signing certificate. Shotlet does not have one yet; the <a href="/code-signing-policy">code signing policy</a> says what is planned. If the file comes from this page or from <a href="${repo}/releases">GitHub</a>, choose <b>More info</b> and then <b>Run anyway</b>. The copy from the <a href="${store}">Microsoft Store</a> is signed by Microsoft and opens without this warning.`],
     ["Where do my pictures go?", `Into the folder <b>Pictures\\Screenshots</b> on your computer, or another one that you choose in the settings. Nothing is uploaded until you set up a destination yourself.`],
     ["Which languages does the app speak?", "English and German. The guide is in English."],
     ["Can I use it on Linux or a Mac?", "You can try it. Packages for Linux are part of every version, and there is a preview for Macs with Apple Silicon. Both are tested automatically but have hardly been tried on real computers. Scrolling capture and recording work on Windows only."],
-    ["How do I get rid of it?", `Uninstall it like any other app in Windows, or delete the standalone file. Your screenshots and settings stay; the guide says <a href="/guide/settings">where they are</a>.`],
+    ["How do I get rid of it?", `Uninstall it like any other app in Windows, or delete the standalone file. Your screenshots and settings stay, but Windows deletes the settings and library of the copy from the Microsoft Store; the guide says <a href="/guide/settings">where they are</a>.`],
   ],
 
   news: "New in",
@@ -114,8 +115,9 @@ export const texts = {
   getText: "Free, for Windows 11 and Windows 10 from version 2004, 64-bit.",
   installer: "Download installer",
   standalone: "Standalone program",
-  getNote: "The installer needs no administrator rights. The questions above explain why SmartScreen may warn about the first download.",
-  signing: `<a href="/code-signing-policy">Code signing policy</a>: the Windows files are not signed yet. We are applying to the SignPath Foundation for free code signing.`,
+  store: "Microsoft Store",
+  getNote: "The installer needs no administrator rights. The questions above explain why SmartScreen may warn about the first download. The copy from the Microsoft Store does not cause this warning.",
+  signing: `<a href="/code-signing-policy">Code signing policy</a>: the Windows files offered here are not signed yet, Microsoft signs the copy in its Store. We are applying to the SignPath Foundation for free code signing.`,
   systems: [
     ["Linux", `<a href="${repo}/releases/latest">Packages for x64</a>: deb, rpm, Arch and tar.gz. New and little tested on real desktops.`],
     ["macOS", `<a href="${repo}/releases">Preview for Apple Silicon</a>, not signed by Apple and not part of every version.`],

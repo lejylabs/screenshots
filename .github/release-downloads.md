@@ -13,9 +13,11 @@
 
 On Windows an installed alpha offers this update itself. `release.json`, `release.json.sig` and the `.exe.gz` are only needed by the updater, the `.sha256` files are checksums.
 
+Shotlet is also in the [Microsoft Store](https://apps.microsoft.com/detail/9nb2tr1grh5s), signed by Microsoft. A new version can arrive there a few days later.
+
 ## Code signing policy
 
-The Windows files are not signed yet. We are applying to the [SignPath Foundation](https://signpath.org) for free code signing. Read the [code signing policy](https://shotlet.net/code-signing-policy).
+The Windows files here are not signed yet. We are applying to the [SignPath Foundation](https://signpath.org) for free code signing. Read the [code signing policy](https://shotlet.net/code-signing-policy).
 
 ## Known limits
 

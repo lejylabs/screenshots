@@ -19,14 +19,16 @@ A fast, open-source screenshot tool for Windows: capture, annotate, copy, save a
 
 ## Install
 
-Windows 11, or Windows 10 version 2004 and later, 64-bit (x64). Pick one file from the newest entry on the [releases page][releases]:
+Windows 11, or Windows 10 version 2004 and later, 64-bit (x64). Get it from the [**Microsoft Store**][store], or pick one file from the newest entry on the [releases page][releases]:
 
 | File | For |
 | --- | --- |
 | `shotlet-windows-x64-setup.exe` | Installs for your user account, no administrator rights needed |
 | `shotlet-windows-x64.exe` | Runs from any folder, installs nothing |
 
-Both contain the same program, share the same settings and update themselves the same way. The files do not have a Windows code-signing certificate yet, so SmartScreen may warn about the first download. Updates are checked against a signing key built into the app.
+Both files contain the same program, share the same settings and update themselves the same way. They do not have a Windows code-signing certificate yet, so SmartScreen may warn about the first download. Updates are checked against a signing key built into the app.
+
+The copy from the Store is signed by Microsoft, so this warning does not appear. The Store updates it, and it keeps its own settings and library. A new version can arrive there a few days later.
 
 ## What it does
 
@@ -58,7 +60,7 @@ The tray icon takes a new screenshot with one click, opens the window with a dou
 
 - Screenshots stay on your computer. An upload happens only when you start one, or after you switch on **Upload right away**, which is off by default.
 - There is no telemetry and no account.
-- The app asks GitHub for a new version when its window first opens after a start or after a capture, then at most once a day. This can be switched off under **Settings → System → Updates**; downloading and installing always need a click.
+- The app asks GitHub for a new version when its window first opens after a start or after a capture, then at most once a day. The copy from the Microsoft Store never does. This can be switched off under **Settings → System → Updates**; downloading and installing always need a click.
 - Upload logins are kept in the credential store of the system, not in the settings file.
 - Use **Redact** for secrets. Blurred or pixelated text can sometimes be reconstructed.
 
@@ -100,6 +102,7 @@ Bug reports and pull requests are welcome. Please include the version from the s
 [GNU General Public License, version 3 or later](LICENSE): you may use, change and share this app, and whoever passes on a changed version has to publish its source code under the same license. Versions up to 0.1.0 were released under the MIT License. Bundled components are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 [download badge]: .github/badges/download.svg
+[store]: https://apps.microsoft.com/detail/9nb2tr1grh5s
 [releases]: https://github.com/lejylabs/shotlet/releases
 [guide badge]: .github/badges/guide.svg
 [website]: https://shotlet.net
