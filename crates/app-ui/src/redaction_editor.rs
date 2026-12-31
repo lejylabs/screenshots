@@ -5636,8 +5636,7 @@ mod tests {
         // Typing in the font list chooses no tool, and Escape closes only the list.
         handle
             .update(cx, |this, window, cx| {
-                let platform = gpui_platform::current_platform(false);
-                cx.set_global(CaptionFonts(platform.text_system()));
+                cx.set_global(CaptionFonts(Arc::new(gpui::NoopTextSystem::new())));
                 this.select_tool(Tool::Text, cx);
                 this.toggle_font_picker(window, cx);
             })
