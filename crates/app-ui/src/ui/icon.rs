@@ -56,7 +56,6 @@ icons! {
     Copy => "copy",
     CopyPlus => "copy-plus",
     Crop => "crop",
-    #[cfg(target_os = "windows")] // Extra shortcuts exist only there.
     Delete => "delete",
     Droplet => "droplet",
     Ellipsis => "ellipsis",

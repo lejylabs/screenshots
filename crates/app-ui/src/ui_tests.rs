@@ -2147,6 +2147,8 @@ fn active_window_countdown_can_cancel_without_starting_capture(cx: &mut TestAppC
 #[gpui::test]
 fn capture_delay_validates_applies_snapshots_and_releases_input(cx: &mut TestAppContext) {
     let handle = open_workspace(cx);
+    // High enough for the whole page: a click does not reach what is scrolled away.
+    cx.simulate_window_resize(handle.into(), size(px(1060.), px(1600.)));
     let blocker =
         std::env::temp_dir().join(format!("shotlet-delay-blocker-{}", std::process::id()));
     std::fs::write(&blocker, b"not a folder").unwrap();
@@ -6058,6 +6060,8 @@ fn settings_keep_the_columns_of_the_main_window(cx: &mut TestAppContext) {
 #[gpui::test]
 fn a_typed_number_is_saved_when_its_field_or_page_is_left(cx: &mut TestAppContext) {
     let handle = open_workspace(cx);
+    // High enough for the whole page: a click does not reach what is scrolled away.
+    cx.simulate_window_resize(handle.into(), size(px(1060.), px(1600.)));
     let blocker =
         std::env::temp_dir().join(format!("shotlet-number-blocker-{}", std::process::id()));
     std::fs::write(&blocker, b"not a folder").unwrap();

@@ -163,6 +163,8 @@ impl<M: ShortcutManager> CaptureHotkey<M> {
         self.register_missing(settings, extra)
     }
 
+    // Only the tray and shortcuts of Windows pause them.
+    #[cfg(any(target_os = "windows", test))]
     /// Hands every shortcut back to the system except those that `keep` names.
     pub fn pause(&mut self, keep: impl Fn(CaptureCommand) -> bool) -> Result<()> {
         ensure!(
@@ -188,6 +190,7 @@ impl<M: ShortcutManager> CaptureHotkey<M> {
         Ok(())
     }
 
+    #[cfg(any(target_os = "windows", test))]
     /// Takes them back. One that another program uses by now does not stop the others.
     pub fn resume(
         &mut self,
@@ -203,6 +206,7 @@ impl<M: ShortcutManager> CaptureHotkey<M> {
         Ok(())
     }
 
+    #[cfg(any(target_os = "windows", test))]
     pub fn paused(&self) -> bool {
         self.paused
     }
