@@ -115,7 +115,7 @@ export const texts = {
   getText: "Free, for Windows 11 and Windows 10 from version 2004, 64-bit.",
   installer: "Download installer",
   standalone: "Standalone program",
-  store: "Microsoft Store",
+  store: "Download from the Microsoft Store",
   getNote: "The installer needs no administrator rights. The questions above explain why SmartScreen may warn about the first download. The copy from the Microsoft Store does not cause this warning.",
   signing: `<a href="/code-signing-policy">Code signing policy</a>: the Windows files offered here are not signed yet, Microsoft signs the copy in its Store. We are applying to the SignPath Foundation for free code signing.`,
   systems: [

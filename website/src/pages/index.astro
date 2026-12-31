@@ -181,7 +181,7 @@ const shotlet = {
           <p class="intro" set:html={t.getText} />
           <div class="actions">
             <a class="button primary" href={setup}>{t.installer}</a>
-            <a class="button" href={store}>{t.store}</a>
+            <a class="store" href={store}><img src="/store.svg" alt={t.store} width="161" height="44" loading="lazy" /></a>
             <a class="button" href={standalone}>{t.standalone}</a>
           </div>
           <p class="note">{t.version} {version}. {t.getNote}</p>

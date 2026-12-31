@@ -11,6 +11,13 @@ A fast, open-source screenshot tool for Windows: capture, annotate, copy, save a
 
 [**Download**][releases] the app, try the capture demo on [**shotlet.net**][website], read the [**Guide**][guide] or [report a problem][issues].
 
+<a href="https://apps.microsoft.com/detail/9nb2tr1grh5s">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/badges/store-light.svg">
+    <img alt="Download from the Microsoft Store" height="44" src=".github/badges/store-dark.svg">
+  </picture>
+</a>
+
 > **Early version.** Usable every day on Windows, but expect rough edges. The Linux and macOS packages are new: they are built and tested automatically, but have hardly been tried on real computers.
 
 [![Freezing the screen, marking up an area and pasting it into a chat](.github/media/shotlet.webp)](.github/media/shotlet.mp4)

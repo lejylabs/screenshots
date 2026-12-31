@@ -228,6 +228,11 @@ h1 {
   background: color-mix(in srgb, var(--accent) 86%, var(--text));
 }
 
+.store {
+  display: flex;
+  align-items: center;
+}
+
 /* Demo */
 
 .stage {
