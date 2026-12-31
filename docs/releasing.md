@@ -30,7 +30,7 @@ copies can never be updated again; if it leaks, whoever has it and access to the
 code to every user. `cargo xtask update-key` created it and refuses to replace it.
 
 GitHub holds the same key as the secret `UPDATE_KEY` of the environment `release`. Only a run for a
-version tag can ask for it, and only after an admin approved that run. It must never be a secret of
+version tag can ask for it, and only admins can create such a tag. It must never be a secret of
 the whole repository, because every workflow could read it there.
 
 ## Publishing a version
@@ -45,16 +45,15 @@ the whole repository, because every workflow could read it there.
    the commit: `git tag v<version>`, then `git push origin v<version>`. The **Release build** workflow
    (`.github/workflows/release.yml`) builds Windows, Linux and macOS in parallel. It stops within seconds if
    the tag does not match the version, if the changelog has no section for it, or if the tests or the
-   license check have not passed on `main` for the same code. If the tag came too early, re-run the
-   failed job once CI is green; the tag stays. A failed check for security advisories does not stop a
-   release, the run shows a warning with a link. Read it before you approve.
-3. The run then waits for approval. Download the artifacts first and try them:
-   `gh run download <run id> --name shotlet-windows-v<version> --dir target/ci-release`
-   `gh run download <run id> --name shotlet-linux-v<version> --dir target/ci-linux`
-   Check for a warning that the macOS build is missing.
-4. Approve the environment `release` on the page of the run. It signs the Windows program and
-   publishes all files. Installed copies offer the version from then on, and nobody can change the
-   files or move the tag any more.
+   license check have not passed on `main` for the same code, or if the last check for security
+   advisories failed. If the tag came too early, re-run the failed job once these are green; the tag stays.
+3. When the builds for all three systems are green, the run signs the Windows program and publishes all
+   files **by itself**. The tag is the last decision: nobody is asked again, installed copies offer the
+   version from then on, and nobody can change the files or move the tag any more. To try the
+   program first, start a nightly for the same commit before you tag it. To stop a version, cancel the
+   run before the job `publish-version` starts.
+4. If a build fails, nothing is published. If the reason is outside the code, such as a package
+   server or no free macOS runner, use **Re-run failed jobs**: the finished builds are kept.
 
 A release without `release.json` and `release.json.sig` is ignored.
 
@@ -67,8 +66,8 @@ it on the computer with the key, with the tagged commit checked out. It writes t
 - Only admins can create version tags. Nightly tags are created by the workflow.
 - `main` cannot be deleted or overwritten with a force push.
 - Published releases are immutable.
-- The environment `release` admits only tags `v*` and needs the approval of an admin, which admins
-  cannot skip. The environment `nightly` admits only `main`.
+- The environment `release` admits only tags `v*`. It asks nobody for approval.
+  The environment `nightly` admits only `main`.
 - Secret scanning rejects pushes that contain a known kind of key.
 
 To build locally instead: `cargo build --locked --release -p shotlet`, then
@@ -91,10 +90,10 @@ The **Release build** workflow (`.github/workflows/release.yml`) builds:
   (`xattr -cr /Applications/Shotlet.app`).
 
 GitHub often has no free macOS runner and cancels a job that waited for 15 minutes. The macOS build
-therefore has three attempts in a row; Windows and Linux are built meanwhile. If none got a runner, the
-run shows a warning and the release contains Windows and Linux only. To include macOS after all, re-run
-the last macOS job **before** you approve, because a published release cannot be changed. The macOS
-tests and Clippy start after the build, so that they do not take a runner away from it, and block nothing.
+therefore has three attempts in a row; Windows and Linux are built meanwhile. If none got a runner, a
+nightly contains Windows and Linux only. A version is not published then, because its files cannot be
+added later: use **Re-run failed jobs**. The macOS tests and Clippy start after the build, so that they
+do not take a runner away from it, and block nothing. If they get no runner, the run shows a warning.
 
 Once the packages are built, the `attest` job signs SLSA build provenance for the
 Linux and macOS packages via GitHub Artifact Attestations (Sigstore). Users can verify any

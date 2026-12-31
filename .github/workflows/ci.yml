@@ -173,7 +173,8 @@ jobs:
           tool: cargo-deny@0.20.2
       - run: cargo-deny --locked --workspace --exclude-dev --config deny.toml check -D warnings licenses
 
-  # The one result to look at. A skipped job is fine only if there was nothing to test.
+  # The one result to look at. A skipped job is fine only if there was nothing to test. A macOS job that
+  # never got a runner (`abandoned`) says nothing about the code, so it is only a warning.
   check:
     name: check
     if: always()
@@ -188,6 +189,9 @@ jobs:
           jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$RESULTS"
           jq -e --argjson macos "$MACOS" '(.changes.outputs.code == "false") as $docs
             | .changes.result == "success"
-              and ([.test, .clippy] | all(.result == "success" or ($docs and .result == "skipped")))
+              and ([.test, .clippy] | all(.result == "success" or ($docs and .result == "skipped")
+                or ($macos and .result == "abandoned")))
               and (.licenses.result == "success" or (($docs or $macos) and .licenses.result == "skipped"))' \
             <<< "$RESULTS" > /dev/null
+          jq -r 'to_entries[] | select(.value.result == "abandoned")
+            | "::warning::GitHub had no free macOS runner, so \(.key) did not run."' <<< "$RESULTS"

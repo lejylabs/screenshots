@@ -4,10 +4,11 @@
 | --- | --- | --- | --- |
 | Licenses | job `licenses` in `ci.yml` | every change except documentation | yes |
 | Fingerprints of `vendor/` | `cargo xtask check vendor`, in `ci.yml` after the tests | every change except documentation | yes |
-| Security advisories | `advisories.yml` | daily, and when `Cargo.lock` or the policy changes | no, the release run shows a warning |
+| Security advisories | `advisories.yml` | daily, and when `Cargo.lock` or the policy changes | versions yes, nightlies only get a warning |
 
-Advisories appear without a change here, so they are a message and not a gate: the run fails, GitHub
-mails it, and whoever approves a release has to read it first.
+Advisories appear without a change here, so they stop no other change: the run fails and GitHub mails it.
+A version is published without anyone being asked, so the release build refuses to start while the last
+run on `main` failed.
 
 Cargo Deny skips advisory matching for packages whose metadata source is `None`; its registry
 advisory pass alone does not cover our vendored patches. They have a second check of their own.

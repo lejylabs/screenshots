@@ -1,8 +1,8 @@
 name: Security advisories
 
 # Reports known vulnerabilities, abandoned and withdrawn dependencies. New ones appear without a
-# commit, so this runs every day. It blocks nothing: a failed run is the message, GitHub mails it,
-# and a release prints a warning. See docs/dependency-policy.md.
+# commit, so this runs every day. It blocks no other change: a failed run is the message, and GitHub
+# mails it. A version is not released until it is green again. See docs/dependency-policy.md.
 on:
   schedule:
     - cron: "43 1 * * *"
