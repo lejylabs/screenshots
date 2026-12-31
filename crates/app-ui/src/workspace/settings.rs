@@ -1595,7 +1595,14 @@ fn section_groups(
                 // Also findable in the language somebody is looking for.
                 .item(item(
                     owner,
-                    &["Language", "translation", "german", "deutsch", "sprache"],
+                    &[
+                        "Language", "translation", "german", "deutsch", "sprache",
+                        "spanish", "español", "idioma",
+                        "french", "français", "langue",
+                        "portuguese", "português", "língua",
+                        "chinese", "中文", "简体中文", "语言",
+                        "hindi", "हिन्दी", "भाषा",
+                    ],
                     |this, _, cx| this.render_language(cx),
                 ))
                 .item(item(

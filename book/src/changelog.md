@@ -2,6 +2,10 @@
 
 Downloads for every version are on the [releases page](https://github.com/lejylabs/shotlet/releases).
 
+## Unreleased
+
+- The interface is now also available in **Spanish** (Español), **French** (Français), **Portuguese** (Português), **Simplified Chinese** (简体中文) and **Hindi** (हिन्दी), selectable under **Settings → General → Language and start** or via **Like the system**.
+
 ## 0.1.10
 
 - The library can **resize**, **convert** and **split** pictures and add a **watermark** made of text or a picture, also for several pictures at once. The result is always a new file.

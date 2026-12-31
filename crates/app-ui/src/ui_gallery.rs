@@ -288,7 +288,15 @@ fn gallery() {
             .collect(),
         _ => vec![app_core::UiTheme::default()],
     };
-    let german = std::env::var("UI_GALLERY_LANGUAGE").as_deref() == Ok("german");
+    let gallery_language = match std::env::var("UI_GALLERY_LANGUAGE").as_deref() {
+        Ok("german" | "de") => Some(app_core::Language::German),
+        Ok("spanish" | "es") => Some(app_core::Language::Spanish),
+        Ok("french" | "fr") => Some(app_core::Language::French),
+        Ok("portuguese" | "pt") => Some(app_core::Language::Portuguese),
+        Ok("chinese" | "zh-Hans" | "zh") => Some(app_core::Language::SimplifiedChinese),
+        Ok("hindi" | "hi") => Some(app_core::Language::Hindi),
+        _ => None,
+    };
     let result = Arc::new(Mutex::new(None));
     let report = result.clone();
     let folder = work.clone();
@@ -300,8 +308,8 @@ fn gallery() {
             cx.set_global(fonts);
             cx.set_quit_mode(gpui::QuitMode::Explicit);
             redaction_editor::bind_keys(cx);
-            if german {
-                language::choose(app_core::Language::German);
+            if let Some(language) = gallery_language {
+                language::choose(language);
             }
             let handle = cx
                 .open_kit_window(
@@ -379,9 +387,17 @@ fn gallery() {
                             .map_err(|e| e.to_string())
                     };
                     for appearance in themes {
+                        let language_prefix = match gallery_language {
+                            Some(app_core::Language::German) => "de-",
+                            Some(app_core::Language::Spanish) => "es-",
+                            Some(app_core::Language::French) => "fr-",
+                            Some(app_core::Language::Portuguese) => "pt-",
+                            Some(app_core::Language::SimplifiedChinese) => "zh-Hans-",
+                            Some(app_core::Language::Hindi) => "hi-",
+                            _ => "",
+                        };
                         let prefix = format!(
-                            "{}{}",
-                            if german { "de-" } else { "" },
+                            "{language_prefix}{}",
                             appearance.label().unwrap().to_lowercase().replace(' ', "-")
                         );
                         cx.update(|cx| theme::apply(appearance, &[], cx));

@@ -311,7 +311,8 @@ pub use selection::{
 pub use settings::{
     CameraShape, CaptureHotkeys, CaptureOutputProfile, CapturePreferences, CaptureSettings, CustomShortcut,
     DEFAULT_JPEG_QUALITY, Language, MessagePreview, RecordingPreferences, RegionPreset,
-    ScreenCorner, SeriesPreferences, ShortcutAction, UploadName, VideoQuality, system_uses_german,
+    ScreenCorner, SeriesPreferences, ShortcutAction, UploadName, VideoQuality, parse_system_language,
+    system_language,
 };
 pub use themes::{
     CustomTheme, ThemeColors, UiTheme, format_color, mix_colors, parse_color,

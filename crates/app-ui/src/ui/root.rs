@@ -80,7 +80,7 @@ impl RootPlugin for Host {
         let radii = window_corner_radii(window, cx);
         surface.style().refine(
             &StyleRefinement::default()
-                .font_family(theme.font_family)
+                .font(theme.font())
                 .bg(theme.background)
                 .text_color(theme.foreground)
                 .rounded_tl(radii.top_left)

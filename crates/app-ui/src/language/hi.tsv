@@ -1,0 +1,1653 @@
+Drag areas, also across displays, or click windows · Esc cancels	क्षेत्र खींचें (अन्य स्क्रीन पर भी) या विंडो पर क्लिक करें · Esc रद्द करता है
+1 area · Enter takes it · Backspace removes it	1 क्षेत्र · Enter चुनता है · Backspace हटाता है
+{} areas · Enter takes them · Backspace removes the last	{} क्षेत्र · Enter चुनता है · Backspace आखिरी हटाता है
+Done	पूर्ण
+Preparing selection…	चयन तैयार हो रहा है…
+Selection {}×{}	चयन {}×{}
+Selection failed: {}	चयन विफल: {}
+Use up to four lines and 512 UTF-8 bytes	अधिकतम चार पंक्तियाँ और 512 UTF-8 बाइट्स उपयोग करें
+Text is too tall. Use fewer lines or a smaller size.	टेक्स्ट बहुत ऊँचा है। कम पंक्तियाँ या छोटा आकार चुनें।
+Text is too wide/tall or has no visible glyphs; shorten it or choose a smaller size	टेक्स्ट बहुत बड़ा है या दिखने योग्य अक्षर नहीं हैं; इसे छोटा करें या छोटा आकार चुनें
+Text has no visible glyphs	टेक्स्ट में कोई दिखने योग्य अक्षर नहीं है
+Type a label; Shift+Enter adds a line	लेबल लिखें; Shift+Enter नई पंक्ति जोड़ता है
+Annotation text	एनोटेशन टेक्स्ट
+Copied and saved	कॉपी और सेव किया गया
+Copied	कॉपी किया गया
+Saved	सेव किया गया
+saved	सेव किया गया
+Not uploaded	अपलोड नहीं हुआ
+Set up a destination first	पहले एक अपलोड गंतव्य सेट करें
+Set up a destination first.	पहले एक अपलोड गंतव्य सेट करें।
+Several images were captured at once	एक साथ कई इमेज कैप्चर की गईं
+Upload	अपलोड करें
+Screenshot ready	स्क्रीनशॉट तैयार है
+Uploading…	अपलोड हो रहा है…
+Uploaded	अपलोड हो गया
+Edit	संपादित करें
+Pin	पिन करें
+Cancel	रद्द करें
+Copy link	लिंक कॉपी करें
+Link copied	लिंक कॉपी किया गया
+Folder	फ़ोल्डर
+Close	बंद करें
+Close one of the {} pinned images first	पहले {} पिन की गई इमेज में से एक बंद करें
+Close a pinned image first; together they are too large	पहले एक पिन की गई इमेज बंद करें; ये साथ में बहुत बड़ी हैं
+Not pinned: {}	पिन नहीं हुआ: {}
+Not pinned	पिन नहीं हुआ
+no window available	कोई विंडो उपलब्ध नहीं
+the picture is incomplete	इमेज अधूरी है
+Not copied	कॉपी नहीं हुआ
+Copy	कॉपी करें
+Edit a copy	कॉपी संपादित करें
+New screenshot	नया स्क्रीनशॉट
+Edit a copy — Shotlet	कॉपी संपादित करें — Shotlet
+New screenshot — Shotlet	नया स्क्रीनशॉट — Shotlet
+Image transformation canceled	इमेज बदलाव रद्द किया गया
+Select an existing mark to duplicate.	डुप्लिकेट करने के लिए कोई मौजूदा निशान चुनें।
+The document already has 100 marks. Remove a mark before duplicating.	दस्तावेज़ में पहले से 100 निशान हैं। डुप्लिकेट करने से पहले एक निशान हटाएँ।
+Pen point limit reached. Remove a stroke before duplicating.	पेन की सीमा पूरी हो गई। डुप्लिकेट करने से पहले एक रेखा हटाएँ।
+Text export limit reached. Remove a label before duplicating.	टेक्स्ट की सीमा पूरी हो गई। डुप्लिकेट करने से पहले एक लेबल हटाएँ।
+The selected mark is outside the image.	चुना गया निशान इमेज के बाहर है।
+Select (V)	चुनें (V)
+Crop (C)	क्रॉप करें (C)
+Rectangle (R)	आयत (R)
+Ellipse (E)	अंडाकार (E)
+Line (L)	रेखा (L)
+Arrow (A)	तीर (A)
+Pen (D)	पेन (D)
+Text (T)	टेक्स्ट (T)
+Number (N)	संख्या (N)
+Highlight (H)	हाइलाइट (H)
+Spotlight (S)	स्पॉटलाइट (S)
+Cut out a strip (O)	पट्टी काटें (O)
+Drag along what to leave out; the rest moves together when you finish	जो हिस्सा हटाना है उस पर खींचें; पूरा होने पर बाकी हिस्सा जुड़ जाएगा
+The strips cover the whole image. Remove one.	पट्टियाँ पूरी इमेज को ढक रही हैं। एक हटाएँ।
+Speech balloon (U)	स्पीच बबल (U)
+Magnify (M)	आवर्धक (M)
+Insert image (I)	इमेज जोड़ें (I)
+Drag from what you explain to where the text goes	जहाँ समझाना है वहाँ से टेक्स्ट की जगह तक खींचें
+Drag over the detail to enlarge	बड़ा करने के लिए उस हिस्से पर खींचें
+Choose an image to insert	जोड़ने के लिए इमेज चुनें
+Enlarge 2 times	2 गुना बड़ा करें
+Enlarge 3 times	3 गुना बड़ा करें
+Enlarge 4 times	4 गुना बड़ा करें
+Preparing image…	इमेज तैयार हो रही है…
+Copy an image first, then paste it here.	पहले कोई इमेज कॉपी करें, फिर यहाँ पेस्ट करें।
+Insert a PNG, JPEG or WebP image	PNG, JPEG या WebP इमेज जोड़ें
+Image memory limit reached. Remove all changes to insert more.	इमेज मेमोरी की सीमा पूरी हो गई। और जोड़ने के लिए सभी बदलाव हटाएँ।
+Redact (X)	काला करें (X)
+Pixelate (P)	पिक्सेलेट (P)
+Blur (B)	धुंधला करें (B)
+The document already has 100 marks	दस्तावेज़ में पहले से 100 निशान हैं
+Wait for the current preview preparation, then click again.	प्रीव्यू तैयार होने तक रुकें, फिर दोबारा क्लिक करें।
+Number limit reached. Choose Restart at 1.	संख्या की सीमा पूरी हो गई। “1 से फिर शुरू करें” चुनें।
+Native text renderer is unavailable	सिस्टम टेक्स्ट रेंडरर उपलब्ध नहीं है
+Text memory limit reached. Use shorter labels or Reset to clear this document.	टेक्स्ट मेमोरी की सीमा पूरी हो गई। छोटे लेबल उपयोग करें या सभी बदलाव हटाएँ।
+Selected label changed. Cancel and select it again.	चुना गया लेबल बदल गया। रद्द करें और फिर से चुनें।
+Text does not fit this image. Choose a smaller size or shorter text.	टेक्स्ट इस इमेज में फिट नहीं होता। छोटा आकार या छोटा टेक्स्ट चुनें।
+The document cannot accept another number	दस्तावेज़ में और संख्या नहीं जोड़ी जा सकती
+The document mark or text export limit is reached. Remove a mark or use shorter text.	निशान या टेक्स्ट की सीमा पूरी हो गई। कोई निशान हटाएँ या टेक्स्ट छोटा करें।
+Continue on the other display · Esc cancels	दूसरी स्क्रीन पर जारी रखें · Esc रद्द करता है
+Transforming image…	इमेज बदली जा रही है…
+The position of this display is unknown	इस स्क्रीन की स्थिति अज्ञात है
+Not captured	कैप्चर नहीं हुआ
+Scrolling… Move the mouse to stop, Esc cancels	स्क्रॉल हो रहा है… रोकने के लिए माउस हिलाएँ, Esc रद्द करता है
+Scrolled to the end	अंत तक स्क्रॉल हो गया
+Stopped	रोक दिया गया
+Largest size reached	अधिकतम आकार पहुँच गया
+Ended early, the content changed	जल्दी समाप्त हुआ, सामग्री बदल गई
+Scrolling capture	स्क्रॉल कैप्चर
+No folder is chosen	कोई फ़ोल्डर नहीं चुना गया
+Not recorded	रिकॉर्ड नहीं हुआ
+Recording…	रिकॉर्डिंग जारी है…
+History storage is unavailable	लाइब्रेरी स्टोरेज उपलब्ध नहीं है
+Video saved	वीडियो सेव हो गया
+GIF saved	GIF सेव हो गया
+Not added to the library: {}	लाइब्रेरी में नहीं जोड़ा गया: {}
+Recording discarded	रिकॉर्डिंग हटा दी गई
+Finishing…	पूरा किया जा रहा है…
+Finishing… {} %	पूरा किया जा रहा है… {} %
+Paused	रुका हुआ
+Paused {} / {}	रुका हुआ {} / {}
+Starts in {}	{} में शुरू होगा
+Starting…	शुरू हो रहा है…
+Resume	जारी रखें
+Pause	रोकें
+Discard	हटाएँ
+Stop	बंद करें
+Text	टेक्स्ट
+QR code content	QR कोड की सामग्री
+Color	रंग
+Size	आकार
+Pinned image	पिन की गई इमेज
+Selection	चयन
+Recording	रिकॉर्डिंग
+Drag over the text to copy · Esc cancels	कॉपी करने के लिए टेक्स्ट पर खींचें · Esc रद्द करता है
+Drag around the QR code · Esc cancels	QR कोड के चारों ओर खींचें · Esc रद्द करता है
+Drag to measure in pixels · Esc cancels	पिक्सेल में मापने के लिए खींचें · Esc रद्द करता है
+Drag an area or click a window to pin it · Esc cancels	पिन करने के लिए क्षेत्र खींचें या विंडो पर क्लिक करें · Esc रद्द करता है
+Drag over the part that scrolls. Move the mouse later to stop · Esc cancels	स्क्रॉल होने वाले हिस्से पर खींचें। रोकने के लिए बाद में माउस हिलाएँ · Esc रद्द करता है
+Drag an area or click a window to record a video · Esc cancels	वीडियो रिकॉर्ड करने के लिए क्षेत्र खींचें या विंडो पर क्लिक करें · Esc रद्द करता है
+Drag an area or click a window to record a GIF · Esc cancels	GIF रिकॉर्ड करने के लिए क्षेत्र खींचें या विंडो पर क्लिक करें · Esc रद्द करता है
+Click to copy a color · Esc cancels	रंग कॉपी करने के लिए क्लिक करें · Esc रद्द करता है
+{} · Click to copy · F changes the format · Esc cancels	{} · कॉपी करने के लिए क्लिक करें · F फ़ॉर्मेट बदलता है · Esc रद्द करता है
+Esc cancels	Esc रद्द करता है
+This tool is not available here.	यह टूल यहाँ उपलब्ध नहीं है।
+No pixel at this position.	इस जगह पर कोई पिक्सेल नहीं है।
+{}: reading…	{}: पढ़ा जा रहा है…
+{}: nothing found. Clipboard unchanged.	{}: कुछ नहीं मिला। क्लिपबोर्ड नहीं बदला।
+{} copied	{} कॉपी किया गया
+{} copied to clipboard	{} क्लिपबोर्ड पर कॉपी किया गया
+{} not copied	{} कॉपी नहीं हुआ
+Screenshot format not read: {}	स्क्रीनशॉट फ़ॉर्मेट नहीं पढ़ा जा सका: {}
+New screenshots are saved as {}	नए स्क्रीनशॉट {} के रूप में सेव होते हैं
+Screenshot format unchanged: {}	स्क्रीनशॉट फ़ॉर्मेट नहीं बदला: {}
+Start with the system unchanged: {}	सिस्टम के साथ शुरू होना नहीं बदला: {}
+Global shortcuts unavailable: {}	ग्लोबल शॉर्टकट उपलब्ध नहीं हैं: {}
+Tray unavailable: {}; Close quits	ट्रे उपलब्ध नहीं है: {}; बंद करने से ऐप बंद होगा
+Tray unavailable; Close quits	ट्रे उपलब्ध नहीं है; बंद करने से ऐप बंद होगा
+Tray unavailable: {}	ट्रे उपलब्ध नहीं है: {}
+Tray icon active	ट्रे आइकन सक्रिय है
+Tray ready	ट्रे तैयार है
+Saved shortcuts could not be applied: {}	सेव किए गए शॉर्टकट लागू नहीं हो सके: {}
+Saved shortcuts could not be applied: {}. Active: {}	सेव किए गए शॉर्टकट लागू नहीं हो सके: {}। सक्रिय: {}
+Finish or cancel editing before closing this window	यह विंडो बंद करने से पहले संपादन पूरा या रद्द करें
+Quitting: waiting for active work to finish…	बंद हो रहा है: चल रहे काम के पूरा होने का इंतज़ार है…
+Quitting: waiting for active work…	बंद हो रहा है: चल रहे काम का इंतज़ार है…
+Shortcuts unchanged: {}	शॉर्टकट नहीं बदले: {}
+Reserving shortcuts…	शॉर्टकट सेट किए जा रहे हैं…
+Shortcut preferences saved; portal assignments are listed below	शॉर्टकट सेव हो गए; सिस्टम असाइनमेंट नीचे दिखाए गए हैं
+Shortcuts saved and active	शॉर्टकट सेव और सक्रिय हो गए
+Shortcuts unchanged; settings were not saved: {}	शॉर्टकट नहीं बदले; सेटिंग्स सेव नहीं हुईं: {}
+Shortcut cleanup failed: {}. Settings saved: {}. Active status is listed below; restart to retry cleanup.	पुराने शॉर्टकट हटाने में विफल: {}। सेटिंग्स सेव हुईं: {}। सक्रिय स्थिति नीचे है; फिर से कोशिश के लिए रीस्टार्ट करें।
+Shortcut cleanup failed: {}. Settings saved: {}. Active bindings are listed below; restart to retry cleanup.	पुराने शॉर्टकट हटाने में विफल: {}। सेटिंग्स सेव हुईं: {}। सक्रिय शॉर्टकट नीचे हैं; फिर से कोशिश के लिए रीस्टार्ट करें।
+Rolling back shortcuts…	शॉर्टकट वापस लाए जा रहे हैं…
+Saving shortcuts…	शॉर्टकट सेव हो रहे हैं…
+Test image	टेस्ट इमेज
+Clipboard	क्लिपबोर्ड
+File	फ़ाइल
+file	फ़ाइल
+file path	फ़ाइल पथ
+Copy one file at a time	एक बार में केवल एक फ़ाइल कॉपी करें
+The clipboard has no file, picture or text	क्लिपबोर्ड में कोई फ़ाइल, इमेज या टेक्स्ट नहीं है
+Folders are not watched: {}	फ़ोल्डर निगरानी में नहीं हैं: {}
+{} is not watched: {}	{} निगरानी में नहीं है: {}
+Many new files at once	एक साथ बहुत सी नई फ़ाइलें
+Some from a watched folder were left out	निगरानी वाले फ़ोल्डर से कुछ फ़ाइलें छोड़ दी गईं
+Too many new files	बहुत अधिक नई फ़ाइलें
+Some were not uploaded	कुछ अपलोड नहीं हुईं
+Added {} from a watched folder	निगरानी वाले फ़ोल्डर से {} जोड़ा गया
+Added {} from a watched folder · Skipped {}: {}	निगरानी वाले फ़ोल्डर से {1} जोड़ा गया · {2} छोड़े गए: {3}
+New files were not added: {}	नई फ़ाइलें नहीं जोड़ी गईं: {}
+Choose a folder to watch	निगरानी के लिए फ़ोल्डर चुनें
+Your own screenshots are in the library already. Choose another folder.	आपके अपने स्क्रीनशॉट पहले से लाइब्रेरी में हैं। कोई दूसरा फ़ोल्डर चुनें।
+This folder name cannot be stored	इस फ़ोल्डर का नाम सेव नहीं किया जा सकता
+Default	डिफ़ॉल्ट
+Copy only	केवल कॉपी
+Save only	केवल सेव
+Save and copy	सेव और कॉपी
+Save and copy (default)	सेव और कॉपी (डिफ़ॉल्ट)
+Annotate first	पहले एनोटेट करें
+Enter X, Y, width and height as whole physical pixel values.	X, Y, चौड़ाई और ऊँचाई पूर्ण पिक्सेल संख्याओं में डालें।
+A pixel value is too large.	एक पिक्सेल मान बहुत बड़ा है।
+The display or region exceeds the 256 MiB image limit.	स्क्रीन या क्षेत्र 256 MiB की इमेज सीमा से बड़ा है।
+Display geometry is unavailable. Refresh displays.	स्क्रीन का आकार उपलब्ध नहीं है। स्क्रीन सूची रिफ़्रेश करें।
+The region must have a positive size and fit inside this display. Refresh displays if their geometry changed.	क्षेत्र का आकार शून्य से बड़ा होना चाहिए और इस स्क्रीन के अंदर फिट होना चाहिए। यदि स्क्रीन बदली हैं तो रिफ़्रेश करें।
+username	यूज़रनेम
+token or password	टोकन या पासवर्ड
+Host	होस्ट
+Default names	डिफ़ॉल्ट नाम
+Preset name	प्रीसेट नाम
+Images	इमेज
+Exporting images…	इमेज एक्सपोर्ट हो रही हैं…
+Cancel export	एक्सपोर्ट रद्द करें
+Saving the recording… {} %	रिकॉर्डिंग सेव हो रही है… {} %
+Search commands	कमांड खोजें
+Find any command by name	नाम से कोई भी कमांड खोजें
+Report a bug	बग रिपोर्ट करें
+Report a bug on GitHub	GitHub पर बग रिपोर्ट करें
+Loading save folder…	सेव फ़ोल्डर लोड हो रहा है…
+Exact region	सटीक क्षेत्र
+Upload history	अपलोड इतिहास
+Settings	सेटिंग्स
+Red	लाल
+Orange	नारंगी
+Yellow	पीला
+Green	हरा
+Blue	नीला
+White	सफ़ेद
+Black	काला
+Width {} px	चौड़ाई {} px
+Opacity {}%	अपारदर्शिता {}%
+Text size {} px	टेक्स्ट आकार {} px
+Drawing limit reached. Remove marks to continue.	ड्राइंग सीमा पूरी हो गई। जारी रखने के लिए कुछ निशान हटाएँ।
+Preparing text…	टेक्स्ट तैयार हो रहा है…
+Pixelate	पिक्सेलेट
+Blur	धुंधला
+pixelate	पिक्सेलेट
+blur	धुंधला
+Preparing {}…	{} तैयार हो रहा है…
+{} failed. Choose {} again to retry.	{1} विफल हुआ। फिर से कोशिश करने के लिए {2} चुनें।
+100 marks reached. Remove one to add another.	100 निशान पूरे हो गए। नया जोड़ने के लिए एक हटाएँ।
+Drag to move, arrow keys nudge	हिलाने के लिए खींचें, बारीक बदलाव के लिए तीर कुंजियाँ
+Click a mark to change it	बदलने के लिए निशान पर क्लिक करें
+Drag or click a window to save · Ctrl keeps it open	सेव करने के लिए खींचें या विंडो पर क्लिक करें · Ctrl इसे खुला रखता है
+Drag or click a window to copy and save · Ctrl keeps it open	कॉपी और सेव के लिए खींचें या विंडो पर क्लिक करें · Ctrl इसे खुला रखता है
+Drag or click a window to copy · Ctrl keeps it open	कॉपी करने के लिए खींचें या विंडो पर क्लिक करें · Ctrl इसे खुला रखता है
+Drag an area or click a window	क्षेत्र खींचें या विंडो पर क्लिक करें
+Drag the edges to adjust	बदलने के लिए किनारे खींचें
+Drag the area to keep · Shift for a square	रखने वाला क्षेत्र खींचें · वर्ग के लिए Shift दबाएँ
+Drag a rectangle · Shift for a square	आयत खींचें · वर्ग के लिए Shift दबाएँ
+Drag an ellipse · Shift for a circle	अंडाकार खींचें · वृत्त के लिए Shift दबाएँ
+Drag from start to end · Shift snaps to 45°	शुरू से अंत तक खींचें · Shift 45° पर संरेखित करता है
+Draw freehand	फ़्रीहैंड बनाएँ
+Click where the text should go	जहाँ टेक्स्ट रखना है वहाँ क्लिक करें
+Click to place the next step	अगला चरण रखने के लिए क्लिक करें
+Drag over what matters	ज़रूरी हिस्से पर खींचें
+Drag an area to keep bright	उजला रखने के लिए क्षेत्र खींचें
+Drag to cover with solid black	ठोस काले रंग से ढकने के लिए खींचें
+Drag to pixelate · use Redact for secrets	पिक्सेलेट करने के लिए खींचें · गोपनीय जानकारी के लिए “काला करें” चुनें
+Drag to blur · use Redact for secrets	धुंधला करने के लिए खींचें · गोपनीय जानकारी के लिए “काला करें” चुनें
+Select area (C)	क्षेत्र चुनें (C)
+Undo (Ctrl+Z)	पूर्ववत करें (Ctrl+Z)
+Redo (Ctrl+Y)	फिर से करें (Ctrl+Y)
+Remove all changes	सभी बदलाव हटाएँ
+Move toolbar	टूलबार खिसकाएँ
+Cancel (Esc)	रद्द करें (Esc)
+Outline	बाहरी रेखा
+Outline only	केवल बाहरी रेखा
+Filled	भरा हुआ
+Filled shape	भरी हुई आकृति
+Bold	बोल्ड
+Italic	इटैलिक
+Limit reached	सीमा पूरी हुई
+Next: {}	अगला: {}
+Restart at 1	1 से फिर शुरू करें
+Edit text	टेक्स्ट संपादित करें
+Duplicate (Ctrl+D)	डुप्लिकेट करें (Ctrl+D)
+Bring forward	आगे लाएँ
+Send backward	पीछे भेजें
+Delete (Del)	हटाएँ (Del)
+Select again	फिर से चुनें
+Full image	पूरी इमेज
+{} (before cropping or marking)	{} (क्रॉप या निशान से पहले)
+Rotate	घुमाएँ
+Flip horizontally	क्षैतिज पलटें
+Flip vertically	लंबवत पलटें
+Zoom out	ज़ूम आउट
+Show actual size	असली आकार दिखाएँ
+Actual size	असली आकार
+Zoom in	ज़ूम इन
+Fit to window	विंडो में फिट करें
+Enter	Enter
+Copy without saving (Ctrl+C)	सेव किए बिना कॉपी (Ctrl+C)
+Save without copying (Ctrl+S)	कॉपी किए बिना सेव (Ctrl+S)
+Save	सेव करें
+Upload (set up a destination first)	अपलोड करें (पहले गंतव्य सेट करें)
+Apply	लागू करें
+Region	क्षेत्र
+Window…	विंडो…
+Display…	स्क्रीन…
+Primary display	मुख्य स्क्रीन
+All displays	सभी स्क्रीन
+Last region again	पिछला क्षेत्र फिर से
+Exact region and presets…	सटीक क्षेत्र और प्रीसेट…
+Several areas…	कई क्षेत्र…
+Region in {} s	{} सेकंड में क्षेत्र
+Active window in {} s	{} सेकंड में सक्रिय विंडो
+Active display in {} s	{} सेकंड में सक्रिय स्क्रीन
+Cancel countdown	काउंटडाउन रद्द करें
+Copy text from screen	स्क्रीन से टेक्स्ट कॉपी करें
+Read QR code from screen	स्क्रीन से QR कोड पढ़ें
+Pick a color	रंग चुनें
+Measure in pixels	पिक्सेल में मापें
+Pin a region to the screen	क्षेत्र को स्क्रीन पर पिन करें
+Record video	वीडियो रिकॉर्ड करें
+Record GIF	GIF रिकॉर्ड करें
+Open image in editor…	एडिटर में इमेज खोलें…
+Edit image from clipboard	क्लिपबोर्ड से इमेज संपादित करें
+Add images to library…	लाइब्रेरी में इमेज जोड़ें…
+Upload latest screenshot	ताज़ा स्क्रीनशॉट अपलोड करें
+Upload file…	फ़ाइल अपलोड करें…
+Upload clipboard	क्लिपबोर्ड अपलोड करें
+Add destination…	गंतव्य जोड़ें…
+Import ShareX uploader…	ShareX अपलोडर इंपोर्ट करें…
+Open screenshots folder	स्क्रीनशॉट फ़ोल्डर खोलें
+Check for updates	अपडेट जाँचें
+Quit Shotlet	Shotlet बंद करें
+Capture	कैप्चर
+Tools	टूल
+App	ऐप
+Primary · 	मुख्य · 
+Displays	स्क्रीन
+Windows	विंडो
+No matching command	कोई मेल खाता कमांड नहीं
+Looking for windows and displays…	विंडो और स्क्रीन खोजी जा रही हैं…
+No window to show	दिखाने के लिए कोई विंडो नहीं
+No display to show	दिखाने के लिए कोई स्क्रीन नहीं
+Search commands…	कमांड खोजें…
+Which window?	कौन-सी विंडो?
+Which display?	कौन-सी स्क्रीन?
+No preview: {}	कोई प्रीव्यू नहीं: {}
+Choose a longer part	थोड़ा लंबा हिस्सा चुनें
+A GIF can be at most {} seconds long	GIF अधिकतम {} सेकंड का हो सकता है
+{} – {} · {} long	{} – {} · {} लंबा
+Reading…	पढ़ा जा रहा है…
+Start and end of the part to keep	रखने वाले हिस्से की शुरुआत और अंत
+Video (MP4)	वीडियो (MP4)
+Saved as a new file; the original stays unchanged	नई फ़ाइल के रूप में सेव होता है; मूल फ़ाइल नहीं बदलती
+This recording is not read yet. Try again in a moment.	यह रिकॉर्डिंग अभी पढ़ी नहीं गई है। थोड़ी देर में फिर कोशिश करें।
+Trim or convert	काटें या बदलें
+Not saved: {}	सेव नहीं हुआ: {}
+Saved {} · {}	{} सेव हुआ · {}
+Canceled	रद्द किया गया
+Nothing was saved	कुछ भी सेव नहीं हुआ
+Open in default app	डिफ़ॉल्ट ऐप में खोलें
+Trim or convert…	काटें या बदलें…
+Upload file	फ़ाइल अपलोड करें
+Copy SHA-256	SHA-256 कॉपी करें
+Show in folder	फ़ोल्डर में दिखाएँ
+Copy file	फ़ाइल कॉपी करें
+Copy file path	फ़ाइल पथ कॉपी करें
+Remove from library	लाइब्रेरी से हटाएँ
+Copy image	इमेज कॉपी करें
+Background and effects…	पृष्ठभूमि और प्रभाव…
+Upload image	इमेज अपलोड करें
+Pin to the screen	स्क्रीन पर पिन करें
+Copy text from image	इमेज से टेक्स्ट कॉपी करें
+Read QR code	QR कोड पढ़ें
+Export a copy…	कॉपी एक्सपोर्ट करें…
+Relink image…	इमेज फिर से जोड़ें…
+Tags saved	टैग सेव हो गए
+Tags not saved: {}	टैग सेव नहीं हुए: {}
+Tags	टैग
+Everything	सभी
+Captures	कैप्चर
+Added images	जोड़ी गई इमेज
+Recordings	रिकॉर्डिंग
+Search library	लाइब्रेरी खोजें
+Show	दिखाएँ
+Add	जोड़ें
+No matching images	कोई मेल खाती इमेज नहीं
+No screenshots yet	अभी कोई स्क्रीनशॉट नहीं है
+Try another word or show all images.	कोई दूसरा शब्द आज़माएँ या सभी इमेज दिखाएँ।
+Latest screenshot	ताज़ा स्क्रीनशॉट
+Not saved	सेव नहीं हुआ
+not saved	सेव नहीं हुआ
+No preview · click to retry	कोई प्रीव्यू नहीं · फिर से कोशिश के लिए क्लिक करें
+Select {}	{} चुनें
+More actions	और विकल्प
+Upload failed	अपलोड विफल
+Select all	सभी चुनें
+Newest	नवीनतम
+Older	पुराने
+{} selected	{} चयनित
+Export…	एक्सपोर्ट करें…
+Clear	चयन हटाएँ
+Set up upload	अपलोड सेट करें
+Open	खोलें
+Background and effects	पृष्ठभूमि और प्रभाव
+Save as…	इस रूप में सेव करें…
+Size for Save as	“इस रूप में सेव करें” के लिए आकार
+Original size	मूल आकार
+Set width	चौड़ाई तय करें
+Set height	ऊँचाई तय करें
+Exact size	सटीक आकार
+Export height in pixels	पिक्सेल में एक्सपोर्ट ऊँचाई
+Export width in pixels	पिक्सेल में एक्सपोर्ट चौड़ाई
+May change the proportions, never enlarges	अनुपात बदल सकता है, कभी बड़ा नहीं करता
+Keeps proportions, never enlarges	अनुपात बनाए रखता है, कभी बड़ा नहीं करता
+Waiting for the server…	सर्वर की प्रतीक्षा हो रही है…
+Uploading {} %	अपलोड हो रहा है {} %
+More actions for this image	इस इमेज के लिए और विकल्प
+Text, QR code, file, export, remove…	टेक्स्ट, QR कोड, फ़ाइल, एक्सपोर्ट, हटाएँ…
+Just now	अभी-अभी
+{} min ago	{} मिनट पहले
+{} h ago	{} घंटे पहले
+1 day ago	1 दिन पहले
+{} days ago	{} दिन पहले
+1 week ago	1 सप्ताह पहले
+{} weeks ago	{} सप्ताह पहले
+1 month ago	1 महीने पहले
+{} months ago	{} महीने पहले
+1 year ago	1 साल पहले
+{} years ago	{} साल पहले
+Copy and save	कॉपी और सेव
+Upload to	यहाँ अपलोड करें
+Freeze the screen, pick an area or window, then annotate, copy or save	स्क्रीन रोकें, क्षेत्र या विंडो चुनें, फिर एनोटेट, कॉपी या सेव करें
+Show the screenshots folder	स्क्रीनशॉट फ़ोल्डर दिखाएँ
+After capture	कैप्चर के बाद
+Copy to clipboard	क्लिपबोर्ड पर कॉपी करें
+Save to folder	फ़ोल्डर में सेव करें
+Open the editor first	पहले एडिटर खोलें
+Not set up	सेट नहीं है
+With delay	देरी के साथ
+Wait for	प्रतीक्षा
+{} seconds	{} सेकंड
+Record	रिकॉर्ड करें
+General	सामान्य
+Files	फ़ाइलें
+Shortcuts	शॉर्टकट
+Upload destinations	अपलोड गंतव्य
+Dark	डार्क
+Oldschool	Oldschool
+Classic (default)	क्लासिक (डिफ़ॉल्ट)
+Language	भाषा
+Error details from the system may stay in English.	सिस्टम से मिलने वाले त्रुटि विवरण अंग्रेज़ी में रह सकते हैं।
+Waits in the tray so the shortcuts work right away.	ट्रे में तैयार रहता है ताकि शॉर्टकट तुरंत काम करें।
+Switched off in Windows. Allow it there under Settings → Apps → Startup.	Windows में बंद है। वहाँ Settings → Apps → Startup में अनुमति दें।
+Installed: {}. The Microsoft Store updates this copy.	इंस्टॉल संस्करण: {}। इस कॉपी को Microsoft Store अपडेट करता है।
+Another entry with the same name exists. It was left untouched.	इसी नाम की एक और प्रविष्टि मौजूद है। उसे छुआ नहीं गया।
+Checking…	जाँचा जा रहा है…
+Not available in this build.	इस बिल्ड में उपलब्ध नहीं है।
+Start with the system	सिस्टम के साथ शुरू करें
+Settings file	सेटिंग्स फ़ाइल
+Without images, history, upload destinations or secrets.	इमेज, इतिहास, अपलोड गंतव्य या गोपनीय डेटा के बिना।
+Import…	इंपोर्ट करें…
+Shortcuts stop working until the next start.	अगली बार शुरू होने तक शॉर्टकट काम नहीं करेंगे।
+Quit	बंद करें
+Delay	देरी
+1–60 seconds for delayed captures, currently {}	देरी वाले कैप्चर के लिए 1–60 सेकंड, अभी {}
+Capture delay in seconds, 1 to 60	सेकंड में कैप्चर देरी, 1 से 60
+Save folder	सेव फ़ोल्डर
+Change…	बदलें…
+File names	फ़ाइल नाम
+One folder per month	हर महीने एक फ़ोल्डर
+Normal names	सामान्य नाम
+For screenshots, videos and GIFs. A taken name gets a number: (2).	स्क्रीनशॉट, वीडियो और GIF के लिए। पहले से मौजूद नाम पर संख्या जुड़ती है: (2)।
+Names with a program	प्रोग्राम के साथ नाम
+Used instead when the program in the picture is known.	जब इमेज का प्रोग्राम पता हो तो इसकी जगह उपयोग होता है।
+Same as above	ऊपर जैसा ही
+Subfolder	सबफ़ोल्डर
+No subfolder	कोई सबफ़ोल्डर नहीं
+Sorts new files, for example {year}/{month}.	नई फ़ाइलों को क्रम में रखता है, जैसे {year}/{month}।
+Insert	डालें
+Example	उदाहरण
+Counter	काउंटर
+The next file with {counter} gets number {}.	{counter} वाली अगली फ़ाइल को संख्या {} मिलेगी।
+Start again at 1	1 से फिर शुरू करें
+The counter starts at 1 again.	काउंटर फिर से 1 से शुरू होगा।
+Counter unchanged: {}	काउंटर नहीं बदला: {}
+Date	तारीख
+Time	समय
+Year	वर्ष
+Month	महीना
+Day	दिन
+Hour	घंटा
+Minute	मिनट
+Second	सेकंड
+Millisecond	मिलीसेकंड
+Program	प्रोग्राम
+Window title	विंडो शीर्षक
+Width in pixels	पिक्सेल में चौड़ाई
+Height in pixels	पिक्सेल में ऊँचाई
+Random characters	यादृच्छिक अक्षर
+Random ID (cuid2)	यादृच्छिक ID (cuid2)
+Name on the server	सर्वर पर नाम
+“Like the file” may reveal a window title. Cloud storage, S3 and FTP always get a random name.	“फ़ाइल जैसा” से विंडो का शीर्षक दिख सकता है। क्लाउड स्टोरेज, S3 और FTP को हमेशा यादृच्छिक नाम मिलता है।
+Always the same	हमेशा एक जैसा
+Like the file	फ़ाइल जैसा
+Random	यादृच्छिक
+File names unchanged: {}	फ़ाइल नाम नहीं बदले: {}
+These file names are already in use.	ये फ़ाइल नाम पहले से उपयोग में हैं।
+Saving the file names…	फ़ाइल नाम सेव हो रहे हैं…
+File names saved.	फ़ाइल नाम सेव हो गए।
+Write a length as a number, for example {counter:4}	लंबाई संख्या में लिखें, जैसे {counter:4}
+{} can be {} to {} characters long	{1} की लंबाई {2} से {3} अक्षर हो सकती है
+Unknown placeholder {}	अज्ञात प्लेसहोल्डर {}
+{} has no length	{} की कोई लंबाई नहीं है
+These characters cannot be used in a name: < > : " / \ | ? *	नाम में इन अक्षरों का उपयोग नहीं हो सकता: < > : " / \ | ? *
+Placeholders are written as {date}	प्लेसहोल्डर ऐसे लिखे जाते हैं: {date}
+A name pattern can have at most {} characters	नाम पैटर्न में अधिकतम {} अक्षर हो सकते हैं
+Leave out the file extension; it follows the chosen format	फ़ाइल एक्सटेंशन न लिखें; वह चुने गए फ़ॉर्मेट से जुड़ता है
+Use at most {} folders inside each other	अधिकतम {} फ़ोल्डर एक के अंदर एक उपयोग करें
+Write folders like {year}/{month}, without a / at the start or end	फ़ोल्डर {year}/{month} की तरह लिखें, शुरू या अंत में / के बिना
+Counter and random characters only work in file names	काउंटर और यादृच्छिक अक्षर केवल फ़ाइल नाम में काम करते हैं
+“Save as” format	“इस रूप में सेव करें” फ़ॉर्मेट
+Suggested format. Typing another extension overrides it.	सुझाया गया फ़ॉर्मेट। दूसरा एक्सटेंशन लिखने पर वही लागू होगा।
+JPEG quality	JPEG गुणवत्ता
+1–100, currently {}	1–100, अभी {}
+JPEG quality (1–100)	JPEG गुणवत्ता (1–100)
+Upload right away	तुरंत अपलोड करें
+Sends every new capture to your destination. Set up a destination first.	हर नया कैप्चर आपके गंतव्य पर भेजता है। पहले गंतव्य सेट करें।
+Sends every new capture to your destination without asking.	बिना पूछे हर नया कैप्चर आपके गंतव्य पर भेजता है।
+Copy the link	लिंक कॉपी करें
+A finished upload puts its link in the clipboard.	अपलोड पूरा होने पर उसका लिंक क्लिपबोर्ड में आ जाता है।
+Show a message on the desktop	डेस्कटॉप पर संदेश दिखाएँ
+After a capture or upload, unless this window is in front.	कैप्चर या अपलोड के बाद, जब तक यह विंडो सामने न हो।
+Preview	प्रीव्यू
+The picture in the message. Click it to edit.	संदेश में दिखने वाली इमेज। संपादित करने के लिए इस पर क्लिक करें।
+Show for	दिखाने का समय
+Waits while the mouse is on the message or an upload is running.	जब तक माउस संदेश पर है या अपलोड चल रहा है, तब तक रुकता है।
+Until closed	बंद करने तक
+Position	स्थान
+Corner of the primary display.	मुख्य स्क्रीन का कोना।
+Include the mouse pointer	माउस पॉइंटर शामिल करें
+Computer sound	कंप्यूटर की आवाज़
+Records what you hear. Videos only, a GIF has no sound.	जो आप सुनते हैं उसे रिकॉर्ड करता है। केवल वीडियो में, GIF में आवाज़ नहीं होती।
+Microphone	माइक्रोफ़ोन
+Records your default microphone. Videos only.	आपका डिफ़ॉल्ट माइक्रोफ़ोन रिकॉर्ड करता है। केवल वीडियो में।
+Camera	कैमरा
+Mouse pointer	माउस पॉइंटर
+Smooth recording	स्मूथ रिकॉर्डिंग
+Records 60 instead of 30 pictures per second, or 50 in a GIF. The file gets larger.	प्रति सेकंड 30 की बजाय 60 फ़्रेम (GIF में 50) रिकॉर्ड करता है। फ़ाइल बड़ी हो जाती है।
+Not captured · Earlier screenshots are still being saved	कैप्चर नहीं हुआ · पिछले स्क्रीनशॉट अभी सेव हो रहे हैं
+Not uploaded · Too many uploads are waiting	अपलोड नहीं हुआ · बहुत से अपलोड कतार में हैं
+The video could not be finished	वीडियो पूरा नहीं हो सका
+Until stopped	रोकने तक
+1 minute	1 मिनट
+{} minutes	{} मिनट
+Start and length	शुरुआत और अवधि
+A video ends after 60 minutes, a GIF after 60 seconds at the latest.	वीडियो अधिकतम 60 मिनट और GIF अधिकतम 60 सेकंड में समाप्त होता है।
+Start	शुरुआत
+Start at once	तुरंत शुरू करें
+Start after {} s	{} सेकंड बाद शुरू करें
+Length	अवधि
+Folders	फ़ोल्डर
+New PNG, JPEG and WebP files appear in the library.	नई PNG, JPEG और WebP फ़ाइलें लाइब्रेरी में दिखाई देती हैं।
+Add folder…	फ़ोल्डर जोड़ें…
+Not watched: {}	निगरानी में नहीं: {}
+Remove	हटाएँ
+Stop watching {}	{} की निगरानी बंद करें
+Upload new files	नई फ़ाइलें अपलोड करें
+Sends every new picture, GIF and MP4 of these folders to the chosen destination.	इन फ़ोल्डरों की हर नई इमेज, GIF और MP4 चुने गए गंतव्य पर भेजता है।
+Frame every new screenshot	हर नए स्क्रीनशॉट को फ़्रेम करें
+Uses the background and effects below, also when you finish the tools.	नीचे दी गई पृष्ठभूमि और प्रभाव उपयोग करता है, टूल पूरा होने पर भी।
+Remember window and program	विंडो और प्रोग्राम याद रखें
+Lets you search for them in the library. Stays on this computer.	लाइब्रेरी में इन्हें खोजने की सुविधा देता है। यह इसी कंप्यूटर पर रहता है।
+Screenshot format	स्क्रीनशॉट फ़ॉर्मेट
+For screenshots saved automatically. JPEG uses the quality below.	अपने-आप सेव होने वाले स्क्रीनशॉट के लिए। JPEG नीचे दी गई गुणवत्ता उपयोग करता है।
+Automatic	स्वचालित
+Text language	टेक्स्ट भाषा
+Uses the languages of your system.	आपके सिस्टम की भाषाओं का उपयोग करता है।
+For copying text from the screen. Add languages in Windows Settings.	स्क्रीन से टेक्स्ट कॉपी करने के लिए। Windows सेटिंग्स में भाषाएँ जोड़ें।
+Remove metadata	मेटाडेटा हटाएँ
+Saved images are sent as PNG without metadata. The file on disk stays unchanged.	सेव की गई इमेज बिना मेटाडेटा के PNG के रूप में भेजी जाती हैं। डिस्क पर फ़ाइल नहीं बदलती।
+Saved images are sent as they are, including embedded metadata.	सेव की गई इमेज जैसी हैं वैसी भेजी जाती हैं, मेटाडेटा सहित।
+Proxy	प्रॉक्सी
+For HTTP uploads, S3 and updates. FTP and SFTP always connect directly.	HTTP अपलोड, S3 और अपडेट के लिए। FTP और SFTP हमेशा सीधे जुड़ते हैं।
+Like the system	सिस्टम जैसा
+None	कोई नहीं
+Own address	अपना पता
+Address of your proxy	आपकी प्रॉक्सी का पता
+Use address	पता उपयोग करें
+Enter the address of your proxy first	पहले अपनी प्रॉक्सी का पता डालें
+Click a shortcut and press the new keys. They work while the app is in the background.	किसी शॉर्टकट पर क्लिक करें और नई कुंजियाँ दबाएँ। ऐप बैकग्राउंड में होने पर भी ये काम करते हैं।
+After {}	“{}” के बाद
+Restore defaults	डिफ़ॉल्ट बहाल करें
+Hide diagnostics	डायग्नोस्टिक्स छिपाएँ
+Show diagnostics	डायग्नोस्टिक्स दिखाएँ
+{} overlay window(s)	{} ओवरले विंडो
+Open test overlay	टेस्ट ओवरले खोलें
+Close overlays	ओवरले बंद करें
+Appearance	रूप-रंग
+Updates	अपडेट
+After a capture	कैप्चर के बाद
+Used for every screenshot, and by Enter in the tools. Hold Ctrl while releasing the mouse to annotate one.	हर स्क्रीनशॉट और टूल में Enter के लिए उपयोग होता है। एनोटेट करने के लिए माउस छोड़ते समय Ctrl दबाए रखें।
+Countdown	काउंटडाउन
+Desktop message	डेस्कटॉप संदेश
+Picture	इमेज
+For one image: More actions in the library, Background and effects.	एक इमेज के लिए: लाइब्रेरी में “और विकल्प”, फिर “पृष्ठभूमि और प्रभाव”।
+Screenshots	स्क्रीनशॉट
+Watched folders	निगरानी वाले फ़ोल्डर
+Videos and GIFs	वीडियो और GIF
+Uploads	अपलोड
+System	सिस्टम
+Time to get ready after choosing the area.	क्षेत्र चुनने के बाद तैयार होने का समय।
+Taking a screenshot	स्क्रीनशॉट लेते समय
+Sound	ध्वनि
+Formats	फ़ॉर्मेट
+Library	लाइब्रेरी
+Add a destination	गंतव्य जोड़ें
+Every upload	हर अपलोड पर
+For a host that asks for a token, an API key or a password.	ऐसे होस्ट के लिए जो टोकन, API कुंजी या पासवर्ड माँगता है।
+Diagnostics	डायग्नोस्टिक्स
+State of the tray icon and the capture windows, and a test of them.	ट्रे आइकन और कैप्चर विंडो की स्थिति, तथा उनका परीक्षण।
+metadata	मेटाडेटा
+language	भाषा
+nightly builds	नाइटली बिल्ड
+Shortcuts and results	शॉर्टकट और परिणाम
+Current destination	वर्तमान गंतव्य
+Saved destinations	सेव किए गए गंतव्य
+Login	लॉगिन
+Privacy	गोपनीयता
+Import and export	इंपोर्ट और एक्सपोर्ट
+Exported files never contain passwords or tokens.	एक्सपोर्ट की गई फ़ाइलों में कभी पासवर्ड या टोकन नहीं होते।
+this shortcut	यह शॉर्टकट
+Use a letter, digit, F1–F24 or Print Screen	कोई अक्षर, अंक, F1–F24 या PrintScreen उपयोग करें
+Use a letter, digit, F1–F24 or PrintScreen	कोई अक्षर, अंक, F1–F24 या PrintScreen उपयोग करें
+{} already belongs to {}	{1} पहले से “{2}” के पास है
+Press keys…	कुंजियाँ दबाएँ…
+Off	बंद
+Shortcut for {}: {}	{} का शॉर्टकट: {}
+Turn off the shortcut for {}	{} का शॉर्टकट बंद करें
+Turn this shortcut off	यह शॉर्टकट बंद करें
+What this shortcut does	यह शॉर्टकट क्या करता है
+Remove the extra shortcut for {}	{} का अतिरिक्त शॉर्टकट हटाएँ
+Add shortcut	शॉर्टकट जोड़ें
+Escape cancels, Backspace turns it off. If nothing happens, the system or another app already uses these keys.	Esc रद्द करता है, Backspace इसे बंद करता है। कुछ न हो तो सिस्टम या कोई और ऐप इन कुंजियों का उपयोग कर रहा है।
+Active window	सक्रिय विंडो
+Active display	सक्रिय स्क्रीन
+Two commands cannot use the same shortcut	दो कमांड एक ही शॉर्टकट का उपयोग नहीं कर सकते
+Shortcut is too long	शॉर्टकट बहुत लंबा है
+Use Ctrl, Alt, Shift or Super before the key	कुंजी से पहले Ctrl, Alt, Shift या Super उपयोग करें
+Repeated shortcut modifier	शॉर्टकट मॉडिफ़ायर दोहराया गया है
+Letters and digits need Ctrl, Alt or Super	अक्षरों और अंकों के साथ Ctrl, Alt या Super ज़रूरी है
+Read a QR code	QR कोड पढ़ें
+Measure	मापें
+Pin a region	क्षेत्र पिन करें
+Several areas	कई क्षेत्र
+Record video (again to stop)	वीडियो रिकॉर्ड करें (रोकने के लिए फिर दबाएँ)
+Record GIF (again to stop)	GIF रिकॉर्ड करें (रोकने के लिए फिर दबाएँ)
+Open the app	ऐप खोलें
+Too many shortcuts	बहुत अधिक शॉर्टकट
+Small	छोटा
+Medium	मध्यम
+Large	बड़ा
+Bottom right	नीचे दाएँ
+Bottom left	नीचे बाएँ
+Top right	ऊपर दाएँ
+Top left	ऊपर बाएँ
+Choose at most 8 folders to watch	निगरानी के लिए अधिकतम 8 फ़ोल्डर चुनें
+Pixels from the top-left corner of the display. Save up to 16 presets.	स्क्रीन के ऊपरी बाएँ कोने से पिक्सेल। अधिकतम 16 प्रीसेट सेव करें।
+Width	चौड़ाई
+Height	ऊँचाई
+Region X	क्षेत्र X
+Region Y	क्षेत्र Y
+Region width	क्षेत्र की चौड़ाई
+Region height	क्षेत्र की ऊँचाई
+Region preset name	क्षेत्र प्रीसेट का नाम
+Capture exact region on {}	{} पर सटीक क्षेत्र कैप्चर करें
+Save preset	प्रीसेट सेव करें
+Save region preset for {}	{} के लिए क्षेत्र प्रीसेट सेव करें
+{} · {} × {} at {}, {}	{1} · {2} × {3}, स्थान {4}, {5}
+Use	उपयोग करें
+Use region preset {}	क्षेत्र प्रीसेट {} उपयोग करें
+Remove region preset {}	क्षेत्र प्रीसेट {} हटाएँ
+Use a preset name of 1–64 bytes without control characters	बिना कंट्रोल अक्षरों के 1–64 बाइट का प्रीसेट नाम उपयोग करें
+At most 16 region presets can be saved	अधिकतम 16 क्षेत्र प्रीसेट सेव किए जा सकते हैं
+Preset names must be unique	प्रीसेट के नाम अलग-अलग होने चाहिए
+Public address of the files	फ़ाइलों का सार्वजनिक पता
+Endpoint	एंडपॉइंट
+Bucket	बकेट
+Folder (optional)	फ़ोल्डर (वैकल्पिक)
+Server region	सर्वर क्षेत्र
+Access key ID	एक्सेस कुंजी ID
+Secret access key	गुप्त एक्सेस कुंजी
+Server	सर्वर
+Port	पोर्ट
+User name	यूज़रनेम
+Password	पासवर्ड
+Server key fingerprint	सर्वर कुंजी फ़िंगरप्रिंट
+Cloud address	क्लाउड पता
+Access token	एक्सेस टोकन
+Works with Amazon S3, Cloudflare R2, MinIO and others. Every file gets a random name.	Amazon S3, Cloudflare R2, MinIO आदि के साथ काम करता है। हर फ़ाइल को यादृच्छिक नाम मिलता है।
+FTP sends your password and files unencrypted. Use FTPS if the server offers it.	FTP आपका पासवर्ड और फ़ाइलें बिना एन्क्रिप्शन के भेजता है। सर्वर पर उपलब्ध हो तो FTPS चुनें।
+Every file gets a random name.	हर फ़ाइल को यादृच्छिक नाम मिलता है।
+Links expire after the time your cloud allows. An expired token has to be entered again.	लिंक आपके क्लाउड द्वारा तय समय के बाद समाप्त हो जाते हैं। समाप्त टोकन फिर से डालना होगा।
+S3 storage	S3 स्टोरेज
+FTP server	FTP सर्वर
+Shotlet Cloud	Shotlet Cloud
+Connection	कनेक्शन
+FTPS (encrypted)	FTPS (एन्क्रिप्टेड)
+SFTP (SSH)	SFTP (SSH)
+FTP (not encrypted)	FTP (बिना एन्क्रिप्शन)
+Save destination	गंतव्य सेव करें
+Saving destination…	गंतव्य सेव हो रहा है…
+{} destination saved	{} गंतव्य सेव हो गया
+Not tested yet	अभी परीक्षण नहीं हुआ
+Destination not saved: {}	गंतव्य सेव नहीं हुआ: {}
+The original stays unchanged. Your choices are remembered.	मूल इमेज नहीं बदलती। आपकी पसंद याद रखी जाती है।
+Save as new image	नई इमेज के रूप में सेव करें
+Background	पृष्ठभूमि
+Space	जगह
+Round corners	गोल कोने
+Shadow	परछाईं
+Border	बॉर्डर
+Border color	बॉर्डर का रंग
+Look	लुक
+The image has no name	इस इमेज का कोई नाम नहीं है
+Image is kept in memory	इमेज मेमोरी में रखी गई है
+Clipboard unchanged (Save only)	क्लिपबोर्ड नहीं बदला (केवल सेव)
+Clipboard unchanged (Upload)	क्लिपबोर्ड नहीं बदला (अपलोड)
+Transparent	पारदर्शी
+Ocean	महासागर
+Sunset	सूर्यास्त
+Forest	जंगल
+Violet	बैंगनी
+Rose	गुलाब
+Gray	धूसर
+Original	मूल
+Grayscale	ग्रेस्केल
+Sepia	सेपिया
+Inverted	उलटा रंग
+Brighter	अधिक चमकीला
+Darker	अधिक गहरा
+More contrast	अधिक कंट्रास्ट
+Stronger colors	गहरे रंग
+Sharper	अधिक स्पष्ट
+Version {} is available	संस्करण {} उपलब्ध है
+This release has no description.	इस रिलीज़ का कोई विवरण नहीं है।
+Update settings were not saved: {}	अपडेट सेटिंग्स सेव नहीं हुईं: {}
+Looking for updates…	अपडेट खोजे जा रहे हैं…
+You have the newest version	आपके पास सबसे नया संस्करण है
+Downloading version {}… {} %	संस्करण {} डाउनलोड हो रहा है… {} %
+Version {} is ready. Finish your current work first.	संस्करण {} तैयार है। पहले अपना वर्तमान काम पूरा करें।
+Version {} is ready	संस्करण {} तैयार है
+Restarting…	रीस्टार्ट हो रहा है…
+Update failed: {}	अपडेट विफल: {}
+Open download page	डाउनलोड पेज खोलें
+Try again	फिर से कोशिश करें
+Update now	अभी अपडेट करें
+Later	बाद में
+Continue in the background	बैकग्राउंड में जारी रखें
+Restart now	अभी रीस्टार्ट करें
+Updated	अपडेट हो गया
+Updated to version {}. Click to hide.	संस्करण {} पर अपडेट हो गया। छिपाने के लिए क्लिक करें।
+Update to {} undone	{} पर अपडेट वापस लिया गया
+Version {} did not work here, so the previous version was kept. Click to hide.	संस्करण {} यहाँ नहीं चला, इसलिए पिछला संस्करण रखा गया। छिपाने के लिए क्लिक करें।
+Update to {} postponed	{} पर अपडेट टाला गया
+Version {} could not be installed because its file was blocked or changed. The previous version was kept, please try again. Click to hide.	संस्करण {} इंस्टॉल नहीं हो सका क्योंकि फ़ाइल ब्लॉक या बदली हुई थी। पिछला संस्करण रखा गया, कृपया फिर से कोशिश करें। छिपाने के लिए क्लिक करें।
+Update available	अपडेट उपलब्ध है
+Downloading update… {} %	अपडेट डाउनलोड हो रहा है… {} %
+Restart to update	अपडेट के लिए रीस्टार्ट करें
+Update failed	अपडेट विफल
+Installed: {}. {}	इंस्टॉल: {}। {}
+Installed: {}	इंस्टॉल: {}
+Show update	अपडेट दिखाएँ
+Check now	अभी जाँचें
+Check automatically	अपने-आप जाँचें
+Asks GitHub when the window first opens or after a capture, then at most once a day. Nothing is downloaded or installed without you.	विंडो पहली बार खुलने पर या कैप्चर के बाद GitHub से जाँचता है, उसके बाद दिन में अधिकतम एक बार। आपकी अनुमति के बिना कुछ डाउनलोड या इंस्टॉल नहीं होता।
+Check for updates automatically	अपडेट की जाँच अपने-आप करें
+Nightly builds	नाइटली बिल्ड
+Also offer the newest state of development, up to once a day. Nobody has tried these builds before you. After switching this off, you stay on the installed build until a newer regular version appears.	विकास का सबसे नया संस्करण भी दिखाएँ, दिन में अधिकतम एक बार। आपसे पहले किसी ने इसे आज़माया नहीं होता। इसे बंद करने पर नया नियमित संस्करण आने तक आप मौजूदा बिल्ड पर रहेंगे।
+Offer nightly builds	नाइटली बिल्ड दिखाएँ
+Release page	रिलीज़ पेज
+{} link copied	{} लिंक कॉपी किया गया
+{} link copied to clipboard	{} लिंक क्लिपबोर्ड पर कॉपी किया गया
+Copy thumbnail link	थंबनेल लिंक कॉपी करें
+Thumbnail	थंबनेल
+Copy deletion link	हटाने का लिंक कॉपी करें
+Deletion	हटाने का
+Cancel test	परीक्षण रद्द करें
+Cancel upload	अपलोड रद्द करें
+Dismiss	बंद करें
+Not set up. Enter the address of your image host, or import a ShareX uploader (.sxcu).	सेट नहीं है। अपने इमेज होस्ट का पता डालें या ShareX अपलोडर (.sxcu) इंपोर्ट करें।
+Cancel setup	सेटअप रद्द करें
+Set up another	दूसरा सेट करें
+Set up	सेट करें
+Import ShareX…	ShareX इंपोर्ट करें…
+Open profile…	प्रोफ़ाइल खोलें…
+Send test image	टेस्ट इमेज भेजें
+Remember	याद रखें
+Forget	भूल जाएँ
+Give the current destination a name to switch between several.	कई गंतव्यों के बीच बदलने के लिए वर्तमान गंतव्य को एक नाम दें।
+Cancel name	नाम रद्द करें
+Save with a name…	नाम के साथ सेव करें…
+This destination already has its login. Set it up again to change it.	इस गंतव्य में पहले से लॉगिन है। बदलने के लिए इसे फिर से सेट करें।
+Logins are only available on Windows.	लॉगिन केवल Windows पर उपलब्ध हैं।
+Cancel login	लॉगिन रद्द करें
+Add login…	लॉगिन जोड़ें…
+Remove login	लॉगिन हटाएँ
+Windows Credential Manager entry: {}	Windows Credential Manager प्रविष्टि: {}
+Copy entry name	प्रविष्टि का नाम कॉपी करें
+Credential target copied (no token)	प्रविष्टि नाम कॉपी किया गया (बिना टोकन)
+Export destinations…	गंतव्य एक्सपोर्ट करें…
+Import destinations…	गंतव्य इंपोर्ट करें…
+Export as ShareX…	ShareX के रूप में एक्सपोर्ट करें…
+Upload address	अपलोड पता
+Upload endpoint URL	अपलोड एंडपॉइंट URL
+Send as	इस रूप में भेजें
+Form file (POST)	फ़ॉर्म फ़ाइल (POST)
+Raw image (PUT)	रॉ इमेज (PUT)
+Form field name	फ़ॉर्म फ़ील्ड का नाम
+Multipart file field	मल्टीपार्ट फ़ाइल फ़ील्ड
+The server answers with	सर्वर का उत्तर
+The link as text	टेक्स्ट के रूप में लिंक
+JSON containing the link	लिंक वाला JSON
+JSON pointer to link, for example /url	लिंक के लिए JSON पॉइंटर, जैसे /url
+Allow unencrypted HTTP for this destination	इस गंतव्य के लिए बिना एन्क्रिप्शन वाला HTTP अनुमति दें
+Use for this session	इस सत्र के लिए उपयोग करें
+Use named destination {}	गंतव्य {} उपयोग करें
+Remove named destination {}	गंतव्य {} हटाएँ
+Named destination name	गंतव्य का नाम
+An existing name is replaced.	मौजूदा नाम बदल दिया जाएगा।
+Stored in Windows Credential Manager, never in the destination file. Requires HTTPS.	Windows Credential Manager में सुरक्षित रहता है, गंतव्य फ़ाइल में कभी नहीं। HTTPS ज़रूरी है।
+Entry name	प्रविष्टि का नाम
+Credential reference name	क्रेडेंशियल संदर्भ नाम
+Bearer token	Bearer टोकन
+API key	API कुंजी
+User name and password	यूज़रनेम और पासवर्ड
+Basic username	बेसिक यूज़रनेम
+Token	टोकन
+Upload credential secret	अपलोड क्रेडेंशियल सीक्रेट
+Save login	लॉगिन सेव करें
+Destination for {}	{} के लिए गंतव्य
+Upload history link copied	अपलोड इतिहास का लिंक कॉपी किया गया
+Active window, delayed	सक्रिय विंडो, देरी से
+Active display, delayed	सक्रिय स्क्रीन, देरी से
+Copy a color	रंग कॉपी करें
+Stop recording	रिकॉर्डिंग बंद करें
+Open screenshot folder	स्क्रीनशॉट फ़ोल्डर खोलें
+More captures	और कैप्चर विकल्प
+Screen tools	स्क्रीन टूल
+Open Shotlet	Shotlet खोलें
+{}: disabled	{}: बंद
+{}: {} unavailable: {}	{}: {} उपलब्ध नहीं: {}
+All global shortcuts disabled	सभी ग्लोबल शॉर्टकट बंद हैं
+Waiting for settings; no global shortcuts active	सेटिंग्स की प्रतीक्षा है; कोई ग्लोबल शॉर्टकट सक्रिय नहीं
+No global shortcuts active	कोई ग्लोबल शॉर्टकट सक्रिय नहीं
+Global hotkeys unavailable: {}	ग्लोबल शॉर्टकट उपलब्ध नहीं: {}
+Shortcut change or cleanup is pending; restart to retry	शॉर्टकट बदलाव या सफ़ाई बाकी है; फिर से कोशिश के लिए रीस्टार्ट करें
+theme	थीम
+appearance	रूप-रंग
+dark	डार्क
+startup	स्टार्टअप
+updates	अपडेट
+backup	बैकअप
+diagnostics	डायग्नोस्टिक्स
+delay	देरी
+timer	टाइमर
+after capture	कैप्चर के बाद
+save	सेव
+copy	कॉपी
+recording	रिकॉर्डिंग
+sound	ध्वनि
+microphone	माइक्रोफ़ोन
+folder	फ़ोल्डर
+names	नाम
+quality	गुणवत्ता
+hotkeys	शॉर्टकट
+keyboard	कीबोर्ड
+keys	कुंजियाँ
+login	लॉगिन
+password	पासवर्ड
+credentials	क्रेडेंशियल
+start with the system	सिस्टम के साथ शुरू करें
+tray	ट्रे
+exit	बाहर निकलें
+quit	बंद करें
+update	अपडेट
+automatic updates	स्वचालित अपडेट
+network	नेटवर्क
+company	कंपनी
+export settings	सेटिंग्स एक्सपोर्ट
+import settings	सेटिंग्स इंपोर्ट
+annotate	एनोटेट
+automatic upload	स्वचालित अपलोड
+share	शेयर
+copy link	लिंक कॉपी
+clipboard	क्लिपबोर्ड
+upload	अपलोड
+desktop message	डेस्कटॉप संदेश
+notification	सूचना
+preview	प्रीव्यू
+duration	अवधि
+seconds	सेकंड
+corner	कोना
+mouse pointer	माउस पॉइंटर
+beautify	सुंदर बनाएँ
+frame	फ़्रेम
+automatic effects	स्वचालित प्रभाव
+watermark	वॉटरमार्क
+background	पृष्ठभूमि
+shadow	परछाईं
+border	बॉर्डर
+corners	कोने
+grayscale	ग्रेस्केल
+audio	ऑडियो
+voice	आवाज़
+camera	कैमरा
+mouse	माउस
+save folder	सेव फ़ोल्डर
+directory	डायरेक्टरी
+path	पथ
+file names	फ़ाइल नाम
+template	टेम्पलेट
+date	तारीख
+month folders	मासिक फ़ोल्डर
+subfolder	सबफ़ोल्डर
+window title	विंडो शीर्षक
+program	प्रोग्राम
+library	लाइब्रेरी
+privacy	गोपनीयता
+watch folder	फ़ोल्डर निगरानी
+import	इंपोर्ट
+compression	संपीड़न
+destination	गंतव्य
+remove metadata	मेटाडेटा हटाएँ
+import destinations	गंतव्य इंपोर्ट
+export destinations	गंतव्य एक्सपोर्ट
+edit	संपादित करें
+capture	कैप्चर
+quick	त्वरित
+area	क्षेत्र
+crop	क्रॉप
+select	चुनें
+screen	स्क्रीन
+fullscreen	पूर्ण स्क्रीन
+repeat	दोहराएँ
+multiple	अनेक
+across	सभी स्क्रीन पर
+preset	प्रीसेट
+coordinates	निर्देशांक
+recognize	पहचानें
+scan	स्कैन
+picker	रंग चयनकर्ता
+pipette	पिपेट
+ruler	रूलर
+distance	दूरी
+stick	पिन
+always on top	हमेशा ऊपर
+long	लंबा
+page	पेज
+whole	पूरा
+screen recording	स्क्रीन रिकॉर्डिंग
+movie	वीडियो
+animation	एनिमेशन
+close	बंद करें
+upgrade	अपग्रेड
+UI unavailable: {}	इंटरफ़ेस उपलब्ध नहीं: {}
+Could not close UI: {}	इंटरफ़ेस बंद नहीं हो सका: {}
+Uploads disabled	अपलोड बंद हैं
+Load a destination to enable manual uploads	मैनुअल अपलोड चालू करने के लिए एक गंतव्य लोड करें
+Ready	तैयार
+No capture yet	अभी कोई कैप्चर नहीं
+Could not load settings: {}. Please choose a folder.	सेटिंग्स लोड नहीं हो सकीं: {}। कृपया एक फ़ोल्डर चुनें।
+Choose screenshot folder	स्क्रीनशॉट फ़ोल्डर चुनें
+Folder selection failed: {}	फ़ोल्डर चुनना विफल: {}
+Save folder updated	सेव फ़ोल्डर अपडेट हो गया
+Save folder unchanged: {}	सेव फ़ोल्डर नहीं बदला: {}
+Choose a settings backup file…	सेटिंग्स बैकअप फ़ाइल चुनें…
+Settings unchanged	सेटिंग्स नहीं बदलीं
+Settings unchanged: {}	सेटिंग्स नहीं बदलीं: {}
+Export dialog failed: {}	एक्सपोर्ट डायलॉग विफल: {}
+Export canceled	एक्सपोर्ट रद्द किया गया
+Import canceled	इंपोर्ट रद्द किया गया
+Import failed: {}	इंपोर्ट विफल: {}
+Settings exported	सेटिंग्स एक्सपोर्ट हो गईं
+upload destinations, history, images and secrets were not written	अपलोड गंतव्य, इतिहास, इमेज और गोपनीय डेटा नहीं लिखे गए
+upload destinations, history, images and secrets were not in this file	इस फ़ाइल में अपलोड गंतव्य, इतिहास, इमेज और गोपनीय डेटा नहीं थे
+Choose a settings backup (JSON, no secrets)…	सेटिंग्स बैकअप चुनें (JSON, बिना गोपनीय डेटा)…
+Import settings backup (JSON, no secrets)	सेटिंग्स बैकअप इंपोर्ट करें (JSON, बिना गोपनीय डेटा)
+Settings imported	सेटिंग्स इंपोर्ट हो गईं
+save folder kept because the backup folder is missing	बैकअप फ़ोल्डर न मिलने से वर्तमान सेव फ़ोल्डर रखा गया
+save folder applied	सेव फ़ोल्डर लागू किया गया
+Main settings applied	मुख्य सेटिंग्स लागू हो गईं
+Saving appearance…	रूप-रंग सेव हो रहा है…
+Appearance saved	रूप-रंग सेव हो गया
+Appearance unchanged: {}	रूप-रंग नहीं बदला: {}
+Saving capture output…	कैप्चर आउटपुट सेव हो रहा है…
+Capture output saved	कैप्चर आउटपुट सेव हो गया
+Capture output unchanged: {}	कैप्चर आउटपुट नहीं बदला: {}
+JPEG quality unchanged: enter a whole number from 1 to 100.	JPEG गुणवत्ता नहीं बदली: 1 से 100 के बीच पूर्ण संख्या डालें।
+JPEG quality already active: {}	JPEG गुणवत्ता पहले से {} है
+Saving JPEG quality…	JPEG गुणवत्ता सेव हो रही है…
+JPEG quality saved: {}	JPEG गुणवत्ता सेव हो गई: {}
+JPEG quality unchanged: {}	JPEG गुणवत्ता नहीं बदली: {}
+Saving default export format…	डिफ़ॉल्ट एक्सपोर्ट फ़ॉर्मेट सेव हो रहा है…
+Default export format saved: {}	डिफ़ॉल्ट एक्सपोर्ट फ़ॉर्मेट सेव हो गया: {}
+Default export format unchanged: {}	डिफ़ॉल्ट एक्सपोर्ट फ़ॉर्मेट नहीं बदला: {}
+Search by name, date, window, program or tag…	नाम, तारीख, विंडो, प्रोग्राम या टैग से खोजें…
+Loading history…	लाइब्रेरी लोड हो रही है…
+No matching history entries	कोई मेल खाती प्रविष्टि नहीं
+Newest first	नवीनतम पहले
+No saved captures yet	अभी कोई सेव कैप्चर नहीं
+No app captures in history	इतिहास में कोई ऐप कैप्चर नहीं
+No imported images in history	इतिहास में कोई इंपोर्ट की गई इमेज नहीं
+No recordings in history	इतिहास में कोई रिकॉर्डिंग नहीं
+History could not be loaded: {}	लाइब्रेरी लोड नहीं हो सकी: {}
+Loading displays and windows…	स्क्रीन और विंडो लोड हो रही हैं…
+Source refresh canceled	स्रोत रिफ़्रेश रद्द किया गया
+Displays: {}	स्क्रीन: {}
+Windows: {}	विंडो: {}
+{} display(s), {} window(s) loaded	{} स्क्रीन, {} विंडो लोड हुईं
+Delay unchanged: enter whole seconds from 1 to 60.	देरी नहीं बदली: 1 से 60 के बीच पूर्ण सेकंड डालें।
+Saving capture delay…	कैप्चर देरी सेव हो रही है…
+Capture delay saved: {} s.	कैप्चर देरी सेव हो गई: {} सेकंड।
+Capture delay unchanged: {}	कैप्चर देरी नहीं बदली: {}
+Press Escape to cancel.	रद्द करने के लिए Esc दबाएँ।
+Focus the target window. Escape in this app cancels.	लक्ष्य विंडो पर फ़ोकस करें। इस ऐप में Esc रद्द करता है।
+{} capture in {} s… {}	{2} सेकंड में {1} कैप्चर… {3}
+Delayed capture canceled	देरी वाला कैप्चर रद्द किया गया
+Could not hide the previous overlay	पिछला ओवरले छिपाया नहीं जा सका
+Active window not captured: {}	सक्रिय विंडो कैप्चर नहीं हुई: {}
+Active display not captured: {}	सक्रिय स्क्रीन कैप्चर नहीं हुई: {}
+Preset loaded. Choose a display and capture explicitly.	प्रीसेट लोड हो गया। स्क्रीन चुनें और स्वयं कैप्चर करें।
+Saving region presets…	क्षेत्र प्रीसेट सेव हो रहे हैं…
+Region presets saved.	क्षेत्र प्रीसेट सेव हो गए।
+Region presets unchanged: {}	क्षेत्र प्रीसेट नहीं बदले: {}
+An image is already waiting to open.	एक इमेज पहले से खुलने की प्रतीक्षा में है।
+Choosing an image…	इमेज चुनी जा रही है…
+Open a PNG, JPEG or WebP image to edit a copy	कॉपी संपादित करने के लिए PNG, JPEG या WebP इमेज खोलें
+Image selection canceled.	इमेज चयन रद्द किया गया।
+Choose exactly one PNG, JPEG or WebP image.	ठीक एक PNG, JPEG या WebP इमेज चुनें।
+Could not select an image.	इमेज नहीं चुनी जा सकी।
+Drop exactly one PNG, JPEG or WebP image to edit a copy.	कॉपी संपादित करने के लिए ठीक एक PNG, JPEG या WebP इमेज यहाँ छोड़ें।
+Drop one supported HTTP(S) image URL.	एक समर्थित HTTP(S) इमेज URL यहाँ छोड़ें।
+Opening image editor…	इमेज एडिटर खुल रहा है…
+Image opening canceled.	इमेज खोलना रद्द किया गया।
+Could not load image: {}	इमेज लोड नहीं हो सकी: {}
+Image editor open. Original remains unchanged.	एडिटर खुला है। मूल फ़ाइल नहीं बदलती।
+Editor open. The capture is not saved yet.	एडिटर खुला है। कैप्चर अभी सेव नहीं हुआ है।
+Could not open editor: {}	एडिटर नहीं खुल सका: {}
+Editor closed. Original remains unchanged.	एडिटर बंद हुआ। मूल फ़ाइल नहीं बदलती।
+Could not close editor: {}	एडिटर बंद नहीं हो सका: {}
+Applying image edits…	इमेज बदलाव लागू हो रहे हैं…
+Edited copy prepared. Original file is kept.	संपादित कॉपी तैयार है। मूल फ़ाइल सुरक्षित है।
+Edited image is kept in memory	संपादित इमेज मेमोरी में रखी गई है
+Image editing failed: {}	इमेज संपादन विफल: {}
+Selection canceled: display geometry changed. Try again.	चयन रद्द: स्क्रीन का लेआउट बदल गया। फिर से कोशिश करें।
+Selection canceled	चयन रद्द किया गया
+Capture canceled	कैप्चर रद्द किया गया
+Image was released from memory	इमेज मेमोरी से हटा दी गई
+Preview only	केवल प्रीव्यू
+Image and clipboard unchanged	इमेज और क्लिपबोर्ड नहीं बदले
+Loading preview…	प्रीव्यू लोड हो रहा है…
+Preview unavailable: {}	प्रीव्यू उपलब्ध नहीं: {}
+File path copied to clipboard	फ़ाइल पथ क्लिपबोर्ड पर कॉपी किया गया
+File copied to clipboard	फ़ाइल क्लिपबोर्ड पर कॉपी की गई
+Copying {}…	{} कॉपी हो रहा है…
+Could not copy {}: {}	{} कॉपी नहीं हो सका: {}
+Copying image…	इमेज कॉपी हो रही है…
+Copied {} × {} to clipboard	{} × {} क्लिपबोर्ड पर कॉपी किया गया
+Could not copy image: {}	इमेज कॉपी नहीं हो सकी: {}
+Removing history entries…	इतिहास प्रविष्टियाँ हटाई जा रही हैं…
+Removed {} history entries. Image files kept.	{} प्रविष्टियाँ हटाई गईं। इमेज फ़ाइलें सुरक्षित हैं।
+Could not remove entries: {}	प्रविष्टियाँ नहीं हटाई जा सकीं: {}
+Add PNG, JPEG or WebP images to history (up to 100)	लाइब्रेरी में PNG, JPEG या WebP इमेज जोड़ें (अधिकतम 100)
+Image selection failed: {}	इमेज चयन विफल: {}
+Adding images…	इमेज जोड़ी जा रही हैं…
+Added {} · Already listed {} · Skipped {}	{} जोड़ी गईं · {} पहले से थीं · {} छोड़ी गईं
+Only the first three errors are shown.	केवल पहले तीन त्रुटि संदेश दिखाए गए हैं।
+Choose a PNG, JPEG or WebP for this history entry. Image files stay unchanged.	इस प्रविष्टि के लिए PNG, JPEG या WebP चुनें। इमेज फ़ाइलें नहीं बदलतीं।
+Relink history entry to a PNG, JPEG or WebP image	प्रविष्टि को PNG, JPEG या WebP इमेज से फिर जोड़ें
+Relinking image…	इमेज फिर से जोड़ी जा रही है…
+Relink canceled. History unchanged.	फिर से जोड़ना रद्द। लाइब्रेरी नहीं बदली।
+Select exactly one PNG, JPEG or WebP image. History unchanged.	ठीक एक PNG, JPEG या WebP इमेज चुनें। लाइब्रेरी नहीं बदली।
+Image relinked. Image files unchanged.	इमेज फिर से जुड़ गई। इमेज फ़ाइलें नहीं बदलीं।
+Could not relink image: {}	इमेज फिर से नहीं जुड़ सकी: {}
+Stopping export… Completed copies are kept.	एक्सपोर्ट रुक रहा है… पूरी हुई कॉपियाँ सुरक्षित हैं।
+Exporting {} selected images…	{} चयनित इमेज एक्सपोर्ट हो रही हैं…
+Exported {} · Failed {} · Not exported {}. Originals kept.	{} एक्सपोर्ट हुईं · {} विफल · {} एक्सपोर्ट नहीं हुईं। मूल फ़ाइलें सुरक्षित हैं।
+Could not export selected images: {}	चयनित इमेज एक्सपोर्ट नहीं हो सकीं: {}
+Export selected images to a folder (existing files are kept)	चयनित इमेज फ़ोल्डर में एक्सपोर्ट करें (मौजूदा फ़ाइलें सुरक्षित रहेंगी)
+Export canceled before copying. No files exported.	कॉपी से पहले एक्सपोर्ट रद्द हुआ। कोई फ़ाइल एक्सपोर्ट नहीं हुई।
+Export canceled. No files exported.	एक्सपोर्ट रद्द हुआ। कोई फ़ाइल एक्सपोर्ट नहीं हुई।
+Choose one export folder. No files exported.	एक एक्सपोर्ट फ़ोल्डर चुनें। कोई फ़ाइल एक्सपोर्ट नहीं हुई।
+Export folder selection failed: {}	एक्सपोर्ट फ़ोल्डर चयन विफल: {}
+Destination: {}	गंतव्य: {}
+Remembered	याद रखा गया
+Manual upload	मैनुअल अपलोड
+Session only	केवल इस सत्र के लिए
+Remember to persist as current	वर्तमान गंतव्य बनाए रखने के लिए “याद रखें” चुनें
+Remember to persist	स्थायी रखने के लिए “याद रखें” चुनें
+Named {}	नाम {}
+Applied for {}	{} के लिए लागू
+Named destinations unavailable: {}	सेव किए गए गंतव्य उपलब्ध नहीं: {}
+Could not restore destination: {}	गंतव्य बहाल नहीं हो सका: {}
+Remembered destination removed	याद रखा गया गंतव्य हटाया गया
+Uploads disabled for this session	इस सत्र के लिए अपलोड बंद हैं
+Could not remove remembered destination: {}	याद रखा गया गंतव्य नहीं हट सका: {}
+Destination remains session only	यह गंतव्य केवल इस सत्र के लिए है
+Could not remember it: {}	इसे याद नहीं रखा जा सका: {}
+Saving named destination…	नाम वाला गंतव्य सेव हो रहा है…
+Named destination saved	नाम वाला गंतव्य सेव हो गया
+{} saved names	{} सेव किए गए नाम
+current destination unchanged	वर्तमान गंतव्य नहीं बदला
+current destination cleared	वर्तमान गंतव्य हटा दिया गया
+current destination {}	वर्तमान गंतव्य {}
+session destination unchanged	सत्र गंतव्य नहीं बदला
+Named destinations unchanged: {}	सेव किए गए गंतव्य नहीं बदले: {}
+Saving per-task destination…	कार्य-वार गंतव्य सेव हो रहा है…
+Per-task destination saved	कार्य-वार गंतव्य सेव हो गया
+Capture applies it to this session and never starts an upload	कैप्चर इसे इस सत्र पर लागू करता है और कभी अपने-आप अपलोड शुरू नहीं करता
+Per-task destination unchanged: {}	कार्य-वार गंतव्य नहीं बदला: {}
+Saving per-task output…	कार्य-वार आउटपुट सेव हो रहा है…
+Per-task output saved	कार्य-वार आउटपुट सेव हो गया
+Capture uses it without changing Capture output	कैप्चर सामान्य आउटपुट बदले बिना इसका उपयोग करता है
+Per-task output unchanged: {}	कार्य-वार आउटपुट नहीं बदला: {}
+Setting not saved: {}	सेटिंग सेव नहीं हुई: {}
+Setting saved	सेटिंग सेव हो गई
+Saving metadata policy…	मेटाडेटा नीति सेव हो रही है…
+Uploads decode saved images to metadata-free PNG. Original files stay unchanged.	अपलोड सेव की गई इमेज को बिना मेटाडेटा वाले PNG में बदलकर भेजता है। मूल फ़ाइलें नहीं बदलतीं।
+Uploads send stored image bytes with their actual format, including existing metadata.	अपलोड सेव की गई इमेज को उनके असली फ़ॉर्मेट और मेटाडेटा सहित भेजता है।
+Metadata policy unchanged: {}	मेटाडेटा नीति नहीं बदली: {}
+Removing named destination {}…	गंतव्य {} हटाया जा रहा है…
+Named destination {} removed	गंतव्य {} हटा दिया गया
+Choose a destination backup file…	गंतव्य बैकअप फ़ाइल चुनें…
+Destinations unchanged	गंतव्य नहीं बदले
+Destinations unchanged: {}	गंतव्य नहीं बदले: {}
+Configuration export canceled	कॉन्फ़िगरेशन एक्सपोर्ट रद्द किया गया
+Configuration import canceled	कॉन्फ़िगरेशन इंपोर्ट रद्द किया गया
+Configuration import failed: {}	कॉन्फ़िगरेशन इंपोर्ट विफल: {}
+Configuration exported	कॉन्फ़िगरेशन एक्सपोर्ट हो गया
+Configuration imported	कॉन्फ़िगरेशन इंपोर्ट हो गया
+secrets were not written	गोपनीय डेटा नहीं लिखे गए
+secrets were not imported	गोपनीय डेटा इंपोर्ट नहीं हुए
+Choose a destination backup (JSON, no secrets)	गंतव्य बैकअप चुनें (JSON, बिना गोपनीय डेटा)
+Import destination backup (JSON, no secrets)	गंतव्य बैकअप इंपोर्ट करें (JSON, बिना गोपनीय डेटा)
+Could not import destinations: {}	गंतव्य इंपोर्ट नहीं हो सके: {}
+Checking destination settings…	गंतव्य सेटिंग्स जाँची जा रही हैं…
+Destination unchanged	गंतव्य नहीं बदला
+Destination unchanged: {}	गंतव्य नहीं बदला: {}
+Saving Windows credential…	Windows क्रेडेंशियल सेव हो रहा है…
+Credential saved for {}	{} के लिए क्रेडेंशियल सेव हो गया
+Session destination updated	सत्र गंतव्य अपडेट हो गया
+secret stays in Credential Manager	गोपनीय डेटा Credential Manager में सुरक्षित रहता है
+Credential unchanged: {}	क्रेडेंशियल नहीं बदला: {}
+Removing Windows credential…	Windows क्रेडेंशियल हटाया जा रहा है…
+Credential removed for {}	{} का क्रेडेंशियल हटाया गया
+Session destination is anonymous	सत्र गंतव्य गुमनाम है
+Choose an upload destination configuration (JSON)	अपलोड गंतव्य कॉन्फ़िगरेशन चुनें (JSON)
+Load HTTP upload destination (JSON, no credentials)	HTTP अपलोड गंतव्य लोड करें (JSON, बिना क्रेडेंशियल)
+Destination selection canceled	गंतव्य चयन रद्द किया गया
+Destination selection failed: {}	गंतव्य चयन विफल: {}
+Uploads disabled: {}	अपलोड बंद हैं: {}
+Choose a ShareX custom uploader (.sxcu, no secrets)	ShareX कस्टम अपलोडर चुनें (.sxcu, बिना गोपनीय डेटा)
+Import ShareX custom uploader (.sxcu, no secrets)	ShareX कस्टम अपलोडर इंपोर्ट करें (.sxcu, बिना गोपनीय डेटा)
+ShareX import canceled	ShareX इंपोर्ट रद्द किया गया
+ShareX import failed: {}	ShareX इंपोर्ट विफल: {}
+ShareX profile	ShareX प्रोफ़ाइल
+Choose a ShareX custom uploader file…	ShareX कस्टम अपलोडर फ़ाइल चुनें…
+ShareX export dialog failed: {}	ShareX एक्सपोर्ट डायलॉग विफल: {}
+ShareX export canceled	ShareX एक्सपोर्ट रद्द किया गया
+ShareX export needs a destination	ShareX एक्सपोर्ट के लिए एक गंतव्य ज़रूरी है
+ShareX profile exported	ShareX प्रोफ़ाइल एक्सपोर्ट हो गई
+credential reference omitted	क्रेडेंशियल संदर्भ छोड़ दिया गया
+Upload history storage unavailable	अपलोड इतिहास स्टोरेज उपलब्ध नहीं है
+Loading upload history…	अपलोड इतिहास लोड हो रहा है…
+No successful uploads yet	अभी तक कोई सफल अपलोड नहीं है
+Successful uploads	सफल अपलोड
+Removing entries does not delete remote files	प्रविष्टियाँ हटाने से सर्वर की फ़ाइलें नहीं हटतीं
+Could not load upload history: {}	अपलोड इतिहास लोड नहीं हो सका: {}
+Could not remove entry: {}	प्रविष्टि नहीं हटाई जा सकी: {}
+No screenshot since the app started	ऐप शुरू होने के बाद कोई स्क्रीनशॉट नहीं लिया गया
+Uploading {} via {} to {}…	{2} के ज़रिए {1} को {3} पर अपलोड किया जा रहा है…
+Uploading {} without metadata via {} to {}…	{2} के ज़रिए {1} (बिना मेटाडेटा) को {3} पर अपलोड किया जा रहा है…
+PNG data prepared	PNG डेटा तैयार है
+Data prepared	डेटा तैयार है
+Awaiting server response	सर्वर के उत्तर की प्रतीक्षा
+Upload request: {} / {} PNG bytes	भेजा गया: {} / {} PNG बाइट्स
+Upload request: {} / {} bytes	भेजा गया: {} / {} बाइट्स
+Uploaded {} · {}	{} अपलोड हुआ · {}
+Uploaded {}	{} अपलोड हुआ
+History not saved: {}	इतिहास सेव नहीं हुआ: {}
+No upload link: {}	कोई अपलोड लिंक नहीं: {}
+Upload one file to the current destination	वर्तमान गंतव्य पर एक फ़ाइल अपलोड करें
+No file chosen. Nothing uploaded.	कोई फ़ाइल नहीं चुनी गई। कुछ अपलोड नहीं हुआ।
+Testing destination via {} to {}…	{1} के ज़रिए {2} का परीक्षण हो रहा है…
+Destination responded	गंतव्य ने उत्तर दिया
+the server may keep this 1×1 test image	सर्वर इस 1×1 टेस्ट इमेज को रख सकता है
+Clipboard unchanged	क्लिपबोर्ड नहीं बदला
+Canceling test… The server may already have received the file.	परीक्षण रद्द हो रहा है… हो सकता है सर्वर को फ़ाइल पहले ही मिल गई हो।
+Canceling upload… The server may already have received the file.	अपलोड रद्द हो रहा है… हो सकता है सर्वर को फ़ाइल पहले ही मिल गई हो।
+Image not saved: enter positive whole-pixel export width and height.	इमेज सेव नहीं हुई: एक्सपोर्ट के लिए धनात्मक पूर्ण पिक्सेल चौड़ाई और ऊँचाई डालें।
+Image not saved: enter a positive whole-pixel export {}.	इमेज सेव नहीं हुई: एक्सपोर्ट के लिए धनात्मक पूर्ण पिक्सेल {} डालें।
+width	चौड़ाई
+height	ऊँचाई
+Image not saved: {}	इमेज सेव नहीं हुई: {}
+{} unsaved screenshot(s): PNG at Original size retries all in the chosen folder; other formats export the latest only.	{} बिना सेव किए स्क्रीनशॉट: मूल आकार में PNG चुने गए फ़ोल्डर में सभी को फिर से सेव करता है; अन्य फ़ॉर्मेट केवल ताज़ा को एक्सपोर्ट करते हैं।
+Save dialog failed: {}	सेव डायलॉग विफल: {}
+The file already exists. Choose a new name; existing files are never overwritten.	यह फ़ाइल पहले से मौजूद है। नया नाम चुनें; मौजूदा फ़ाइलें कभी ओवरराइट नहीं होतीं।
+{} saved: {}	{} सेव हुआ: {}
+Exported a copy; current image and library unchanged	कॉपी एक्सपोर्ट हो गई; वर्तमान इमेज और लाइब्रेरी नहीं बदली
+Size {}	आकार {}
+PNG saved, but history was not updated: {}	PNG सेव हो गया, लेकिन लाइब्रेरी अपडेट नहीं हुई: {}
+History update failed	लाइब्रेरी अपडेट विफल
+Choose one display or window for Copy only or Annotate first.	“केवल कॉपी” या “पहले एनोटेट करें” के लिए एक स्क्रीन या विंडो चुनें।
+Save rejected: capture group exceeds the 32-image or 256 MiB source limit.	सेव अस्वीकृत: कैप्चर समूह 32 इमेज या 256 MiB की सीमा से अधिक है।
+Save: pending clipboard completion	सेव: क्लिपबोर्ड कॉपी पूरी होने की प्रतीक्षा
+Saving image…	इमेज सेव हो रही है…
+Clipboard: copying…	क्लिपबोर्ड: कॉपी हो रहा है…
+Clipboard: {}×{} copied	क्लिपबोर्ड: {}×{} कॉपी किया गया
+Clipboard failed: {}	क्लिपबोर्ड विफल: {}
+History storage is unavailable; image was not saved	लाइब्रेरी स्टोरेज उपलब्ध नहीं है; इमेज सेव नहीं हुई
+Save: {} image(s) saved	सेव: {} इमेज सेव हुईं
+Save failed: {} · {}/{} image(s) saved; {} unsaved screenshot(s) kept in memory. Save as PNG at Original size retries all.	सेव विफल: {} · {}/{} इमेज सेव हुईं; {} बिना सेव स्क्रीनशॉट मेमोरी में हैं। मूल आकार में PNG के रूप में सेव करने से सभी फिर प्रयास होंगे।
+Image saved, but history was not updated: {}	इमेज सेव हो गई, लेकिन लाइब्रेरी अपडेट नहीं हुई: {}
+selection prepared	चयन तैयार है
+no capture produced	कोई कैप्चर नहीं बना
+capture failed: {}	कैप्चर विफल: {}
+Capture stopped: could not hide the previous overlay	कैप्चर रुका: पिछला ओवरले छिपाया नहीं जा सका
+capturing {} job(s)…	{} कैप्चर कार्य चल रहे हैं…
+could not hide control window: {}	मुख्य विंडो छिपाई नहीं जा सकी: {}
+Link ready	लिंक तैयार है
+Link ready but not copied: {}	लिंक तैयार है, लेकिन कॉपी नहीं हुआ: {}
+selection canceled: overlay geometry changed	चयन रद्द: स्क्रीन का लेआउट बदल गया
+Choose an area of at least 64 × 64 pixels	कम से कम 64 × 64 पिक्सेल का क्षेत्र चुनें
+Choose an area of at most 4096 × 2304 pixels	अधिकतम 4096 × 2304 पिक्सेल का क्षेत्र चुनें
+The recording ended unexpectedly	रिकॉर्डिंग अचानक बंद हो गई
+A file with this name already exists	इस नाम की फ़ाइल पहले से मौजूद है
+The GIF ended unexpectedly	GIF अचानक बंद हो गया
+The GIF could not be written	GIF लिखा नहीं जा सका
+Windows has no video support here. On N editions install the Media Feature Pack	Windows में यहाँ वीडियो समर्थन नहीं है। N संस्करण में Media Feature Pack इंस्टॉल करें
+The recorded area changed	रिकॉर्ड किया गया क्षेत्र बदल गया
+The video has no length	वीडियो की कोई अवधि नहीं है
+The video picture is incomplete	वीडियो का चित्र अधूरा है
+The file has changed since it was recorded	रिकॉर्ड होने के बाद से फ़ाइल बदल गई है
+This part has no picture	इस हिस्से में कोई चित्र नहीं है
+Choose a part of at least 0.1 seconds	कम से कम 0.1 सेकंड का हिस्सा चुनें
+Enter only the server name, for example files.example.com	केवल सर्वर का नाम डालें, जैसे files.example.com
+The folder must start with /	फ़ोल्डर / से शुरू होना चाहिए
+The public address must start with https:// and end with /	सार्वजनिक पता https:// से शुरू और / पर समाप्त होना चाहिए
+The cloud takes files of up to 64 MiB	क्लाउड अधिकतम 64 MiB तक की फ़ाइलें लेता है
+The cloud returned a link to another server	क्लाउड ने किसी अन्य सर्वर का लिंक दिया
+The cloud login is missing or has expired. Add it again under Login.	क्लाउड लॉगिन गायब है या समाप्त हो गया है। इसे “लॉगिन” में फिर से जोड़ें।
+The cloud answer is too long	क्लाउड का उत्तर बहुत लंबा है
+The proxy address is too long	प्रॉक्सी का पता बहुत लंबा है
+Enter an HTTP proxy like proxy.example:8080	proxy.example:8080 जैसा HTTP प्रॉक्सी डालें
+A proxy with a password is not supported	पासवर्ड वाली प्रॉक्सी समर्थित नहीं है
+Enter only the name and port of the proxy	केवल प्रॉक्सी का नाम और पोर्ट डालें
+No microphone is available. Check it in the Windows sound and privacy settings	कोई माइक्रोफ़ोन उपलब्ध नहीं है। Windows की ध्वनि और गोपनीयता सेटिंग्स में जाँचें
+The sound of this computer cannot be recorded	इस कंप्यूटर की आवाज़ रिकॉर्ड नहीं हो सकती
+The camera did not start	कैमरा शुरू नहीं हुआ
+Windows has no camera support here	Windows में यहाँ कैमरा समर्थन नहीं है
+The camera stopped	कैमरा बंद हो गया
+The update is not signed by this project	यह अपडेट इस प्रोजेक्ट द्वारा हस्ताक्षरित नहीं है
+This update needs a newer version of the app	इस अपडेट के लिए ऐप का नया संस्करण चाहिए
+This release has no download for your system	इस रिलीज़ में आपके सिस्टम के लिए कोई डाउनलोड नहीं है
+Please download the new version from the release page	कृपया रिलीज़ पेज से नया संस्करण डाउनलोड करें
+This copy was installed as a package and is updated there	यह कॉपी पैकेज के रूप में इंस्टॉल हुई है और वहीं से अपडेट होती है
+GitHub did not answer in time	GitHub ने समय पर उत्तर नहीं दिया
+GitHub could not be reached	GitHub से संपर्क नहीं हो सका
+GitHub is limiting requests, please try again later	GitHub अनुरोध सीमित कर रहा है, कृपया बाद में फिर कोशिश करें
+GitHub answered with status {}	GitHub ने स्थिति {} के साथ उत्तर दिया
+GitHub sent an unexpected answer	GitHub ने अप्रत्याशित उत्तर भेजा
+The update does not match its release	अपडेट अपनी रिलीज़ से मेल नहीं खाता
+Download canceled	डाउनलोड रद्द किया गया
+The download is larger than announced	डाउनलोड बताए गए आकार से बड़ा है
+The download is damaged; please try again	डाउनलोड क्षतिग्रस्त है; कृपया फिर से कोशिश करें
+The download changed; please download it again	डाउनलोड बदल गया है; कृपया फिर से डाउनलोड करें
+The save folder must be an absolute path	सेव फ़ोल्डर एक पूर्ण पथ होना चाहिए
+Capture delay must be between 1 and 60 seconds	कैप्चर देरी 1 से 60 सेकंड के बीच होनी चाहिए
+JPEG quality must be between 1 and 100	JPEG गुणवत्ता 1 से 100 के बीच होनी चाहिए
+The selected save folder does not exist	चुना गया सेव फ़ोल्डर मौजूद नहीं है
+Dropped image is missing or exceeds 32 MiB.	छोड़ी गई इमेज नहीं मिली या 32 MiB से बड़ी है।
+{} capture in {} second… {}	{2} सेकंड में {1} कैप्चर… {3}
+{} capture in {} seconds… {}	{2} सेकंड में {1} कैप्चर… {3}
+Exported {} · Failed {} · Not exported {}. Originals kept. Explicit lossy conversion applied.	{} एक्सपोर्ट हुईं · {} विफल · {} एक्सपोर्ट नहीं हुईं। मूल फ़ाइलें सुरक्षित हैं। लॉसी रूपांतरण लागू किया गया।
+Exported {} · Failed {} · Not exported {}. Originals kept. Explicit lossless conversion applied.	{} एक्सपोर्ट हुईं · {} विफल · {} एक्सपोर्ट नहीं हुईं। मूल फ़ाइलें सुरक्षित हैं। लॉसलेस रूपांतरण लागू किया गया।
+Shortcut cleanup failed: {}; active status is listed below, restart to retry cleanup	पुराने शॉर्टकट हटाने में विफल: {}; सक्रिय स्थिति नीचे है, फिर कोशिश के लिए रीस्टार्ट करें
+shortcut cleanup failed: {}. Active bindings are listed below; restart to retry cleanup.	पुराने शॉर्टकट हटाने में विफल: {}। सक्रिय शॉर्टकट नीचे हैं; फिर कोशिश के लिए रीस्टार्ट करें।
+Could not detach UI: {}	इंटरफ़ेस अलग नहीं हो सका: {}
+Editor cleanup failed: {}	एडिटर सफ़ाई विफल: {}
+Clipboard state is unavailable	क्लिपबोर्ड की स्थिति उपलब्ध नहीं है
+clipboard unavailable	क्लिपबोर्ड उपलब्ध नहीं
+The path cannot be represented as Unicode text	यह पथ Unicode टेक्स्ट के रूप में नहीं दर्शाया जा सकता
+Only local file URLs can open images	केवल लोकल फ़ाइल URL से ही इमेज खुल सकती हैं
+Working…	काम जारी है…
+Recording paused	रिकॉर्डिंग रुकी हुई है
+Cut	कट करें
+Paste	पेस्ट करें
+Clear text	टेक्स्ट साफ़ करें
+Show password	पासवर्ड दिखाएँ
+Hide password	पासवर्ड छिपाएँ
+Search…	खोजें…
+No matching settings	कोई मेल खाती सेटिंग नहीं
+Try a different keyword.	कोई दूसरा शब्द आज़माएँ।
+Minimize	छोटा करें
+Maximize	बड़ा करें
+Restore	बहाल करें
+Theme	थीम
+Own themes	अपनी थीम
+Start with the colors of the chosen theme and change them. A theme is a small JSON file you can share.	चुनी गई थीम के रंगों से शुरुआत करें और उन्हें बदलें। थीम एक छोटी JSON फ़ाइल होती है जिसे आप शेयर कर सकते हैं।
+New…	नई…
+Edit…	संपादित करें…
+My theme	मेरी थीम
+New theme	नई थीम
+Edit theme	थीम संपादित करें
+Really delete?	क्या वाकई हटाएँ?
+Panels	पैनल
+Title bar	टाइटल बार
+Lines	रेखाएँ
+Quiet text	हल्का टेक्स्ट
+Accent	एक्सेंट
+Click a color, then choose it above or type a code like #1e1e2e. Text that would be hard to read is adjusted.	किसी रंग पर क्लिक करें, फिर ऊपर चुनें या #1e1e2e जैसा कोड लिखें। पढ़ने में कठिन टेक्स्ट अपने-आप समायोजित हो जाता है।
+Choose a color	रंग चुनें
+Choose: {}	चुनें: {}
+Hue	रंगत (Hue)
+Saturation and brightness	संतृप्ति और चमक
+Settings are being saved. Try again in a moment.	सेटिंग्स सेव हो रही हैं। थोड़ी देर में फिर कोशिश करें।
+Import theme (JSON)	थीम इंपोर्ट करें (JSON)
+Theme exported · {}	थीम एक्सपोर्ट हुई · {}
+Theme not exported: {}	थीम एक्सपोर्ट नहीं हुई: {}
+Theme not imported: {}	थीम इंपोर्ट नहीं हुई: {}
+Give the theme a name of at most 40 characters	थीम को अधिकतम 40 अक्षरों का नाम दें
+At most 32 own themes can be saved	अधिकतम 32 अपनी थीम सेव की जा सकती हैं
+The theme file is too large	थीम फ़ाइल बहुत बड़ी है
+The theme must be a regular file	थीम एक सामान्य फ़ाइल होनी चाहिए
+This is not a theme for Shotlet: {}	यह Shotlet की थीम नहीं है: {}
+This theme needs a newer version of Shotlet	इस थीम के लिए Shotlet का नया संस्करण चाहिए
+Unknown color: {}	अज्ञात रंग: {}
+The color {} is missing	रंग {} गायब है
+own themes	अपनी थीम
+color	रंग
+light	हल्का
+Delete	हटाएँ
+Error	त्रुटि
+Warning	चेतावनी
+Success	सफल
+Name	नाम
+Undo	पूर्ववत करें
+More	और
+New tag	नया टैग
++ Tag	+ टैग
+Remove tag {}	टैग {} हटाएँ
+Screenshot	स्क्रीनशॉट
+Today	आज
+Yesterday	कल
+Monday	सोमवार
+Tuesday	मंगलवार
+Wednesday	बुधवार
+Thursday	गुरुवार
+Friday	शुक्रवार
+Saturday	शनिवार
+Sunday	रविवार
+Unknown date	अज्ञात तारीख
+Select the newest 20	ताज़ा 20 चुनें
+The newest {} are shown. Search finds older images.	ताज़ा {} दिखाई गई हैं। खोज से पुरानी इमेज मिलती हैं।
+Removed from the library. The file stays.	लाइब्रेरी से हटाया गया। फ़ाइल सुरक्षित है।
+Removed {} images from the library. The files stay.	लाइब्रेरी से {} इमेज हटाई गईं। फ़ाइलें सुरक्षित हैं।
+Restored {} history entries	{} इतिहास प्रविष्टियाँ बहाल की गईं
+Restored {} of {} history entries	{2} में से {1} इतिहास प्रविष्टियाँ बहाल की गईं
+Could not restore entries: {}	प्रविष्टियाँ बहाल नहीं हो सकीं: {}
+Own color	अपना रंग
+Open in browser	ब्राउज़र में खोलें
+The destination is selected when that command starts. This alone does not upload anything.	उस कमांड के शुरू होने पर गंतव्य चुना जाता है। केवल इससे कुछ अपलोड नहीं होता।
+After this capture	इस कैप्चर के बाद
+Choose one of the ways to capture above. You can also drop an image here.	ऊपर से कैप्चर का कोई तरीका चुनें। आप यहाँ कोई इमेज भी छोड़ सकते हैं।
+Copy text	टेक्स्ट कॉपी करें
+Delay, last region, exact pixels, GIF…	देरी, पिछला क्षेत्र, सटीक पिक्सेल, GIF…
+Display	स्क्रीन
+Edit first	पहले संपादित करें
+Every new capture is uploaded	हर नया कैप्चर अपलोड होता है
+More capture settings	अधिक कैप्चर सेटिंग्स
+More dark and light themes, and your own.	और डार्क व लाइट थीम, साथ ही आपकी अपनी थीम।
+More tools	और टूल
+More ways to capture	कैप्चर के और तरीके
+Nothing uploads on its own	कुछ भी अपने-आप अपलोड नहीं होता
+Open the editor first. You copy or save from there.	पहले एडिटर खुलता है। वहीं से आप कॉपी या सेव करते हैं।
+Pin to screen	स्क्रीन पर पिन करें
+Right-click for more options	और विकल्पों के लिए राइट-क्लिक करें
+Save every screenshot from now on	अब से हर स्क्रीनशॉट सेव करें
+Scrolling	स्क्रॉलिंग
+Sharing	शेयरिंग
+This image is only in memory. The next screenshot replaces it.	यह इमेज केवल मेमोरी में है। अगला स्क्रीनशॉट इसे बदल देगा।
+Video	वीडियो
+Window	विंडो
+Language and start	भाषा और शुरुआत
+Advanced	उन्नत
+Folder and names	फ़ोल्डर और नाम
+Destinations	गंतव्य
+Command	कमांड
+Shortcut	शॉर्टकट
+Result	परिणाम
+troubleshooting	समस्या निवारण
+Version	संस्करण
+Could not release {}: {}	{} को मुक्त नहीं किया जा सका: {}
+Shortcuts are paused	शॉर्टकट रोके गए हैं
+Shortcuts are active again	शॉर्टकट फिर से सक्रिय हैं
+Shortcuts could not be changed: {}	शॉर्टकट बदले नहीं जा सके: {}
+Pause shortcuts	शॉर्टकट रोकें
+Resume shortcuts	शॉर्टकट फिर शुरू करें
+Pause shortcuts (again to resume)	शॉर्टकट रोकें (जारी रखने के लिए फिर दबाएँ)
+Saved region	सेव किया गया क्षेत्र
+Series of screenshots	स्क्रीनशॉट श्रृंखला
+Series of screenshots…	स्क्रीनशॉट श्रृंखला…
+Series of screenshots (again to stop)	स्क्रीनशॉट श्रृंखला (रोकने के लिए फिर दबाएँ)
+A series takes 1–1000 screenshots, one every 1–3600 seconds	एक श्रृंखला 1–1000 स्क्रीनशॉट लेती है, हर 1–3600 सेकंड में एक
+Drag an area or click a window for a series of screenshots · Esc cancels	स्क्रीनशॉट श्रृंखला के लिए क्षेत्र खींचें या विंडो पर क्लिक करें · Esc रद्द करता है
+Not enough graphics memory for the mouse pointer	माउस पॉइंटर के लिए पर्याप्त ग्राफ़िक्स मेमोरी नहीं है
+Select a region before repeating it. It is forgotten when the displays change.	दोहराने से पहले कोई क्षेत्र चुनें। स्क्रीन बदलने पर यह हट जाता है।
+Smaller text · Shift changes it by one pixel	छोटा टेक्स्ट · Shift इसे एक पिक्सेल बदलता है
+Larger text · Shift changes it by one pixel	बड़ा टेक्स्ट · Shift इसे एक पिक्सेल बदलता है
+The saved region of this shortcut no longer exists. Choose another one in the settings.	इस शॉर्टकट का सेव किया गया क्षेत्र अब मौजूद नहीं है। सेटिंग्स में कोई और चुनें।
+“{}” does not fit on this display	“{}” इस स्क्रीन पर फिट नहीं होता
+Create QR code…	QR कोड बनाएँ…
+Combine side by side	अगल-बगल जोड़ें
+Combine one below the other	एक के नीचे एक जोड़ें
+Ask what to do	पूछें क्या करना है
+Opens a menu at the mouse pointer: edit, pin, upload, copy text, own programs and more.	माउस पॉइंटर पर मेनू खोलता है: संपादित करें, पिन करें, अपलोड करें, टेक्स्ट कॉपी करें, अपने प्रोग्राम और अधिक।
+Keeps every new screenshot above the other windows until you close it.	जब तक आप बंद न करें, हर नया स्क्रीनशॉट अन्य विंडो के ऊपर रहता है।
+Opens the folder with the saved file selected.	सेव की गई फ़ाइल को चुनकर फ़ोल्डर खोलता है।
+Play a sound	ध्वनि बजाएँ
+After a capture and after an upload, even if sounds are off in Windows.	कैप्चर और अपलोड के बाद, भले ही Windows में ध्वनि बंद हो।
+Windows without title bar	बिना टाइटल बार वाली विंडो
+Captures only the content of a window. For the active window and a window from the list.	विंडो की केवल सामग्री कैप्चर करता है। सक्रिय विंडो और सूची की विंडो के लिए।
+Shadow around windows	विंडो के चारों ओर परछाईं
+Adds a soft shadow on a transparent background to a captured window.	कैप्चर की गई विंडो में पारदर्शी पृष्ठभूमि पर हल्की परछाईं जोड़ता है।
+Time between two screenshots of the chosen area.	चुने गए क्षेत्र के दो स्क्रीनशॉट के बीच का समय।
+1 second	1 सेकंड
+Ends earlier when you stop it. All of them are saved.	आपके रोकने पर पहले समाप्त होती है। सभी स्क्रीनशॉट सेव होते हैं।
+{} screenshots	{} स्क्रीनशॉट
+{} of {} screenshots	{2} में से {1} स्क्रीनशॉट
+1 screenshot saved	1 स्क्रीनशॉट सेव हुआ
+{} screenshots saved	{} स्क्रीनशॉट सेव हुए
+Series not started	श्रृंखला शुरू नहीं हुई
+Series is running…	श्रृंखला चल रही है…
+Series finished	श्रृंखला पूरी हुई
+Series ended early	श्रृंखला जल्दी समाप्त हुई
+The displays changed	स्क्रीन बदल गईं
+Camera position	कैमरा स्थान
+Corner of the recording that shows the camera.	रिकॉर्डिंग का वह कोना जहाँ कैमरा दिखता है।
+Shows your camera in a corner of the recording.	रिकॉर्डिंग के एक कोने में आपका कैमरा दिखाता है।
+Open the link	लिंक खोलें
+Shows every finished upload in your browser.	हर पूरा हुआ अपलोड आपके ब्राउज़र में खोलता है।
+Highlight the mouse	माउस हाइलाइट करें
+Marks the pointer with a yellow circle and every click with a red one. Needs the mouse pointer in the recording.	पॉइंटर पर पीला घेरा और हर क्लिक पर लाल घेरा दिखाता है। रिकॉर्डिंग में माउस पॉइंटर चालू होना ज़रूरी है।
+In the clipboard	क्लिपबोर्ड में
+What is copied in the end. Files and paths need a saved screenshot.	अंत में क्या कॉपी होगा। फ़ाइल और पथ के लिए सेव किया गया स्क्रीनशॉट ज़रूरी है।
+The picture	इमेज
+Text in the picture	इमेज का टेक्स्ट
+The saved file	सेव की गई फ़ाइल
+The file path	फ़ाइल पथ
+Own programs	अपने प्रोग्राम
+Get the saved screenshot. {file} in the arguments stands for it, otherwise it comes last.	सेव किया गया स्क्रीनशॉट प्राप्त करते हैं। आर्ग्यूमेंट में {file} उसकी जगह लेता है, वरना वह अंत में जुड़ता है।
+Add program…	प्रोग्राम जोड़ें…
+Choose a program	प्रोग्राम चुनें
+Arguments for {}	{} के लिए आर्ग्यूमेंट
+Start every time	हर बार शुरू करें
+Remove {}	{} हटाएँ
+Open with {}	{} से खोलें
+Choose the program file itself	प्रोग्राम की फ़ाइल स्वयं चुनें
+The arguments are too long	आर्ग्यूमेंट बहुत लंबे हैं
+The file name cannot be passed on	फ़ाइल का नाम आगे नहीं भेजा जा सकता
+This file name cannot be stored	यह फ़ाइल नाम सेव नहीं किया जा सकता
+The program could not be started	प्रोग्राम शुरू नहीं हो सका
+At most 8 programs can be added	अधिकतम 8 प्रोग्राम जोड़े जा सकते हैं
+Program not started	प्रोग्राम शुरू नहीं हुआ
+The screenshot was not saved	स्क्रीनशॉट सेव नहीं हुआ
+Copy text from the picture	इमेज से टेक्स्ट कॉपी करें
+Copy the QR code content	QR कोड की सामग्री कॉपी करें
+Copy the file	फ़ाइल कॉपी करें
+Copy the file path	फ़ाइल पथ कॉपी करें
+Save a region under “Exact region and presets…” first.	पहले “सटीक क्षेत्र और प्रीसेट…” में एक क्षेत्र सेव करें।
+Choose a saved region	सेव किया गया क्षेत्र चुनें
+QR code	QR कोड
+Text or link	टेक्स्ट या लिंक
+The code appears while you type.	जैसे ही आप लिखते हैं, कोड दिखने लगता है।
+Create QR code	QR कोड बनाएँ
+Combined image	संयुक्त इमेज
+Choose 2–16 images	2–16 इमेज चुनें
+Preparing the new image…	नई इमेज तैयार हो रही है…
+New image prepared. Originals are kept.	नई इमेज तैयार है। मूल फ़ाइलें सुरक्षित हैं।
+{} failed: {}	{} विफल: {}
+Cloud drive	क्लाउड ड्राइव
+Dropbox, S3 or FTP…	Dropbox, S3 या FTP…
+Client ID of your app	आपके ऐप की क्लाइंट ID
+Client secret (if Google shows one)	क्लाइंट सीक्रेट (यदि Google दिखाए)
+Create a client of the type “Desktop app” in the Google Cloud console and turn on the Google Drive API there.	Google Cloud कंसोल में “Desktop app” प्रकार का क्लाइंट बनाएँ और वहाँ Google Drive API चालू करें।
+Register an app for personal and work accounts in Microsoft Entra, allow public client flows, and add this redirect address under “Mobile and desktop applications”:	Microsoft Entra में निजी और कार्य खातों के लिए ऐप रजिस्टर करें, पब्लिक क्लाइंट फ़्लो अनुमति दें और “Mobile and desktop applications” के तहत यह रीडायरेक्ट पता जोड़ें:
+Create an app in the Dropbox App Console, allow public clients, files.content.write and sharing.write, and add this redirect address:	Dropbox App Console में ऐप बनाएँ, पब्लिक क्लाइंट, files.content.write और sharing.write की अनुमति दें और यह रीडायरेक्ट पता जोड़ें:
+Everyone with the link can open an uploaded file. Shotlet only sees files it uploaded itself. Every file gets a random name.	लिंक वाला कोई भी व्यक्ति अपलोड की गई फ़ाइल खोल सकता है। Shotlet केवल अपनी अपलोड की गई फ़ाइलें देखता है। हर फ़ाइल को यादृच्छिक नाम मिलता है।
+Everyone with the link can open an uploaded file. Files go into the folder “Shotlet” and get a random name.	लिंक वाला कोई भी व्यक्ति अपलोड की गई फ़ाइल खोल सकता है। फ़ाइलें “Shotlet” फ़ोल्डर में जाती हैं और उन्हें यादृच्छिक नाम मिलता है।
+Sign in with the browser…	ब्राउज़र से साइन इन करें…
+Cancel sign-in	साइन इन रद्द करें
+Open the registration page	रजिस्ट्रेशन पेज खोलें
+Waiting for the sign-in in your browser…	आपके ब्राउज़र में साइन इन की प्रतीक्षा है…
+The sign-in was canceled	साइन इन रद्द किया गया
+Enter the client ID of your registered app	अपने रजिस्टर किए गए ऐप की क्लाइंट ID डालें
+Invalid account of a cloud drive	क्लाउड ड्राइव का अमान्य खाता
+This login is too long for the credential store	यह लॉगिन क्रेडेंशियल स्टोर के लिए बहुत लंबा है
+The login is missing. Set up the destination again.	लॉगिन गायब है। गंतव्य फिर से सेट करें।
+The stored login is not valid. Sign in again.	सेव किया गया लॉगिन अमान्य है। फिर से साइन इन करें।
+The stored login is from another version. Sign in again.	सेव किया गया लॉगिन किसी दूसरे संस्करण का है। फिर से साइन इन करें।
+The answer to the sign-in is not valid	साइन इन का उत्तर अमान्य है
+The client secret is not valid	क्लाइंट सीक्रेट अमान्य है
+The local address for the sign-in is in use	साइन इन का लोकल पता पहले से उपयोग में है
+{} did not accept this app. Check its client ID, redirect address and permissions	{} ने इस ऐप को स्वीकार नहीं किया। इसकी क्लाइंट ID, रीडायरेक्ट पता और अनुमतियाँ जाँचें
+The sign-in returned no lasting login	साइन इन से स्थायी लॉगिन नहीं मिला
+{} did not renew the login. If this happens again, set up the destination again	{} ने लॉगिन नवीनीकृत नहीं किया। यदि यह फिर हो तो गंतव्य दोबारा सेट करें
+Cloud drives take files of up to 64 MiB here	क्लाउड ड्राइव यहाँ अधिकतम 64 MiB तक की फ़ाइलें लेते हैं
+Upload canceled. The file may already be in your drive.	अपलोड रद्द किया गया। हो सकता है फ़ाइल आपकी ड्राइव में पहले से पहुँच गई हो।
+Google Drive named no address for the file	Google Drive ने फ़ाइल का कोई पता नहीं दिया
+Google Drive named an address on another server	Google Drive ने किसी अन्य सर्वर का पता दिया
+The file is in {}, but there is no link to it	फ़ाइल {} में है, लेकिन इसका कोई लिंक नहीं है
+The answer does not name the file	उत्तर में फ़ाइल का नाम नहीं है
+The answer contains no link	उत्तर में कोई लिंक नहीं है
+{} did not answer	{} ने उत्तर नहीं दिया
+{} no longer accepts the login. Try again or set up the destination again.	{} अब इस लॉगिन को स्वीकार नहीं करता। फिर से कोशिश करें या गंतव्य दोबारा सेट करें।
+{} refused the request (HTTP {}){}	{1} ने अनुरोध अस्वीकार किया (HTTP {2}){3}
+The answer of {} is not valid	{} का उत्तर अमान्य है
+The answer is too long	उत्तर बहुत लंबा है
+Every	हर
+Number	संख्या
+Upload source must be a file	अपलोड स्रोत एक फ़ाइल होनी चाहिए
+This cloud drive is not available	यह क्लाउड ड्राइव उपलब्ध नहीं है
+Sign out	साइन आउट करें
+Signed out	साइन आउट हो गया
+Could not sign out: {}	साइन आउट नहीं हो सका: {}
+Signing out removes the login from this computer. You can also withdraw the access on the website of the service.	साइन आउट करने से इस कंप्यूटर से लॉगिन हट जाता है। आप सेवा की वेबसाइट पर भी अनुमति हटा सकते हैं।
+Resize…	आकार बदलें…
+Convert…	फ़ॉर्मेट बदलें…
+Split into parts…	हिस्सों में बाँटें…
+Watermark…	वॉटरमार्क…
+Resize	आकार बदलें
+Convert	फ़ॉर्मेट बदलें
+Split into parts	हिस्सों में बाँटें
+Watermark	वॉटरमार्क
+Change a copy	कॉपी बदलें
+Change copies	कॉपियाँ बदलें
+Compare two images…	दो इमेज की तुलना करें…
+Compare two images	दो इमेज की तुलना करें
+Comparing…	तुलना हो रही है…
+Not compared: {}	तुलना नहीं हुई: {}
+First image	पहली इमेज
+Second image	दूसरी इमेज
+Differences	अंतर
+Differences failed: {}	अंतर तुलना विफल: {}
+No visible difference	कोई दिखने वाला अंतर नहीं
+Less than 0.01 % is different	0.01 % से कम अंतर है
+{} % is different	{} % अंतर है
+Different sizes: {} and {}	अलग-अलग आकार: {} और {}
+Red marks what is different. Tiny differences from compression are left out.	लाल रंग अंतर दिखाता है। संपीड़न से होने वाले सूक्ष्म अंतर छोड़ दिए जाते हैं।
+Percent	प्रतिशत
+Quality (1–100)	गुणवत्ता (1–100)
+Quality must be 1–100.	गुणवत्ता 1–100 के बीच होनी चाहिए।
+Columns	स्तंभ
+Rows	पंक्तियाँ
+Choose 1–64 parts	1–64 हिस्से चुनें
+Choose at least two parts	कम से कम दो हिस्से चुनें
+The image is too small for so many parts	इतने हिस्सों के लिए इमेज बहुत छोटी है
+{} new images	{} नई इमेज
+{} images	{} इमेज
+Transparent parts become white.	पारदर्शी हिस्से सफ़ेद हो जाते हैं।
+Enter a size greater than zero.	शून्य से बड़ा आकार डालें।
+Enter the text of the watermark.	वॉटरमार्क का टेक्स्ट डालें।
+Text of the watermark	वॉटरमार्क का टेक्स्ट
+Choose a picture for the watermark.	वॉटरमार्क के लिए एक इमेज चुनें।
+Choose picture…	इमेज चुनें…
+Choose a PNG, JPEG or WebP image as watermark	वॉटरमार्क के लिए PNG, JPEG या WebP इमेज चुनें
+Place	स्थान
+Opacity	अपारदर्शिता
+Everywhere	सभी जगह
+Top	ऊपर
+Left	बाएँ
+Center	बीच में
+Right	दाएँ
+Bottom	नीचे
+No preview	कोई प्रीव्यू नहीं
+Originals stay unchanged. New images go to the save folder.	मूल फ़ाइलें नहीं बदलतीं। नई इमेज सेव फ़ोल्डर में जाती हैं।
+Save new images	नई इमेज सेव करें
+Making new images…	नई इमेज बनाई जा रही हैं…
+No new image was made.	कोई नई इमेज नहीं बनी।
+No new image was made. {}	कोई नई इमेज नहीं बनी। {}
+1 new image saved. The original is kept.	1 नई इमेज सेव हुई। मूल फ़ाइल सुरक्षित है।
+{} new images saved. Originals are kept.	{} नई इमेज सेव हुईं। मूल फ़ाइलें सुरक्षित हैं।
+WebP (lossless)	WebP (लॉसलेस)
+Format	फ़ॉर्मेट
+Upload with Shotlet	Shotlet से अपलोड करें
+Explorer	Explorer
+Explorer menu	Explorer मेनू
+Not possible with the version from the Microsoft Store.	Microsoft Store वाले संस्करण में यह संभव नहीं है।
+Adds “Upload with Shotlet” to the right-click menu of files and folders. Windows 11 shows it under “Show more options”.	फ़ाइलों और फ़ोल्डरों के राइट-क्लिक मेनू में “Shotlet से अपलोड करें” जोड़ता है। Windows 11 में यह “Show more options” में दिखता है।
+Explorer menu unchanged: {}	Explorer मेनू नहीं बदला: {}
+Files from the Explorer not taken: {}	Explorer की फ़ाइलें नहीं ली गईं: {}
+Too many files at once · Some were not uploaded	एक साथ बहुत सी फ़ाइलें · कुछ अपलोड नहीं हुईं
+Upload folder…	फ़ोल्डर अपलोड करें…
+Upload a folder as one ZIP file	फ़ोल्डर को एक ZIP फ़ाइल के रूप में अपलोड करें
+No folder chosen. Nothing uploaded.	कोई फ़ोल्डर नहीं चुना गया। कुछ अपलोड नहीं हुआ।
+Packing {} for {}…	{2} के लिए {1} पैक किया जा रहा है…
+The folder has no files	फ़ोल्डर में कोई फ़ाइल नहीं है
+The folder has more than 10000 files	फ़ोल्डर में 10000 से अधिक फ़ाइलें हैं
+The folder has more than 1 GiB	फ़ोल्डर का आकार 1 GiB से अधिक है
+The folder is larger than {} MiB as a ZIP	ZIP के रूप में फ़ोल्डर {} MiB से बड़ा है
+The folder is nested too deeply	फ़ोल्डर बहुत गहराई तक नेस्टेड है
+The folder has too many folders	फ़ोल्डर में बहुत अधिक सबफ़ोल्डर हैं
+Format, folder and effects…	फ़ॉर्मेट, फ़ोल्डर और प्रभाव…
+Format, folder and effects: {}	फ़ॉर्मेट, फ़ोल्डर और प्रभाव: {}
+Own effects	अपने प्रभाव
+No effects	कोई प्रभाव नहीं
+Like every screenshot	हर स्क्रीनशॉट जैसा
+Effects	प्रभाव
+Choose…	चुनें…
+JPEG uses the quality from the settings.	JPEG सेटिंग्स वाली गुणवत्ता उपयोग करता है।
+Background, frame, shadow and look.	पृष्ठभूमि, फ़्रेम, परछाईं और लुक।
+Folder for this shortcut	इस शॉर्टकट के लिए फ़ोल्डर
+This folder is watched. Choose another one.	यह फ़ोल्डर निगरानी में है। कोई दूसरा चुनें।
+Pause for full screen programs	पूर्ण-स्क्रीन प्रोग्राम में रोकें
+Games and videos get the keys while they fill a display. The shortcut that pauses keeps working.	जब गेम या वीडियो पूरी स्क्रीन पर हों तो कुंजियाँ उन्हें मिलेंगी। रोकने वाला शॉर्टकट काम करता रहेगा।
+Shortcuts are not paused by themselves: {}	शॉर्टकट अपने-आप नहीं रुकते: {}
+Choose the complete path of a folder for a shortcut	शॉर्टकट के लिए फ़ोल्डर का पूरा पथ चुनें
+Copy a part (K)	हिस्सा कॉपी करें (K)
+Mouse pointer and emoji (G)	माउस पॉइंटर और इमोजी (G)
+Smart eraser (J)	स्मार्ट इरेज़र (J)
+Drag over the part to copy, then move it	कॉपी करने के लिए हिस्से पर खींचें, फिर उसे खिसकाएँ
+Choose one, then click where it goes	एक चुनें, फिर जहाँ रखना है वहाँ क्लिक करें
+Paint over something in the color where you start · use Redact for secrets	शुरुआती जगह के रंग से ढकें · गोपनीय जानकारी के लिए “काला करें” चुनें
+Standard font	मानक फ़ॉन्ट
+Search fonts…	फ़ॉन्ट खोजें…
+No font has this name	इस नाम का कोई फ़ॉन्ट नहीं है
+Font	फ़ॉन्ट
+Font: {}	फ़ॉन्ट: {}
+Choose the font	फ़ॉन्ट चुनें
+Could not load image: This computer has no colored picture of this emoji	इमेज लोड नहीं हो सकी: इस कंप्यूटर में इस इमोजी का रंगीन चित्र नहीं है
+Drag the edges to adjust · Enter copies · Esc closes	बदलने के लिए किनारे खींचें · Enter कॉपी करता है · Esc बंद करता है
+Recognized text	पहचाना गया टेक्स्ट
+It is copied already. Correct it here and copy it again.	यह पहले ही कॉपी हो चुका है। यहाँ सुधारें और फिर से कॉपी करें।
+Copy and close	कॉपी करें और बंद करें
+Correct the text	टेक्स्ट सुधारें
+Also opens the copied text in a small window where you can change it.	कॉपी किए गए टेक्स्ट को एक छोटी विंडो में भी खोलता है जहाँ आप उसे बदल सकते हैं।
+Color format	रंग फ़ॉर्मेट
+F changes it while you pick a color.	रंग चुनते समय F इसे बदलता है।
+More transparent	अधिक पारदर्शी
+Less transparent	कम पारदर्शी
+Quality	गुणवत्ता
+Rectangle	आयत
+Circle	वृत्त
+Normal	सामान्य
+High	उच्च
+Small file	छोटी फ़ाइल
+Rounded corners	गोल कोने
+Video format	वीडियो फ़ॉर्मेट
+Video quality	वीडियो गुणवत्ता
+Camera shape	कैमरा आकार
+A circle shows the middle of the camera picture.	वृत्त कैमरे के चित्र का बीच का हिस्सा दिखाता है।
+High keeps more detail and makes larger files. Also used by Trim or convert.	“उच्च” अधिक विवरण रखता है और बड़ी फ़ाइल बनाता है। “काटें या बदलें” में भी यही उपयोग होता है।
+H.265 makes smaller files, but some programs and websites cannot play it.	H.265 छोटी फ़ाइलें बनाता है, लेकिन कुछ प्रोग्राम और वेबसाइट इसे नहीं चला पातीं।
+This PC cannot record H.265.	यह PC H.265 रिकॉर्ड नहीं कर सकता।
+Checking what this PC can do…	जाँचा जा रहा है कि यह PC क्या कर सकता है…
+H.265	H.265
+H.264	H.264
+H.264, because H.265 did not work	H.264, क्योंकि H.265 काम नहीं किया

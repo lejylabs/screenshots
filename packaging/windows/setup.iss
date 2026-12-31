@@ -50,10 +50,16 @@ OutputBaseFilename=shotlet-setup
 [Languages]
 Name: "en"; MessagesFile: "compiler:Default.isl"
 Name: "de"; MessagesFile: "compiler:Languages\German.isl"
+Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"
+Name: "fr"; MessagesFile: "compiler:Languages\French.isl"
+Name: "pt"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
 
 [CustomMessages]
 en.AddToPath=Add to PATH, to use "shotlet" in a terminal
 de.AddToPath=In PATH aufnehmen (Befehl "shotlet" im Terminal)
+es.AddToPath=Añadir a PATH para usar "shotlet" en una terminal
+fr.AddToPath=Ajouter à PATH pour utiliser "shotlet" dans un terminal
+pt.AddToPath=Adicionar ao PATH para usar "shotlet" no terminal
 
 [Tasks]
 Name: "addtopath"; Description: "{cm:AddToPath}"

@@ -96,8 +96,18 @@ exist without a watched folder. Up to 8 folders without their subfolders. At mos
 ## Language
 
 Texts are English inside the app and in its logs. `language.rs` translates them when they are shown, using
-`crates/app-ui/src/language/de.tsv` (English, tab, German; `{}` for changing parts). It is read only when
-German is chosen. The tray menu follows the choice on every system.
+`crates/app-ui/src/language/{de,es,fr,pt,zh-Hans,hi}.tsv` (English, tab, translation; `{}` or numbered `{1}`, `{2}`
+for changing parts). Only the chosen language is parsed (none for English), and switching languages releases
+the previous catalog immediately. **Like the system** detects the OS language on Windows, Linux and macOS;
+Traditional Chinese (`zh-TW`, `zh-HK`, `zh-MO`, `zh-Hant`) falls back to English. The tray menu follows the
+choice on every system.
+
+No font files are bundled; the system finds the fonts for each script. Only while Simplified Chinese is chosen
+the app names one itself (`Microsoft YaHei UI` on Windows, `PingFang SC` on macOS), so that Chinese and not
+Japanese signs appear. On Linux the text engine takes `Noto Sans CJK SC` and `Noto Sans Devanagari`. If their
+characters are missing there, install the Noto packages (Debian/Ubuntu: `fonts-noto-cjk` and `fonts-noto-core`;
+Fedora: `google-noto-sans-cjk-sc-fonts` and `google-noto-sans-devanagari-fonts`;
+Arch: `noto-fonts-cjk` and `noto-fonts`).
 
 ## Upload destinations
 

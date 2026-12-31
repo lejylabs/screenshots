@@ -8,7 +8,7 @@
 
 - Independent native workbench with a compact command column and a separate workspace. Classic is the default appearance; Dark and Oldschool remain available.
 - Keep all appearances consistent through main window, editor and text input. UI colors live in `crates/app-ui/src/ui/tokens.rs`; annotation colors are document data.
-- App-owned UI is written in English and translated where it is shown; German can be chosen. Native dialogs follow the operating system.
+- App-owned UI is written in English and translated where it is shown; German, Spanish, French, Portuguese, Simplified Chinese and Hindi can be chosen. Native dialogs follow the operating system.
 - Every editing tool is available before final output in the frozen overlay as well as in the standalone editor. Never save, copy or upload an unedited source implicitly.
 - Raw performance is mandatory; see `AGENTS.md` and the performance contract.
 - Prefer complete, practical progress with focused checks over repeated broad benchmarks.
@@ -819,7 +819,7 @@ The overlay should be quick, unobtrusive, and easy to use.
 
 Visual direction: use the Classic appearance by default, with a minimal neutral Dark and the compact Oldschool as alternatives. Main window, editor, overlay toolbar and text input share semantic palettes in `crates/app-ui/src/theme.rs`; image/annotation colors remain document data. Palette changes add no runtime service, dependency, cache or idle work.
 
-English is the default application language at launch, independently of the OS locale. All app-owned labels, menus, prompts, status text and errors must start in English. German can be chosen under Settings → General; texts stay English inside the app and are translated only when shown. Native OS dialog chrome and system error messages follow the OS language.
+English is the default application language at launch, independently of the OS locale. All app-owned labels, menus, prompts, status text and errors must start in English. Other languages can be chosen under Settings → General; texts stay English inside the app and are translated only when shown. Native OS dialog chrome and system error messages follow the OS language.
 
 
 - Clean and modern interface.

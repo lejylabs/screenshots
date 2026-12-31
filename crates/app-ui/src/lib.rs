@@ -6260,8 +6260,8 @@ impl CaptureWorkspace {
             if self.explorer_menu == Some("enabled") {
                 self.query_explorer_menu("enable", cx);
             }
-            // Every open window shows texts; a changed language concerns them all.
-            cx.refresh_windows();
+            // Every open window shows texts, and Chinese has a font of its own.
+            theme::show(cx);
         }
         if let Ok(proxy) = app_core::NetworkProxy::parse(&preferences.proxy) {
             app_core::set_network_proxy(proxy);

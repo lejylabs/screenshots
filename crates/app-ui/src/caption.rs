@@ -129,6 +129,7 @@ pub(super) fn rasterize(
                 FontStyle::Normal
             },
             family: font.clone().unwrap_or_else(|| source_font().into()),
+            fallbacks: crate::theme::font_fallbacks(),
             ..Font::default()
         })
         .map_err(|e| e.to_string())?;
@@ -843,14 +844,14 @@ impl EntityInputHandler for CaptionInput {
 impl Render for CaptionInput {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = crate::theme::current(cx);
-        let ui_font = gpui::font(crate::theme::font(cx));
+        let ui_font = crate::theme::ui_font(cx);
         let entity = cx.entity();
         let focus = self.focus.clone();
         let text = self.content.clone();
         let layout_text = text.clone();
         let cursor = self.cursor();
         let marked = self.marked.clone();
-        let placeholder = "Type a label; Shift+Enter adds a line";
+        let placeholder = crate::language::tr("Type a label; Shift+Enter adds a line");
         div()
             .id("caption-input")
             .test_support()
@@ -913,7 +914,7 @@ impl Render for CaptionInput {
                             .split('\n')
                             .map(|part| {
                                 let display: SharedString = if text.is_empty() {
-                                    placeholder.into()
+                                    placeholder.clone()
                                 } else {
                                     part.to_owned().into()
                                 };

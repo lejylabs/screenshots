@@ -439,42 +439,217 @@ impl VideoQuality {
 }
 
 /// Language of the texts in the app.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Language {
     #[default]
     English,
     German,
+    Spanish,
+    French,
+    Portuguese,
+    SimplifiedChinese,
+    Hindi,
     System,
 }
 
 impl Language {
-    pub const ALL: [Self; 3] = [Self::English, Self::German, Self::System];
+    pub const ALL: [Self; 8] = [
+        Self::English,
+        Self::German,
+        Self::Spanish,
+        Self::French,
+        Self::Portuguese,
+        Self::SimplifiedChinese,
+        Self::Hindi,
+        Self::System,
+    ];
 
     pub fn label(self) -> &'static str {
         match self {
             Self::System => "Like the system",
             Self::English => "English",
             Self::German => "Deutsch",
+            Self::Spanish => "Español",
+            Self::French => "Français",
+            Self::Portuguese => "Português",
+            Self::SimplifiedChinese => "简体中文",
+            Self::Hindi => "हिन्दी",
+        }
+    }
+
+    fn legacy_name(self) -> &'static str {
+        match self {
+            Self::German => "german",
+            Self::System => "system",
+            // Older versions only know english/german/system; keeping "english" here
+            // lets them load the rest of settings.json without losing anything.
+            Self::English
+            | Self::Spanish
+            | Self::French
+            | Self::Portuguese
+            | Self::SimplifiedChinese
+            | Self::Hindi => "english",
+        }
+    }
+
+    fn code(self) -> Option<&'static str> {
+        match self {
+            Self::Spanish => Some("es"),
+            Self::French => Some("fr"),
+            Self::Portuguese => Some("pt"),
+            Self::SimplifiedChinese => Some("zh-Hans"),
+            Self::Hindi => Some("hi"),
+            Self::English | Self::German | Self::System => None,
+        }
+    }
+
+    fn from_stored(value: &str) -> Option<Self> {
+        match value.trim().to_ascii_lowercase().as_str() {
+            "english" | "en" => Some(Self::English),
+            "german" | "de" => Some(Self::German),
+            "spanish" | "es" => Some(Self::Spanish),
+            "french" | "fr" => Some(Self::French),
+            "portuguese" | "pt" => Some(Self::Portuguese),
+            "simplified_chinese" | "zh-hans" | "zh_hans" => Some(Self::SimplifiedChinese),
+            "hindi" | "hi" => Some(Self::Hindi),
+            "system" => Some(Self::System),
+            _ => None,
         }
     }
 }
 
-/// Whether the user reads the system in German.
-pub fn system_uses_german() -> bool {
+impl Serialize for Language {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error> {
+        use serde::ser::SerializeMap;
+        let code = self.code();
+        let mut map = serializer.serialize_map(Some(1 + usize::from(code.is_some())))?;
+        map.serialize_entry("language", self.legacy_name())?;
+        if let Some(code) = code {
+            map.serialize_entry("language_code", code)?;
+        }
+        map.end()
+    }
+}
+
+impl<'de> Deserialize<'de> for Language {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> std::result::Result<Self, D::Error> {
+        struct Visitor;
+        impl<'de> serde::de::Visitor<'de> for Visitor {
+            type Value = Language;
+            fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                f.write_str("language fields")
+            }
+            fn visit_map<A: serde::de::MapAccess<'de>>(
+                self,
+                mut map: A,
+            ) -> std::result::Result<Self::Value, A::Error> {
+                let mut language = None;
+                let mut code = None;
+                while let Some(key) = map.next_key::<std::borrow::Cow<'de, str>>()? {
+                    match key.as_ref() {
+                        "language" => {
+                            if let Ok(value) = map.next_value::<std::borrow::Cow<'de, str>>() {
+                                language = Language::from_stored(&value);
+                            }
+                        }
+                        "language_code" => {
+                            if let Ok(value) = map.next_value::<Option<std::borrow::Cow<'de, str>>>()
+                                && let Some(value) = value
+                            {
+                                code = Language::from_stored(&value);
+                            }
+                        }
+                        _ => {
+                            let _ = map.next_value::<serde::de::IgnoredAny>()?;
+                        }
+                    }
+                }
+                Ok(code.or(language).unwrap_or_default())
+            }
+        }
+        deserializer.deserialize_map(Visitor)
+    }
+}
+
+/// Maps a BCP-47 or POSIX locale tag (such as `es-MX`, `zh_CN.UTF-8`, `zh-Hant-TW`) to an app language.
+/// Traditional Chinese (`zh-TW`, `zh-HK`, `zh-MO`, `zh-Hant`) falls back to English.
+pub fn parse_system_language(tag: &str) -> Language {
+    let base = tag.split(['.', '@']).next().unwrap_or("").trim();
+    let mut parts = base.split(['-', '_']).filter(|part| !part.is_empty());
+    let Some(primary) = parts.next() else {
+        return Language::English;
+    };
+    match primary.to_ascii_lowercase().as_str() {
+        "de" => Language::German,
+        "es" => Language::Spanish,
+        "fr" => Language::French,
+        "pt" => Language::Portuguese,
+        "hi" => Language::Hindi,
+        "zh" => {
+            let mut simplified = false;
+            for subtag in parts {
+                match subtag.to_ascii_lowercase().as_str() {
+                    "hant" | "tw" | "hk" | "mo" => return Language::English,
+                    "hans" | "cn" | "sg" => simplified = true,
+                    _ => {}
+                }
+            }
+            if simplified {
+                Language::SimplifiedChinese
+            } else {
+                Language::English
+            }
+        }
+        _ => Language::English,
+    }
+}
+
+/// Maps a Windows `LANGID` (from `GetUserDefaultUILanguage`) to an app language.
+#[cfg(any(target_os = "windows", test))]
+pub fn language_from_windows_id(id: u16) -> Language {
+    match id & 0x3ff {
+        0x07 => Language::German,
+        0x0a => Language::Spanish,
+        0x0c => Language::French,
+        0x16 => Language::Portuguese,
+        0x39 => Language::Hindi,
+        0x04 => match id >> 10 {
+            // Simplified Chinese: zh-CN (0x02), zh-SG (0x04), zh-Hans (0x1e).
+            // Traditional Chinese (zh-TW 0x01, zh-HK 0x03, zh-MO 0x05, zh-Hant 0x1f) -> English.
+            0x02 | 0x04 | 0x1e => Language::SimplifiedChinese,
+            _ => Language::English,
+        },
+        _ => Language::English,
+    }
+}
+
+/// The app language matching the user's operating system settings.
+pub fn system_language() -> Language {
     #[cfg(target_os = "windows")]
     {
         // SAFETY: reads one user setting and has no preconditions.
-        let language = unsafe { windows_sys::Win32::Globalization::GetUserDefaultUILanguage() };
-        // The lower ten bits name the language without its country.
-        language & 0x3ff == 0x07
+        let id = unsafe { windows_sys::Win32::Globalization::GetUserDefaultUILanguage() };
+        language_from_windows_id(id)
     }
-    #[cfg(not(target_os = "windows"))]
+    #[cfg(target_os = "macos")]
+    {
+        let preferred = objc2_foundation::NSLocale::preferredLanguages();
+        if let Some(first) = preferred.firstObject() {
+            return parse_system_language(&first.to_string());
+        }
+        ["LC_ALL", "LC_MESSAGES", "LANG"]
+            .into_iter()
+            .find_map(|name| std::env::var(name).ok().filter(|value| !value.is_empty()))
+            .map(|value| parse_system_language(&value))
+            .unwrap_or(Language::English)
+    }
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
     {
         ["LC_ALL", "LC_MESSAGES", "LANG"]
             .into_iter()
             .find_map(|name| std::env::var(name).ok().filter(|value| !value.is_empty()))
-            .is_some_and(|value| value.to_ascii_lowercase().starts_with("de"))
+            .map(|value| parse_system_language(&value))
+            .unwrap_or(Language::English)
     }
 }
 
@@ -574,6 +749,7 @@ impl UploadName {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct CapturePreferences {
+    #[serde(flatten)]
     pub language: Language,
     /// A finished upload replaces the clipboard with its link.
     pub copy_upload_link: bool,
@@ -2226,5 +2402,88 @@ mod tests {
         fs::remove_file(backup)?;
         fs::remove_dir(root)?;
         Ok(())
+    }
+
+    #[test]
+    fn languages_round_trip_stay_backward_compatible_and_tolerate_unknown_values() -> Result<()> {
+        let root = std::env::temp_dir().join(format!("shotlet-lang-{}", uuid::Uuid::new_v4()));
+        fs::create_dir_all(&root)?;
+        let path = root.join("settings.json");
+
+        for language in Language::ALL {
+            let prefs = CapturePreferences { language, ..Default::default() };
+            CaptureSettings::for_directory(root.clone())?
+                .with_preferences(prefs)
+                .save_at(&path)?;
+            let raw: serde_json::Value = serde_json::from_slice(&fs::read(&path)?)?;
+            // Older versions only understand english, german, system in "language".
+            let legacy = raw["preferences"]["language"].as_str().unwrap();
+            assert!(matches!(legacy, "english" | "german" | "system"), "{language:?} -> {legacy}");
+            let loaded = CaptureSettings::load_at(&path, root.clone())?;
+            assert_eq!(loaded.preferences.language, language);
+        }
+
+        // Unknown future language values must not break settings loading.
+        let mut raw: serde_json::Value = serde_json::from_slice(&fs::read(&path)?)?;
+        raw["preferences"]["language"] = serde_json::json!("klingon");
+        raw["preferences"]["language_code"] = serde_json::json!("tlh");
+        raw["preferences"]["copy_upload_link"] = serde_json::json!(false);
+        fs::write(&path, serde_json::to_vec(&raw)?)?;
+        let loaded = CaptureSettings::load_at(&path, root.clone())?;
+        assert_eq!(loaded.preferences.language, Language::English);
+        assert!(!loaded.preferences.copy_upload_link);
+
+        fs::remove_file(path)?;
+        fs::remove_dir(root)?;
+        Ok(())
+    }
+
+    #[test]
+    fn system_language_detection_maps_supported_and_excludes_traditional_chinese() {
+        assert_eq!(parse_system_language("de_DE.UTF-8"), Language::German);
+        assert_eq!(parse_system_language("de-AT"), Language::German);
+        assert_eq!(parse_system_language("es-ES"), Language::Spanish);
+        assert_eq!(parse_system_language("es-MX"), Language::Spanish);
+        assert_eq!(parse_system_language("es-419"), Language::Spanish);
+        assert_eq!(parse_system_language("fr-FR"), Language::French);
+        assert_eq!(parse_system_language("fr_CA.UTF-8"), Language::French);
+        assert_eq!(parse_system_language("pt-BR"), Language::Portuguese);
+        assert_eq!(parse_system_language("pt-PT"), Language::Portuguese);
+        assert_eq!(parse_system_language("hi-IN"), Language::Hindi);
+        assert_eq!(parse_system_language("hi_IN.UTF-8"), Language::Hindi);
+        assert_eq!(parse_system_language("zh-CN"), Language::SimplifiedChinese);
+        assert_eq!(parse_system_language("zh_CN.UTF-8"), Language::SimplifiedChinese);
+        assert_eq!(parse_system_language("zh-SG"), Language::SimplifiedChinese);
+        assert_eq!(parse_system_language("zh-Hans"), Language::SimplifiedChinese);
+        assert_eq!(parse_system_language("zh-Hans-CN"), Language::SimplifiedChinese);
+        // Traditional Chinese must fall back to English.
+        assert_eq!(parse_system_language("zh-TW"), Language::English);
+        assert_eq!(parse_system_language("zh_TW.UTF-8"), Language::English);
+        assert_eq!(parse_system_language("zh-HK"), Language::English);
+        assert_eq!(parse_system_language("zh-MO"), Language::English);
+        assert_eq!(parse_system_language("zh-Hant"), Language::English);
+        assert_eq!(parse_system_language("zh-Hant-TW"), Language::English);
+        assert_eq!(parse_system_language("zh"), Language::English);
+        assert_eq!(parse_system_language("it-IT"), Language::English);
+        assert_eq!(parse_system_language("C"), Language::English);
+        assert_eq!(parse_system_language(""), Language::English);
+
+        // Windows LANGID mapping.
+        assert_eq!(language_from_windows_id(0x0407), Language::German);
+        assert_eq!(language_from_windows_id(0x0c0a), Language::Spanish);
+        assert_eq!(language_from_windows_id(0x080a), Language::Spanish);
+        assert_eq!(language_from_windows_id(0x040c), Language::French);
+        assert_eq!(language_from_windows_id(0x0c0c), Language::French);
+        assert_eq!(language_from_windows_id(0x0416), Language::Portuguese);
+        assert_eq!(language_from_windows_id(0x0816), Language::Portuguese);
+        assert_eq!(language_from_windows_id(0x0439), Language::Hindi);
+        assert_eq!(language_from_windows_id(0x0804), Language::SimplifiedChinese);
+        assert_eq!(language_from_windows_id(0x1004), Language::SimplifiedChinese);
+        assert_eq!(language_from_windows_id(0x7804), Language::SimplifiedChinese);
+        assert_eq!(language_from_windows_id(0x0404), Language::English); // zh-TW
+        assert_eq!(language_from_windows_id(0x0c04), Language::English); // zh-HK
+        assert_eq!(language_from_windows_id(0x1404), Language::English); // zh-MO
+        assert_eq!(language_from_windows_id(0x7c04), Language::English); // zh-Hant
+        assert_eq!(language_from_windows_id(0x0409), Language::English); // en-US
     }
 }

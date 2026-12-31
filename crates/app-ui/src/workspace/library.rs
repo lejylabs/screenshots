@@ -1648,7 +1648,7 @@ fn day_name(day: Option<Date>, today: Option<Date>) -> gpui::SharedString {
         return tr("Yesterday");
     }
     let weekday = usize::from(day.weekday().to_monday_zero_offset().unsigned_abs());
-    format!("{}, {}", tr(WEEKDAYS[weekday]), language::date(day)).into()
+    language::weekday_and_date(WEEKDAYS[weekday], day).into()
 }
 
 /// The label, and how much of the request was handed over while that is known.

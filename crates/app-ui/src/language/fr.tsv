@@ -1,0 +1,1653 @@
+Drag areas, also across displays, or click windows · Esc cancels	Tracez des zones, même entre écrans, ou cliquez sur des fenêtres · Esc annule
+1 area · Enter takes it · Backspace removes it	1 zone · Enter valide · Backspace supprime
+{} areas · Enter takes them · Backspace removes the last	{} zones · Enter valide · Backspace supprime la dernière
+Done	Terminé
+Preparing selection…	Préparation de la sélection…
+Selection {}×{}	Sélection {}×{}
+Selection failed: {}	Échec de la sélection : {}
+Use up to four lines and 512 UTF-8 bytes	Utilisez au maximum quatre lignes et 512 octets UTF-8
+Text is too tall. Use fewer lines or a smaller size.	Le texte est trop haut. Utilisez moins de lignes ou une taille plus petite.
+Text is too wide/tall or has no visible glyphs; shorten it or choose a smaller size	Le texte est trop grand ou ne contient aucun caractère visible ; raccourcissez-le ou réduisez sa taille
+Text has no visible glyphs	Le texte ne contient aucun caractère visible
+Type a label; Shift+Enter adds a line	Saisissez un texte ; Shift+Enter ajoute une ligne
+Annotation text	Texte d'annotation
+Copied and saved	Copié et enregistré
+Copied	Copié
+Saved	Enregistré
+saved	enregistré
+Not uploaded	Non envoyé
+Set up a destination first	Configurez d'abord une destination
+Set up a destination first.	Configurez d'abord une destination.
+Several images were captured at once	Plusieurs images ont été capturées en même temps
+Upload	Envoyer
+Screenshot ready	Capture prête
+Uploading…	Envoi en cours…
+Uploaded	Envoyé
+Edit	Modifier
+Pin	Épingler
+Cancel	Annuler
+Copy link	Copier le lien
+Link copied	Lien copié
+Folder	Dossier
+Close	Fermer
+Close one of the {} pinned images first	Fermez d'abord une des {} images épinglées
+Close a pinned image first; together they are too large	Fermez d'abord une image épinglée ; ensemble, elles sont trop volumineuses
+Not pinned: {}	Non épinglé : {}
+Not pinned	Non épinglé
+no window available	aucune fenêtre disponible
+the picture is incomplete	l'image est incomplète
+Not copied	Non copié
+Copy	Copier
+Edit a copy	Modifier une copie
+New screenshot	Nouvelle capture
+Edit a copy — Shotlet	Modifier une copie — Shotlet
+New screenshot — Shotlet	Nouvelle capture — Shotlet
+Image transformation canceled	Transformation de l'image annulée
+Select an existing mark to duplicate.	Sélectionnez une annotation existante à dupliquer.
+The document already has 100 marks. Remove a mark before duplicating.	Le document contient déjà 100 annotations. Supprimez-en une avant de dupliquer.
+Pen point limit reached. Remove a stroke before duplicating.	Limite de points du stylo atteinte. Supprimez un trait avant de dupliquer.
+Text export limit reached. Remove a label before duplicating.	Limite d'export de texte atteinte. Supprimez un texte avant de dupliquer.
+The selected mark is outside the image.	L'annotation sélectionnée est hors de l'image.
+Select (V)	Sélectionner (V)
+Crop (C)	Recadrer (C)
+Rectangle (R)	Rectangle (R)
+Ellipse (E)	Ellipse (E)
+Line (L)	Ligne (L)
+Arrow (A)	Flèche (A)
+Pen (D)	Stylo (D)
+Text (T)	Texte (T)
+Number (N)	Numéro (N)
+Highlight (H)	Surligner (H)
+Spotlight (S)	Projecteur (S)
+Cut out a strip (O)	Couper une bande (O)
+Drag along what to leave out; the rest moves together when you finish	Glissez sur la partie à retirer ; le reste se rassemble à la fin
+The strips cover the whole image. Remove one.	Les bandes couvrent toute l'image. Supprimez-en une.
+Speech balloon (U)	Bulle de texte (U)
+Magnify (M)	Loupe (M)
+Insert image (I)	Insérer une image (I)
+Drag from what you explain to where the text goes	Glissez de l'élément expliqué vers l'emplacement du texte
+Drag over the detail to enlarge	Glissez sur le détail à agrandir
+Choose an image to insert	Choisissez une image à insérer
+Enlarge 2 times	Agrandir 2×
+Enlarge 3 times	Agrandir 3×
+Enlarge 4 times	Agrandir 4×
+Preparing image…	Préparation de l'image…
+Copy an image first, then paste it here.	Copiez d'abord une image, puis collez-la ici.
+Insert a PNG, JPEG or WebP image	Insérer une image PNG, JPEG ou WebP
+Image memory limit reached. Remove all changes to insert more.	Limite mémoire d'images atteinte. Supprimez toutes les modifications pour en insérer davantage.
+Redact (X)	Masquer (X)
+Pixelate (P)	Pixéliser (P)
+Blur (B)	Flouter (B)
+The document already has 100 marks	Le document contient déjà 100 annotations
+Wait for the current preview preparation, then click again.	Attendez la fin de l'aperçu en cours, puis cliquez à nouveau.
+Number limit reached. Choose Restart at 1.	Limite de numéros atteinte. Choisissez « Repartir à 1 ».
+Native text renderer is unavailable	Le moteur de rendu de texte natif est indisponible
+Text memory limit reached. Use shorter labels or Reset to clear this document.	Limite mémoire de texte atteinte. Utilisez des textes plus courts ou réinitialisez le document.
+Selected label changed. Cancel and select it again.	Le texte sélectionné a changé. Annulez et sélectionnez-le à nouveau.
+Text does not fit this image. Choose a smaller size or shorter text.	Le texte dépasse de cette image. Choisissez une taille plus petite ou un texte plus court.
+The document cannot accept another number	Le document ne peut pas accepter d'autre numéro
+The document mark or text export limit is reached. Remove a mark or use shorter text.	Limite d'annotations ou de texte atteinte. Supprimez une annotation ou raccourcissez le texte.
+Continue on the other display · Esc cancels	Continuez sur l'autre écran · Esc annule
+Transforming image…	Transformation de l'image…
+The position of this display is unknown	La position de cet écran est inconnue
+Not captured	Non capturé
+Scrolling… Move the mouse to stop, Esc cancels	Défilement… Bougez la souris pour arrêter, Esc annule
+Scrolled to the end	Défilement arrivé en bas
+Stopped	Arrêté
+Largest size reached	Taille maximale atteinte
+Ended early, the content changed	Arrêté plus tôt, le contenu a changé
+Scrolling capture	Capture avec défilement
+No folder is chosen	Aucun dossier n'est choisi
+Not recorded	Non enregistré
+Recording…	Enregistrement…
+History storage is unavailable	Le stockage de la bibliothèque est indisponible
+Video saved	Vidéo enregistrée
+GIF saved	GIF enregistré
+Not added to the library: {}	Non ajouté à la bibliothèque : {}
+Recording discarded	Enregistrement abandonné
+Finishing…	Finalisation…
+Finishing… {} %	Finalisation… {} %
+Paused	En pause
+Paused {} / {}	En pause {} / {}
+Starts in {}	Début dans {}
+Starting…	Démarrage…
+Resume	Reprendre
+Pause	Pause
+Discard	Abandonner
+Stop	Arrêter
+Text	Texte
+QR code content	Contenu du code QR
+Color	Couleur
+Size	Taille
+Pinned image	Image épinglée
+Selection	Sélection
+Recording	Enregistrement
+Drag over the text to copy · Esc cancels	Glissez sur le texte à copier · Esc annule
+Drag around the QR code · Esc cancels	Encadrez le code QR · Esc annule
+Drag to measure in pixels · Esc cancels	Glissez pour mesurer en pixels · Esc annule
+Drag an area or click a window to pin it · Esc cancels	Tracez une zone ou cliquez sur une fenêtre pour l'épingler · Esc annule
+Drag over the part that scrolls. Move the mouse later to stop · Esc cancels	Encadrez la zone qui défile. Bougez la souris ensuite pour arrêter · Esc annule
+Drag an area or click a window to record a video · Esc cancels	Tracez une zone ou cliquez sur une fenêtre pour enregistrer une vidéo · Esc annule
+Drag an area or click a window to record a GIF · Esc cancels	Tracez une zone ou cliquez sur une fenêtre pour enregistrer un GIF · Esc annule
+Click to copy a color · Esc cancels	Cliquez pour copier une couleur · Esc annule
+{} · Click to copy · F changes the format · Esc cancels	{} · Cliquez pour copier · F change le format · Esc annule
+Esc cancels	Esc annule
+This tool is not available here.	Cet outil n'est pas disponible ici.
+No pixel at this position.	Aucun pixel à cette position.
+{}: reading…	{} : lecture…
+{}: nothing found. Clipboard unchanged.	{} : rien trouvé. Presse-papiers inchangé.
+{} copied	{} copié
+{} copied to clipboard	{} copié dans le presse-papiers
+{} not copied	{} non copié
+Screenshot format not read: {}	Format de capture non lu : {}
+New screenshots are saved as {}	Les nouvelles captures sont enregistrées en {}
+Screenshot format unchanged: {}	Format de capture inchangé : {}
+Start with the system unchanged: {}	Démarrage avec le système inchangé : {}
+Global shortcuts unavailable: {}	Raccourcis globaux indisponibles : {}
+Tray unavailable: {}; Close quits	Zone de notification indisponible : {} ; Fermer quitte l'application
+Tray unavailable; Close quits	Zone de notification indisponible ; Fermer quitte l'application
+Tray unavailable: {}	Zone de notification indisponible : {}
+Tray icon active	Icône de la zone de notification active
+Tray ready	Zone de notification prête
+Saved shortcuts could not be applied: {}	Les raccourcis enregistrés n'ont pas pu être appliqués : {}
+Saved shortcuts could not be applied: {}. Active: {}	Les raccourcis enregistrés n'ont pas pu être appliqués : {}. Actifs : {}
+Finish or cancel editing before closing this window	Terminez ou annulez la modification avant de fermer cette fenêtre
+Quitting: waiting for active work to finish…	Fermeture : attente de la fin des tâches en cours…
+Quitting: waiting for active work…	Fermeture : attente de la fin des tâches en cours…
+Shortcuts unchanged: {}	Raccourcis inchangés : {}
+Reserving shortcuts…	Réservation des raccourcis…
+Shortcut preferences saved; portal assignments are listed below	Raccourcis enregistrés ; les attributions du portail figurent ci-dessous
+Shortcuts saved and active	Raccourcis enregistrés et actifs
+Shortcuts unchanged; settings were not saved: {}	Raccourcis inchangés ; les paramètres n'ont pas été enregistrés : {}
+Shortcut cleanup failed: {}. Settings saved: {}. Active status is listed below; restart to retry cleanup.	Échec du nettoyage des anciens raccourcis : {}. Paramètres enregistrés : {}. L'état actif figure ci-dessous ; redémarrez pour réessayer.
+Shortcut cleanup failed: {}. Settings saved: {}. Active bindings are listed below; restart to retry cleanup.	Échec du nettoyage des anciens raccourcis : {}. Paramètres enregistrés : {}. Les raccourcis actifs figurent ci-dessous ; redémarrez pour réessayer.
+Rolling back shortcuts…	Rétablissement des raccourcis…
+Saving shortcuts…	Enregistrement des raccourcis…
+Test image	Image de test
+Clipboard	Presse-papiers
+File	Fichier
+file	fichier
+file path	chemin du fichier
+Copy one file at a time	Copiez un seul fichier à la fois
+The clipboard has no file, picture or text	Le presse-papiers ne contient ni fichier, ni image, ni texte
+Folders are not watched: {}	Les dossiers ne sont pas surveillés : {}
+{} is not watched: {}	{} n'est pas surveillé : {}
+Many new files at once	Trop de nouveaux fichiers à la fois
+Some from a watched folder were left out	Certains fichiers d'un dossier surveillé ont été ignorés
+Too many new files	Trop de nouveaux fichiers
+Some were not uploaded	Certains n'ont pas été envoyés
+Added {} from a watched folder	Ajouté {} depuis un dossier surveillé
+Added {} from a watched folder · Skipped {}: {}	Ajouté {} depuis un dossier surveillé · Ignorés {} : {}
+New files were not added: {}	Les nouveaux fichiers n'ont pas été ajoutés : {}
+Choose a folder to watch	Choisir un dossier à surveiller
+Your own screenshots are in the library already. Choose another folder.	Vos propres captures sont déjà dans la bibliothèque. Choisissez un autre dossier.
+This folder name cannot be stored	Ce nom de dossier ne peut pas être enregistré
+Default	Par défaut
+Copy only	Copier uniquement
+Save only	Enregistrer uniquement
+Save and copy	Enregistrer et copier
+Save and copy (default)	Enregistrer et copier (par défaut)
+Annotate first	Annoter d'abord
+Enter X, Y, width and height as whole physical pixel values.	Saisissez X, Y, la largeur et la hauteur en nombres entiers de pixels.
+A pixel value is too large.	Une valeur en pixels est trop grande.
+The display or region exceeds the 256 MiB image limit.	L'écran ou la zone dépasse la limite de 256 Mio.
+Display geometry is unavailable. Refresh displays.	Les dimensions de l'écran sont indisponibles. Actualisez les écrans.
+The region must have a positive size and fit inside this display. Refresh displays if their geometry changed.	La zone doit avoir une taille positive et tenir dans cet écran. Actualisez les écrans si leur disposition a changé.
+username	nom d'utilisateur
+token or password	jeton ou mot de passe
+Host	Hôte
+Default names	Noms par défaut
+Preset name	Nom du préréglage
+Images	Images
+Exporting images…	Exportation des images…
+Cancel export	Annuler l'exportation
+Saving the recording… {} %	Enregistrement de la capture… {} %
+Search commands	Rechercher des commandes
+Find any command by name	Trouver une commande par son nom
+Report a bug	Signaler un bogue
+Report a bug on GitHub	Signaler un bogue sur GitHub
+Loading save folder…	Chargement du dossier d'enregistrement…
+Exact region	Zone exacte
+Upload history	Historique des envois
+Settings	Paramètres
+Red	Rouge
+Orange	Orange
+Yellow	Jaune
+Green	Vert
+Blue	Bleu
+White	Blanc
+Black	Noir
+Width {} px	Épaisseur {} px
+Opacity {}%	Opacité {} %
+Text size {} px	Taille du texte {} px
+Drawing limit reached. Remove marks to continue.	Limite de dessin atteinte. Supprimez des annotations pour continuer.
+Preparing text…	Préparation du texte…
+Pixelate	Pixéliser
+Blur	Flouter
+pixelate	pixéliser
+blur	flouter
+Preparing {}…	Préparation de {}…
+{} failed. Choose {} again to retry.	Échec de {}. Choisissez {} à nouveau pour réessayer.
+100 marks reached. Remove one to add another.	100 annotations atteintes. Supprimez-en une pour en ajouter une autre.
+Drag to move, arrow keys nudge	Glissez pour déplacer, flèches pour ajuster
+Click a mark to change it	Cliquez sur une annotation pour la modifier
+Drag or click a window to save · Ctrl keeps it open	Glissez ou cliquez sur une fenêtre pour enregistrer · Ctrl garde ouvert
+Drag or click a window to copy and save · Ctrl keeps it open	Glissez ou cliquez sur une fenêtre pour copier et enregistrer · Ctrl garde ouvert
+Drag or click a window to copy · Ctrl keeps it open	Glissez ou cliquez sur une fenêtre pour copier · Ctrl garde ouvert
+Drag an area or click a window	Tracez une zone ou cliquez sur une fenêtre
+Drag the edges to adjust	Glissez les bords pour ajuster
+Drag the area to keep · Shift for a square	Tracez la zone à garder · Shift pour un carré
+Drag a rectangle · Shift for a square	Tracez un rectangle · Shift pour un carré
+Drag an ellipse · Shift for a circle	Tracez une ellipse · Shift pour un cercle
+Drag from start to end · Shift snaps to 45°	Glissez du début à la fin · Shift aligne à 45°
+Draw freehand	Dessiner à main levée
+Click where the text should go	Cliquez où placer le texte
+Click to place the next step	Cliquez pour placer l'étape suivante
+Drag over what matters	Glissez sur l'élément important
+Drag an area to keep bright	Tracez une zone à garder éclairée
+Drag to cover with solid black	Glissez pour couvrir en noir opaque
+Drag to pixelate · use Redact for secrets	Glissez pour pixéliser · utilisez Masquer pour les secrets
+Drag to blur · use Redact for secrets	Glissez pour flouter · utilisez Masquer pour les secrets
+Select area (C)	Sélectionner la zone (C)
+Undo (Ctrl+Z)	Annuler (Ctrl+Z)
+Redo (Ctrl+Y)	Rétablir (Ctrl+Y)
+Remove all changes	Supprimer toutes les modifications
+Move toolbar	Déplacer la barre
+Cancel (Esc)	Annuler (Esc)
+Outline	Contour
+Outline only	Contour uniquement
+Filled	Rempli
+Filled shape	Forme remplie
+Bold	Gras
+Italic	Italique
+Limit reached	Limite atteinte
+Next: {}	Suivant : {}
+Restart at 1	Repartir à 1
+Edit text	Modifier le texte
+Duplicate (Ctrl+D)	Dupliquer (Ctrl+D)
+Bring forward	Avancer
+Send backward	Reculer
+Delete (Del)	Supprimer (Del)
+Select again	Sélectionner à nouveau
+Full image	Image entière
+{} (before cropping or marking)	{} (avant recadrage ou annotation)
+Rotate	Pivoter
+Flip horizontally	Retourner horizontalement
+Flip vertically	Retourner verticalement
+Zoom out	Zoom arrière
+Show actual size	Afficher la taille réelle
+Actual size	Taille réelle
+Zoom in	Zoom avant
+Fit to window	Ajuster à la fenêtre
+Enter	Enter
+Copy without saving (Ctrl+C)	Copier sans enregistrer (Ctrl+C)
+Save without copying (Ctrl+S)	Enregistrer sans copier (Ctrl+S)
+Save	Enregistrer
+Upload (set up a destination first)	Envoyer (configurez d'abord une destination)
+Apply	Appliquer
+Region	Zone
+Window…	Fenêtre…
+Display…	Écran…
+Primary display	Écran principal
+All displays	Tous les écrans
+Last region again	Dernière zone à nouveau
+Exact region and presets…	Zone exacte et préréglages…
+Several areas…	Plusieurs zones…
+Region in {} s	Zone dans {} s
+Active window in {} s	Fenêtre active dans {} s
+Active display in {} s	Écran actif dans {} s
+Cancel countdown	Annuler le compte à rebours
+Copy text from screen	Copier le texte de l'écran
+Read QR code from screen	Lire un code QR à l'écran
+Pick a color	Prélever une couleur
+Measure in pixels	Mesurer en pixels
+Pin a region to the screen	Épingler une zone à l'écran
+Record video	Enregistrer une vidéo
+Record GIF	Enregistrer un GIF
+Open image in editor…	Ouvrir une image dans l'éditeur…
+Edit image from clipboard	Modifier l'image du presse-papiers
+Add images to library…	Ajouter des images à la bibliothèque…
+Upload latest screenshot	Envoyer la dernière capture
+Upload file…	Envoyer un fichier…
+Upload clipboard	Envoyer le presse-papiers
+Add destination…	Ajouter une destination…
+Import ShareX uploader…	Importer un profil ShareX…
+Open screenshots folder	Ouvrir le dossier des captures
+Check for updates	Rechercher des mises à jour
+Quit Shotlet	Quitter Shotlet
+Capture	Capturer
+Tools	Outils
+App	Application
+Primary · 	Principal · 
+Displays	Écrans
+Windows	Fenêtres
+No matching command	Aucune commande correspondante
+Looking for windows and displays…	Recherche des fenêtres et écrans…
+No window to show	Aucune fenêtre à afficher
+No display to show	Aucun écran à afficher
+Search commands…	Rechercher des commandes…
+Which window?	Quelle fenêtre ?
+Which display?	Quel écran ?
+No preview: {}	Aucun aperçu : {}
+Choose a longer part	Choisissez un extrait plus long
+A GIF can be at most {} seconds long	Un GIF peut durer au maximum {} secondes
+{} – {} · {} long	{} – {} · durée {}
+Reading…	Lecture…
+Start and end of the part to keep	Début et fin de l'extrait à conserver
+Video (MP4)	Vidéo (MP4)
+Saved as a new file; the original stays unchanged	Enregistré dans un nouveau fichier ; l'original reste intact
+This recording is not read yet. Try again in a moment.	Cet enregistrement n'est pas encore lu. Réessayez dans un instant.
+Trim or convert	Couper ou convertir
+Not saved: {}	Non enregistré : {}
+Saved {} · {}	Enregistré {} · {}
+Canceled	Annulé
+Nothing was saved	Rien n'a été enregistré
+Open in default app	Ouvrir dans l'application par défaut
+Trim or convert…	Couper ou convertir…
+Upload file	Envoyer un fichier
+Copy SHA-256	Copier le SHA-256
+Show in folder	Afficher dans le dossier
+Copy file	Copier le fichier
+Copy file path	Copier le chemin du fichier
+Remove from library	Retirer de la bibliothèque
+Copy image	Copier l'image
+Background and effects…	Arrière-plan et effets…
+Upload image	Envoyer l'image
+Pin to the screen	Épingler à l'écran
+Copy text from image	Copier le texte de l'image
+Read QR code	Lire le code QR
+Export a copy…	Exporter une copie…
+Relink image…	Relier l'image…
+Tags saved	Étiquettes enregistrées
+Tags not saved: {}	Étiquettes non enregistrées : {}
+Tags	Étiquettes
+Everything	Tout
+Captures	Captures
+Added images	Images ajoutées
+Recordings	Enregistrements
+Search library	Rechercher dans la bibliothèque
+Show	Afficher
+Add	Ajouter
+No matching images	Aucune image correspondante
+No screenshots yet	Aucune capture pour l'instant
+Try another word or show all images.	Essayez un autre mot ou affichez toutes les images.
+Latest screenshot	Dernière capture
+Not saved	Non enregistré
+not saved	non enregistré
+No preview · click to retry	Aucun aperçu · cliquez pour réessayer
+Select {}	Sélectionner {}
+More actions	Plus d'actions
+Upload failed	Échec de l'envoi
+Select all	Tout sélectionner
+Newest	Plus récentes
+Older	Plus anciennes
+{} selected	{} sélectionné(s)
+Export…	Exporter…
+Clear	Effacer la sélection
+Set up upload	Régler l'envoi
+Open	Ouvrir
+Background and effects	Arrière-plan et effets
+Save as…	Enregistrer sous…
+Size for Save as	Taille pour « Enregistrer sous »
+Original size	Taille d'origine
+Set width	Définir la largeur
+Set height	Définir la hauteur
+Exact size	Taille exacte
+Export height in pixels	Hauteur d'export en pixels
+Export width in pixels	Largeur d'export en pixels
+May change the proportions, never enlarges	Peut modifier les proportions, n'agrandit jamais
+Keeps proportions, never enlarges	Conserve les proportions, n'agrandit jamais
+Waiting for the server…	En attente du serveur…
+Uploading {} %	Envoi {} %
+More actions for this image	Plus d'actions pour cette image
+Text, QR code, file, export, remove…	Texte, code QR, fichier, exporter, retirer…
+Just now	À l'instant
+{} min ago	il y a {} min
+{} h ago	il y a {} h
+1 day ago	il y a 1 jour
+{} days ago	il y a {} jours
+1 week ago	il y a 1 semaine
+{} weeks ago	il y a {} semaines
+1 month ago	il y a 1 mois
+{} months ago	il y a {} mois
+1 year ago	il y a 1 an
+{} years ago	il y a {} ans
+Copy and save	Copier et enregistrer
+Upload to	Envoyer vers
+Freeze the screen, pick an area or window, then annotate, copy or save	Figez l'écran, choisissez une zone ou une fenêtre, puis annotez, copiez ou enregistrez
+Show the screenshots folder	Afficher le dossier des captures
+After capture	Après la capture
+Copy to clipboard	Copier dans le presse-papiers
+Save to folder	Enregistrer dans le dossier
+Open the editor first	Ouvrir d'abord l'éditeur
+Not set up	Non configuré
+With delay	Avec délai
+Wait for	Attendre
+{} seconds	{} secondes
+Record	Enregistrer
+General	Général
+Files	Fichiers
+Shortcuts	Raccourcis
+Upload destinations	Destinations d'envoi
+Dark	Sombre
+Oldschool	Oldschool
+Classic (default)	Classique (par défaut)
+Language	Langue
+Error details from the system may stay in English.	Les détails d'erreur du système peuvent rester en anglais.
+Waits in the tray so the shortcuts work right away.	Reste dans la zone de notification pour que les raccourcis fonctionnent aussitôt.
+Switched off in Windows. Allow it there under Settings → Apps → Startup.	Désactivé dans Windows. Autorisez-le dans Paramètres → Applications → Démarrage.
+Installed: {}. The Microsoft Store updates this copy.	Installée : {}. Le Microsoft Store met à jour cette copie.
+Another entry with the same name exists. It was left untouched.	Une autre entrée portant le même nom existe déjà. Elle n'a pas été modifiée.
+Checking…	Vérification…
+Not available in this build.	Non disponible dans cette version.
+Start with the system	Démarrer avec le système
+Settings file	Fichier de paramètres
+Without images, history, upload destinations or secrets.	Sans images, historique, destinations d'envoi ni secrets.
+Import…	Importer…
+Shortcuts stop working until the next start.	Les raccourcis ne fonctionnent plus jusqu'au prochain démarrage.
+Quit	Quitter
+Delay	Délai
+1–60 seconds for delayed captures, currently {}	1–60 secondes pour les captures différées, actuellement {}
+Capture delay in seconds, 1 to 60	Délai de capture en secondes, de 1 à 60
+Save folder	Dossier d'enregistrement
+Change…	Modifier…
+File names	Noms de fichiers
+One folder per month	Un dossier par mois
+Normal names	Noms normaux
+For screenshots, videos and GIFs. A taken name gets a number: (2).	Pour les captures, vidéos et GIF. Un nom déjà pris reçoit un numéro : (2).
+Names with a program	Noms avec programme
+Used instead when the program in the picture is known.	Utilisé à la place lorsque le programme de l'image est connu.
+Same as above	Identique à ci-dessus
+Subfolder	Sous-dossier
+No subfolder	Aucun sous-dossier
+Sorts new files, for example {year}/{month}.	Classe les nouveaux fichiers, par exemple {year}/{month}.
+Insert	Insérer
+Example	Exemple
+Counter	Compteur
+The next file with {counter} gets number {}.	Le prochain fichier avec {counter} recevra le numéro {}.
+Start again at 1	Repartir à 1
+The counter starts at 1 again.	Le compteur repart à 1.
+Counter unchanged: {}	Compteur inchangé : {}
+Date	Date
+Time	Heure
+Year	Année
+Month	Mois
+Day	Jour
+Hour	Heure
+Minute	Minute
+Second	Seconde
+Millisecond	Milliseconde
+Program	Programme
+Window title	Titre de la fenêtre
+Width in pixels	Largeur en pixels
+Height in pixels	Hauteur en pixels
+Random characters	Caractères aléatoires
+Random ID (cuid2)	ID aléatoire (cuid2)
+Name on the server	Nom sur le serveur
+“Like the file” may reveal a window title. Cloud storage, S3 and FTP always get a random name.	« Comme le fichier » peut révéler un titre de fenêtre. Le cloud, S3 et FTP utilisent toujours un nom aléatoire.
+Always the same	Toujours identique
+Like the file	Comme le fichier
+Random	Aléatoire
+File names unchanged: {}	Noms de fichiers inchangés : {}
+These file names are already in use.	Ces noms de fichiers sont déjà utilisés.
+Saving the file names…	Enregistrement des noms de fichiers…
+File names saved.	Noms de fichiers enregistrés.
+Write a length as a number, for example {counter:4}	Indiquez une longueur en chiffre, par exemple {counter:4}
+{} can be {} to {} characters long	{} peut contenir de {} à {} caractères
+Unknown placeholder {}	Marqueur inconnu {}
+{} has no length	{} n'a pas de longueur
+These characters cannot be used in a name: < > : " / \ | ? *	Ces caractères ne peuvent pas être utilisés dans un nom : < > : " / \ | ? *
+Placeholders are written as {date}	Les marqueurs s'écrivent ainsi : {date}
+A name pattern can have at most {} characters	Un modèle de nom peut contenir au maximum {} caractères
+Leave out the file extension; it follows the chosen format	Omettez l'extension ; elle suit le format choisi
+Use at most {} folders inside each other	Utilisez au maximum {} dossiers imbriqués
+Write folders like {year}/{month}, without a / at the start or end	Écrivez les dossiers comme {year}/{month}, sans / au début ni à la fin
+Counter and random characters only work in file names	Le compteur et les caractères aléatoires ne fonctionnent que dans les noms de fichiers
+“Save as” format	Format « Enregistrer sous »
+Suggested format. Typing another extension overrides it.	Format proposé. Saisir une autre extension le remplace.
+JPEG quality	Qualité JPEG
+1–100, currently {}	1–100, actuellement {}
+JPEG quality (1–100)	Qualité JPEG (1–100)
+Upload right away	Envoyer immédiatement
+Sends every new capture to your destination. Set up a destination first.	Envoie chaque nouvelle capture vers votre destination. Configurez d'abord une destination.
+Sends every new capture to your destination without asking.	Envoie chaque nouvelle capture vers votre destination sans demander.
+Copy the link	Copier le lien
+A finished upload puts its link in the clipboard.	Un envoi terminé place son lien dans le presse-papiers.
+Show a message on the desktop	Afficher un message sur le bureau
+After a capture or upload, unless this window is in front.	Après une capture ou un envoi, sauf si cette fenêtre est au premier plan.
+Preview	Aperçu
+The picture in the message. Click it to edit.	L'image dans le message. Cliquez dessus pour la modifier.
+Show for	Afficher pendant
+Waits while the mouse is on the message or an upload is running.	Attend tant que la souris est sur le message ou qu'un envoi est en cours.
+Until closed	Jusqu'à fermeture
+Position	Position
+Corner of the primary display.	Coin de l'écran principal.
+Include the mouse pointer	Inclure le pointeur de la souris
+Computer sound	Son de l'ordinateur
+Records what you hear. Videos only, a GIF has no sound.	Enregistre ce que vous entendez. Vidéos uniquement, un GIF n'a pas de son.
+Microphone	Microphone
+Records your default microphone. Videos only.	Enregistre votre microphone par défaut. Vidéos uniquement.
+Camera	Caméra
+Mouse pointer	Pointeur de la souris
+Smooth recording	Enregistrement fluide
+Records 60 instead of 30 pictures per second, or 50 in a GIF. The file gets larger.	Enregistre 60 images par seconde au lieu de 30, ou 50 en GIF. Le fichier est plus volumineux.
+Not captured · Earlier screenshots are still being saved	Non capturé · Des captures précédentes sont encore en cours d'enregistrement
+Not uploaded · Too many uploads are waiting	Non envoyé · Trop d'envois sont en attente
+The video could not be finished	La vidéo n'a pas pu être finalisée
+Until stopped	Jusqu'à l'arrêt
+1 minute	1 minute
+{} minutes	{} minutes
+Start and length	Début et durée
+A video ends after 60 minutes, a GIF after 60 seconds at the latest.	Une vidéo se termine après 60 minutes, un GIF après 60 secondes au maximum.
+Start	Début
+Start at once	Démarrer aussitôt
+Start after {} s	Démarrer après {} s
+Length	Durée
+Folders	Dossiers
+New PNG, JPEG and WebP files appear in the library.	Les nouveaux fichiers PNG, JPEG et WebP apparaissent dans la bibliothèque.
+Add folder…	Ajouter un dossier…
+Not watched: {}	Non surveillé : {}
+Remove	Retirer
+Stop watching {}	Ne plus surveiller {}
+Upload new files	Envoyer les nouveaux fichiers
+Sends every new picture, GIF and MP4 of these folders to the chosen destination.	Envoie chaque nouvelle image, GIF et MP4 de ces dossiers vers la destination choisie.
+Frame every new screenshot	Encadrer chaque nouvelle capture
+Uses the background and effects below, also when you finish the tools.	Utilise l'arrière-plan et les effets ci-dessous, y compris après les outils.
+Remember window and program	Mémoriser la fenêtre et le programme
+Lets you search for them in the library. Stays on this computer.	Permet de les rechercher dans la bibliothèque. Reste sur cet ordinateur.
+Screenshot format	Format des captures
+For screenshots saved automatically. JPEG uses the quality below.	Pour les captures enregistrées automatiquement. JPEG utilise la qualité ci-dessous.
+Automatic	Automatique
+Text language	Langue du texte
+Uses the languages of your system.	Utilise les langues de votre système.
+For copying text from the screen. Add languages in Windows Settings.	Pour copier le texte de l'écran. Ajoutez des langues dans les paramètres Windows.
+Remove metadata	Supprimer les métadonnées
+Saved images are sent as PNG without metadata. The file on disk stays unchanged.	Les images enregistrées sont envoyées en PNG sans métadonnées. Le fichier sur disque reste intact.
+Saved images are sent as they are, including embedded metadata.	Les images enregistrées sont envoyées telles quelles, avec leurs métadonnées.
+Proxy	Proxy
+For HTTP uploads, S3 and updates. FTP and SFTP always connect directly.	Pour les envois HTTP, S3 et les mises à jour. FTP et SFTP se connectent toujours directement.
+Like the system	Comme le système
+None	Aucun
+Own address	Adresse personnalisée
+Address of your proxy	Adresse de votre proxy
+Use address	Utiliser l'adresse
+Enter the address of your proxy first	Saisissez d'abord l'adresse de votre proxy
+Click a shortcut and press the new keys. They work while the app is in the background.	Cliquez sur un raccourci et appuyez sur les nouvelles touches. Ils fonctionnent en arrière-plan.
+After {}	Après {}
+Restore defaults	Rétablir les valeurs par défaut
+Hide diagnostics	Masquer le diagnostic
+Show diagnostics	Afficher le diagnostic
+{} overlay window(s)	{} fenêtre(s) de superposition
+Open test overlay	Ouvrir la superposition de test
+Close overlays	Fermer les superpositions
+Appearance	Apparence
+Updates	Mises à jour
+After a capture	Après une capture
+Used for every screenshot, and by Enter in the tools. Hold Ctrl while releasing the mouse to annotate one.	Utilisé pour chaque capture et avec Enter dans les outils. Maintenez Ctrl en relâchant la souris pour annoter.
+Countdown	Compte à rebours
+Desktop message	Message sur le bureau
+Picture	Image
+For one image: More actions in the library, Background and effects.	Pour une seule image : Plus d'actions dans la bibliothèque, Arrière-plan et effets.
+Screenshots	Captures
+Watched folders	Dossiers surveillés
+Videos and GIFs	Vidéos et GIF
+Uploads	Envois
+System	Système
+Time to get ready after choosing the area.	Temps de préparation après le choix de la zone.
+Taking a screenshot	Lors d'une capture
+Sound	Son
+Formats	Formats
+Library	Bibliothèque
+Add a destination	Ajouter une destination
+Every upload	À chaque envoi
+For a host that asks for a token, an API key or a password.	Pour un hôte demandant un jeton, une clé API ou un mot de passe.
+Diagnostics	Diagnostic
+State of the tray icon and the capture windows, and a test of them.	État de l'icône de notification et des fenêtres de capture, avec un test.
+metadata	métadonnées
+language	langue
+nightly builds	versions nightly
+Shortcuts and results	Raccourcis et résultats
+Current destination	Destination actuelle
+Saved destinations	Destinations enregistrées
+Login	Connexion
+Privacy	Confidentialité
+Import and export	Importer et exporter
+Exported files never contain passwords or tokens.	Les fichiers exportés ne contiennent jamais de mots de passe ni de jetons.
+this shortcut	ce raccourci
+Use a letter, digit, F1–F24 or Print Screen	Utilisez une lettre, un chiffre, F1–F24 ou PrintScreen
+Use a letter, digit, F1–F24 or PrintScreen	Utilisez une lettre, un chiffre, F1–F24 ou PrintScreen
+{} already belongs to {}	{} appartient déjà à {}
+Press keys…	Appuyez sur les touches…
+Off	Désactivé
+Shortcut for {}: {}	Raccourci pour {} : {}
+Turn off the shortcut for {}	Désactiver le raccourci pour {}
+Turn this shortcut off	Désactiver ce raccourci
+What this shortcut does	Action de ce raccourci
+Remove the extra shortcut for {}	Retirer le raccourci supplémentaire pour {}
+Add shortcut	Ajouter un raccourci
+Escape cancels, Backspace turns it off. If nothing happens, the system or another app already uses these keys.	Esc annule, Backspace désactive. Si rien ne se passe, le système ou une autre application utilise déjà ces touches.
+Active window	Fenêtre active
+Active display	Écran actif
+Two commands cannot use the same shortcut	Deux commandes ne peuvent pas utiliser le même raccourci
+Shortcut is too long	Le raccourci est trop long
+Use Ctrl, Alt, Shift or Super before the key	Utilisez Ctrl, Alt, Shift ou Super avant la touche
+Repeated shortcut modifier	Modificateur de raccourci répété
+Letters and digits need Ctrl, Alt or Super	Les lettres et chiffres nécessitent Ctrl, Alt ou Super
+Read a QR code	Lire un code QR
+Measure	Mesurer
+Pin a region	Épingler une zone
+Several areas	Plusieurs zones
+Record video (again to stop)	Enregistrer une vidéo (à nouveau pour arrêter)
+Record GIF (again to stop)	Enregistrer un GIF (à nouveau pour arrêter)
+Open the app	Ouvrir l'application
+Too many shortcuts	Trop de raccourcis
+Small	Petit
+Medium	Moyen
+Large	Grand
+Bottom right	En bas à droite
+Bottom left	En bas à gauche
+Top right	En haut à droite
+Top left	En haut à gauche
+Choose at most 8 folders to watch	Choisissez au maximum 8 dossiers à surveiller
+Pixels from the top-left corner of the display. Save up to 16 presets.	Pixels depuis le coin supérieur gauche de l'écran. Jusqu'à 16 préréglages.
+Width	Largeur
+Height	Hauteur
+Region X	Zone X
+Region Y	Zone Y
+Region width	Largeur de la zone
+Region height	Hauteur de la zone
+Region preset name	Nom du préréglage
+Capture exact region on {}	Capturer la zone exacte sur {}
+Save preset	Enregistrer le préréglage
+Save region preset for {}	Enregistrer le préréglage de zone pour {}
+{} · {} × {} at {}, {}	{} · {} × {} à {}, {}
+Use	Utiliser
+Use region preset {}	Utiliser le préréglage {}
+Remove region preset {}	Retirer le préréglage {}
+Use a preset name of 1–64 bytes without control characters	Utilisez un nom de 1 à 64 octets sans caractères de contrôle
+At most 16 region presets can be saved	16 préréglages de zone maximum peuvent être enregistrés
+Preset names must be unique	Les noms de préréglages doivent être uniques
+Public address of the files	Adresse publique des fichiers
+Endpoint	Point de terminaison
+Bucket	Bucket
+Folder (optional)	Dossier (facultatif)
+Server region	Région du serveur
+Access key ID	ID de clé d'accès
+Secret access key	Clé d'accès secrète
+Server	Serveur
+Port	Port
+User name	Nom d'utilisateur
+Password	Mot de passe
+Server key fingerprint	Empreinte de la clé du serveur
+Cloud address	Adresse du cloud
+Access token	Jeton d'accès
+Works with Amazon S3, Cloudflare R2, MinIO and others. Every file gets a random name.	Fonctionne avec Amazon S3, Cloudflare R2, MinIO et d'autres. Chaque fichier reçoit un nom aléatoire.
+FTP sends your password and files unencrypted. Use FTPS if the server offers it.	FTP envoie votre mot de passe et vos fichiers en clair. Utilisez FTPS si le serveur le propose.
+Every file gets a random name.	Chaque fichier reçoit un nom aléatoire.
+Links expire after the time your cloud allows. An expired token has to be entered again.	Les liens expirent après la durée autorisée par votre cloud. Un jeton expiré doit être saisi à nouveau.
+S3 storage	Stockage S3
+FTP server	Serveur FTP
+Shotlet Cloud	Shotlet Cloud
+Connection	Connexion
+FTPS (encrypted)	FTPS (chiffré)
+SFTP (SSH)	SFTP (SSH)
+FTP (not encrypted)	FTP (non chiffré)
+Save destination	Enregistrer la destination
+Saving destination…	Enregistrement de la destination…
+{} destination saved	Destination {} enregistrée
+Not tested yet	Pas encore testé
+Destination not saved: {}	Destination non enregistrée : {}
+The original stays unchanged. Your choices are remembered.	L'original reste intact. Vos choix sont mémorisés.
+Save as new image	Enregistrer comme nouvelle image
+Background	Arrière-plan
+Space	Marge
+Round corners	Coins arrondis
+Shadow	Ombre
+Border	Bordure
+Border color	Couleur de bordure
+Look	Style
+The image has no name	L'image n'a pas de nom
+Image is kept in memory	L'image reste en mémoire
+Clipboard unchanged (Save only)	Presse-papiers inchangé (Enregistrer uniquement)
+Clipboard unchanged (Upload)	Presse-papiers inchangé (Envoi)
+Transparent	Transparent
+Ocean	Océan
+Sunset	Coucher de soleil
+Forest	Forêt
+Violet	Violet
+Rose	Rose
+Gray	Gris
+Original	Original
+Grayscale	Niveaux de gris
+Sepia	Sépia
+Inverted	Inversé
+Brighter	Plus clair
+Darker	Plus sombre
+More contrast	Plus de contraste
+Stronger colors	Couleurs plus vives
+Sharper	Plus net
+Version {} is available	La version {} est disponible
+This release has no description.	Cette version n'a pas de description.
+Update settings were not saved: {}	Paramètres de mise à jour non enregistrés : {}
+Looking for updates…	Recherche de mises à jour…
+You have the newest version	Vous disposez de la dernière version
+Downloading version {}… {} %	Téléchargement de la version {}… {} %
+Version {} is ready. Finish your current work first.	La version {} est prête. Terminez d'abord votre travail en cours.
+Version {} is ready	La version {} est prête
+Restarting…	Redémarrage…
+Update failed: {}	Échec de la mise à jour : {}
+Open download page	Ouvrir la page de téléchargement
+Try again	Réessayer
+Update now	Mettre à jour
+Later	Plus tard
+Continue in the background	Continuer en arrière-plan
+Restart now	Redémarrer maintenant
+Updated	Mis à jour
+Updated to version {}. Click to hide.	Mis à jour vers la version {}. Cliquez pour masquer.
+Update to {} undone	Mise à jour vers {} annulée
+Version {} did not work here, so the previous version was kept. Click to hide.	La version {} n'a pas fonctionné ici ; la précédente a été conservée. Cliquez pour masquer.
+Update to {} postponed	Mise à jour vers {} reportée
+Version {} could not be installed because its file was blocked or changed. The previous version was kept, please try again. Click to hide.	La version {} n'a pas pu être installée car son fichier était bloqué ou modifié. La précédente a été conservée ; veuillez réessayer. Cliquez pour masquer.
+Update available	Mise à jour disponible
+Downloading update… {} %	Téléchargement de la mise à jour… {} %
+Restart to update	Redémarrer pour mettre à jour
+Update failed	Échec de la mise à jour
+Installed: {}. {}	Installée : {}. {}
+Installed: {}	Installée : {}
+Show update	Voir la mise à jour
+Check now	Vérifier maintenant
+Check automatically	Vérifier automatiquement
+Asks GitHub when the window first opens or after a capture, then at most once a day. Nothing is downloaded or installed without you.	Interroge GitHub à la première ouverture de la fenêtre ou après une capture, puis au plus une fois par jour. Rien n'est téléchargé ni installé sans vous.
+Check for updates automatically	Rechercher automatiquement les mises à jour
+Nightly builds	Versions nightly
+Also offer the newest state of development, up to once a day. Nobody has tried these builds before you. After switching this off, you stay on the installed build until a newer regular version appears.	Propose également le dernier état de développement, jusqu'à une fois par jour. Personne n'a testé ces versions avant vous. Après désactivation, vous restez sur la version installée jusqu'à une version normale plus récente.
+Offer nightly builds	Proposer les versions nightly
+Release page	Page de la version
+{} link copied	Lien de {} copié
+{} link copied to clipboard	Lien de {} copié dans le presse-papiers
+Copy thumbnail link	Copier le lien de la miniature
+Thumbnail	miniature
+Copy deletion link	Copier le lien de suppression
+Deletion	suppression
+Cancel test	Annuler le test
+Cancel upload	Annuler l'envoi
+Dismiss	Fermer
+Not set up. Enter the address of your image host, or import a ShareX uploader (.sxcu).	Non configuré. Saisissez l'adresse de votre hébergeur d'images ou importez un profil ShareX (.sxcu).
+Cancel setup	Annuler la configuration
+Set up another	Configurer un autre
+Set up	Configurer
+Import ShareX…	Importer ShareX…
+Open profile…	Ouvrir un profil…
+Send test image	Envoyer une image de test
+Remember	Mémoriser
+Forget	Oublier
+Give the current destination a name to switch between several.	Donnez un nom à la destination actuelle pour basculer entre plusieurs.
+Cancel name	Annuler le nom
+Save with a name…	Enregistrer sous un nom…
+This destination already has its login. Set it up again to change it.	Cette destination dispose déjà de ses identifiants. Reconfigurez-la pour les modifier.
+Logins are only available on Windows.	Les identifiants enregistrés ne sont disponibles que sous Windows.
+Cancel login	Annuler la connexion
+Add login…	Ajouter une connexion…
+Remove login	Supprimer la connexion
+Windows Credential Manager entry: {}	Entrée du Gestionnaire d'identification Windows : {}
+Copy entry name	Copier le nom de l'entrée
+Credential target copied (no token)	Nom de l'entrée copié (sans jeton)
+Export destinations…	Exporter les destinations…
+Import destinations…	Importer les destinations…
+Export as ShareX…	Exporter pour ShareX…
+Upload address	Adresse d'envoi
+Upload endpoint URL	URL de destination d'envoi
+Send as	Envoyer en tant que
+Form file (POST)	Fichier de formulaire (POST)
+Raw image (PUT)	Image brute (PUT)
+Form field name	Nom du champ de formulaire
+Multipart file field	Champ de fichier multipart
+The server answers with	Le serveur répond avec
+The link as text	Le lien en texte brut
+JSON containing the link	JSON contenant le lien
+JSON pointer to link, for example /url	Pointeur JSON vers le lien, par exemple /url
+Allow unencrypted HTTP for this destination	Autoriser HTTP non chiffré pour cette destination
+Use for this session	Utiliser pour cette session
+Use named destination {}	Utiliser la destination {}
+Remove named destination {}	Retirer la destination {}
+Named destination name	Nom de la destination
+An existing name is replaced.	Un nom existant est remplacé.
+Stored in Windows Credential Manager, never in the destination file. Requires HTTPS.	Enregistré dans le Gestionnaire d'identification Windows, jamais dans le fichier de destination. Nécessite HTTPS.
+Entry name	Nom de l'entrée
+Credential reference name	Nom de référence d'identifiant
+Bearer token	Jeton Bearer
+API key	Clé API
+User name and password	Nom d'utilisateur et mot de passe
+Basic username	Nom d'utilisateur basique
+Token	Jeton
+Upload credential secret	Secret d'identifiant d'envoi
+Save login	Enregistrer la connexion
+Destination for {}	Destination pour {}
+Upload history link copied	Lien de l'historique des envois copié
+Active window, delayed	Fenêtre active, différée
+Active display, delayed	Écran actif, différé
+Copy a color	Copier une couleur
+Stop recording	Arrêter l'enregistrement
+Open screenshot folder	Ouvrir le dossier des captures
+More captures	Plus de captures
+Screen tools	Outils d'écran
+Open Shotlet	Ouvrir Shotlet
+{}: disabled	{} : désactivé
+{}: {} unavailable: {}	{} : {} indisponible : {}
+All global shortcuts disabled	Tous les raccourcis globaux sont désactivés
+Waiting for settings; no global shortcuts active	En attente des paramètres ; aucun raccourci global actif
+No global shortcuts active	Aucun raccourci global actif
+Global hotkeys unavailable: {}	Raccourcis globaux indisponibles : {}
+Shortcut change or cleanup is pending; restart to retry	Une modification ou un nettoyage de raccourcis est en attente ; redémarrez pour réessayer
+theme	thème
+appearance	apparence
+dark	sombre
+startup	démarrage
+updates	mises à jour
+backup	sauvegarde
+diagnostics	diagnostic
+delay	délai
+timer	minuteur
+after capture	après capture
+save	enregistrer
+copy	copier
+recording	enregistrement
+sound	son
+microphone	microphone
+folder	dossier
+names	noms
+quality	qualité
+hotkeys	raccourcis
+keyboard	clavier
+keys	touches
+login	connexion
+password	mot de passe
+credentials	identifiants
+start with the system	démarrer avec le système
+tray	zone de notification
+exit	quitter
+quit	quitter
+update	mettre à jour
+automatic updates	mises à jour automatiques
+network	réseau
+company	entreprise
+export settings	exporter les paramètres
+import settings	importer les paramètres
+annotate	annoter
+automatic upload	envoi automatique
+share	partager
+copy link	copier le lien
+clipboard	presse-papiers
+upload	envoyer
+desktop message	message sur le bureau
+notification	notification
+preview	aperçu
+duration	durée
+seconds	secondes
+corner	coin
+mouse pointer	pointeur de souris
+beautify	embellir
+frame	cadre
+automatic effects	effets automatiques
+watermark	filigrane
+background	arrière-plan
+shadow	ombre
+border	bordure
+corners	coins
+grayscale	niveaux de gris
+audio	audio
+voice	voix
+camera	caméra
+mouse	souris
+save folder	dossier d'enregistrement
+directory	répertoire
+path	chemin
+file names	noms de fichiers
+template	modèle
+date	date
+month folders	dossiers mensuels
+subfolder	sous-dossier
+window title	titre de fenêtre
+program	programme
+library	bibliothèque
+privacy	confidentialité
+watch folder	surveiller le dossier
+import	importer
+compression	compression
+destination	destination
+remove metadata	supprimer les métadonnées
+import destinations	importer des destinations
+export destinations	exporter des destinations
+edit	modifier
+capture	capturer
+quick	rapide
+area	zone
+crop	recadrer
+select	sélectionner
+screen	écran
+fullscreen	plein écran
+repeat	répéter
+multiple	plusieurs
+across	multi-écrans
+preset	préréglage
+coordinates	coordonnées
+recognize	reconnaître
+scan	scanner
+picker	pipette
+pipette	pipette
+ruler	règle
+distance	distance
+stick	épingler
+always on top	toujours au-dessus
+long	long
+page	page
+whole	entier
+screen recording	enregistrement d'écran
+movie	vidéo
+animation	animation
+close	fermer
+upgrade	mettre à niveau
+UI unavailable: {}	Interface indisponible : {}
+Could not close UI: {}	Impossible de fermer l'interface : {}
+Uploads disabled	Envois désactivés
+Load a destination to enable manual uploads	Chargez une destination pour activer les envois manuels
+Ready	Prêt
+No capture yet	Aucune capture pour l'instant
+Could not load settings: {}. Please choose a folder.	Impossible de charger les paramètres : {}. Veuillez choisir un dossier.
+Choose screenshot folder	Choisir le dossier des captures
+Folder selection failed: {}	Échec de la sélection du dossier : {}
+Save folder updated	Dossier d'enregistrement mis à jour
+Save folder unchanged: {}	Dossier d'enregistrement inchangé : {}
+Choose a settings backup file…	Choisissez un fichier de sauvegarde des paramètres…
+Settings unchanged	Paramètres inchangés
+Settings unchanged: {}	Paramètres inchangés : {}
+Export dialog failed: {}	Échec de la boîte d'exportation : {}
+Export canceled	Exportation annulée
+Import canceled	Importation annulée
+Import failed: {}	Échec de l'importation : {}
+Settings exported	Paramètres exportés
+upload destinations, history, images and secrets were not written	les destinations d'envoi, l'historique, les images et les secrets n'ont pas été écrits
+upload destinations, history, images and secrets were not in this file	les destinations d'envoi, l'historique, les images et les secrets n'étaient pas dans ce fichier
+Choose a settings backup (JSON, no secrets)…	Choisissez une sauvegarde des paramètres (JSON, sans secrets)…
+Import settings backup (JSON, no secrets)	Importer une sauvegarde des paramètres (JSON, sans secrets)
+Settings imported	Paramètres importés
+save folder kept because the backup folder is missing	dossier d'enregistrement conservé car celui de la sauvegarde est absent
+save folder applied	dossier d'enregistrement appliqué
+Main settings applied	Paramètres principaux appliqués
+Saving appearance…	Enregistrement de l'apparence…
+Appearance saved	Apparence enregistrée
+Appearance unchanged: {}	Apparence inchangée : {}
+Saving capture output…	Enregistrement de la sortie de capture…
+Capture output saved	Sortie de capture enregistrée
+Capture output unchanged: {}	Sortie de capture inchangée : {}
+JPEG quality unchanged: enter a whole number from 1 to 100.	Qualité JPEG inchangée : saisissez un entier de 1 à 100.
+JPEG quality already active: {}	Qualité JPEG déjà active : {}
+Saving JPEG quality…	Enregistrement de la qualité JPEG…
+JPEG quality saved: {}	Qualité JPEG enregistrée : {}
+JPEG quality unchanged: {}	Qualité JPEG inchangée : {}
+Saving default export format…	Enregistrement du format d'export par défaut…
+Default export format saved: {}	Format d'export par défaut enregistré : {}
+Default export format unchanged: {}	Format d'export par défaut inchangé : {}
+Search by name, date, window, program or tag…	Rechercher par nom, date, fenêtre, programme ou étiquette…
+Loading history…	Chargement de la bibliothèque…
+No matching history entries	Aucune entrée correspondante
+Newest first	Plus récentes d'abord
+No saved captures yet	Aucune capture enregistrée pour l'instant
+No app captures in history	Aucune capture de l'application dans l'historique
+No imported images in history	Aucune image importée dans l'historique
+No recordings in history	Aucun enregistrement dans l'historique
+History could not be loaded: {}	Impossible de charger la bibliothèque : {}
+Loading displays and windows…	Chargement des écrans et fenêtres…
+Source refresh canceled	Actualisation des sources annulée
+Displays: {}	Écrans : {}
+Windows: {}	Fenêtres : {}
+{} display(s), {} window(s) loaded	{} écran(s), {} fenêtre(s) chargés
+Delay unchanged: enter whole seconds from 1 to 60.	Délai inchangé : saisissez un nombre entier de secondes de 1 à 60.
+Saving capture delay…	Enregistrement du délai de capture…
+Capture delay saved: {} s.	Délai de capture enregistré : {} s.
+Capture delay unchanged: {}	Délai de capture inchangé : {}
+Press Escape to cancel.	Appuyez sur Esc pour annuler.
+Focus the target window. Escape in this app cancels.	Activez la fenêtre cible. Esc dans cette application annule.
+{} capture in {} s… {}	Capture de {} dans {} s… {}
+Delayed capture canceled	Capture différée annulée
+Could not hide the previous overlay	Impossible de masquer la superposition précédente
+Active window not captured: {}	Fenêtre active non capturée : {}
+Active display not captured: {}	Écran actif non capturé : {}
+Preset loaded. Choose a display and capture explicitly.	Préréglage chargé. Choisissez un écran puis capturez.
+Saving region presets…	Enregistrement des préréglages de zone…
+Region presets saved.	Préréglages de zone enregistrés.
+Region presets unchanged: {}	Préréglages de zone inchangés : {}
+An image is already waiting to open.	Une image attend déjà d'être ouverte.
+Choosing an image…	Sélection d'une image…
+Open a PNG, JPEG or WebP image to edit a copy	Ouvrir une image PNG, JPEG ou WebP pour modifier une copie
+Image selection canceled.	Sélection d'image annulée.
+Choose exactly one PNG, JPEG or WebP image.	Choisissez exactement une image PNG, JPEG ou WebP.
+Could not select an image.	Impossible de sélectionner une image.
+Drop exactly one PNG, JPEG or WebP image to edit a copy.	Déposez exactement une image PNG, JPEG ou WebP pour modifier une copie.
+Drop one supported HTTP(S) image URL.	Déposez une URL d'image HTTP(S) prise en charge.
+Opening image editor…	Ouverture de l'éditeur d'images…
+Image opening canceled.	Ouverture de l'image annulée.
+Could not load image: {}	Impossible de charger l'image : {}
+Image editor open. Original remains unchanged.	Éditeur ouvert. L'original reste intact.
+Editor open. The capture is not saved yet.	Éditeur ouvert. La capture n'est pas encore enregistrée.
+Could not open editor: {}	Impossible d'ouvrir l'éditeur : {}
+Editor closed. Original remains unchanged.	Éditeur fermé. L'original reste intact.
+Could not close editor: {}	Impossible de fermer l'éditeur : {}
+Applying image edits…	Application des modifications…
+Edited copy prepared. Original file is kept.	Copie modifiée prête. Le fichier d'origine est conservé.
+Edited image is kept in memory	L'image modifiée reste en mémoire
+Image editing failed: {}	Échec de la modification de l'image : {}
+Selection canceled: display geometry changed. Try again.	Sélection annulée : la disposition des écrans a changé. Réessayez.
+Selection canceled	Sélection annulée
+Capture canceled	Capture annulée
+Image was released from memory	L'image a été libérée de la mémoire
+Preview only	Aperçu uniquement
+Image and clipboard unchanged	Image et presse-papiers inchangés
+Loading preview…	Chargement de l'aperçu…
+Preview unavailable: {}	Aperçu indisponible : {}
+File path copied to clipboard	Chemin du fichier copié dans le presse-papiers
+File copied to clipboard	Fichier copié dans le presse-papiers
+Copying {}…	Copie de {}…
+Could not copy {}: {}	Impossible de copier {} : {}
+Copying image…	Copie de l'image…
+Copied {} × {} to clipboard	{} × {} copié dans le presse-papiers
+Could not copy image: {}	Impossible de copier l'image : {}
+Removing history entries…	Retrait des entrées de l'historique…
+Removed {} history entries. Image files kept.	{} entrées retirées. Les fichiers image sont conservés.
+Could not remove entries: {}	Impossible de retirer les entrées : {}
+Add PNG, JPEG or WebP images to history (up to 100)	Ajouter des images PNG, JPEG ou WebP à la bibliothèque (jusqu'à 100)
+Image selection failed: {}	Échec de la sélection d'images : {}
+Adding images…	Ajout des images…
+Added {} · Already listed {} · Skipped {}	Ajoutées {} · Déjà présentes {} · Ignorées {}
+Only the first three errors are shown.	Seules les trois premières erreurs sont affichées.
+Choose a PNG, JPEG or WebP for this history entry. Image files stay unchanged.	Choisissez un PNG, JPEG ou WebP pour cette entrée. Les fichiers image restent intacts.
+Relink history entry to a PNG, JPEG or WebP image	Relier l'entrée à une image PNG, JPEG ou WebP
+Relinking image…	Liaison de l'image…
+Relink canceled. History unchanged.	Liaison annulée. La bibliothèque reste inchangée.
+Select exactly one PNG, JPEG or WebP image. History unchanged.	Sélectionnez exactement une image PNG, JPEG ou WebP. La bibliothèque reste inchangée.
+Image relinked. Image files unchanged.	Image reliée. Les fichiers image restent intacts.
+Could not relink image: {}	Impossible de relier l'image : {}
+Stopping export… Completed copies are kept.	Arrêt de l'exportation… Les copies terminées sont conservées.
+Exporting {} selected images…	Exportation de {} images sélectionnées…
+Exported {} · Failed {} · Not exported {}. Originals kept.	Exportées {} · Échouées {} · Non exportées {}. Les originaux sont conservés.
+Could not export selected images: {}	Impossible d'exporter les images sélectionnées : {}
+Export selected images to a folder (existing files are kept)	Exporter les images sélectionnées dans un dossier (les fichiers existants sont conservés)
+Export canceled before copying. No files exported.	Exportation annulée avant la copie. Aucun fichier exporté.
+Export canceled. No files exported.	Exportation annulée. Aucun fichier exporté.
+Choose one export folder. No files exported.	Choisissez un dossier d'exportation. Aucun fichier exporté.
+Export folder selection failed: {}	Échec de la sélection du dossier d'exportation : {}
+Destination: {}	Destination : {}
+Remembered	Mémorisé
+Manual upload	Envoi manuel
+Session only	Cette session uniquement
+Remember to persist as current	« Mémoriser » la conserve comme actuelle
+Remember to persist	« Mémoriser » la conserve
+Named {}	Nommée {}
+Applied for {}	Appliquée pour {}
+Named destinations unavailable: {}	Destinations enregistrées indisponibles : {}
+Could not restore destination: {}	Impossible de restaurer la destination : {}
+Remembered destination removed	Destination mémorisée retirée
+Uploads disabled for this session	Envois désactivés pour cette session
+Could not remove remembered destination: {}	Impossible de retirer la destination mémorisée : {}
+Destination remains session only	La destination reste limitée à cette session
+Could not remember it: {}	Impossible de la mémoriser : {}
+Saving named destination…	Enregistrement de la destination…
+Named destination saved	Destination enregistrée
+{} saved names	{} noms enregistrés
+current destination unchanged	destination actuelle inchangée
+current destination cleared	destination actuelle effacée
+current destination {}	destination actuelle {}
+session destination unchanged	destination de session inchangée
+Named destinations unchanged: {}	Destinations enregistrées inchangées : {}
+Saving per-task destination…	Enregistrement de la destination par tâche…
+Per-task destination saved	Destination par tâche enregistrée
+Capture applies it to this session and never starts an upload	La capture l'applique à cette session sans jamais lancer d'envoi
+Per-task destination unchanged: {}	Destination par tâche inchangée : {}
+Saving per-task output…	Enregistrement de la sortie par tâche…
+Per-task output saved	Sortie par tâche enregistrée
+Capture uses it without changing Capture output	La capture l'utilise sans modifier la sortie générale
+Per-task output unchanged: {}	Sortie par tâche inchangée : {}
+Setting not saved: {}	Paramètre non enregistré : {}
+Setting saved	Paramètre enregistré
+Saving metadata policy…	Enregistrement de la règle de métadonnées…
+Uploads decode saved images to metadata-free PNG. Original files stay unchanged.	Les envois convertissent les images enregistrées en PNG sans métadonnées. Les originaux restent intacts.
+Uploads send stored image bytes with their actual format, including existing metadata.	Les envois transmettent les images telles quelles dans leur format d'origine, métadonnées comprises.
+Metadata policy unchanged: {}	Règle de métadonnées inchangée : {}
+Removing named destination {}…	Retrait de la destination {}…
+Named destination {} removed	Destination {} retirée
+Choose a destination backup file…	Choisissez un fichier de sauvegarde des destinations…
+Destinations unchanged	Destinations inchangées
+Destinations unchanged: {}	Destinations inchangées : {}
+Configuration export canceled	Exportation de la configuration annulée
+Configuration import canceled	Importation de la configuration annulée
+Configuration import failed: {}	Échec de l'importation de la configuration : {}
+Configuration exported	Configuration exportée
+Configuration imported	Configuration importée
+secrets were not written	les secrets n'ont pas été écrits
+secrets were not imported	les secrets n'ont pas été importés
+Choose a destination backup (JSON, no secrets)	Choisissez une sauvegarde des destinations (JSON, sans secrets)
+Import destination backup (JSON, no secrets)	Importer une sauvegarde des destinations (JSON, sans secrets)
+Could not import destinations: {}	Impossible d'importer les destinations : {}
+Checking destination settings…	Vérification des paramètres de destination…
+Destination unchanged	Destination inchangée
+Destination unchanged: {}	Destination inchangée : {}
+Saving Windows credential…	Enregistrement de l'identifiant Windows…
+Credential saved for {}	Identifiant enregistré pour {}
+Session destination updated	Destination de session mise à jour
+secret stays in Credential Manager	le secret reste dans le Gestionnaire d'identification
+Credential unchanged: {}	Identifiant inchangé : {}
+Removing Windows credential…	Suppression de l'identifiant Windows…
+Credential removed for {}	Identifiant supprimé pour {}
+Session destination is anonymous	La destination de session est anonyme
+Choose an upload destination configuration (JSON)	Choisissez une configuration de destination d'envoi (JSON)
+Load HTTP upload destination (JSON, no credentials)	Charger une destination d'envoi HTTP (JSON, sans identifiants)
+Destination selection canceled	Sélection de destination annulée
+Destination selection failed: {}	Échec de la sélection de destination : {}
+Uploads disabled: {}	Envois désactivés : {}
+Choose a ShareX custom uploader (.sxcu, no secrets)	Choisissez un profil personnalisé ShareX (.sxcu, sans secrets)
+Import ShareX custom uploader (.sxcu, no secrets)	Importer un profil personnalisé ShareX (.sxcu, sans secrets)
+ShareX import canceled	Importation ShareX annulée
+ShareX import failed: {}	Échec de l'importation ShareX : {}
+ShareX profile	Profil ShareX
+Choose a ShareX custom uploader file…	Choisissez un fichier de profil ShareX…
+ShareX export dialog failed: {}	Échec de la boîte d'exportation ShareX : {}
+ShareX export canceled	Exportation ShareX annulée
+ShareX export needs a destination	L'exportation ShareX nécessite une destination
+ShareX profile exported	Profil ShareX exporté
+credential reference omitted	référence d'identifiant omise
+Upload history storage unavailable	Stockage de l'historique des envois indisponible
+Loading upload history…	Chargement de l'historique des envois…
+No successful uploads yet	Aucun envoi réussi pour l'instant
+Successful uploads	Envois réussis
+Removing entries does not delete remote files	Retirer des entrées ne supprime pas les fichiers distants
+Could not load upload history: {}	Impossible de charger l'historique des envois : {}
+Could not remove entry: {}	Impossible de retirer l'entrée : {}
+No screenshot since the app started	Aucune capture depuis le démarrage de l'application
+Uploading {} via {} to {}…	Envoi de {} via {} vers {}…
+Uploading {} without metadata via {} to {}…	Envoi de {} sans métadonnées via {} vers {}…
+PNG data prepared	Données PNG prêtes
+Data prepared	Données prêtes
+Awaiting server response	Attente de la réponse du serveur
+Upload request: {} / {} PNG bytes	Envoyé : {} / {} octets PNG
+Upload request: {} / {} bytes	Envoyé : {} / {} octets
+Uploaded {} · {}	Envoyé {} · {}
+Uploaded {}	Envoyé {}
+History not saved: {}	Historique non enregistré : {}
+No upload link: {}	Aucun lien d'envoi : {}
+Upload one file to the current destination	Envoyer un fichier vers la destination actuelle
+No file chosen. Nothing uploaded.	Aucun fichier choisi. Rien n'a été envoyé.
+Testing destination via {} to {}…	Test de la destination via {} vers {}…
+Destination responded	La destination a répondu
+the server may keep this 1×1 test image	le serveur peut conserver cette image de test 1×1
+Clipboard unchanged	Presse-papiers inchangé
+Canceling test… The server may already have received the file.	Annulation du test… Le serveur a peut-être déjà reçu le fichier.
+Canceling upload… The server may already have received the file.	Annulation de l'envoi… Le serveur a peut-être déjà reçu le fichier.
+Image not saved: enter positive whole-pixel export width and height.	Image non enregistrée : saisissez une largeur et une hauteur positives en pixels entiers.
+Image not saved: enter a positive whole-pixel export {}.	Image non enregistrée : saisissez une valeur positive en pixels entiers ({}).
+width	largeur
+height	hauteur
+Image not saved: {}	Image non enregistrée : {}
+{} unsaved screenshot(s): PNG at Original size retries all in the chosen folder; other formats export the latest only.	{} capture(s) non enregistrée(s) : PNG en taille d'origine réessaie toutes dans le dossier choisi ; les autres formats exportent uniquement la dernière.
+Save dialog failed: {}	Échec de la boîte d'enregistrement : {}
+The file already exists. Choose a new name; existing files are never overwritten.	Ce fichier existe déjà. Choisissez un nouveau nom ; les fichiers existants ne sont jamais écrasés.
+{} saved: {}	{} enregistré : {}
+Exported a copy; current image and library unchanged	Copie exportée ; image actuelle et bibliothèque inchangées
+Size {}	Taille {}
+PNG saved, but history was not updated: {}	PNG enregistré, mais la bibliothèque n'a pas été mise à jour : {}
+History update failed	Échec de la mise à jour de la bibliothèque
+Choose one display or window for Copy only or Annotate first.	Choisissez un seul écran ou une fenêtre pour Copier uniquement ou Annoter d'abord.
+Save rejected: capture group exceeds the 32-image or 256 MiB source limit.	Enregistrement refusé : le groupe dépasse la limite de 32 images ou 256 Mio.
+Save: pending clipboard completion	Enregistrement : en attente de la copie
+Saving image…	Enregistrement de l'image…
+Clipboard: copying…	Presse-papiers : copie…
+Clipboard: {}×{} copied	Presse-papiers : {}×{} copié
+Clipboard failed: {}	Échec du presse-papiers : {}
+History storage is unavailable; image was not saved	La bibliothèque est indisponible ; l'image n'a pas été enregistrée
+Save: {} image(s) saved	Enregistrement : {} image(s) enregistrée(s)
+Save failed: {} · {}/{} image(s) saved; {} unsaved screenshot(s) kept in memory. Save as PNG at Original size retries all.	Échec de l'enregistrement : {} · {}/{} image(s) enregistrée(s) ; {} capture(s) non enregistrée(s) gardée(s) en mémoire. Enregistrer en PNG à la taille d'origine réessaie toutes.
+Image saved, but history was not updated: {}	Image enregistrée, mais la bibliothèque n'a pas été mise à jour : {}
+selection prepared	sélection prête
+no capture produced	aucune capture produite
+capture failed: {}	échec de la capture : {}
+Capture stopped: could not hide the previous overlay	Capture arrêtée : impossible de masquer la superposition précédente
+capturing {} job(s)…	capture de {} tâche(s)…
+could not hide control window: {}	impossible de masquer la fenêtre principale : {}
+Link ready	Lien prêt
+Link ready but not copied: {}	Lien prêt, mais non copié : {}
+selection canceled: overlay geometry changed	sélection annulée : la disposition des écrans a changé
+Choose an area of at least 64 × 64 pixels	Choisissez une zone d'au moins 64 × 64 pixels
+Choose an area of at most 4096 × 2304 pixels	Choisissez une zone d'au plus 4096 × 2304 pixels
+The recording ended unexpectedly	L'enregistrement s'est arrêté de façon inattendue
+A file with this name already exists	Un fichier portant ce nom existe déjà
+The GIF ended unexpectedly	Le GIF s'est arrêté de façon inattendue
+The GIF could not be written	Impossible d'écrire le GIF
+Windows has no video support here. On N editions install the Media Feature Pack	Windows ne prend pas en charge la vidéo ici. Sur les éditions N, installez le Media Feature Pack
+The recorded area changed	La zone enregistrée a changé
+The video has no length	La vidéo n'a aucune durée
+The video picture is incomplete	L'image de la vidéo est incomplète
+The file has changed since it was recorded	Le fichier a changé depuis son enregistrement
+This part has no picture	Cet extrait n'a aucune image
+Choose a part of at least 0.1 seconds	Choisissez un extrait d'au moins 0,1 seconde
+Enter only the server name, for example files.example.com	Saisissez uniquement le nom du serveur, par exemple files.example.com
+The folder must start with /	Le dossier doit commencer par /
+The public address must start with https:// and end with /	L'adresse publique doit commencer par https:// et finir par /
+The cloud takes files of up to 64 MiB	Le cloud accepte les fichiers jusqu'à 64 Mio
+The cloud returned a link to another server	Le cloud a renvoyé un lien vers un autre serveur
+The cloud login is missing or has expired. Add it again under Login.	La connexion au cloud est absente ou expirée. Ajoutez-la à nouveau sous Connexion.
+The cloud answer is too long	La réponse du cloud est trop longue
+The proxy address is too long	L'adresse du proxy est trop longue
+Enter an HTTP proxy like proxy.example:8080	Saisissez un proxy HTTP tel que proxy.example:8080
+A proxy with a password is not supported	Un proxy avec mot de passe n'est pas pris en charge
+Enter only the name and port of the proxy	Saisissez uniquement le nom et le port du proxy
+No microphone is available. Check it in the Windows sound and privacy settings	Aucun microphone disponible. Vérifiez dans les paramètres de son et de confidentialité de Windows
+The sound of this computer cannot be recorded	Le son de cet ordinateur ne peut pas être enregistré
+The camera did not start	La caméra n'a pas démarré
+Windows has no camera support here	Windows ne prend pas en charge la caméra ici
+The camera stopped	La caméra s'est arrêtée
+The update is not signed by this project	La mise à jour n'est pas signée par ce projet
+This update needs a newer version of the app	Cette mise à jour nécessite une version plus récente de l'application
+This release has no download for your system	Cette version n'a pas de téléchargement pour votre système
+Please download the new version from the release page	Veuillez télécharger la nouvelle version depuis la page des versions
+This copy was installed as a package and is updated there	Cette copie a été installée comme paquet et se met à jour via celui-ci
+GitHub did not answer in time	GitHub n'a pas répondu à temps
+GitHub could not be reached	Impossible de joindre GitHub
+GitHub is limiting requests, please try again later	GitHub limite les requêtes, veuillez réessayer plus tard
+GitHub answered with status {}	GitHub a répondu avec le statut {}
+GitHub sent an unexpected answer	GitHub a envoyé une réponse inattendue
+The update does not match its release	La mise à jour ne correspond pas à sa version
+Download canceled	Téléchargement annulé
+The download is larger than announced	Le téléchargement est plus grand qu'annoncé
+The download is damaged; please try again	Le téléchargement est endommagé ; veuillez réessayer
+The download changed; please download it again	Le téléchargement a changé ; veuillez le retélécharger
+The save folder must be an absolute path	Le dossier d'enregistrement doit être un chemin absolu
+Capture delay must be between 1 and 60 seconds	Le délai de capture doit être compris entre 1 et 60 secondes
+JPEG quality must be between 1 and 100	La qualité JPEG doit être comprise entre 1 et 100
+The selected save folder does not exist	Le dossier d'enregistrement choisi n'existe pas
+Dropped image is missing or exceeds 32 MiB.	L'image déposée est introuvable ou dépasse 32 Mio.
+{} capture in {} second… {}	Capture de {} dans {} seconde… {}
+{} capture in {} seconds… {}	Capture de {} dans {} secondes… {}
+Exported {} · Failed {} · Not exported {}. Originals kept. Explicit lossy conversion applied.	Exportées {} · Échouées {} · Non exportées {}. Les originaux sont conservés. Conversion avec perte appliquée.
+Exported {} · Failed {} · Not exported {}. Originals kept. Explicit lossless conversion applied.	Exportées {} · Échouées {} · Non exportées {}. Les originaux sont conservés. Conversion sans perte appliquée.
+Shortcut cleanup failed: {}; active status is listed below, restart to retry cleanup	Échec du nettoyage des anciens raccourcis : {} ; l'état actif figure ci-dessous, redémarrez pour réessayer
+shortcut cleanup failed: {}. Active bindings are listed below; restart to retry cleanup.	échec du nettoyage des anciens raccourcis : {}. Les raccourcis actifs figurent ci-dessous ; redémarrez pour réessayer.
+Could not detach UI: {}	Impossible de détacher l'interface : {}
+Editor cleanup failed: {}	Échec du nettoyage de l'éditeur : {}
+Clipboard state is unavailable	L'état du presse-papiers est indisponible
+clipboard unavailable	presse-papiers indisponible
+The path cannot be represented as Unicode text	Le chemin ne peut pas être représenté en texte Unicode
+Only local file URLs can open images	Seules les URL de fichiers locaux peuvent ouvrir des images
+Working…	Traitement…
+Recording paused	Enregistrement en pause
+Cut	Couper
+Paste	Coller
+Clear text	Effacer le texte
+Show password	Afficher le mot de passe
+Hide password	Masquer le mot de passe
+Search…	Rechercher…
+No matching settings	Aucun paramètre correspondant
+Try a different keyword.	Essayez un autre mot-clé.
+Minimize	Réduire
+Maximize	Agrandir
+Restore	Restaurer
+Theme	Thème
+Own themes	Thèmes personnalisés
+Start with the colors of the chosen theme and change them. A theme is a small JSON file you can share.	Partez des couleurs du thème choisi et modifiez-les. Un thème est un petit fichier JSON que vous pouvez partager.
+New…	Nouveau…
+Edit…	Modifier…
+My theme	Mon thème
+New theme	Nouveau thème
+Edit theme	Modifier le thème
+Really delete?	Supprimer vraiment ?
+Panels	Panneaux
+Title bar	Barre de titre
+Lines	Lignes
+Quiet text	Texte discret
+Accent	Accentuation
+Click a color, then choose it above or type a code like #1e1e2e. Text that would be hard to read is adjusted.	Cliquez sur une couleur, puis choisissez-la ci-dessus ou saisissez un code tel que #1e1e2e. Le texte peu lisible est ajusté.
+Choose a color	Choisir une couleur
+Choose: {}	Choisir : {}
+Hue	Teinte
+Saturation and brightness	Saturation et luminosité
+Settings are being saved. Try again in a moment.	Les paramètres sont en cours d'enregistrement. Réessayez dans un instant.
+Import theme (JSON)	Importer un thème (JSON)
+Theme exported · {}	Thème exporté · {}
+Theme not exported: {}	Thème non exporté : {}
+Theme not imported: {}	Thème non importé : {}
+Give the theme a name of at most 40 characters	Donnez au thème un nom d'au plus 40 caractères
+At most 32 own themes can be saved	32 thèmes personnalisés maximum peuvent être enregistrés
+The theme file is too large	Le fichier de thème est trop volumineux
+The theme must be a regular file	Le thème doit être un fichier ordinaire
+This is not a theme for Shotlet: {}	Ce n'est pas un thème pour Shotlet : {}
+This theme needs a newer version of Shotlet	Ce thème nécessite une version plus récente de Shotlet
+Unknown color: {}	Couleur inconnue : {}
+The color {} is missing	La couleur {} est manquante
+own themes	thèmes personnalisés
+color	couleur
+light	clair
+Delete	Supprimer
+Error	Erreur
+Warning	Avertissement
+Success	Succès
+Name	Nom
+Undo	Annuler
+More	Plus
+New tag	Nouvelle étiquette
++ Tag	+ Étiquette
+Remove tag {}	Retirer l'étiquette {}
+Screenshot	Capture
+Today	Aujourd'hui
+Yesterday	Hier
+Monday	Lundi
+Tuesday	Mardi
+Wednesday	Mercredi
+Thursday	Jeudi
+Friday	Vendredi
+Saturday	Samedi
+Sunday	Dimanche
+Unknown date	Date inconnue
+Select the newest 20	Sélectionner les 20 plus récentes
+The newest {} are shown. Search finds older images.	Les {} plus récentes sont affichées. La recherche trouve les images plus anciennes.
+Removed from the library. The file stays.	Retirée de la bibliothèque. Le fichier est conservé.
+Removed {} images from the library. The files stay.	{} images retirées de la bibliothèque. Les fichiers sont conservés.
+Restored {} history entries	{} entrées restaurées
+Restored {} of {} history entries	{} entrées sur {} restaurées
+Could not restore entries: {}	Impossible de restaurer les entrées : {}
+Own color	Couleur personnalisée
+Open in browser	Ouvrir dans le navigateur
+The destination is selected when that command starts. This alone does not upload anything.	La destination est sélectionnée au lancement de cette commande. Cela seul n'envoie rien.
+After this capture	Après cette capture
+Choose one of the ways to capture above. You can also drop an image here.	Choisissez un mode de capture ci-dessus. Vous pouvez aussi déposer une image ici.
+Copy text	Copier le texte
+Delay, last region, exact pixels, GIF…	Délai, dernière zone, pixels exacts, GIF…
+Display	Écran
+Edit first	Modifier d'abord
+Every new capture is uploaded	Chaque nouvelle capture est envoyée
+More capture settings	Plus de paramètres de capture
+More dark and light themes, and your own.	Plus de thèmes sombres et clairs, et les vôtres.
+More tools	Plus d'outils
+More ways to capture	Autres modes de capture
+Nothing uploads on its own	Rien n'est envoyé automatiquement
+Open the editor first. You copy or save from there.	Ouvrez d'abord l'éditeur. Vous copiez ou enregistrez depuis celui-ci.
+Pin to screen	Épingler à l'écran
+Right-click for more options	Clic droit pour plus d'options
+Save every screenshot from now on	Enregistrer chaque capture dorénavant
+Scrolling	Défilement
+Sharing	Partage
+This image is only in memory. The next screenshot replaces it.	Cette image est uniquement en mémoire. La prochaine capture la remplacera.
+Video	Vidéo
+Window	Fenêtre
+Language and start	Langue et démarrage
+Advanced	Avancé
+Folder and names	Dossier et noms
+Destinations	Destinations
+Command	Commande
+Shortcut	Raccourci
+Result	Résultat
+troubleshooting	dépannage
+Version	Version
+Could not release {}: {}	Impossible de libérer {} : {}
+Shortcuts are paused	Les raccourcis sont en pause
+Shortcuts are active again	Les raccourcis sont de nouveau actifs
+Shortcuts could not be changed: {}	Impossible de modifier les raccourcis : {}
+Pause shortcuts	Mettre les raccourcis en pause
+Resume shortcuts	Reprendre les raccourcis
+Pause shortcuts (again to resume)	Mettre les raccourcis en pause (à nouveau pour reprendre)
+Saved region	Zone enregistrée
+Series of screenshots	Série de captures
+Series of screenshots…	Série de captures…
+Series of screenshots (again to stop)	Série de captures (à nouveau pour arrêter)
+A series takes 1–1000 screenshots, one every 1–3600 seconds	Une série prend de 1 à 1000 captures, une toutes les 1 à 3600 secondes
+Drag an area or click a window for a series of screenshots · Esc cancels	Tracez une zone ou cliquez sur une fenêtre pour une série de captures · Esc annule
+Not enough graphics memory for the mouse pointer	Mémoire graphique insuffisante pour le pointeur de souris
+Select a region before repeating it. It is forgotten when the displays change.	Sélectionnez d'abord une zone avant de la répéter. Elle est oubliée si les écrans changent.
+Smaller text · Shift changes it by one pixel	Texte plus petit · Shift modifie d'un pixel
+Larger text · Shift changes it by one pixel	Texte plus grand · Shift modifie d'un pixel
+The saved region of this shortcut no longer exists. Choose another one in the settings.	La zone enregistrée de ce raccourci n'existe plus. Choisissez-en une autre dans les paramètres.
+“{}” does not fit on this display	« {} » ne tient pas sur cet écran
+Create QR code…	Créer un code QR…
+Combine side by side	Combiner côte à côte
+Combine one below the other	Combiner l'une sous l'autre
+Ask what to do	Demander quoi faire
+Opens a menu at the mouse pointer: edit, pin, upload, copy text, own programs and more.	Ouvre un menu au pointeur : modifier, épingler, envoyer, copier le texte, programmes personnalisés et plus.
+Keeps every new screenshot above the other windows until you close it.	Garde chaque nouvelle capture au-dessus des autres fenêtres jusqu'à sa fermeture.
+Opens the folder with the saved file selected.	Ouvre le dossier avec le fichier enregistré sélectionné.
+Play a sound	Jouer un son
+After a capture and after an upload, even if sounds are off in Windows.	Après une capture et après un envoi, même si les sons Windows sont désactivés.
+Windows without title bar	Fenêtres sans barre de titre
+Captures only the content of a window. For the active window and a window from the list.	Capture uniquement le contenu d'une fenêtre. Pour la fenêtre active et une fenêtre de la liste.
+Shadow around windows	Ombre autour des fenêtres
+Adds a soft shadow on a transparent background to a captured window.	Ajoute une ombre douce sur fond transparent à une fenêtre capturée.
+Time between two screenshots of the chosen area.	Intervalle entre deux captures de la zone choisie.
+1 second	1 seconde
+Ends earlier when you stop it. All of them are saved.	S'arrête plus tôt si vous l'arrêtez. Toutes les captures sont enregistrées.
+{} screenshots	{} captures
+{} of {} screenshots	{} sur {} captures
+1 screenshot saved	1 capture enregistrée
+{} screenshots saved	{} captures enregistrées
+Series not started	Série non démarrée
+Series is running…	Série en cours…
+Series finished	Série terminée
+Series ended early	Série terminée plus tôt
+The displays changed	Les écrans ont changé
+Camera position	Position de la caméra
+Corner of the recording that shows the camera.	Coin de l'enregistrement où la caméra apparaît.
+Shows your camera in a corner of the recording.	Affiche votre caméra dans un coin de l'enregistrement.
+Open the link	Ouvrir le lien
+Shows every finished upload in your browser.	Ouvre chaque envoi terminé dans votre navigateur.
+Highlight the mouse	Mettre en valeur la souris
+Marks the pointer with a yellow circle and every click with a red one. Needs the mouse pointer in the recording.	Entoure le pointeur d'un cercle jaune et chaque clic d'un cercle rouge. Nécessite le pointeur dans l'enregistrement.
+In the clipboard	Dans le presse-papiers
+What is copied in the end. Files and paths need a saved screenshot.	Ce qui est copié à la fin. Les fichiers et chemins nécessitent une capture enregistrée.
+The picture	L'image
+Text in the picture	Le texte de l'image
+The saved file	Le fichier enregistré
+The file path	Le chemin du fichier
+Own programs	Programmes personnalisés
+Get the saved screenshot. {file} in the arguments stands for it, otherwise it comes last.	Reçoivent la capture enregistrée. {file} dans les arguments la représente ; sinon elle est ajoutée à la fin.
+Add program…	Ajouter un programme…
+Choose a program	Choisir un programme
+Arguments for {}	Arguments pour {}
+Start every time	Lancer à chaque fois
+Remove {}	Retirer {}
+Open with {}	Ouvrir avec {}
+Choose the program file itself	Choisissez le fichier du programme lui-même
+The arguments are too long	Les arguments sont trop longs
+The file name cannot be passed on	Le nom de fichier ne peut pas être transmis
+This file name cannot be stored	Ce nom de fichier ne peut pas être enregistré
+The program could not be started	Impossible de démarrer le programme
+At most 8 programs can be added	8 programmes maximum peuvent être ajoutés
+Program not started	Programme non démarré
+The screenshot was not saved	La capture n'a pas été enregistrée
+Copy text from the picture	Copier le texte de l'image
+Copy the QR code content	Copier le contenu du code QR
+Copy the file	Copier le fichier
+Copy the file path	Copier le chemin du fichier
+Save a region under “Exact region and presets…” first.	Enregistrez d'abord une zone sous « Zone exacte et préréglages… ».
+Choose a saved region	Choisir une zone enregistrée
+QR code	Code QR
+Text or link	Texte ou lien
+The code appears while you type.	Le code apparaît pendant votre saisie.
+Create QR code	Créer un code QR
+Combined image	Image combinée
+Choose 2–16 images	Choisissez de 2 à 16 images
+Preparing the new image…	Préparation de la nouvelle image…
+New image prepared. Originals are kept.	Nouvelle image prête. Les originaux sont conservés.
+{} failed: {}	Échec de {} : {}
+Cloud drive	Stockage cloud
+Dropbox, S3 or FTP…	Dropbox, S3 ou FTP…
+Client ID of your app	ID client de votre application
+Client secret (if Google shows one)	Secret client (si Google en affiche un)
+Create a client of the type “Desktop app” in the Google Cloud console and turn on the Google Drive API there.	Créez un client de type « Desktop app » dans la console Google Cloud et activez-y l'API Google Drive.
+Register an app for personal and work accounts in Microsoft Entra, allow public client flows, and add this redirect address under “Mobile and desktop applications”:	Enregistrez une application pour comptes personnels et professionnels dans Microsoft Entra, autorisez les flux clients publics et ajoutez cette adresse de redirection sous « Mobile and desktop applications » :
+Create an app in the Dropbox App Console, allow public clients, files.content.write and sharing.write, and add this redirect address:	Créez une application dans la Dropbox App Console, autorisez les clients publics, files.content.write et sharing.write, puis ajoutez cette adresse de redirection :
+Everyone with the link can open an uploaded file. Shotlet only sees files it uploaded itself. Every file gets a random name.	Toute personne disposant du lien peut ouvrir un fichier envoyé. Shotlet ne voit que ses propres fichiers envoyés. Chaque fichier reçoit un nom aléatoire.
+Everyone with the link can open an uploaded file. Files go into the folder “Shotlet” and get a random name.	Toute personne disposant du lien peut ouvrir un fichier envoyé. Les fichiers vont dans le dossier « Shotlet » avec un nom aléatoire.
+Sign in with the browser…	Se connecter via le navigateur…
+Cancel sign-in	Annuler la connexion
+Open the registration page	Ouvrir la page d'inscription
+Waiting for the sign-in in your browser…	En attente de la connexion dans votre navigateur…
+The sign-in was canceled	La connexion a été annulée
+Enter the client ID of your registered app	Saisissez l'ID client de votre application enregistrée
+Invalid account of a cloud drive	Compte de stockage cloud invalide
+This login is too long for the credential store	Cette connexion est trop longue pour le coffre d'identifiants
+The login is missing. Set up the destination again.	La connexion est absente. Reconfigurez la destination.
+The stored login is not valid. Sign in again.	La connexion enregistrée n'est pas valide. Reconnectez-vous.
+The stored login is from another version. Sign in again.	La connexion enregistrée provient d'une autre version. Reconnectez-vous.
+The answer to the sign-in is not valid	La réponse de connexion n'est pas valide
+The client secret is not valid	Le secret client n'est pas valide
+The local address for the sign-in is in use	L'adresse locale de connexion est déjà utilisée
+{} did not accept this app. Check its client ID, redirect address and permissions	{} n'a pas accepté cette application. Vérifiez son ID client, son adresse de redirection et ses autorisations
+The sign-in returned no lasting login	La connexion n'a pas renvoyé d'accès permanent
+{} did not renew the login. If this happens again, set up the destination again	{} n'a pas renouvelé la connexion. Si cela se reproduit, reconfigurez la destination
+Cloud drives take files of up to 64 MiB here	Les stockages cloud acceptent ici les fichiers jusqu'à 64 Mio
+Upload canceled. The file may already be in your drive.	Envoi annulé. Le fichier se trouve peut-être déjà dans votre cloud.
+Google Drive named no address for the file	Google Drive n'a indiqué aucune adresse pour le fichier
+Google Drive named an address on another server	Google Drive a indiqué une adresse sur un autre serveur
+The file is in {}, but there is no link to it	Le fichier est dans {}, mais il n'y a aucun lien vers lui
+The answer does not name the file	La réponse n'indique pas le fichier
+The answer contains no link	La réponse ne contient aucun lien
+{} did not answer	{} n'a pas répondu
+{} no longer accepts the login. Try again or set up the destination again.	{} n'accepte plus cette connexion. Réessayez ou reconfigurez la destination.
+{} refused the request (HTTP {}){}	{} a refusé la requête (HTTP {}){}
+The answer of {} is not valid	La réponse de {} n'est pas valide
+The answer is too long	La réponse est trop longue
+Every	Toutes les
+Number	Nombre
+Upload source must be a file	La source d'envoi doit être un fichier
+This cloud drive is not available	Ce stockage cloud n'est pas disponible
+Sign out	Se déconnecter
+Signed out	Déconnecté
+Could not sign out: {}	Impossible de se déconnecter : {}
+Signing out removes the login from this computer. You can also withdraw the access on the website of the service.	La déconnexion supprime l'accès de cet ordinateur. Vous pouvez aussi révoquer l'accès sur le site du service.
+Resize…	Redimensionner…
+Convert…	Convertir…
+Split into parts…	Découper en parties…
+Watermark…	Filigrane…
+Resize	Redimensionner
+Convert	Convertir
+Split into parts	Découper en parties
+Watermark	Filigrane
+Change a copy	Modifier une copie
+Change copies	Modifier des copies
+Compare two images…	Comparer deux images…
+Compare two images	Comparer deux images
+Comparing…	Comparaison…
+Not compared: {}	Non comparé : {}
+First image	Première image
+Second image	Deuxième image
+Differences	Différences
+Differences failed: {}	Échec de la comparaison : {}
+No visible difference	Aucune différence visible
+Less than 0.01 % is different	Moins de 0,01 % de différence
+{} % is different	{} % de différence
+Different sizes: {} and {}	Tailles différentes : {} et {}
+Red marks what is different. Tiny differences from compression are left out.	Le rouge marque ce qui diffère. Les infimes écarts de compression sont ignorés.
+Percent	Pourcentage
+Quality (1–100)	Qualité (1–100)
+Quality must be 1–100.	La qualité doit être comprise entre 1 et 100.
+Columns	Colonnes
+Rows	Lignes
+Choose 1–64 parts	Choisissez de 1 à 64 parties
+Choose at least two parts	Choisissez au moins deux parties
+The image is too small for so many parts	L'image est trop petite pour autant de parties
+{} new images	{} nouvelles images
+{} images	{} images
+Transparent parts become white.	Les zones transparentes deviennent blanches.
+Enter a size greater than zero.	Saisissez une taille supérieure à zéro.
+Enter the text of the watermark.	Saisissez le texte du filigrane.
+Text of the watermark	Texte du filigrane
+Choose a picture for the watermark.	Choisissez une image pour le filigrane.
+Choose picture…	Choisir une image…
+Choose a PNG, JPEG or WebP image as watermark	Choisissez une image PNG, JPEG ou WebP comme filigrane
+Place	Position
+Opacity	Opacité
+Everywhere	Partout
+Top	Haut
+Left	Gauche
+Center	Centre
+Right	Droite
+Bottom	Bas
+No preview	Aucun aperçu
+Originals stay unchanged. New images go to the save folder.	Les originaux restent intacts. Les nouvelles images vont dans le dossier d'enregistrement.
+Save new images	Enregistrer les nouvelles images
+Making new images…	Création des nouvelles images…
+No new image was made.	Aucune nouvelle image n'a été créée.
+No new image was made. {}	Aucune nouvelle image n'a été créée. {}
+1 new image saved. The original is kept.	1 nouvelle image enregistrée. L'original est conservé.
+{} new images saved. Originals are kept.	{} nouvelles images enregistrées. Les originaux sont conservés.
+WebP (lossless)	WebP (sans perte)
+Format	Format
+Upload with Shotlet	Envoyer avec Shotlet
+Explorer	Explorer
+Explorer menu	Menu Explorer
+Not possible with the version from the Microsoft Store.	Impossible avec la version du Microsoft Store.
+Adds “Upload with Shotlet” to the right-click menu of files and folders. Windows 11 shows it under “Show more options”.	Ajoute « Envoyer avec Shotlet » au menu contextuel des fichiers et dossiers. Sous Windows 11, cela apparaît dans « Afficher plus d'options ».
+Explorer menu unchanged: {}	Menu Explorer inchangé : {}
+Files from the Explorer not taken: {}	Fichiers d'Explorer non pris : {}
+Too many files at once · Some were not uploaded	Trop de fichiers à la fois · Certains n'ont pas été envoyés
+Upload folder…	Envoyer un dossier…
+Upload a folder as one ZIP file	Envoyer un dossier en un seul fichier ZIP
+No folder chosen. Nothing uploaded.	Aucun dossier choisi. Rien n'a été envoyé.
+Packing {} for {}…	Compression de {} pour {}…
+The folder has no files	Le dossier ne contient aucun fichier
+The folder has more than 10000 files	Le dossier contient plus de 10000 fichiers
+The folder has more than 1 GiB	Le dossier dépasse 1 Gio
+The folder is larger than {} MiB as a ZIP	Le dossier dépasse {} Mio en ZIP
+The folder is nested too deeply	Le dossier est imbriqué trop profondément
+The folder has too many folders	Le dossier contient trop de sous-dossiers
+Format, folder and effects…	Format, dossier et effets…
+Format, folder and effects: {}	Format, dossier et effets : {}
+Own effects	Effets personnalisés
+No effects	Aucun effet
+Like every screenshot	Comme chaque capture
+Effects	Effets
+Choose…	Choisir…
+JPEG uses the quality from the settings.	JPEG utilise la qualité définie dans les paramètres.
+Background, frame, shadow and look.	Arrière-plan, cadre, ombre et style.
+Folder for this shortcut	Dossier pour ce raccourci
+This folder is watched. Choose another one.	Ce dossier est surveillé. Choisissez-en un autre.
+Pause for full screen programs	Mettre en pause en plein écran
+Games and videos get the keys while they fill a display. The shortcut that pauses keeps working.	Les jeux et vidéos reçoivent les touches tant qu'ils occupent tout un écran. Le raccourci de pause reste actif.
+Shortcuts are not paused by themselves: {}	Les raccourcis ne se mettent pas en pause seuls : {}
+Choose the complete path of a folder for a shortcut	Choisissez le chemin complet d'un dossier pour un raccourci
+Copy a part (K)	Copier une partie (K)
+Mouse pointer and emoji (G)	Pointeur et émoji (G)
+Smart eraser (J)	Gomme intelligente (J)
+Drag over the part to copy, then move it	Glissez sur la partie à copier, puis déplacez-la
+Choose one, then click where it goes	Choisissez-en un, puis cliquez où le placer
+Paint over something in the color where you start · use Redact for secrets	Peint avec la couleur du point de départ · utilisez Masquer pour les secrets
+Standard font	Police par défaut
+Search fonts…	Rechercher une police…
+No font has this name	Aucune police ne porte ce nom
+Font	Police
+Font: {}	Police : {}
+Choose the font	Choisir la police
+Could not load image: This computer has no colored picture of this emoji	Impossible de charger l'image : cet ordinateur n'a pas d'image en couleur pour cet émoji
+Drag the edges to adjust · Enter copies · Esc closes	Glissez les bords pour ajuster · Enter copie · Esc ferme
+Recognized text	Texte reconnu
+It is copied already. Correct it here and copy it again.	Il est déjà copié. Corrigez-le ici et copiez-le à nouveau.
+Copy and close	Copier et fermer
+Correct the text	Corriger le texte
+Also opens the copied text in a small window where you can change it.	Ouvre également le texte copié dans une petite fenêtre pour le modifier.
+Color format	Format de couleur
+F changes it while you pick a color.	F le change pendant le prélèvement d'une couleur.
+More transparent	Plus transparent
+Less transparent	Moins transparent
+Quality	Qualité
+Rectangle	Rectangle
+Circle	Cercle
+Normal	Normal
+High	Élevée
+Small file	Petit fichier
+Rounded corners	Coins arrondis
+Video format	Format vidéo
+Video quality	Qualité vidéo
+Camera shape	Forme de la caméra
+A circle shows the middle of the camera picture.	Un cercle affiche le centre de l'image de la caméra.
+High keeps more detail and makes larger files. Also used by Trim or convert.	Élevée conserve plus de détails et crée des fichiers plus volumineux. Également utilisé par Couper ou convertir.
+H.265 makes smaller files, but some programs and websites cannot play it.	H.265 crée des fichiers plus petits, mais certains programmes et sites ne peuvent pas le lire.
+This PC cannot record H.265.	Ce PC ne peut pas enregistrer en H.265.
+Checking what this PC can do…	Vérification des capacités de ce PC…
+H.265	H.265
+H.264	H.264
+H.264, because H.265 did not work	H.264, car H.265 n'a pas fonctionné

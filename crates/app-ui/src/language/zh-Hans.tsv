@@ -1,0 +1,1653 @@
+Drag areas, also across displays, or click windows · Esc cancels	拖动选择区域（可跨显示器）或点击窗口 · Esc 取消
+1 area · Enter takes it · Backspace removes it	已选 1 个区域 · Enter 确认 · Backspace 移除
+{} areas · Enter takes them · Backspace removes the last	已选 {} 个区域 · Enter 确认 · Backspace 移除最后一个
+Done	完成
+Preparing selection…	正在准备选区…
+Selection {}×{}	选区 {}×{}
+Selection failed: {}	选择失败：{}
+Use up to four lines and 512 UTF-8 bytes	最多使用四行，不超过 512 字节（UTF-8）
+Text is too tall. Use fewer lines or a smaller size.	文字过高，请减少行数或缩小字号。
+Text is too wide/tall or has no visible glyphs; shorten it or choose a smaller size	文字过大或没有可见字符，请缩短内容或缩小字号
+Text has no visible glyphs	文字没有可见字符
+Type a label; Shift+Enter adds a line	输入文字；Shift+Enter 换行
+Annotation text	标注文字
+Copied and saved	已复制并保存
+Copied	已复制
+Saved	已保存
+saved	已保存
+Not uploaded	未上传
+Set up a destination first	请先设置上传目标
+Set up a destination first.	请先设置上传目标。
+Several images were captured at once	一次截取了多张图片
+Upload	上传
+Screenshot ready	截图就绪
+Uploading…	正在上传…
+Uploaded	已上传
+Edit	编辑
+Pin	置顶
+Cancel	取消
+Copy link	复制链接
+Link copied	已复制链接
+Folder	文件夹
+Close	关闭
+Close one of the {} pinned images first	请先关闭 {} 张置顶图片中的一张
+Close a pinned image first; together they are too large	请先关闭一张置顶图片，总大小超出限制
+Not pinned: {}	未置顶：{}
+Not pinned	未置顶
+no window available	没有可用窗口
+the picture is incomplete	图片不完整
+Not copied	未复制
+Copy	复制
+Edit a copy	编辑副本
+New screenshot	新建截图
+Edit a copy — Shotlet	编辑副本 — Shotlet
+New screenshot — Shotlet	新建截图 — Shotlet
+Image transformation canceled	已取消图片变换
+Select an existing mark to duplicate.	请选择要创建副本的现有标记。
+The document already has 100 marks. Remove a mark before duplicating.	文档已有 100 个标记，请先删除一个再创建副本。
+Pen point limit reached. Remove a stroke before duplicating.	画笔点数已达上限，请先删除一笔再创建副本。
+Text export limit reached. Remove a label before duplicating.	文字导出数量已达上限，请先删除一个文字再创建副本。
+The selected mark is outside the image.	所选标记位于图片范围之外。
+Select (V)	选择 (V)
+Crop (C)	裁剪 (C)
+Rectangle (R)	矩形 (R)
+Ellipse (E)	椭圆 (E)
+Line (L)	直线 (L)
+Arrow (A)	箭头 (A)
+Pen (D)	画笔 (D)
+Text (T)	文字 (T)
+Number (N)	序号 (N)
+Highlight (H)	高亮 (H)
+Spotlight (S)	聚光灯 (S)
+Cut out a strip (O)	裁去条带 (O)
+Drag along what to leave out; the rest moves together when you finish	沿要裁去的部分拖动，完成后其余部分会自动拼接
+The strips cover the whole image. Remove one.	条带覆盖了整张图片，请移除一条。
+Speech balloon (U)	对话气泡 (U)
+Magnify (M)	放大镜 (M)
+Insert image (I)	插入图片 (I)
+Drag from what you explain to where the text goes	从说明的位置拖动到文字放置处
+Drag over the detail to enlarge	拖动框选要放大的细节
+Choose an image to insert	选择要插入的图片
+Enlarge 2 times	放大 2 倍
+Enlarge 3 times	放大 3 倍
+Enlarge 4 times	放大 4 倍
+Preparing image…	正在准备图片…
+Copy an image first, then paste it here.	请先复制一张图片，再粘贴到这里。
+Insert a PNG, JPEG or WebP image	插入 PNG、JPEG 或 WebP 图片
+Image memory limit reached. Remove all changes to insert more.	图片内存已达上限，请清除所有更改后再插入。
+Redact (X)	涂黑 (X)
+Pixelate (P)	马赛克 (P)
+Blur (B)	模糊 (B)
+The document already has 100 marks	文档已有 100 个标记
+Wait for the current preview preparation, then click again.	请等待当前预览准备完成，然后再点击。
+Number limit reached. Choose Restart at 1.	序号已达上限，请选择“从 1 重新开始”。
+Native text renderer is unavailable	系统文字渲染器不可用
+Text memory limit reached. Use shorter labels or Reset to clear this document.	文字内存已达上限，请缩短文字或重置文档。
+Selected label changed. Cancel and select it again.	所选文字已更改，请取消后重新选择。
+Text does not fit this image. Choose a smaller size or shorter text.	文字超出图片范围，请缩小字号或缩短文字。
+The document cannot accept another number	文档无法再添加序号
+The document mark or text export limit is reached. Remove a mark or use shorter text.	标记或文字导出已达上限，请删除一个标记或缩短文字。
+Continue on the other display · Esc cancels	在另一台显示器上继续 · Esc 取消
+Transforming image…	正在处理图片…
+The position of this display is unknown	此显示器的位置未知
+Not captured	未截取
+Scrolling… Move the mouse to stop, Esc cancels	正在滚动… 移动鼠标停止，Esc 取消
+Scrolled to the end	已滚动到底部
+Stopped	已停止
+Largest size reached	已达最大尺寸
+Ended early, the content changed	提前结束，内容发生了变化
+Scrolling capture	滚动截图
+No folder is chosen	未选择文件夹
+Not recorded	未录制
+Recording…	正在录制…
+History storage is unavailable	图片库存储不可用
+Video saved	视频已保存
+GIF saved	GIF 已保存
+Not added to the library: {}	未添加到图片库：{}
+Recording discarded	已丢弃录制
+Finishing…	正在完成…
+Finishing… {} %	正在完成… {} %
+Paused	已暂停
+Paused {} / {}	已暂停 {} / {}
+Starts in {}	{} 后开始
+Starting…	正在启动…
+Resume	继续
+Pause	暂停
+Discard	丢弃
+Stop	停止
+Text	文字
+QR code content	二维码内容
+Color	颜色
+Size	尺寸
+Pinned image	置顶图片
+Selection	选区
+Recording	录制
+Drag over the text to copy · Esc cancels	框选要复制的文字 · Esc 取消
+Drag around the QR code · Esc cancels	框选二维码 · Esc 取消
+Drag to measure in pixels · Esc cancels	拖动以测量像素 · Esc 取消
+Drag an area or click a window to pin it · Esc cancels	拖动选择区域或点击窗口将其置顶 · Esc 取消
+Drag over the part that scrolls. Move the mouse later to stop · Esc cancels	框选需要滚动的区域，稍后移动鼠标即可停止 · Esc 取消
+Drag an area or click a window to record a video · Esc cancels	拖动选择区域或点击窗口录制视频 · Esc 取消
+Drag an area or click a window to record a GIF · Esc cancels	拖动选择区域或点击窗口录制 GIF · Esc 取消
+Click to copy a color · Esc cancels	点击复制颜色 · Esc 取消
+{} · Click to copy · F changes the format · Esc cancels	{} · 点击复制 · 按 F 切换格式 · Esc 取消
+Esc cancels	Esc 取消
+This tool is not available here.	此工具在这里不可用。
+No pixel at this position.	此位置没有像素。
+{}: reading…	{}：正在读取…
+{}: nothing found. Clipboard unchanged.	{}：未找到内容，剪贴板未更改。
+{} copied	已复制 {}
+{} copied to clipboard	已将 {} 复制到剪贴板
+{} not copied	未复制 {}
+Screenshot format not read: {}	未读取截图格式：{}
+New screenshots are saved as {}	新截图将保存为 {}
+Screenshot format unchanged: {}	截图格式未更改：{}
+Start with the system unchanged: {}	开机启动未更改：{}
+Global shortcuts unavailable: {}	全局快捷键不可用：{}
+Tray unavailable: {}; Close quits	系统托盘不可用：{}；关闭窗口将退出应用
+Tray unavailable; Close quits	系统托盘不可用；关闭窗口将退出应用
+Tray unavailable: {}	系统托盘不可用：{}
+Tray icon active	托盘图标已激活
+Tray ready	托盘图标已就绪
+Saved shortcuts could not be applied: {}	无法应用已保存的快捷键：{}
+Saved shortcuts could not be applied: {}. Active: {}	无法应用已保存的快捷键：{}。当前生效：{}
+Finish or cancel editing before closing this window	请先完成或取消编辑，再关闭此窗口
+Quitting: waiting for active work to finish…	正在退出：等待当前任务完成…
+Quitting: waiting for active work…	正在退出：等待当前任务完成…
+Shortcuts unchanged: {}	快捷键未更改：{}
+Reserving shortcuts…	正在注册快捷键…
+Shortcut preferences saved; portal assignments are listed below	快捷键设置已保存；系统分配列表见下方
+Shortcuts saved and active	快捷键已保存并生效
+Shortcuts unchanged; settings were not saved: {}	快捷键未更改；设置未保存：{}
+Shortcut cleanup failed: {}. Settings saved: {}. Active status is listed below; restart to retry cleanup.	旧快捷键清理失败：{}。设置已保存：{}。当前状态见下方，重启后重试。
+Shortcut cleanup failed: {}. Settings saved: {}. Active bindings are listed below; restart to retry cleanup.	旧快捷键清理失败：{}。设置已保存：{}。当前绑定见下方，重启后重试。
+Rolling back shortcuts…	正在回滚快捷键…
+Saving shortcuts…	正在保存快捷键…
+Test image	测试图片
+Clipboard	剪贴板
+File	文件
+file	文件
+file path	文件路径
+Copy one file at a time	每次只能复制一个文件
+The clipboard has no file, picture or text	剪贴板中没有文件、图片或文字
+Folders are not watched: {}	未监控文件夹：{}
+{} is not watched: {}	未监控 {}：{}
+Many new files at once	一次出现过多新文件
+Some from a watched folder were left out	已跳过监控文件夹中的部分文件
+Too many new files	新文件过多
+Some were not uploaded	部分文件未上传
+Added {} from a watched folder	已从监控文件夹添加 {}
+Added {} from a watched folder · Skipped {}: {}	已从监控文件夹添加 {1} · 已跳过 {2}：{3}
+New files were not added: {}	未添加新文件：{}
+Choose a folder to watch	选择要监控的文件夹
+Your own screenshots are in the library already. Choose another folder.	你自己的截图已在图片库中，请选择其他文件夹。
+This folder name cannot be stored	无法保存此文件夹名称
+Default	默认
+Copy only	仅复制
+Save only	仅保存
+Save and copy	保存并复制
+Save and copy (default)	保存并复制（默认）
+Annotate first	先标注
+Enter X, Y, width and height as whole physical pixel values.	请输入整数物理像素值作为 X、Y、宽度和高度。
+A pixel value is too large.	像素值过大。
+The display or region exceeds the 256 MiB image limit.	显示器或区域超出 256 MiB 图片限制。
+Display geometry is unavailable. Refresh displays.	显示器尺寸信息不可用，请刷新显示器列表。
+The region must have a positive size and fit inside this display. Refresh displays if their geometry changed.	区域尺寸必须大于零且位于该显示器内。若显示器布局已更改，请刷新。
+username	用户名
+token or password	令牌或密码
+Host	主机
+Default names	默认名称
+Preset name	预设名称
+Images	图片
+Exporting images…	正在导出图片…
+Cancel export	取消导出
+Saving the recording… {} %	正在保存录制… {} %
+Search commands	搜索命令
+Find any command by name	按名称查找任意命令
+Report a bug	报告问题
+Report a bug on GitHub	在 GitHub 上报告问题
+Loading save folder…	正在加载保存文件夹…
+Exact region	精确区域
+Upload history	上传历史
+Settings	设置
+Red	红
+Orange	橙
+Yellow	黄
+Green	绿
+Blue	蓝
+White	白
+Black	黑
+Width {} px	宽度 {} px
+Opacity {}%	不透明度 {}%
+Text size {} px	字号 {} px
+Drawing limit reached. Remove marks to continue.	绘图已达上限，请删除部分标记后继续。
+Preparing text…	正在准备文字…
+Pixelate	马赛克
+Blur	模糊
+pixelate	马赛克
+blur	模糊
+Preparing {}…	正在准备{}…
+{} failed. Choose {} again to retry.	{1}失败，请重新选择{2}重试。
+100 marks reached. Remove one to add another.	已达 100 个标记，请删除一个后再添加。
+Drag to move, arrow keys nudge	拖动移动，方向键微调
+Click a mark to change it	点击标记进行修改
+Drag or click a window to save · Ctrl keeps it open	拖动或点击窗口以保存 · 按住 Ctrl 保持打开
+Drag or click a window to copy and save · Ctrl keeps it open	拖动或点击窗口以复制并保存 · 按住 Ctrl 保持打开
+Drag or click a window to copy · Ctrl keeps it open	拖动或点击窗口以复制 · 按住 Ctrl 保持打开
+Drag an area or click a window	拖动选择区域或点击窗口
+Drag the edges to adjust	拖动边缘调整大小
+Drag the area to keep · Shift for a square	拖动选择要保留的区域 · Shift 保持正方形
+Drag a rectangle · Shift for a square	拖动绘制矩形 · Shift 保持正方形
+Drag an ellipse · Shift for a circle	拖动绘制椭圆 · Shift 保持正圆
+Drag from start to end · Shift snaps to 45°	从起点拖到终点 · Shift 对齐 45°
+Draw freehand	自由绘制
+Click where the text should go	点击要放置文字的位置
+Click to place the next step	点击放置下一步序号
+Drag over what matters	拖动框选重点内容
+Drag an area to keep bright	拖动选择要保持高亮的区域
+Drag to cover with solid black	拖动以纯黑色遮盖
+Drag to pixelate · use Redact for secrets	拖动打马赛克 · 敏感信息请用“涂黑”
+Drag to blur · use Redact for secrets	拖动模糊处理 · 敏感信息请用“涂黑”
+Select area (C)	选择区域 (C)
+Undo (Ctrl+Z)	撤销 (Ctrl+Z)
+Redo (Ctrl+Y)	重做 (Ctrl+Y)
+Remove all changes	清除所有更改
+Move toolbar	移动工具栏
+Cancel (Esc)	取消 (Esc)
+Outline	描边
+Outline only	仅描边
+Filled	填充
+Filled shape	填充形状
+Bold	粗体
+Italic	斜体
+Limit reached	已达上限
+Next: {}	下一个：{}
+Restart at 1	从 1 重新开始
+Edit text	编辑文字
+Duplicate (Ctrl+D)	创建副本 (Ctrl+D)
+Bring forward	上移一层
+Send backward	下移一层
+Delete (Del)	删除 (Del)
+Select again	重新选择
+Full image	完整图片
+{} (before cropping or marking)	{}（裁剪或标注前）
+Rotate	旋转
+Flip horizontally	水平翻转
+Flip vertically	垂直翻转
+Zoom out	缩小
+Show actual size	显示实际大小
+Actual size	实际大小
+Zoom in	放大
+Fit to window	适合窗口
+Enter	Enter
+Copy without saving (Ctrl+C)	仅复制不保存 (Ctrl+C)
+Save without copying (Ctrl+S)	仅保存不复制 (Ctrl+S)
+Save	保存
+Upload (set up a destination first)	上传（请先设置目标）
+Apply	应用
+Region	区域
+Window…	窗口…
+Display…	显示器…
+Primary display	主显示器
+All displays	所有显示器
+Last region again	重截上次区域
+Exact region and presets…	精确区域与预设…
+Several areas…	多个区域…
+Region in {} s	{} 秒后截取区域
+Active window in {} s	{} 秒后截取当前窗口
+Active display in {} s	{} 秒后截取当前显示器
+Cancel countdown	取消倒计时
+Copy text from screen	识别屏幕文字
+Read QR code from screen	识别屏幕二维码
+Pick a color	取色
+Measure in pixels	像素测距
+Pin a region to the screen	将区域置顶到屏幕
+Record video	录制视频
+Record GIF	录制 GIF
+Open image in editor…	在编辑器中打开图片…
+Edit image from clipboard	编辑剪贴板中的图片
+Add images to library…	添加图片到图片库…
+Upload latest screenshot	上传最新截图
+Upload file…	上传文件…
+Upload clipboard	上传剪贴板
+Add destination…	添加上传目标…
+Import ShareX uploader…	导入 ShareX 上传器…
+Open screenshots folder	打开截图文件夹
+Check for updates	检查更新
+Quit Shotlet	退出 Shotlet
+Capture	截取
+Tools	工具
+App	应用
+Primary · 	主显示器 · 
+Displays	显示器
+Windows	窗口
+No matching command	没有匹配的命令
+Looking for windows and displays…	正在查找窗口和显示器…
+No window to show	没有可显示的窗口
+No display to show	没有可显示的显示器
+Search commands…	搜索命令…
+Which window?	选择哪个窗口？
+Which display?	选择哪台显示器？
+No preview: {}	无预览：{}
+Choose a longer part	请选择更长的片段
+A GIF can be at most {} seconds long	GIF 最长 {} 秒
+{} – {} · {} long	{} – {} · 时长 {}
+Reading…	正在读取…
+Start and end of the part to keep	要保留片段的起止时间
+Video (MP4)	视频 (MP4)
+Saved as a new file; the original stays unchanged	将保存为新文件，原文件保持不变
+This recording is not read yet. Try again in a moment.	此录制尚未读取完成，请稍后再试。
+Trim or convert	剪辑或转换
+Not saved: {}	未保存：{}
+Saved {} · {}	已保存 {} · {}
+Canceled	已取消
+Nothing was saved	未保存任何内容
+Open in default app	用默认应用打开
+Trim or convert…	剪辑或转换…
+Upload file	上传文件
+Copy SHA-256	复制 SHA-256
+Show in folder	在文件夹中显示
+Copy file	复制文件
+Copy file path	复制文件路径
+Remove from library	从图片库移除
+Copy image	复制图片
+Background and effects…	背景与效果…
+Upload image	上传图片
+Pin to the screen	置顶到屏幕
+Copy text from image	识别图片中的文字
+Read QR code	识别二维码
+Export a copy…	导出副本…
+Relink image…	重新关联图片…
+Tags saved	标签已保存
+Tags not saved: {}	标签未保存：{}
+Tags	标签
+Everything	全部
+Captures	截图
+Added images	已添加图片
+Recordings	视频与 GIF
+Search library	搜索图片库
+Show	显示
+Add	添加
+No matching images	没有匹配的图片
+No screenshots yet	还没有截图
+Try another word or show all images.	试试其他关键词，或显示全部图片。
+Latest screenshot	最新截图
+Not saved	未保存
+not saved	未保存
+No preview · click to retry	无预览 · 点击重试
+Select {}	选择 {}
+More actions	更多操作
+Upload failed	上传失败
+Select all	全选
+Newest	最新
+Older	更早
+{} selected	已选 {} 项
+Export…	导出…
+Clear	取消选择
+Set up upload	设置上传
+Open	打开
+Background and effects	背景与效果
+Save as…	另存为…
+Size for Save as	“另存为”尺寸
+Original size	原始尺寸
+Set width	指定宽度
+Set height	指定高度
+Exact size	精确尺寸
+Export height in pixels	导出高度（像素）
+Export width in pixels	导出宽度（像素）
+May change the proportions, never enlarges	可能会改变比例，不会放大
+Keeps proportions, never enlarges	保持比例，不会放大
+Waiting for the server…	正在等待服务器…
+Uploading {} %	正在上传 {} %
+More actions for this image	此图片的更多操作
+Text, QR code, file, export, remove…	文字、二维码、文件、导出、移除…
+Just now	刚刚
+{} min ago	{} 分钟前
+{} h ago	{} 小时前
+1 day ago	1 天前
+{} days ago	{} 天前
+1 week ago	1 周前
+{} weeks ago	{} 周前
+1 month ago	1 个月前
+{} months ago	{} 个月前
+1 year ago	1 年前
+{} years ago	{} 年前
+Copy and save	复制并保存
+Upload to	上传到
+Freeze the screen, pick an area or window, then annotate, copy or save	冻结屏幕，选择区域或窗口，然后标注、复制或保存
+Show the screenshots folder	显示截图文件夹
+After capture	截图后
+Copy to clipboard	复制到剪贴板
+Save to folder	保存到文件夹
+Open the editor first	先打开编辑器
+Not set up	未设置
+With delay	延时截取
+Wait for	等待
+{} seconds	{} 秒
+Record	录制
+General	常规
+Files	文件
+Shortcuts	快捷键
+Upload destinations	上传目标
+Dark	深色
+Oldschool	Oldschool
+Classic (default)	经典（默认）
+Language	语言
+Error details from the system may stay in English.	来自系统的错误详情可能仍为英文。
+Waits in the tray so the shortcuts work right away.	驻留在托盘中，以便随时响应快捷键。
+Switched off in Windows. Allow it there under Settings → Apps → Startup.	已在 Windows 中关闭，请在“设置 → 应用 → 启动”中开启。
+Installed: {}. The Microsoft Store updates this copy.	已安装：{}。此副本由 Microsoft Store 更新。
+Another entry with the same name exists. It was left untouched.	已存在同名启动项，未做更改。
+Checking…	正在检查…
+Not available in this build.	此版本不可用。
+Start with the system	开机自动启动
+Settings file	设置文件
+Without images, history, upload destinations or secrets.	不含图片、历史记录、上传目标和凭据。
+Import…	导入…
+Shortcuts stop working until the next start.	退出后快捷键将停用，直到下次启动。
+Quit	退出
+Delay	延时
+1–60 seconds for delayed captures, currently {}	延时截图 1–60 秒，当前为 {} 秒
+Capture delay in seconds, 1 to 60	截图延时（1 到 60 秒）
+Save folder	保存文件夹
+Change…	更改…
+File names	文件名
+One folder per month	按月分文件夹
+Normal names	常规名称
+For screenshots, videos and GIFs. A taken name gets a number: (2).	用于截图、视频和 GIF。重名时会自动编号：(2)。
+Names with a program	带程序名的名称
+Used instead when the program in the picture is known.	当画面中的程序已知时改用此格式。
+Same as above	同上
+Subfolder	子文件夹
+No subfolder	无子文件夹
+Sorts new files, for example {year}/{month}.	对新文件分类，例如 {year}/{month}。
+Insert	插入
+Example	示例
+Counter	计数器
+The next file with {counter} gets number {}.	下一个含 {counter} 的文件将编号为 {}。
+Start again at 1	重置为 1
+The counter starts at 1 again.	计数器将重新从 1 开始。
+Counter unchanged: {}	计数器未更改：{}
+Date	日期
+Time	时间
+Year	年
+Month	月
+Day	日
+Hour	时
+Minute	分
+Second	秒
+Millisecond	毫秒
+Program	程序
+Window title	窗口标题
+Width in pixels	宽度（像素）
+Height in pixels	高度（像素）
+Random characters	随机字符
+Random ID (cuid2)	随机 ID (cuid2)
+Name on the server	服务器上的文件名
+“Like the file” may reveal a window title. Cloud storage, S3 and FTP always get a random name.	“与文件相同”可能会暴露窗口标题。云盘、S3 和 FTP 始终使用随机名称。
+Always the same	始终相同
+Like the file	与文件相同
+Random	随机
+File names unchanged: {}	文件名未更改：{}
+These file names are already in use.	当前已在使用这些文件名设置。
+Saving the file names…	正在保存文件名…
+File names saved.	文件名已保存。
+Write a length as a number, for example {counter:4}	用数字指定长度，例如 {counter:4}
+{} can be {} to {} characters long	{1} 的长度可为 {2} 到 {3} 个字符
+Unknown placeholder {}	未知占位符 {}
+{} has no length	{} 没有长度参数
+These characters cannot be used in a name: < > : " / \ | ? *	名称中不能包含以下字符：< > : " / \ | ? *
+Placeholders are written as {date}	占位符写作 {date}
+A name pattern can have at most {} characters	命名格式最多 {} 个字符
+Leave out the file extension; it follows the chosen format	请省略扩展名，它会随所选格式自动添加
+Use at most {} folders inside each other	最多嵌套 {} 层文件夹
+Write folders like {year}/{month}, without a / at the start or end	文件夹格式如 {year}/{month}，开头和结尾不要加 /
+Counter and random characters only work in file names	计数器和随机字符仅可用于文件名
+“Save as” format	“另存为”格式
+Suggested format. Typing another extension overrides it.	建议格式；输入其他扩展名时会优先使用输入的格式。
+JPEG quality	JPEG 质量
+1–100, currently {}	1–100，当前为 {}
+JPEG quality (1–100)	JPEG 质量 (1–100)
+Upload right away	立即上传
+Sends every new capture to your destination. Set up a destination first.	将每次新截图发送到目标。请先设置上传目标。
+Sends every new capture to your destination without asking.	每次新截图都会直接发送到目标，不再询问。
+Copy the link	复制链接
+A finished upload puts its link in the clipboard.	上传完成后将链接复制到剪贴板。
+Show a message on the desktop	在桌面显示通知
+After a capture or upload, unless this window is in front.	截图或上传完成后显示，除非此窗口正在前台。
+Preview	预览
+The picture in the message. Click it to edit.	通知中的图片，点击即可编辑。
+Show for	显示时长
+Waits while the mouse is on the message or an upload is running.	鼠标悬停在通知上或正在上传时会保持显示。
+Until closed	直到关闭
+Position	位置
+Corner of the primary display.	主显示器的角落。
+Include the mouse pointer	包含鼠标指针
+Computer sound	系统声音
+Records what you hear. Videos only, a GIF has no sound.	录制你听到的声音。仅限视频，GIF 无声音。
+Microphone	麦克风
+Records your default microphone. Videos only.	录制默认麦克风。仅限视频。
+Camera	摄像头
+Mouse pointer	鼠标指针
+Smooth recording	高帧率录制
+Records 60 instead of 30 pictures per second, or 50 in a GIF. The file gets larger.	以 60 帧（而非 30 帧）每秒录制，GIF 为 50 帧。文件会更大。
+Not captured · Earlier screenshots are still being saved	未截取 · 之前的截图仍在保存中
+Not uploaded · Too many uploads are waiting	未上传 · 等待上传的任务过多
+The video could not be finished	无法完成视频保存
+Until stopped	直到手动停止
+1 minute	1 分钟
+{} minutes	{} 分钟
+Start and length	开始与时长
+A video ends after 60 minutes, a GIF after 60 seconds at the latest.	视频最长 60 分钟，GIF 最长 60 秒。
+Start	开始
+Start at once	立即开始
+Start after {} s	{} 秒后开始
+Length	时长
+Folders	文件夹
+New PNG, JPEG and WebP files appear in the library.	新的 PNG、JPEG 和 WebP 文件会自动出现在图片库中。
+Add folder…	添加文件夹…
+Not watched: {}	未监控：{}
+Remove	移除
+Stop watching {}	停止监控 {}
+Upload new files	上传新文件
+Sends every new picture, GIF and MP4 of these folders to the chosen destination.	将这些文件夹中每个新的图片、GIF 和 MP4 发送到所选上传目标。
+Frame every new screenshot	美化每张新截图
+Uses the background and effects below, also when you finish the tools.	应用下方的背景和效果，在工具完成后同样生效。
+Remember window and program	记住窗口和程序
+Lets you search for them in the library. Stays on this computer.	便于在图片库中搜索，仅保存在本机。
+Screenshot format	截图格式
+For screenshots saved automatically. JPEG uses the quality below.	用于自动保存的截图。JPEG 使用下方的质量设置。
+Automatic	自动
+Text language	文字识别语言
+Uses the languages of your system.	使用系统的语言设置。
+For copying text from the screen. Add languages in Windows Settings.	用于从屏幕识别并复制文字。可在 Windows 设置中添加语言。
+Remove metadata	移除元数据
+Saved images are sent as PNG without metadata. The file on disk stays unchanged.	已保存的图片将转为不含元数据的 PNG 发送，本地文件不变。
+Saved images are sent as they are, including embedded metadata.	已保存的图片将按原样发送，包含嵌入的元数据。
+Proxy	代理
+For HTTP uploads, S3 and updates. FTP and SFTP always connect directly.	用于 HTTP 上传、S3 和更新。FTP 和 SFTP 始终直连。
+Like the system	跟随系统
+None	无
+Own address	自定义地址
+Address of your proxy	代理地址
+Use address	使用地址
+Enter the address of your proxy first	请先输入代理地址
+Click a shortcut and press the new keys. They work while the app is in the background.	点击快捷键并按下新组合键。应用在后台时也能生效。
+After {}	“{}”之后
+Restore defaults	恢复默认
+Hide diagnostics	隐藏诊断
+Show diagnostics	显示诊断
+{} overlay window(s)	{} 个叠加窗口
+Open test overlay	打开测试叠加层
+Close overlays	关闭叠加层
+Appearance	外观
+Updates	更新
+After a capture	截图后
+Used for every screenshot, and by Enter in the tools. Hold Ctrl while releasing the mouse to annotate one.	应用于每张截图以及工具中按 Enter 时。松开鼠标时按住 Ctrl 可进入标注。
+Countdown	倒计时
+Desktop message	桌面通知
+Picture	画面
+For one image: More actions in the library, Background and effects.	仅用于单张图片：在图片库中点击“更多操作”→“背景与效果”。
+Screenshots	截图
+Watched folders	监控文件夹
+Videos and GIFs	视频与 GIF
+Uploads	上传
+System	系统
+Time to get ready after choosing the area.	选定区域后的准备时间。
+Taking a screenshot	截图时
+Sound	声音
+Formats	格式
+Library	图片库
+Add a destination	添加上传目标
+Every upload	每次上传
+For a host that asks for a token, an API key or a password.	用于需要令牌、API 密钥或密码的主机。
+Diagnostics	诊断
+State of the tray icon and the capture windows, and a test of them.	托盘图标与截图窗口的状态及相关测试。
+metadata	元数据
+language	语言
+nightly builds	每日构建版
+Shortcuts and results	快捷键与输出
+Current destination	当前目标
+Saved destinations	已保存目标
+Login	登录凭据
+Privacy	隐私
+Import and export	导入与导出
+Exported files never contain passwords or tokens.	导出的文件绝不包含密码或令牌。
+this shortcut	此快捷键
+Use a letter, digit, F1–F24 or Print Screen	请使用字母、数字、F1–F24 或 PrintScreen
+Use a letter, digit, F1–F24 or PrintScreen	请使用字母、数字、F1–F24 或 PrintScreen
+{} already belongs to {}	{1} 已被“{2}”使用
+Press keys…	请按键…
+Off	关闭
+Shortcut for {}: {}	{} 的快捷键：{}
+Turn off the shortcut for {}	关闭 {} 的快捷键
+Turn this shortcut off	关闭此快捷键
+What this shortcut does	此快捷键的操作
+Remove the extra shortcut for {}	移除 {} 的额外快捷键
+Add shortcut	添加快捷键
+Escape cancels, Backspace turns it off. If nothing happens, the system or another app already uses these keys.	Esc 取消，Backspace 关闭。若无响应，说明系统或其他应用已占用该按键。
+Active window	当前窗口
+Active display	当前显示器
+Two commands cannot use the same shortcut	两个命令不能使用相同的快捷键
+Shortcut is too long	快捷键过长
+Use Ctrl, Alt, Shift or Super before the key	请在按键前使用 Ctrl、Alt、Shift 或 Super
+Repeated shortcut modifier	快捷键修饰键重复
+Letters and digits need Ctrl, Alt or Super	字母和数字需要配合 Ctrl、Alt 或 Super 使用
+Read a QR code	识别二维码
+Measure	测距
+Pin a region	置顶区域
+Several areas	多个区域
+Record video (again to stop)	录制视频（再按停止）
+Record GIF (again to stop)	录制 GIF（再按停止）
+Open the app	打开应用
+Too many shortcuts	快捷键数量过多
+Small	小
+Medium	中
+Large	大
+Bottom right	右下角
+Bottom left	左下角
+Top right	右上角
+Top left	左上角
+Choose at most 8 folders to watch	最多可监控 8 个文件夹
+Pixels from the top-left corner of the display. Save up to 16 presets.	以显示器左上角为起点的像素坐标，最多保存 16 个预设。
+Width	宽度
+Height	高度
+Region X	区域 X
+Region Y	区域 Y
+Region width	区域宽度
+Region height	区域高度
+Region preset name	区域预设名称
+Capture exact region on {}	在 {} 上截取精确区域
+Save preset	保存预设
+Save region preset for {}	为 {} 保存区域预设
+{} · {} × {} at {}, {}	{1} · {2} × {3}，位置 {4}, {5}
+Use	使用
+Use region preset {}	使用区域预设 {}
+Remove region preset {}	移除区域预设 {}
+Use a preset name of 1–64 bytes without control characters	预设名称需为 1–64 字节且不含控制字符
+At most 16 region presets can be saved	最多保存 16 个区域预设
+Preset names must be unique	预设名称不能重复
+Public address of the files	文件的公开访问地址
+Endpoint	端点地址
+Bucket	存储桶
+Folder (optional)	文件夹（可选）
+Server region	服务器区域
+Access key ID	访问密钥 ID
+Secret access key	私有访问密钥
+Server	服务器
+Port	端口
+User name	用户名
+Password	密码
+Server key fingerprint	服务器密钥指纹
+Cloud address	云端地址
+Access token	访问令牌
+Works with Amazon S3, Cloudflare R2, MinIO and others. Every file gets a random name.	适用于 Amazon S3、Cloudflare R2、MinIO 等，每个文件都会使用随机名称。
+FTP sends your password and files unencrypted. Use FTPS if the server offers it.	FTP 会明文发送密码和文件，如服务器支持请使用 FTPS。
+Every file gets a random name.	每个文件都会使用随机名称。
+Links expire after the time your cloud allows. An expired token has to be entered again.	链接会在云端允许的时限后过期，过期的令牌需要重新输入。
+S3 storage	S3 存储
+FTP server	FTP 服务器
+Shotlet Cloud	Shotlet Cloud
+Connection	连接方式
+FTPS (encrypted)	FTPS（加密）
+SFTP (SSH)	SFTP (SSH)
+FTP (not encrypted)	FTP（未加密）
+Save destination	保存目标
+Saving destination…	正在保存目标…
+{} destination saved	已保存 {} 目标
+Not tested yet	尚未测试
+Destination not saved: {}	未保存目标：{}
+The original stays unchanged. Your choices are remembered.	原图保持不变，系统会记住你的设置。
+Save as new image	保存为新图片
+Background	背景
+Space	边距
+Round corners	圆角
+Shadow	阴影
+Border	边框
+Border color	边框颜色
+Look	风格
+The image has no name	此图片没有名称
+Image is kept in memory	图片保留在内存中
+Clipboard unchanged (Save only)	剪贴板未更改（仅保存）
+Clipboard unchanged (Upload)	剪贴板未更改（上传）
+Transparent	透明
+Ocean	海洋
+Sunset	日落
+Forest	森林
+Violet	紫罗兰
+Rose	玫瑰
+Gray	灰色
+Original	原图
+Grayscale	灰度
+Sepia	复古
+Inverted	反色
+Brighter	更亮
+Darker	更暗
+More contrast	更高对比度
+Stronger colors	更鲜艳
+Sharper	更锐利
+Version {} is available	发现新版本 {}
+This release has no description.	此版本没有更新说明。
+Update settings were not saved: {}	未保存更新设置：{}
+Looking for updates…	正在检查更新…
+You have the newest version	当前已是最新版本
+Downloading version {}… {} %	正在下载版本 {}… {} %
+Version {} is ready. Finish your current work first.	版本 {} 已就绪，请先完成当前工作。
+Version {} is ready	版本 {} 已就绪
+Restarting…	正在重启…
+Update failed: {}	更新失败：{}
+Open download page	打开下载页面
+Try again	重试
+Update now	立即更新
+Later	稍后
+Continue in the background	在后台继续
+Restart now	立即重启
+Updated	已更新
+Updated to version {}. Click to hide.	已更新至版本 {}，点击隐藏。
+Update to {} undone	已撤销更新至 {}
+Version {} did not work here, so the previous version was kept. Click to hide.	版本 {} 无法在此运行，已保留先前版本。点击隐藏。
+Update to {} postponed	已推迟更新至 {}
+Version {} could not be installed because its file was blocked or changed. The previous version was kept, please try again. Click to hide.	无法安装版本 {}，因为文件被阻止或已更改。已保留先前版本，请重试。点击隐藏。
+Update available	有可用更新
+Downloading update… {} %	正在下载更新… {} %
+Restart to update	重启以更新
+Update failed	更新失败
+Installed: {}. {}	已安装：{}。{}
+Installed: {}	已安装：{}
+Show update	查看更新
+Check now	立即检查
+Check automatically	自动检查
+Asks GitHub when the window first opens or after a capture, then at most once a day. Nothing is downloaded or installed without you.	首次打开窗口或截图后查询 GitHub，此后每天最多一次。未经你同意不会下载或安装任何内容。
+Check for updates automatically	自动检查更新
+Nightly builds	每日构建版
+Also offer the newest state of development, up to once a day. Nobody has tried these builds before you. After switching this off, you stay on the installed build until a newer regular version appears.	同时提供最新开发版本，每天最多一次。这些版本尚未经过他人测试。关闭后将停留在当前版本，直到有更新的正式版发布。
+Offer nightly builds	提供每日构建版
+Release page	发布页面
+{} link copied	已复制{}链接
+{} link copied to clipboard	已将{}链接复制到剪贴板
+Copy thumbnail link	复制缩略图链接
+Thumbnail	缩略图
+Copy deletion link	复制删除链接
+Deletion	删除
+Cancel test	取消测试
+Cancel upload	取消上传
+Dismiss	关闭
+Not set up. Enter the address of your image host, or import a ShareX uploader (.sxcu).	尚未设置。请输入图床地址，或导入 ShareX 上传器 (.sxcu)。
+Cancel setup	取消设置
+Set up another	设置其他目标
+Set up	设置
+Import ShareX…	导入 ShareX…
+Open profile…	打开配置…
+Send test image	发送测试图片
+Remember	记住
+Forget	忘记
+Give the current destination a name to switch between several.	为当前目标命名，以便在多个目标间切换。
+Cancel name	取消命名
+Save with a name…	命名并保存…
+This destination already has its login. Set it up again to change it.	此目标已有登录凭据，如需更改请重新设置。
+Logins are only available on Windows.	登录凭据存储仅在 Windows 上可用。
+Cancel login	取消登录
+Add login…	添加登录凭据…
+Remove login	移除登录凭据
+Windows Credential Manager entry: {}	Windows 凭据管理器条目：{}
+Copy entry name	复制条目名称
+Credential target copied (no token)	已复制凭据条目名（不含令牌）
+Export destinations…	导出目标…
+Import destinations…	导入目标…
+Export as ShareX…	导出为 ShareX…
+Upload address	上传地址
+Upload endpoint URL	上传端点 URL
+Send as	发送方式
+Form file (POST)	表单文件 (POST)
+Raw image (PUT)	原始图片 (PUT)
+Form field name	表单字段名
+Multipart file field	表单文件字段
+The server answers with	服务器响应格式
+The link as text	纯文本链接
+JSON containing the link	包含链接的 JSON
+JSON pointer to link, for example /url	指向链接的 JSON 指针，例如 /url
+Allow unencrypted HTTP for this destination	允许此目标使用未加密的 HTTP
+Use for this session	仅用于本次会话
+Use named destination {}	使用目标 {}
+Remove named destination {}	移除目标 {}
+Named destination name	目标名称
+An existing name is replaced.	同名目标将被覆盖。
+Stored in Windows Credential Manager, never in the destination file. Requires HTTPS.	保存在 Windows 凭据管理器中，绝不写入目标文件。需要 HTTPS。
+Entry name	条目名称
+Credential reference name	凭据引用名
+Bearer token	Bearer 令牌
+API key	API 密钥
+User name and password	用户名和密码
+Basic username	基本认证用户名
+Token	令牌
+Upload credential secret	上传凭据密钥
+Save login	保存登录凭据
+Destination for {}	{} 的上传目标
+Upload history link copied	已复制上传历史链接
+Active window, delayed	延时截取当前窗口
+Active display, delayed	延时截取当前显示器
+Copy a color	复制颜色
+Stop recording	停止录制
+Open screenshot folder	打开截图文件夹
+More captures	更多截图方式
+Screen tools	屏幕工具
+Open Shotlet	打开 Shotlet
+{}: disabled	{}：已禁用
+{}: {} unavailable: {}	{}：{} 不可用：{}
+All global shortcuts disabled	所有全局快捷键已禁用
+Waiting for settings; no global shortcuts active	正在等待设置加载；尚无生效的全局快捷键
+No global shortcuts active	没有生效的全局快捷键
+Global hotkeys unavailable: {}	全局快捷键不可用：{}
+Shortcut change or cleanup is pending; restart to retry	快捷键更改或清理尚未完成，请重启重试
+theme	主题
+appearance	外观
+dark	深色
+startup	开机启动
+updates	更新
+backup	备份
+diagnostics	诊断
+delay	延时
+timer	计时器
+after capture	截图后
+save	保存
+copy	复制
+recording	录制
+sound	声音
+microphone	麦克风
+folder	文件夹
+names	名称
+quality	质量
+hotkeys	快捷键
+keyboard	键盘
+keys	按键
+login	登录
+password	密码
+credentials	凭据
+start with the system	开机自动启动
+tray	托盘
+exit	退出
+quit	退出
+update	更新
+automatic updates	自动更新
+network	网络
+company	公司
+export settings	导出设置
+import settings	导入设置
+annotate	标注
+automatic upload	自动上传
+share	分享
+copy link	复制链接
+clipboard	剪贴板
+upload	上传
+desktop message	桌面通知
+notification	通知
+preview	预览
+duration	时长
+seconds	秒
+corner	角落
+mouse pointer	鼠标指针
+beautify	美化
+frame	边框
+automatic effects	自动效果
+watermark	水印
+background	背景
+shadow	阴影
+border	边框
+corners	圆角
+grayscale	灰度
+audio	音频
+voice	语音
+camera	摄像头
+mouse	鼠标
+save folder	保存文件夹
+directory	目录
+path	路径
+file names	文件名
+template	模板
+date	日期
+month folders	按月文件夹
+subfolder	子文件夹
+window title	窗口标题
+program	程序
+library	图片库
+privacy	隐私
+watch folder	监控文件夹
+import	导入
+compression	压缩
+destination	目标
+remove metadata	移除元数据
+import destinations	导入目标
+export destinations	导出目标
+edit	编辑
+capture	截图
+quick	快速
+area	区域
+crop	裁剪
+select	选择
+screen	屏幕
+fullscreen	全屏
+repeat	重复
+multiple	多个
+across	跨屏
+preset	预设
+coordinates	坐标
+recognize	识别
+scan	扫描
+picker	取色器
+pipette	吸管
+ruler	标尺
+distance	距离
+stick	置顶
+always on top	置顶显示
+long	长图
+page	页面
+whole	完整
+screen recording	录屏
+movie	视频
+animation	动画
+close	关闭
+upgrade	升级
+UI unavailable: {}	界面不可用：{}
+Could not close UI: {}	无法关闭界面：{}
+Uploads disabled	上传已禁用
+Load a destination to enable manual uploads	加载上传目标以启用手动上传
+Ready	就绪
+No capture yet	尚无截图
+Could not load settings: {}. Please choose a folder.	无法加载设置：{}。请选择一个文件夹。
+Choose screenshot folder	选择截图文件夹
+Folder selection failed: {}	文件夹选择失败：{}
+Save folder updated	保存文件夹已更新
+Save folder unchanged: {}	保存文件夹未更改：{}
+Choose a settings backup file…	选择设置备份文件…
+Settings unchanged	设置未更改
+Settings unchanged: {}	设置未更改：{}
+Export dialog failed: {}	导出对话框失败：{}
+Export canceled	已取消导出
+Import canceled	已取消导入
+Import failed: {}	导入失败：{}
+Settings exported	设置已导出
+upload destinations, history, images and secrets were not written	未写入上传目标、历史记录、图片和凭据
+upload destinations, history, images and secrets were not in this file	此文件不包含上传目标、历史记录、图片和凭据
+Choose a settings backup (JSON, no secrets)…	选择设置备份（JSON，不含凭据）…
+Import settings backup (JSON, no secrets)	导入设置备份（JSON，不含凭据）
+Settings imported	设置已导入
+save folder kept because the backup folder is missing	因备份中的文件夹不存在，已保留当前保存文件夹
+save folder applied	已应用保存文件夹
+Main settings applied	已应用主要设置
+Saving appearance…	正在保存外观…
+Appearance saved	外观已保存
+Appearance unchanged: {}	外观未更改：{}
+Saving capture output…	正在保存截图输出…
+Capture output saved	截图输出已保存
+Capture output unchanged: {}	截图输出未更改：{}
+JPEG quality unchanged: enter a whole number from 1 to 100.	JPEG 质量未更改：请输入 1 到 100 之间的整数。
+JPEG quality already active: {}	JPEG 质量当前已是 {}
+Saving JPEG quality…	正在保存 JPEG 质量…
+JPEG quality saved: {}	JPEG 质量已保存：{}
+JPEG quality unchanged: {}	JPEG 质量未更改：{}
+Saving default export format…	正在保存默认导出格式…
+Default export format saved: {}	默认导出格式已保存：{}
+Default export format unchanged: {}	默认导出格式未更改：{}
+Search by name, date, window, program or tag…	按名称、日期、窗口、程序或标签搜索…
+Loading history…	正在加载图片库…
+No matching history entries	没有匹配的历史记录
+Newest first	最新优先
+No saved captures yet	还没有已保存的截图
+No app captures in history	历史记录中没有应用截图
+No imported images in history	历史记录中没有导入的图片
+No recordings in history	历史记录中没有录制内容
+History could not be loaded: {}	无法加载图片库：{}
+Loading displays and windows…	正在加载显示器和窗口…
+Source refresh canceled	已取消刷新源列表
+Displays: {}	显示器：{}
+Windows: {}	窗口：{}
+{} display(s), {} window(s) loaded	已加载 {} 台显示器、{} 个窗口
+Delay unchanged: enter whole seconds from 1 to 60.	延时未更改：请输入 1 到 60 之间的整秒数。
+Saving capture delay…	正在保存截图延时…
+Capture delay saved: {} s.	截图延时已保存：{} 秒。
+Capture delay unchanged: {}	截图延时未更改：{}
+Press Escape to cancel.	按 Esc 取消。
+Focus the target window. Escape in this app cancels.	请切换到目标窗口。在本应用中按 Esc 可取消。
+{} capture in {} s… {}	{2} 秒后截取{1}… {3}
+Delayed capture canceled	已取消延时截图
+Could not hide the previous overlay	无法隐藏之前的叠加层
+Active window not captured: {}	未能截取当前窗口：{}
+Active display not captured: {}	未能截取当前显示器：{}
+Preset loaded. Choose a display and capture explicitly.	预设已加载，请选择显示器后手动截取。
+Saving region presets…	正在保存区域预设…
+Region presets saved.	区域预设已保存。
+Region presets unchanged: {}	区域预设未更改：{}
+An image is already waiting to open.	已有一张图片正在等待打开。
+Choosing an image…	正在选择图片…
+Open a PNG, JPEG or WebP image to edit a copy	打开 PNG、JPEG 或 WebP 图片以编辑副本
+Image selection canceled.	已取消选择图片。
+Choose exactly one PNG, JPEG or WebP image.	请选择一张 PNG、JPEG 或 WebP 图片。
+Could not select an image.	无法选择图片。
+Drop exactly one PNG, JPEG or WebP image to edit a copy.	请拖入一张 PNG、JPEG 或 WebP 图片以编辑副本。
+Drop one supported HTTP(S) image URL.	请拖入一个支持的 HTTP(S) 图片链接。
+Opening image editor…	正在打开图片编辑器…
+Image opening canceled.	已取消打开图片。
+Could not load image: {}	无法加载图片：{}
+Image editor open. Original remains unchanged.	编辑器已打开，原图保持不变。
+Editor open. The capture is not saved yet.	编辑器已打开，截图尚未保存。
+Could not open editor: {}	无法打开编辑器：{}
+Editor closed. Original remains unchanged.	编辑器已关闭，原图保持不变。
+Could not close editor: {}	无法关闭编辑器：{}
+Applying image edits…	正在应用图片编辑…
+Edited copy prepared. Original file is kept.	编辑副本已就绪，原文件保持不变。
+Edited image is kept in memory	已编辑的图片保留在内存中
+Image editing failed: {}	图片编辑失败：{}
+Selection canceled: display geometry changed. Try again.	选区已取消：显示器布局已变化，请重试。
+Selection canceled	已取消选择
+Capture canceled	已取消截图
+Image was released from memory	已从内存中释放图片
+Preview only	仅预览
+Image and clipboard unchanged	图片和剪贴板未更改
+Loading preview…	正在加载预览…
+Preview unavailable: {}	预览不可用：{}
+File path copied to clipboard	已将文件路径复制到剪贴板
+File copied to clipboard	已将文件复制到剪贴板
+Copying {}…	正在复制 {}…
+Could not copy {}: {}	无法复制 {}：{}
+Copying image…	正在复制图片…
+Copied {} × {} to clipboard	已将 {} × {} 复制到剪贴板
+Could not copy image: {}	无法复制图片：{}
+Removing history entries…	正在移除历史记录…
+Removed {} history entries. Image files kept.	已移除 {} 条记录，图片文件已保留。
+Could not remove entries: {}	无法移除记录：{}
+Add PNG, JPEG or WebP images to history (up to 100)	添加 PNG、JPEG 或 WebP 图片到图片库（最多 100 张）
+Image selection failed: {}	图片选择失败：{}
+Adding images…	正在添加图片…
+Added {} · Already listed {} · Skipped {}	已添加 {} · 已存在 {} · 已跳过 {}
+Only the first three errors are shown.	仅显示前三个错误。
+Choose a PNG, JPEG or WebP for this history entry. Image files stay unchanged.	为此条目选择 PNG、JPEG 或 WebP 图片，图片文件本身不变。
+Relink history entry to a PNG, JPEG or WebP image	将条目重新关联到 PNG、JPEG 或 WebP 图片
+Relinking image…	正在重新关联图片…
+Relink canceled. History unchanged.	已取消重新关联，图片库未更改。
+Select exactly one PNG, JPEG or WebP image. History unchanged.	请选择一张 PNG、JPEG 或 WebP 图片，图片库未更改。
+Image relinked. Image files unchanged.	图片已重新关联，图片文件不变。
+Could not relink image: {}	无法重新关联图片：{}
+Stopping export… Completed copies are kept.	正在停止导出… 已完成的副本将被保留。
+Exporting {} selected images…	正在导出 {} 张所选图片…
+Exported {} · Failed {} · Not exported {}. Originals kept.	已导出 {} · 失败 {} · 未导出 {}。原文件已保留。
+Could not export selected images: {}	无法导出所选图片：{}
+Export selected images to a folder (existing files are kept)	将所选图片导出到文件夹（保留已有文件）
+Export canceled before copying. No files exported.	复制前已取消导出，未导出任何文件。
+Export canceled. No files exported.	已取消导出，未导出任何文件。
+Choose one export folder. No files exported.	请选择一个导出文件夹，未导出任何文件。
+Export folder selection failed: {}	导出文件夹选择失败：{}
+Destination: {}	目标：{}
+Remembered	已记住
+Manual upload	手动上传
+Session only	仅本次会话
+Remember to persist as current	点击“记住”将其设为当前目标
+Remember to persist	点击“记住”永久保存
+Named {}	已命名 {}
+Applied for {}	已用于 {}
+Named destinations unavailable: {}	已保存目标不可用：{}
+Could not restore destination: {}	无法恢复目标：{}
+Remembered destination removed	已移除记住的目标
+Uploads disabled for this session	本次会话已禁用上传
+Could not remove remembered destination: {}	无法移除记住的目标：{}
+Destination remains session only	该目标仍仅用于本次会话
+Could not remember it: {}	无法记住该目标：{}
+Saving named destination…	正在保存命名目标…
+Named destination saved	命名目标已保存
+{} saved names	{} 个已保存名称
+current destination unchanged	当前目标未更改
+current destination cleared	当前目标已清除
+current destination {}	当前目标 {}
+session destination unchanged	本次会话目标未更改
+Named destinations unchanged: {}	已保存目标未更改：{}
+Saving per-task destination…	正在保存任务目标…
+Per-task destination saved	任务目标已保存
+Capture applies it to this session and never starts an upload	截取时仅应用于本次会话，不会自动上传
+Per-task destination unchanged: {}	任务目标未更改：{}
+Saving per-task output…	正在保存任务输出…
+Per-task output saved	任务输出已保存
+Capture uses it without changing Capture output	截取时使用此设置，不更改通用截图输出
+Per-task output unchanged: {}	任务输出未更改：{}
+Setting not saved: {}	设置未保存：{}
+Setting saved	设置已保存
+Saving metadata policy…	正在保存元数据策略…
+Uploads decode saved images to metadata-free PNG. Original files stay unchanged.	上传时会将已保存图片解码为不含元数据的 PNG，原文件不变。
+Uploads send stored image bytes with their actual format, including existing metadata.	上传时会按原格式直接发送图片数据，包含已有元数据。
+Metadata policy unchanged: {}	元数据策略未更改：{}
+Removing named destination {}…	正在移除目标 {}…
+Named destination {} removed	已移除目标 {}
+Choose a destination backup file…	选择目标备份文件…
+Destinations unchanged	目标未更改
+Destinations unchanged: {}	目标未更改：{}
+Configuration export canceled	已取消导出配置
+Configuration import canceled	已取消导入配置
+Configuration import failed: {}	导入配置失败：{}
+Configuration exported	配置已导出
+Configuration imported	配置已导入
+secrets were not written	未写入凭据
+secrets were not imported	未导入凭据
+Choose a destination backup (JSON, no secrets)	选择目标备份（JSON，不含凭据）
+Import destination backup (JSON, no secrets)	导入目标备份（JSON，不含凭据）
+Could not import destinations: {}	无法导入目标：{}
+Checking destination settings…	正在检查目标设置…
+Destination unchanged	目标未更改
+Destination unchanged: {}	目标未更改：{}
+Saving Windows credential…	正在保存 Windows 凭据…
+Credential saved for {}	已为 {} 保存凭据
+Session destination updated	已更新本次会话目标
+secret stays in Credential Manager	密钥保存在凭据管理器中
+Credential unchanged: {}	凭据未更改：{}
+Removing Windows credential…	正在移除 Windows 凭据…
+Credential removed for {}	已移除 {} 的凭据
+Session destination is anonymous	本次会话目标为匿名
+Choose an upload destination configuration (JSON)	选择上传目标配置 (JSON)
+Load HTTP upload destination (JSON, no credentials)	加载 HTTP 上传目标（JSON，不含凭据）
+Destination selection canceled	已取消选择目标
+Destination selection failed: {}	选择目标失败：{}
+Uploads disabled: {}	上传已禁用：{}
+Choose a ShareX custom uploader (.sxcu, no secrets)	选择 ShareX 自定义上传器（.sxcu，不含凭据）
+Import ShareX custom uploader (.sxcu, no secrets)	导入 ShareX 自定义上传器（.sxcu，不含凭据）
+ShareX import canceled	已取消导入 ShareX
+ShareX import failed: {}	导入 ShareX 失败：{}
+ShareX profile	ShareX 配置
+Choose a ShareX custom uploader file…	选择 ShareX 自定义上传器文件…
+ShareX export dialog failed: {}	ShareX 导出对话框失败：{}
+ShareX export canceled	已取消导出 ShareX
+ShareX export needs a destination	导出 ShareX 需要先设置上传目标
+ShareX profile exported	已导出 ShareX 配置
+credential reference omitted	已省略凭据引用
+Upload history storage unavailable	上传历史存储不可用
+Loading upload history…	正在加载上传历史…
+No successful uploads yet	还没有成功上传的记录
+Successful uploads	成功上传
+Removing entries does not delete remote files	移除记录不会删除服务器上的文件
+Could not load upload history: {}	无法加载上传历史：{}
+Could not remove entry: {}	无法移除记录：{}
+No screenshot since the app started	自应用启动以来还没有截图
+Uploading {} via {} to {}…	正在通过 {2} 将 {1} 上传到 {3}…
+Uploading {} without metadata via {} to {}…	正在通过 {2} 将 {1}（不含元数据）上传到 {3}…
+PNG data prepared	PNG 数据已准备
+Data prepared	数据已准备
+Awaiting server response	正在等待服务器响应
+Upload request: {} / {} PNG bytes	已发送：{} / {} 字节 (PNG)
+Upload request: {} / {} bytes	已发送：{} / {} 字节
+Uploaded {} · {}	已上传 {} · {}
+Uploaded {}	已上传 {}
+History not saved: {}	历史未保存：{}
+No upload link: {}	没有上传链接：{}
+Upload one file to the current destination	上传一个文件到当前目标
+No file chosen. Nothing uploaded.	未选择文件，未上传任何内容。
+Testing destination via {} to {}…	正在通过 {1} 测试目标 {2}…
+Destination responded	目标已响应
+the server may keep this 1×1 test image	服务器可能会保留这张 1×1 测试图片
+Clipboard unchanged	剪贴板未更改
+Canceling test… The server may already have received the file.	正在取消测试… 服务器可能已收到该文件。
+Canceling upload… The server may already have received the file.	正在取消上传… 服务器可能已收到该文件。
+Image not saved: enter positive whole-pixel export width and height.	图片未保存：请输入正整数像素作为导出宽度和高度。
+Image not saved: enter a positive whole-pixel export {}.	图片未保存：请输入正整数像素作为导出{}。
+width	宽度
+height	高度
+Image not saved: {}	图片未保存：{}
+{} unsaved screenshot(s): PNG at Original size retries all in the chosen folder; other formats export the latest only.	{} 张未保存的截图：以原始尺寸保存为 PNG 将在所选文件夹中重试全部；其他格式仅导出最新一张。
+Save dialog failed: {}	保存对话框失败：{}
+The file already exists. Choose a new name; existing files are never overwritten.	文件已存在，请选择新名称；不会覆盖已有文件。
+{} saved: {}	已保存 {}：{}
+Exported a copy; current image and library unchanged	已导出副本，当前图片和图片库未更改
+Size {}	尺寸 {}
+PNG saved, but history was not updated: {}	PNG 已保存，但未更新图片库：{}
+History update failed	未更新图片库
+Choose one display or window for Copy only or Annotate first.	“仅复制”或“先标注”请选择单个显示器或窗口。
+Save rejected: capture group exceeds the 32-image or 256 MiB source limit.	保存被拒绝：该组截图超过 32 张图片或 256 MiB 限制。
+Save: pending clipboard completion	保存：等待复制完成
+Saving image…	正在保存图片…
+Clipboard: copying…	剪贴板：正在复制…
+Clipboard: {}×{} copied	剪贴板：已复制 {}×{}
+Clipboard failed: {}	剪贴板失败：{}
+History storage is unavailable; image was not saved	图片库不可用，图片未保存
+Save: {} image(s) saved	保存：已保存 {} 张图片
+Save failed: {} · {}/{} image(s) saved; {} unsaved screenshot(s) kept in memory. Save as PNG at Original size retries all.	保存失败：{} · 已保存 {}/{} 张图片，{} 张未保存截图保留在内存中。以原始尺寸另存为 PNG 可重试全部。
+Image saved, but history was not updated: {}	图片已保存，但未更新图片库：{}
+selection prepared	选区已准备
+no capture produced	未生成截图
+capture failed: {}	截图失败：{}
+Capture stopped: could not hide the previous overlay	截图已停止：无法隐藏之前的叠加层
+capturing {} job(s)…	正在执行 {} 个截图任务…
+could not hide control window: {}	无法隐藏主窗口：{}
+Link ready	链接已就绪
+Link ready but not copied: {}	链接已就绪，但未复制：{}
+selection canceled: overlay geometry changed	选区已取消：显示器布局已变化
+Choose an area of at least 64 × 64 pixels	请选择至少 64 × 64 像素的区域
+Choose an area of at most 4096 × 2304 pixels	请选择不超过 4096 × 2304 像素的区域
+The recording ended unexpectedly	录制意外结束
+A file with this name already exists	已存在同名文件
+The GIF ended unexpectedly	GIF 录制意外结束
+The GIF could not be written	无法写入 GIF 文件
+Windows has no video support here. On N editions install the Media Feature Pack	此 Windows 缺少视频支持；N 版本请安装 Media Feature Pack
+The recorded area changed	录制区域已更改
+The video has no length	视频没有时长
+The video picture is incomplete	视频画面不完整
+The file has changed since it was recorded	文件自录制后已被修改
+This part has no picture	此片段没有画面
+Choose a part of at least 0.1 seconds	请选择至少 0.1 秒的片段
+Enter only the server name, for example files.example.com	请只输入服务器名，例如 files.example.com
+The folder must start with /	文件夹路径必须以 / 开头
+The public address must start with https:// and end with /	公开地址必须以 https:// 开头并以 / 结尾
+The cloud takes files of up to 64 MiB	云端最大支持 64 MiB 文件
+The cloud returned a link to another server	云端返回了指向其他服务器的链接
+The cloud login is missing or has expired. Add it again under Login.	云端登录凭据缺失或已过期，请在“登录凭据”中重新添加。
+The cloud answer is too long	云端响应过长
+The proxy address is too long	代理地址过长
+Enter an HTTP proxy like proxy.example:8080	请输入 HTTP 代理，例如 proxy.example:8080
+A proxy with a password is not supported	不支持带密码的代理
+Enter only the name and port of the proxy	请只输入代理的主机名和端口
+No microphone is available. Check it in the Windows sound and privacy settings	没有可用麦克风，请在 Windows 声音和隐私设置中检查
+The sound of this computer cannot be recorded	无法录制此电脑的声音
+The camera did not start	摄像头未启动
+Windows has no camera support here	Windows 在此处不支持摄像头
+The camera stopped	摄像头已停止
+The update is not signed by this project	该更新未由此项目签名
+This update needs a newer version of the app	此更新需要更高版本的应用
+This release has no download for your system	此版本没有适用于你系统的安装包
+Please download the new version from the release page	请从发布页面下载新版本
+This copy was installed as a package and is updated there	此副本通过软件包安装，请在包管理器中更新
+GitHub did not answer in time	GitHub 响应超时
+GitHub could not be reached	无法连接到 GitHub
+GitHub is limiting requests, please try again later	GitHub 正在限制请求，请稍后再试
+GitHub answered with status {}	GitHub 返回状态码 {}
+GitHub sent an unexpected answer	GitHub 返回了意外响应
+The update does not match its release	更新文件与版本不匹配
+Download canceled	下载已取消
+The download is larger than announced	下载文件大于声明大小
+The download is damaged; please try again	下载文件已损坏，请重试
+The download changed; please download it again	下载文件已变动，请重新下载
+The save folder must be an absolute path	保存文件夹必须为绝对路径
+Capture delay must be between 1 and 60 seconds	截图延时必须在 1 到 60 秒之间
+JPEG quality must be between 1 and 100	JPEG 质量必须在 1 到 100 之间
+The selected save folder does not exist	所选保存文件夹不存在
+Dropped image is missing or exceeds 32 MiB.	拖入的图片不存在或超过 32 MiB。
+{} capture in {} second… {}	{2} 秒后截取{1}… {3}
+{} capture in {} seconds… {}	{2} 秒后截取{1}… {3}
+Exported {} · Failed {} · Not exported {}. Originals kept. Explicit lossy conversion applied.	已导出 {} · 失败 {} · 未导出 {}。原文件已保留，已执行有损转换。
+Exported {} · Failed {} · Not exported {}. Originals kept. Explicit lossless conversion applied.	已导出 {} · 失败 {} · 未导出 {}。原文件已保留，已执行无损转换。
+Shortcut cleanup failed: {}; active status is listed below, restart to retry cleanup	旧快捷键清理失败：{}；当前状态见下方，重启后重试
+shortcut cleanup failed: {}. Active bindings are listed below; restart to retry cleanup.	旧快捷键清理失败：{}。当前绑定见下方，重启后重试。
+Could not detach UI: {}	无法分离界面：{}
+Editor cleanup failed: {}	编辑器清理失败：{}
+Clipboard state is unavailable	剪贴板状态不可用
+clipboard unavailable	剪贴板不可用
+The path cannot be represented as Unicode text	路径无法表示为 Unicode 文本
+Only local file URLs can open images	只有本地文件 URL 可以打开图片
+Working…	处理中…
+Recording paused	录制已暂停
+Cut	剪切
+Paste	粘贴
+Clear text	清空文字
+Show password	显示密码
+Hide password	隐藏密码
+Search…	搜索…
+No matching settings	没有匹配的设置
+Try a different keyword.	请尝试其他关键词。
+Minimize	最小化
+Maximize	最大化
+Restore	还原
+Theme	主题
+Own themes	自定义主题
+Start with the colors of the chosen theme and change them. A theme is a small JSON file you can share.	以当前所选主题的配色为基础进行修改。主题是一个可分享的小型 JSON 文件。
+New…	新建…
+Edit…	编辑…
+My theme	我的主题
+New theme	新建主题
+Edit theme	编辑主题
+Really delete?	确定删除？
+Panels	面板
+Title bar	标题栏
+Lines	线条
+Quiet text	次要文字
+Accent	强调色
+Click a color, then choose it above or type a code like #1e1e2e. Text that would be hard to read is adjusted.	点击一项颜色，然后在上方选择或输入色值（如 #1e1e2e）。难以辨认的文字会自动调整。
+Choose a color	选择颜色
+Choose: {}	选择：{}
+Hue	色相
+Saturation and brightness	饱和度与亮度
+Settings are being saved. Try again in a moment.	正在保存设置，请稍后再试。
+Import theme (JSON)	导入主题 (JSON)
+Theme exported · {}	主题已导出 · {}
+Theme not exported: {}	主题未导出：{}
+Theme not imported: {}	主题未导入：{}
+Give the theme a name of at most 40 characters	主题名称最多 40 个字符
+At most 32 own themes can be saved	最多保存 32 个自定义主题
+The theme file is too large	主题文件过大
+The theme must be a regular file	主题必须是普通文件
+This is not a theme for Shotlet: {}	这不是 Shotlet 主题：{}
+This theme needs a newer version of Shotlet	此主题需要更高版本的 Shotlet
+Unknown color: {}	未知颜色：{}
+The color {} is missing	缺少颜色 {}
+own themes	自定义主题
+color	颜色
+light	浅色
+Delete	删除
+Error	错误
+Warning	警告
+Success	成功
+Name	名称
+Undo	撤销
+More	更多
+New tag	新标签
++ Tag	+ 标签
+Remove tag {}	移除标签 {}
+Screenshot	截图
+Today	今天
+Yesterday	昨天
+Monday	星期一
+Tuesday	星期二
+Wednesday	星期三
+Thursday	星期四
+Friday	星期五
+Saturday	星期六
+Sunday	星期日
+Unknown date	未知日期
+Select the newest 20	选择最新的 20 张
+The newest {} are shown. Search finds older images.	显示最新的 {} 张，搜索可查找更早的图片。
+Removed from the library. The file stays.	已从图片库移除，文件保留在磁盘上。
+Removed {} images from the library. The files stay.	已从图片库移除 {} 张图片，文件保留在磁盘上。
+Restored {} history entries	已恢复 {} 条历史记录
+Restored {} of {} history entries	已恢复 {1}/{2} 条历史记录
+Could not restore entries: {}	无法恢复记录：{}
+Own color	自定义颜色
+Open in browser	在浏览器中打开
+The destination is selected when that command starts. This alone does not upload anything.	仅在该命令启动时选择目标，本身不会上传任何内容。
+After this capture	此次截图后
+Choose one of the ways to capture above. You can also drop an image here.	请在上方选择一种截图方式，也可以将图片拖放到这里。
+Copy text	复制文字
+Delay, last region, exact pixels, GIF…	延时、上次区域、精确像素、GIF…
+Display	显示器
+Edit first	先编辑
+Every new capture is uploaded	每次新截图都会自动上传
+More capture settings	更多截图设置
+More dark and light themes, and your own.	更多深色、浅色主题以及自定义主题。
+More tools	更多工具
+More ways to capture	更多截图方式
+Nothing uploads on its own	不会自动上传任何内容
+Open the editor first. You copy or save from there.	先打开编辑器，可在其中复制或保存。
+Pin to screen	置顶到屏幕
+Right-click for more options	右键查看更多选项
+Save every screenshot from now on	从此自动保存每张截图
+Scrolling	滚动
+Sharing	分享
+This image is only in memory. The next screenshot replaces it.	此图片仅保存在内存中，下次截图将替换它。
+Video	视频
+Window	窗口
+Language and start	语言与启动
+Advanced	高级
+Folder and names	文件夹与命名
+Destinations	上传目标
+Command	命令
+Shortcut	快捷键
+Result	输出方式
+troubleshooting	故障排查
+Version	版本
+Could not release {}: {}	无法释放 {}：{}
+Shortcuts are paused	快捷键已暂停
+Shortcuts are active again	快捷键已重新启用
+Shortcuts could not be changed: {}	无法更改快捷键：{}
+Pause shortcuts	暂停快捷键
+Resume shortcuts	恢复快捷键
+Pause shortcuts (again to resume)	暂停快捷键（再按恢复）
+Saved region	已保存区域
+Series of screenshots	连续截图
+Series of screenshots…	连续截图…
+Series of screenshots (again to stop)	连续截图（再按停止）
+A series takes 1–1000 screenshots, one every 1–3600 seconds	连续截图可拍 1–1000 张，间隔 1–3600 秒
+Drag an area or click a window for a series of screenshots · Esc cancels	拖动选择区域或点击窗口进行连续截图 · Esc 取消
+Not enough graphics memory for the mouse pointer	显存不足，无法绘制鼠标指针
+Select a region before repeating it. It is forgotten when the displays change.	请先选择一个区域再重截。显示器布局改变后会清除该记录。
+Smaller text · Shift changes it by one pixel	缩小字号 · 按住 Shift 每次调整 1 像素
+Larger text · Shift changes it by one pixel	增大字号 · 按住 Shift 每次调整 1 像素
+The saved region of this shortcut no longer exists. Choose another one in the settings.	此快捷键关联的已保存区域已不存在，请在设置中重新选择。
+“{}” does not fit on this display	“{}”超出此显示器范围
+Create QR code…	生成二维码…
+Combine side by side	横向拼接
+Combine one below the other	纵向拼接
+Ask what to do	询问操作
+Opens a menu at the mouse pointer: edit, pin, upload, copy text, own programs and more.	在鼠标位置弹出菜单：编辑、置顶、上传、识别文字、自定义程序等。
+Keeps every new screenshot above the other windows until you close it.	让每张新截图始终置顶在其他窗口之上，直到关闭。
+Opens the folder with the saved file selected.	打开文件夹并选中已保存的文件。
+Play a sound	播放提示音
+After a capture and after an upload, even if sounds are off in Windows.	在截图和上传后播放，即使 Windows 提示音已关闭。
+Windows without title bar	不含窗口标题栏
+Captures only the content of a window. For the active window and a window from the list.	仅截取窗口内容区域，适用于当前窗口和窗口列表。
+Shadow around windows	窗口阴影
+Adds a soft shadow on a transparent background to a captured window.	在透明背景上为截取的窗口添加柔和阴影。
+Time between two screenshots of the chosen area.	所选区域相邻两次截图的间隔时间。
+1 second	1 秒
+Ends earlier when you stop it. All of them are saved.	手动停止会提前结束，所有已截取图片均会保存。
+{} screenshots	{} 张截图
+{} of {} screenshots	第 {1} / {2} 张截图
+1 screenshot saved	已保存 1 张截图
+{} screenshots saved	已保存 {} 张截图
+Series not started	连续截图未启动
+Series is running…	正在连续截图…
+Series finished	连续截图已完成
+Series ended early	连续截图已提前结束
+The displays changed	显示器布局已改变
+Camera position	摄像头位置
+Corner of the recording that shows the camera.	录屏画面中显示摄像头的角落。
+Shows your camera in a corner of the recording.	在录屏画面的一角显示摄像头。
+Open the link	打开链接
+Shows every finished upload in your browser.	上传完成后自动在浏览器中打开链接。
+Highlight the mouse	高亮鼠标
+Marks the pointer with a yellow circle and every click with a red one. Needs the mouse pointer in the recording.	用黄色圆圈标记指针，用红色圆圈标记每次点击。需要在录制中包含鼠标指针。
+In the clipboard	复制到剪贴板的内容
+What is copied in the end. Files and paths need a saved screenshot.	最终复制的内容。文件和路径需要先保存截图。
+The picture	图片
+Text in the picture	图片中的文字
+The saved file	已保存的文件
+The file path	文件路径
+Own programs	自定义程序
+Get the saved screenshot. {file} in the arguments stands for it, otherwise it comes last.	接收已保存的截图。参数中的 {file} 代表该文件，未填写时默认附加在末尾。
+Add program…	添加程序…
+Choose a program	选择程序
+Arguments for {}	{} 的参数
+Start every time	每次自动启动
+Remove {}	移除 {}
+Open with {}	用 {} 打开
+Choose the program file itself	请选择程序文件本身
+The arguments are too long	参数过长
+The file name cannot be passed on	无法传递此文件名
+This file name cannot be stored	无法保存此文件名
+The program could not be started	无法启动该程序
+At most 8 programs can be added	最多添加 8 个程序
+Program not started	程序未启动
+The screenshot was not saved	截图未保存
+Copy text from the picture	识别并复制图片中的文字
+Copy the QR code content	复制二维码内容
+Copy the file	复制文件
+Copy the file path	复制文件路径
+Save a region under “Exact region and presets…” first.	请先在“精确区域与预设…”中保存一个区域。
+Choose a saved region	选择已保存区域
+QR code	二维码
+Text or link	文字或链接
+The code appears while you type.	输入时二维码会自动生成。
+Create QR code	生成二维码
+Combined image	拼接图片
+Choose 2–16 images	请选择 2–16 张图片
+Preparing the new image…	正在准备新图片…
+New image prepared. Originals are kept.	新图片已就绪，原图已保留。
+{} failed: {}	{} 失败：{}
+Cloud drive	云盘
+Dropbox, S3 or FTP…	Dropbox、S3 或 FTP…
+Client ID of your app	应用的客户端 ID
+Client secret (if Google shows one)	客户端密钥（如果 Google 提供了）
+Create a client of the type “Desktop app” in the Google Cloud console and turn on the Google Drive API there.	在 Google Cloud 控制台中创建“Desktop app”类型的客户端，并启用 Google Drive API。
+Register an app for personal and work accounts in Microsoft Entra, allow public client flows, and add this redirect address under “Mobile and desktop applications”:	在 Microsoft Entra 中注册支持个人和工作账户的应用，允许公共客户端流，并在“Mobile and desktop applications”下添加此重定向地址：
+Create an app in the Dropbox App Console, allow public clients, files.content.write and sharing.write, and add this redirect address:	在 Dropbox App Console 中创建应用，允许公共客户端以及 files.content.write 和 sharing.write 权限，并添加此重定向地址：
+Everyone with the link can open an uploaded file. Shotlet only sees files it uploaded itself. Every file gets a random name.	任何拥有链接的人都可以打开上传的文件。Shotlet 只能访问自己上传的文件，每个文件都会使用随机名称。
+Everyone with the link can open an uploaded file. Files go into the folder “Shotlet” and get a random name.	任何拥有链接的人都可以打开上传的文件。文件会存入“Shotlet”文件夹并使用随机名称。
+Sign in with the browser…	在浏览器中登录…
+Cancel sign-in	取消登录
+Open the registration page	打开注册页面
+Waiting for the sign-in in your browser…	正在等待浏览器中完成登录…
+The sign-in was canceled	已取消登录
+Enter the client ID of your registered app	请输入已注册应用的客户端 ID
+Invalid account of a cloud drive	无效的云盘账户
+This login is too long for the credential store	此登录凭据过长，无法存入凭据存储
+The login is missing. Set up the destination again.	缺少登录凭据，请重新设置此上传目标。
+The stored login is not valid. Sign in again.	已保存的登录凭据无效，请重新登录。
+The stored login is from another version. Sign in again.	已保存的登录凭据来自其他版本，请重新登录。
+The answer to the sign-in is not valid	登录响应无效
+The client secret is not valid	客户端密钥无效
+The local address for the sign-in is in use	用于登录的本地地址已被占用
+{} did not accept this app. Check its client ID, redirect address and permissions	{} 未接受此应用，请检查客户端 ID、重定向地址和权限
+The sign-in returned no lasting login	登录未返回持久凭据
+{} did not renew the login. If this happens again, set up the destination again	{} 未能续期登录凭据。如再次发生，请重新设置上传目标
+Cloud drives take files of up to 64 MiB here	云盘在此最大支持 64 MiB 文件
+Upload canceled. The file may already be in your drive.	上传已取消，文件可能已上传到云盘。
+Google Drive named no address for the file	Google Drive 未返回文件地址
+Google Drive named an address on another server	Google Drive 返回了其他服务器的地址
+The file is in {}, but there is no link to it	文件已在 {} 中，但没有对应的链接
+The answer does not name the file	响应中未包含文件信息
+The answer contains no link	响应中不包含链接
+{} did not answer	{} 未响应
+{} no longer accepts the login. Try again or set up the destination again.	{} 已不再接受此登录凭据，请重试或重新设置目标。
+{} refused the request (HTTP {}){}	{1} 拒绝了请求 (HTTP {2}){3}
+The answer of {} is not valid	{} 的响应无效
+The answer is too long	响应过长
+Every	间隔
+Number	数量
+Upload source must be a file	上传源必须是文件
+This cloud drive is not available	此云盘不可用
+Sign out	退出登录
+Signed out	已退出登录
+Could not sign out: {}	无法退出登录：{}
+Signing out removes the login from this computer. You can also withdraw the access on the website of the service.	退出登录会从此电脑移除凭据，你也可以在服务商网站上撤销授权。
+Resize…	调整大小…
+Convert…	转换格式…
+Split into parts…	切分为多张…
+Watermark…	添加水印…
+Resize	调整大小
+Convert	转换格式
+Split into parts	切分为多张
+Watermark	水印
+Change a copy	处理副本
+Change copies	批量处理副本
+Compare two images…	对比两张图片…
+Compare two images	对比两张图片
+Comparing…	正在对比…
+Not compared: {}	未对比：{}
+First image	第一张图片
+Second image	第二张图片
+Differences	差异
+Differences failed: {}	差异对比失败：{}
+No visible difference	无明显差异
+Less than 0.01 % is different	差异小于 0.01 %
+{} % is different	差异为 {} %
+Different sizes: {} and {}	尺寸不同：{} 与 {}
+Red marks what is different. Tiny differences from compression are left out.	红色标出差异处，已忽略压缩带来的微小差异。
+Percent	百分比
+Quality (1–100)	质量 (1–100)
+Quality must be 1–100.	质量必须在 1 到 100 之间。
+Columns	列数
+Rows	行数
+Choose 1–64 parts	请选择 1–64 份
+Choose at least two parts	请至少选择 2 份
+The image is too small for so many parts	图片太小，无法切分为这么多份
+{} new images	{} 张新图片
+{} images	{} 张图片
+Transparent parts become white.	透明区域将变为白色。
+Enter a size greater than zero.	请输入大于零的尺寸。
+Enter the text of the watermark.	请输入水印文字。
+Text of the watermark	水印文字
+Choose a picture for the watermark.	请选择一张图片作为水印。
+Choose picture…	选择图片…
+Choose a PNG, JPEG or WebP image as watermark	选择 PNG、JPEG 或 WebP 图片作为水印
+Place	位置
+Opacity	不透明度
+Everywhere	平铺全图
+Top	顶部
+Left	左侧
+Center	居中
+Right	右侧
+Bottom	底部
+No preview	无预览
+Originals stay unchanged. New images go to the save folder.	原图保持不变，新图片将保存到保存文件夹。
+Save new images	保存新图片
+Making new images…	正在生成新图片…
+No new image was made.	未生成任何新图片。
+No new image was made. {}	未生成任何新图片。{}
+1 new image saved. The original is kept.	已保存 1 张新图片，原图已保留。
+{} new images saved. Originals are kept.	已保存 {} 张新图片，原图已保留。
+WebP (lossless)	WebP（无损）
+Format	格式
+Upload with Shotlet	使用 Shotlet 上传
+Explorer	Explorer
+Explorer menu	资源管理器右键菜单
+Not possible with the version from the Microsoft Store.	Microsoft Store 版本不支持此项。
+Adds “Upload with Shotlet” to the right-click menu of files and folders. Windows 11 shows it under “Show more options”.	在文件和文件夹的右键菜单中添加“使用 Shotlet 上传”。在 Windows 11 中位于“显示更多选项”下。
+Explorer menu unchanged: {}	右键菜单未更改：{}
+Files from the Explorer not taken: {}	未接收来自资源管理器的文件：{}
+Too many files at once · Some were not uploaded	一次文件过多 · 部分文件未上传
+Upload folder…	上传文件夹…
+Upload a folder as one ZIP file	将文件夹打包为 ZIP 文件上传
+No folder chosen. Nothing uploaded.	未选择文件夹，未上传任何内容。
+Packing {} for {}…	正在为 {2} 打包 {1}…
+The folder has no files	文件夹中没有文件
+The folder has more than 10000 files	文件夹中的文件超过 10000 个
+The folder has more than 1 GiB	文件夹大小超过 1 GiB
+The folder is larger than {} MiB as a ZIP	文件夹打包为 ZIP 后超过 {} MiB
+The folder is nested too deeply	文件夹嵌套过深
+The folder has too many folders	文件夹中的子文件夹过多
+Format, folder and effects…	格式、文件夹与效果…
+Format, folder and effects: {}	格式、文件夹与效果：{}
+Own effects	自定义效果
+No effects	无效果
+Like every screenshot	跟随通用截图设置
+Effects	效果
+Choose…	选择…
+JPEG uses the quality from the settings.	JPEG 使用设置中的质量值。
+Background, frame, shadow and look.	背景、边框、阴影与风格。
+Folder for this shortcut	此快捷键的保存文件夹
+This folder is watched. Choose another one.	此文件夹已被监控，请选择其他文件夹。
+Pause for full screen programs	全屏程序时暂停
+Games and videos get the keys while they fill a display. The shortcut that pauses keeps working.	游戏和视频全屏时可将按键交还给它们，暂停快捷键本身仍有效。
+Shortcuts are not paused by themselves: {}	未能自动暂停快捷键：{}
+Choose the complete path of a folder for a shortcut	请为快捷键选择完整的文件夹路径
+Copy a part (K)	复制局部 (K)
+Mouse pointer and emoji (G)	鼠标指针与表情 (G)
+Smart eraser (J)	智能橡皮擦 (J)
+Drag over the part to copy, then move it	拖动框选要复制的部分，然后移动位置
+Choose one, then click where it goes	选择一个后点击要放置的位置
+Paint over something in the color where you start · use Redact for secrets	用起点颜色涂抹覆盖 · 敏感信息请用“涂黑”
+Standard font	默认字体
+Search fonts…	搜索字体…
+No font has this name	没有该名称的字体
+Font	字体
+Font: {}	字体：{}
+Choose the font	选择字体
+Could not load image: This computer has no colored picture of this emoji	无法加载图片：此电脑没有该表情的彩色图像
+Drag the edges to adjust · Enter copies · Esc closes	拖动边缘调整 · Enter 复制 · Esc 关闭
+Recognized text	识别的文字
+It is copied already. Correct it here and copy it again.	已复制到剪贴板，可在此修改后再次复制。
+Copy and close	复制并关闭
+Correct the text	校对识别文字
+Also opens the copied text in a small window where you can change it.	同时在小窗口中打开复制的文字以便修改。
+Color format	颜色格式
+F changes it while you pick a color.	取色时按 F 切换格式。
+More transparent	更透明
+Less transparent	更不透明
+Quality	质量
+Rectangle	矩形
+Circle	圆形
+Normal	标准
+High	高
+Small file	小文件
+Rounded corners	圆角
+Video format	视频格式
+Video quality	视频质量
+Camera shape	摄像头形状
+A circle shows the middle of the camera picture.	圆形会显示摄像头画面的中心区域。
+High keeps more detail and makes larger files. Also used by Trim or convert.	“高”保留更多细节，文件更大；剪辑或转换同样使用此设置。
+H.265 makes smaller files, but some programs and websites cannot play it.	H.265 文件更小，但部分程序和网站无法播放。
+This PC cannot record H.265.	此电脑不支持录制 H.265。
+Checking what this PC can do…	正在检测此电脑支持的功能…
+H.265	H.265
+H.264	H.264
+H.264, because H.265 did not work	H.264（因为 H.265 不可用）

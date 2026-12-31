@@ -121,6 +121,7 @@ fn curve([x1, y1, x2, y2]: [f32; 4]) -> Easing {
 pub struct Theme {
     pub colors: Colors,
     pub font_family: &'static str,
+    pub font_fallbacks: Option<gpui::FontFallbacks>,
     pub radius: Pixels,
     pub radius_lg: Pixels,
     pub window_radius: Pixels,
@@ -154,12 +155,26 @@ impl Theme {
         if self.radius <= px(0.) { px(0.) } else { px(9999.) }
     }
 
+    pub fn font(&self) -> gpui::Font {
+        gpui::Font {
+            family: self.font_family.into(),
+            fallbacks: self.font_fallbacks.clone(),
+            ..gpui::Font::default()
+        }
+    }
+
     /// Takes over an appearance, also for the text fields and scroll bars of
     /// `gpui-base`, and draws the open windows again.
-    pub fn apply(palette: Palette, font_family: &'static str, cx: &mut App) {
+    pub fn apply(
+        palette: Palette,
+        font_family: &'static str,
+        font_fallbacks: Option<gpui::FontFallbacks>,
+        cx: &mut App,
+    ) {
         let theme = Self {
             colors: Colors::new(palette),
             font_family,
+            font_fallbacks,
             radius: px(palette.radius),
             radius_lg: px(palette.panel_radius),
             window_radius: px(palette.window_radius),

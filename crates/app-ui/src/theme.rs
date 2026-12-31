@@ -38,7 +38,7 @@ pub fn init(cx: &mut App) {
     }
     ui::init(cx);
     cx.set_global(UiReady);
-    Theme::apply(current(cx), font(cx), cx);
+    Theme::apply(current(cx), font(cx), font_fallbacks(), cx);
 }
 
 /// Chooses an appearance; `own` are the themes of the user.
@@ -60,13 +60,13 @@ pub fn end_preview(cx: &mut App) {
     }
 }
 
-fn show(cx: &mut App) {
+pub(crate) fn show(cx: &mut App) {
     #[cfg(target_os = "windows")]
     {
         app_core::apply_native_menus(current(cx).is_dark());
     }
     if cx.has_global::<UiReady>() {
-        Theme::apply(current(cx), font(cx), cx);
+        Theme::apply(current(cx), font(cx), font_fallbacks(), cx);
     } else {
         cx.refresh_windows();
     }
@@ -74,6 +74,30 @@ fn show(cx: &mut App) {
 
 pub fn icon_color(cx: &App, id: &str) -> gpui::Hsla {
     rgb(current(cx).icon_color(id)).into()
+}
+
+/// Chinese signs look different in Chinese and Japanese; without a choice the system may take the
+/// Japanese ones. All other scripts are found by the system, so nothing is loaded for them.
+pub fn font_fallbacks() -> Option<gpui::FontFallbacks> {
+    if crate::language::active() != app_core::Language::SimplifiedChinese {
+        return None;
+    }
+    let font = if cfg!(target_os = "windows") {
+        "Microsoft YaHei UI"
+    } else if cfg!(target_os = "macos") {
+        "PingFang SC"
+    } else {
+        "Noto Sans CJK SC"
+    };
+    Some(gpui::FontFallbacks::from_fonts(vec![font.to_owned()]))
+}
+
+pub fn ui_font(cx: &App) -> gpui::Font {
+    gpui::Font {
+        family: font(cx).into(),
+        fallbacks: font_fallbacks(),
+        ..gpui::Font::default()
+    }
 }
 
 pub fn font(cx: &App) -> &'static str {

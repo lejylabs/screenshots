@@ -112,7 +112,7 @@ impl Render for TextWindow {
         let empty = self.text.read(cx).value().trim().is_empty();
         div()
             .id("text-window")
-            .font_family(theme::font(cx))
+            .font(theme::ui_font(cx))
             .size_full()
             .flex()
             .flex_col()

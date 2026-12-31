@@ -41,7 +41,7 @@ impl Render for Tooltip {
         div().child(
             gpui_base::Tooltip::new("tooltip-popup")
                 .h_flex()
-                .font_family(theme.font_family)
+                .font(theme.font())
                 .m(space::X3)
                 .bg(theme.popover)
                 .text_color(theme.foreground)

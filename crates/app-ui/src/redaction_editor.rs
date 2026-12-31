@@ -3564,7 +3564,7 @@ impl RedactionEditor {
     /// A display without the tools: its frozen image, dimmed.
     fn render_waiting(&self, cx: &mut Context<Self>) -> gpui::AnyElement {
         div()
-            .font_family(crate::theme::font(cx))
+            .font(crate::theme::ui_font(cx))
             .relative()
             .size_full()
             .flex()
@@ -4074,7 +4074,7 @@ impl Render for RedactionEditor {
             background: theme.background,
         };
         div()
-            .font_family(crate::theme::font(cx))
+            .font(crate::theme::ui_font(cx))
             .relative()
             .size_full()
             .bg(rgb(theme.background))
