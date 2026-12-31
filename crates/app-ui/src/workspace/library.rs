@@ -395,7 +395,7 @@ impl CaptureWorkspace {
         let mut tags = tag_list(&before);
         change(&mut tags);
         let tags = tags.join(", ");
-        entry.details.tags = tags.clone();
+        entry.details.tags = tags.as_str().into();
         self.tags_saving = true;
         cx.spawn(async move |this, cx| {
             let saved = cx
@@ -1102,6 +1102,26 @@ impl CaptureWorkspace {
                 false,
                 cx.listener(move |this, _, _, cx| this.export_selected_history(revision, cx)),
             ))
+            .when(self.can_combine(), |view| {
+                view.children(
+                    [
+                        ("combine-side-by-side", "Combine side by side", true),
+                        ("combine-stacked", "Combine one below the other", false),
+                    ]
+                    .map(|(id, label, horizontal)| {
+                        quiet_button(
+                            cx,
+                            id,
+                            label,
+                            blocked || self.output_directory.is_none(),
+                            false,
+                            cx.listener(move |this, _, _, cx| {
+                                this.combine_selected_images(horizontal, revision, cx)
+                            }),
+                        )
+                    }),
+                )
+            })
             .child(quiet_button(
                 cx,
                 "remove-history-selection",
@@ -1176,7 +1196,8 @@ impl CaptureWorkspace {
                 self.history_thumbs.get(&entry.id).cloned(),
                 card_texts(entry).0.to_string(),
                 [
-                    Some(file_name(&entry.path)),
+                    // Unless the title above is the name already.
+                    Some(file_name(&entry.path)).filter(|name| *name != card_texts(entry).0),
                     self.history_lengths.get(&entry.id).map(|length| clock(*length)),
                     Some(format!("{} × {}", entry.width, entry.height)),
                     Some(entry.format_name().to_owned()),
@@ -1191,7 +1212,7 @@ impl CaptureWorkspace {
         };
         let window = self.focused_entry().and_then(|entry| {
             let details = &entry.details;
-            let known: Vec<_> = [details.app.as_str(), details.title.as_str()]
+            let known: Vec<_> = [&*details.app, &*details.title]
                 .into_iter()
                 .filter(|text| !text.is_empty())
                 .collect();
@@ -1540,7 +1561,7 @@ fn card_texts(entry: &app_core::HistoryEntry) -> (gpui::SharedString, gpui::Shar
     let time = app_core::local_time(Some(&entry.created_at))
         .map(|time| format!("{:02}:{:02}", time.hour(), time.minute()));
     let details = &entry.details;
-    let known: Vec<_> = [details.app.as_str(), details.title.as_str()]
+    let known: Vec<_> = [&*details.app, &*details.title]
         .into_iter()
         .filter(|text| !text.is_empty())
         .collect();

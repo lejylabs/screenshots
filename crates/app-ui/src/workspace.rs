@@ -1,4 +1,7 @@
 //! Workspace presentation; jobs, persistence and pixels belong to the controller.
+mod after_capture;
+mod qr_code;
+pub(crate) use after_capture::ProgramFields;
 mod capture_bar;
 mod color_picker;
 pub(crate) use part::Parts;
@@ -391,6 +394,7 @@ impl Render for CaptureWorkspace {
                     .validate(|value, _| value.len() <= 256 && !value.chars().any(char::is_control))
             }));
         }
+        self.prepare_program_fields(window, cx);
         if self.page != ControlPage::Settings {
             self.drop_name_inputs();
             self.proxy_input = None;

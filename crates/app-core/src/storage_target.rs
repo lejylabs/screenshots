@@ -1,5 +1,5 @@
-//! Upload destinations that are not a plain HTTP host: S3-compatible storage, FTP servers and
-//! the Shotlet Cloud. Secrets stay in the system credential store.
+//! Upload destinations that are not a plain HTTP host: S3-compatible storage, FTP servers, the
+//! Shotlet Cloud and cloud drives. Secrets stay in the system credential store.
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
 use std::{path::Path, sync::OnceLock, time::Duration};
@@ -45,6 +45,8 @@ pub enum StorageTarget {
     },
     /// The address and login are those of the destination itself.
     Cloud {},
+    /// Google Drive, OneDrive or Dropbox.
+    Drive(crate::DriveAccount),
 }
 
 impl StorageTarget {
@@ -57,6 +59,7 @@ impl StorageTarget {
                 FtpProtocol::Ftp => "FTP",
             },
             Self::Cloud {} => "Shotlet Cloud",
+            Self::Drive(account) => account.service.label(),
         }
     }
 
@@ -64,6 +67,7 @@ impl StorageTarget {
         match self {
             Self::S3 { public_base, .. } | Self::Ftp { public_base, .. } => Some(public_base),
             Self::Cloud {} => None,
+            Self::Drive(account) => Some(account.service.website()),
         }
     }
 
@@ -89,6 +93,10 @@ impl StorageTarget {
                 self.public_base()
             }
             Self::Cloud {} => None,
+            Self::Drive(account) => {
+                account.validate()?;
+                self.public_base()
+            }
         };
         if let Some(base) = base {
             let url = reqwest::Url::parse(base).context("Enter the public address of the files")?;

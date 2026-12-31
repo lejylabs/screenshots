@@ -597,11 +597,41 @@ impl CaptureWorkspace {
         self.preference(
             "desktop-message",
             "Show a message on the desktop",
-            "After a capture or upload while this window is closed.",
+            "After a capture or upload, unless this window is in front.",
             self.preferences.desktop_message,
             |preferences, on| preferences.desktop_message = on,
             cx,
         )
+    }
+
+    /// One of several values in the shared preference block.
+    #[cfg(target_os = "windows")]
+    #[allow(clippy::too_many_arguments)]
+    fn preference_choice<T: Copy + PartialEq + 'static>(
+        &self,
+        id: &'static str,
+        title: &'static str,
+        note: &'static str,
+        choices: &'static [T],
+        label: impl Fn(T) -> gpui::SharedString,
+        field: fn(&mut app_core::CapturePreferences) -> &mut T,
+        usable: bool,
+        cx: &mut Context<Self>,
+    ) -> gpui::Div {
+        let current = *field(&mut self.preferences.clone());
+        row(cx, title, note).child(choice_menu(
+            cx,
+            (id, 0),
+            title.into(),
+            choices.iter().copied().map(label).collect(),
+            choices.iter().position(|choice| *choice == current).unwrap_or(0),
+            !usable || self.settings_loading || self.settings_saving,
+            move |this, index, cx| {
+                if let Some(choice) = choices.get(index) {
+                    this.change_preferences(|preferences| *field(preferences) = *choice, cx);
+                }
+            },
+        ))
     }
 
     /// A choice about the desktop message.
@@ -616,21 +646,130 @@ impl CaptureWorkspace {
         field: fn(&mut app_core::CapturePreferences) -> &mut T,
         cx: &mut Context<Self>,
     ) -> gpui::Div {
-        let mut preferences = self.preferences.clone();
-        let current = *field(&mut preferences);
-        row(cx, title, note).child(choice_menu(
+        let usable = self.preferences.desktop_message;
+        self.preference_choice(id, title, note, choices, label, field, usable, cx)
+    }
+
+    fn capture_step(&self, index: usize, cx: &mut Context<Self>) -> gpui::Div {
+        let steps = &self.preferences.after_capture;
+        match index {
+            0 => self.preference(
+                "ask-after-capture",
+                "Ask what to do",
+                "Opens a menu at the mouse pointer: edit, pin, upload, copy text, own programs and more.",
+                steps.ask,
+                |preferences, on| preferences.after_capture.ask = on,
+                cx,
+            ),
+            1 => self.preference(
+                "pin-after-capture",
+                "Pin to the screen",
+                "Keeps every new screenshot above the other windows until you close it.",
+                steps.pin,
+                |preferences, on| preferences.after_capture.pin = on,
+                cx,
+            ),
+            _ => self.preference(
+                "reveal-after-capture",
+                "Show in folder",
+                "Opens the folder with the saved file selected.",
+                steps.reveal,
+                |preferences, on| preferences.after_capture.reveal = on,
+                cx,
+            ),
+        }
+    }
+
+    #[cfg(target_os = "windows")]
+    fn render_sounds(&self, cx: &mut Context<Self>) -> gpui::Div {
+        self.preference(
+            "capture-sounds",
+            "Play a sound",
+            "After a capture and after an upload, even if sounds are off in Windows.",
+            self.preferences.sounds,
+            |preferences, on| preferences.sounds = on,
             cx,
-            (id, 0),
-            title.into(),
-            choices.iter().copied().map(label).collect(),
-            choices.iter().position(|choice| *choice == current).unwrap_or(0),
-            !preferences.desktop_message || self.settings_saving,
-            move |this, index, cx| {
-                if let Some(choice) = choices.get(index) {
-                    this.change_preferences(|preferences| *field(preferences) = *choice, cx);
-                }
+        )
+    }
+
+    #[cfg(target_os = "windows")]
+    fn window_switch(&self, index: usize, cx: &mut Context<Self>) -> gpui::Div {
+        match index {
+            0 => self.preference(
+                "window-content-only",
+                "Windows without title bar",
+                "Captures only the content of a window. For the active window and a window from the list.",
+                self.preferences.window_content_only,
+                |preferences, on| preferences.window_content_only = on,
+                cx,
+            ),
+            _ => self.preference(
+                "window-shadow",
+                "Shadow around windows",
+                "Adds a soft shadow on a transparent background to a captured window.",
+                self.preferences.window_shadow,
+                |preferences, on| preferences.window_shadow = on,
+                cx,
+            ),
+        }
+    }
+
+    #[cfg(target_os = "windows")]
+    fn render_series_interval(&self, cx: &mut Context<Self>) -> gpui::Div {
+        self.preference_choice(
+            "series-interval",
+            "Every",
+            "Time between two screenshots of the chosen area.",
+            &[1, 2, 5, 10, 30, 60, 300, 900],
+            |seconds: u16| match seconds {
+                1 => "1 second".into(),
+                60 => "1 minute".into(),
+                seconds if seconds > 60 => format!("{} minutes", seconds / 60).into(),
+                _ => format!("{seconds} seconds").into(),
             },
-        ))
+            |preferences| &mut preferences.series.interval_seconds,
+            true,
+            cx,
+        )
+    }
+
+    #[cfg(target_os = "windows")]
+    fn render_series_count(&self, cx: &mut Context<Self>) -> gpui::Div {
+        self.preference_choice(
+            "series-count",
+            "Number",
+            "Ends earlier when you stop it. All of them are saved.",
+            &[5, 10, 25, 50, 100, 250, 1000],
+            |count: u16| format!("{count} screenshots").into(),
+            |preferences| &mut preferences.series.count,
+            true,
+            cx,
+        )
+    }
+
+    #[cfg(target_os = "windows")]
+    fn render_camera_corner(&self, cx: &mut Context<Self>) -> gpui::Div {
+        self.preference_choice(
+            "camera-corner",
+            "Camera position",
+            "Corner of the recording that shows the camera.",
+            &app_core::ScreenCorner::ALL,
+            |corner: app_core::ScreenCorner| corner.label().into(),
+            |preferences| &mut preferences.recording.camera_corner,
+            self.preferences.recording.camera,
+            cx,
+        )
+    }
+
+    fn render_open_link(&self, cx: &mut Context<Self>) -> gpui::Div {
+        self.preference(
+            "open-upload-link",
+            "Open the link",
+            "Shows every finished upload in your browser.",
+            self.preferences.open_upload_link,
+            |preferences, on| preferences.open_upload_link = on,
+            cx,
+        )
     }
 
     #[cfg(target_os = "windows")]
@@ -710,7 +849,7 @@ impl CaptureWorkspace {
             2 => self.preference(
                 "record-camera",
                 "Camera",
-                "Shows your camera in the lower right corner of the recording.",
+                "Shows your camera in a corner of the recording.",
                 recording.camera,
                 |preferences, on| preferences.recording.camera = on,
                 cx,
@@ -721,6 +860,14 @@ impl CaptureWorkspace {
                 "Records 60 instead of 30 pictures per second, or 50 in a GIF. The file gets larger.",
                 recording.smooth,
                 |preferences, on| preferences.recording.smooth = on,
+                cx,
+            ),
+            5 => self.preference(
+                "record-highlight-pointer",
+                "Highlight the mouse",
+                "Marks the pointer with a yellow circle and every click with a red one. Needs the mouse pointer in the recording.",
+                recording.highlight_pointer,
+                |preferences, on| preferences.recording.highlight_pointer = on,
                 cx,
             ),
             _ => self.preference(
@@ -1135,6 +1282,21 @@ impl CaptureWorkspace {
                             .min_w(px(150.))
                             .child(hint(cx, self.hotkey_status.clone())),
                     )
+                    .map(|_row| {
+                        #[cfg(target_os = "windows")]
+                        let _row = _row.child(capture_button(
+                            cx,
+                            "pause-shortcuts",
+                            if self.shortcuts_paused() {
+                                "Resume shortcuts"
+                            } else {
+                                "Pause shortcuts"
+                            },
+                            disabled,
+                            cx.listener(|this, _, _, cx| this.toggle_shortcuts(cx)),
+                        ));
+                        _row
+                    })
                     .child(capture_button(
                         cx,
                         "restore-hotkeys",
@@ -1260,7 +1422,50 @@ fn section_groups(
             owner,
             &["Include the mouse pointer", "mouse pointer", "cursor"],
             |this, _, cx| this.render_capture_pointer(cx),
+        ))
+        .item(item(
+            owner,
+            &["Windows without title bar", "window frame", "client area", "content"],
+            |this, _, cx| this.window_switch(0, cx),
+        ))
+        .item(item(owner, &["Shadow around windows", "Shadow", "window frame"], |this, _, cx| {
+            this.window_switch(1, cx)
+        }));
+    let after = group("After a capture")
+        .description(tr("Used for every screenshot, and by Enter in the tools. Hold Ctrl while releasing the mouse to annotate one."))
+        .item(item(
+            owner,
+            &["after capture", "copy", "save", "annotate"],
+            |this, page, cx| this.render_output_profile(page, cx),
         ));
+    #[cfg(target_os = "windows")]
+    let after = after.item(item(
+        owner,
+        &["Ask what to do", "after capture", "quick menu", "tasks"],
+        |this, _, cx| this.capture_step(0, cx),
+    ));
+    let after = after
+        .item(item(
+            owner,
+            &["In the clipboard", "clipboard", "ocr", "file path", "after capture"],
+            |this, _, cx| this.render_capture_clipboard(cx),
+        ))
+        .item(item(owner, &["Pin to the screen", "after capture"], |this, _, cx| {
+            this.capture_step(1, cx)
+        }))
+        .item(item(owner, &["Show in folder", "after capture", "explorer"], |this, _, cx| {
+            this.capture_step(2, cx)
+        }))
+        .item(item(
+            owner,
+            &["Own programs", "after capture", "actions", "open with", "command"],
+            |this, _, cx| this.render_capture_programs(cx),
+        ));
+    #[cfg(target_os = "windows")]
+    let after =
+        after.item(item(owner, &["Play a sound", "sound", "notification"], |this, _, cx| {
+            this.render_sounds(cx)
+        }));
     match section {
         SettingsSection::General => vec![
             group("Appearance")
@@ -1289,14 +1494,20 @@ fn section_groups(
             message,
         ],
         SettingsSection::Capture => vec![
-            group("After a capture")
-                .description(tr("Used for every screenshot, and by Enter in the tools. Hold Ctrl while releasing the mouse to annotate one."))
+            after,
+            taking,
+            #[cfg(target_os = "windows")]
+            group("Series of screenshots")
                 .item(item(
                     owner,
-                    &["after capture", "copy", "save", "annotate"],
-                    |this, page, cx| this.render_output_profile(page, cx),
+                    &["Every", "series", "interval", "time lapse"],
+                    |this, _, cx| this.render_series_interval(cx),
+                ))
+                .item(item(
+                    owner,
+                    &["Number", "series", "count"],
+                    |this, _, cx| this.render_series_count(cx),
                 )),
-            taking,
             group("Background and effects")
                 .description(tr("For one image: More actions in the library, Background and effects."))
                 .item(item(
@@ -1338,8 +1549,18 @@ fn section_groups(
                 ))
                 .item(item(
                     owner,
+                    &["Highlight the mouse", "mouse", "click", "cursor"],
+                    |this, _, cx| this.recording_switch(5, cx),
+                ))
+                .item(item(
+                    owner,
                     &["Camera", "webcam"],
                     |this, _, cx| this.recording_switch(2, cx),
+                ))
+                .item(item(
+                    owner,
+                    &["Camera position", "webcam", "corner"],
+                    |this, _, cx| this.render_camera_corner(cx),
                 ))
                 .item(item(
                     owner,
@@ -1467,6 +1688,11 @@ fn section_groups(
                     owner,
                     &["Copy the link", "copy link", "clipboard"],
                     |this, _, cx| this.render_copy_link(cx),
+                ))
+                .item(item(
+                    owner,
+                    &["Open the link", "browser"],
+                    |this, _, cx| this.render_open_link(cx),
                 ))
                 .item(item(
                     owner,

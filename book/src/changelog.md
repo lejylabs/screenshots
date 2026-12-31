@@ -2,8 +2,18 @@
 
 Downloads for every version are on the [releases page](https://github.com/lejylabs/shotlet/releases).
 
-## Unreleased
+## 0.1.9
 
+- **After a capture** can do more, in any combination: ask with a menu at the mouse pointer, pin, show in folder, start your own programs, and copy the text, the file or its path instead of the picture.
+- **Series of screenshots** takes pictures of an area at a fixed interval.
+- Upload to **Dropbox** after signing in with the browser.
+- Recordings can highlight the mouse pointer and clicks, and show the camera in any corner.
+- **Create QR code…** makes a code from text or a link, and the library combines several pictures into one.
+- Shortcuts can be paused, and each saved region can have its own.
+- The last region is remembered after a restart.
+- New switches for a sound, a shadow around windows, windows without title bar and opening the link after an upload.
+- Text in the editor can have any size from 8 to 160 pixels.
+- The desktop message with the preview also appears while the Shotlet window is open behind other windows.
 - Updates are less than half as large to download, from the one after this version on.
 - A downloaded update is kept when you quit before restarting, instead of being downloaded again.
 - If you use Shotlet only from the tray, it now looks for updates too, at most once a day after a capture. The tray menu shows **Update available**.

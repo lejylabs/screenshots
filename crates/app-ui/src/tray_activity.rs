@@ -83,6 +83,10 @@ impl CaptureWorkspace {
             #[cfg(not(target_os = "windows"))]
             recording: None,
             update: self.updates.waiting(),
+            #[cfg(target_os = "windows")]
+            shortcuts_paused: self.shortcuts_paused(),
+            #[cfg(not(target_os = "windows"))]
+            shortcuts_paused: false,
         }
     }
 
@@ -101,6 +105,13 @@ impl CaptureWorkspace {
             Tray::StopRecording => self.end_recording(),
             #[cfg(target_os = "windows")]
             Tray::PauseRecording => self.pause_recording(cx),
+            #[cfg(target_os = "windows")]
+            Tray::ToggleShortcuts => {
+                // The click changed the check mark already; the state decides.
+                self.tray_state.menu = None;
+                self.toggle_shortcuts(cx);
+                self.update_tray();
+            }
             Tray::EditLatest => self.open_redaction_editor(cx),
             Tray::CopyLatest => self.copy_last_capture(cx),
             Tray::UploadLatest => self.upload_latest_from_tray(cx),

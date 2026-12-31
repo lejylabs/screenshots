@@ -65,6 +65,21 @@ pub(super) fn samples() -> Option<PathBuf> {
     std::env::var_os("UI_GALLERY_PICTURES").map(PathBuf::from)
 }
 
+/// Program and window of the sample pictures.
+const SHOWN: [(&str, &str); 11] = [
+    ("Energy", "Power at home"),
+    ("Recipes", "Tomato tart"),
+    ("Notes", "Garden"),
+    ("Calendar", "This week"),
+    ("Photos", "Morning"),
+    ("Trains", "Next train"),
+    ("Editor", "places.rs"),
+    ("Colors", "Palette"),
+    ("Reading", "A year of reading"),
+    ("", ""),
+    ("Maps", "Trail map"),
+];
+
 /// The sample picture `<index>.png`; without samples the plain one above.
 fn sample(index: u32, width: u32, height: u32) -> image::RgbaImage {
     match samples() {
@@ -221,6 +236,7 @@ fn gallery() {
     let work = std::env::temp_dir().join(format!("shotlet-ui-gallery-{}", std::process::id()));
     std::fs::create_dir_all(&work).unwrap();
     let database = work.join("history.sqlite3");
+    let library = app_core::HistoryLibrary::new(database.clone());
     let sizes = [(1920, 1080), (900, 1200), (1280, 720), (1600, 500)];
     for index in 0..11u32 {
         let (width, height) = sizes[index as usize % sizes.len()];
@@ -241,11 +257,15 @@ fn gallery() {
             app_core::record_saved_recording(&database, &path, width, height, bytes).unwrap();
             continue;
         }
-        let path = work.join(format!("2026-12-{:02}_14-2{}-07.png", 10 + index, index % 10));
+        let path = work.join(format!("Screenshot 2026-12-{:02} 14-2{}-07.png", 10 + index, index % 10));
         sample(index, width, height).save(&path).unwrap();
         app_core::record_saved_capture(&database, &path).unwrap();
+        // Published pictures show what the library knows about a capture.
+        if let (Some(_), Some((app, title))) = (samples(), SHOWN.get(index as usize)) {
+            app_core::record_capture_window(&library, &path, title, app).unwrap();
+        }
     }
-    let latest = work.join("2026-12-20_14-20-07.png");
+    let latest = work.join("Screenshot 2026-12-20 14-20-07.png");
     let shot = CapturedImage {
         desktop_layout: None,
         display_id: "synthetic-ui".into(),
@@ -498,10 +518,10 @@ fn gallery() {
                                 state.upload_history_entries = (1..4)
                                     .map(|id| app_core::UploadHistoryEntry {
                                         id,
-                                        filename: format!("2026-12-1{id}_14-20-07.png"),
+                                        filename: format!("2026-12-1{id}_14-20-07.png").into(),
                                         origin: "https://images.example".into(),
-                                        url: format!("https://images.example/i/4f2{id}"),
-                                        created_at: format!("2026-12-1{id}T14:20:07Z"),
+                                        url: format!("https://images.example/i/4f2{id}").into(),
+                                        created_at: format!("2026-12-1{id}T14:20:07Z").into(),
                                     })
                                     .collect();
                                 cx.notify();
@@ -532,12 +552,14 @@ fn gallery() {
                                         action: app_core::ShortcutAction::Region,
                                         output: Some(CaptureOutputProfile::CopyOnly),
                                         upload: true,
+                                        preset: String::new(),
                                     },
                                     app_core::CustomShortcut {
                                         keys: "Ctrl+Alt+T".into(),
                                         action: app_core::ShortcutAction::ScreenText,
                                         output: None,
                                         upload: false,
+                                        preset: String::new(),
                                     },
                                 ];
                             })

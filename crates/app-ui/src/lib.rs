@@ -73,6 +73,7 @@ pub fn install_unix_native_drop_reader() -> anyhow::Result<()> {
     })
 }
 
+mod after_capture;
 #[cfg(target_os = "windows")]
 mod area_pick;
 #[cfg(target_os = "windows")]
@@ -91,6 +92,8 @@ mod shortcut_tasks;
 mod tray_activity;
 #[cfg(target_os = "windows")]
 mod screen_jobs;
+#[cfg(target_os = "windows")]
+mod series;
 mod tools;
 mod upload_source;
 use upload_source::UploadSource;
@@ -221,6 +224,7 @@ enum UiRequest {
     RepeatRegion,
     Capture(Vec<CaptureJob>, CaptureOutputProfile, Option<bool>),
     Message,
+    Pins,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -292,6 +296,8 @@ pub struct CaptureWorkspace {
     #[cfg(target_os = "windows")]
     recording: Option<screen_jobs::Recording>,
     #[cfg(target_os = "windows")]
+    series: Option<series::Series>,
+    #[cfg(target_os = "windows")]
     cutting: Option<workspace::Cutting>,
     #[cfg(target_os = "windows")]
     watched: watched_folders::WatchedFolders,
@@ -359,12 +365,15 @@ pub struct CaptureWorkspace {
     /// What `{counter}` writes next, once the settings have read it.
     capture_number: Option<u64>,
     proxy_input: Option<gpui::Entity<crate::ui::InputState>>,
+    program_fields: workspace::ProgramFields,
     /// Belongs to the entry in the detail panel.
     /// Open while a tag is typed for this entry.
     tags_input: Option<(i64, gpui::Entity<crate::ui::InputState>, gpui::Subscription)>,
     tags_saving: bool,
     jpeg_quality_input: Option<gpui::Entity<crate::ui::InputState>>,
     last_region: Option<app_core::RememberedRegion>,
+    /// Writes of the last region, one after the other.
+    region_write: gpui::Task<()>,
     exact_region_inputs: Option<[gpui::Entity<crate::ui::InputState>; 4]>,
     exact_region_status: String,
     region_presets: Vec<app_core::RegionPreset>,
@@ -651,7 +660,7 @@ impl CaptureWorkspace {
             && self.start_early_frames(cx);
         #[cfg(not(target_os = "windows"))]
         let early = false;
-        if !early && !matches!(request, UiRequest::Control | UiRequest::Message) {
+        if !early && !matches!(request, UiRequest::Control | UiRequest::Message | UiRequest::Pins) {
             // The capture process starts while the graphics do, not after them.
             cx.background_spawn(async { app_core::prepare_native_capture() })
                 .detach();
@@ -693,7 +702,9 @@ impl CaptureWorkspace {
                                 this.start_capture_work(jobs, false, profile, focused, cx)
                             }
                             UiRequest::Message => this.open_message(cx),
+                            UiRequest::Pins => {}
                         }
+                        this.open_waiting_pins(cx);
                         // Not taken by a capture: it was refused in the meantime.
                         #[cfg(target_os = "windows")]
                         {
@@ -828,7 +839,8 @@ impl CaptureWorkspace {
     #[cfg(target_os = "windows")]
     fn start_early_frames(&mut self, cx: &mut Context<Self>) -> bool {
         self.early_frames = None;
-        if !self.from_shortcut {
+        // A menu that was still open needs a moment to leave the screen.
+        if app_core::close_pick_menu() || !self.from_shortcut {
             return false;
         }
         let jobs = Self::display_jobs(cx);
@@ -859,18 +871,22 @@ impl CaptureWorkspace {
 
     /// Text, QR, color and size read the screen itself, so the pointer would only be in the way.
     fn with_pointer_choice(&self, backend: XcapBackend) -> XcapBackend {
-        if cfg!(target_os = "windows")
-            && self.preferences.capture_pointer
-            && self.screen_tool.is_none_or(tools::ScreenTool::takes_screenshot)
+        if !cfg!(target_os = "windows")
+            || !self.screen_tool.is_none_or(tools::ScreenTool::takes_screenshot)
         {
-            return backend
-                .with_options(app_core::CaptureOptions {
-                    cursor: app_core::CaptureCursor::Include,
-                    ..Default::default()
-                })
-                .expect("the pointer option is always valid");
+            return backend;
         }
-        backend
+        let mut options = app_core::CaptureOptions::default();
+        if self.preferences.capture_pointer {
+            options.cursor = app_core::CaptureCursor::Include;
+        }
+        if self.preferences.window_content_only {
+            options.window_frame = app_core::CaptureWindowFrame::Client;
+        }
+        if options == app_core::CaptureOptions::default() {
+            return backend;
+        }
+        backend.with_options(options).expect("these options are always valid")
     }
 
     fn retire_ui(&mut self, cx: &mut Context<Self>) {
@@ -1163,6 +1179,8 @@ impl CaptureWorkspace {
             #[cfg(target_os = "windows")]
             recording: None,
             #[cfg(target_os = "windows")]
+            series: None,
+            #[cfg(target_os = "windows")]
             cutting: None,
             #[cfg(target_os = "windows")]
             watched: Default::default(),
@@ -1228,10 +1246,12 @@ impl CaptureWorkspace {
             folder_template_input: None,
             capture_number: None,
             proxy_input: None,
+            program_fields: Default::default(),
             tags_input: None,
             tags_saving: false,
             jpeg_quality_input: None,
             last_region: None,
+            region_write: gpui::Task::ready(()),
             exact_region_inputs: None,
             exact_region_status: String::new(),
             region_presets: Vec::new(),
@@ -1370,10 +1390,19 @@ impl CaptureWorkspace {
         #[cfg(not(any(test, screenshots_native_drop_acceptance)))]
         cx.spawn(async move |this, cx| {
             let settings = cx
-                .background_spawn(async { app_core::CaptureSettings::load() })
+                .background_spawn(async {
+                    app_core::CaptureSettings::load()
+                        .map(|settings| (settings, app_core::load_last_region()))
+                })
                 .await;
             this.update(cx, |this, cx| {
                 this.settings_loading = false;
+                let settings = settings.map(|(settings, region)| {
+                    if this.last_region.is_none() {
+                        this.set_last_region(region);
+                    }
+                    settings
+                });
                 match settings {
                     Ok(settings) => {
                         #[cfg(target_os = "windows")]
@@ -2294,6 +2323,7 @@ impl CaptureWorkspace {
         self.filename_template_input = None;
         self.window_name_input = None;
         self.folder_template_input = None;
+        self.program_fields = Default::default();
     }
 
     /// The patterns as they stand in the fields, saved or not.
@@ -3773,6 +3803,24 @@ impl CaptureWorkspace {
         self.update_tray();
     }
 
+    /// The same for a region the user just selected, which the next start knows as well.
+    fn remember_region(
+        &mut self,
+        region: Option<app_core::RememberedRegion>,
+        cx: &mut Context<Self>,
+    ) {
+        if let Some(region) = region.clone().filter(|_| region != self.last_region && !cfg!(test)) {
+            let before = std::mem::replace(&mut self.region_write, gpui::Task::ready(()));
+            self.region_write = cx.background_spawn(async move {
+                before.await;
+                if let Err(error) = app_core::save_last_region(&region) {
+                    tracing::warn!(%error, "the last region is not kept for the next start");
+                }
+            });
+        }
+        self.set_last_region(region);
+    }
+
     fn repeat_last_region(&mut self, cx: &mut Context<Self>) {
         if self.capturing
             || self.quitting
@@ -3789,7 +3837,9 @@ impl CaptureWorkspace {
             return;
         }
         let Some(region) = self.last_region.clone() else {
-            self.capture_status = "Select a region on a stable display before repeating it. Regions are remembered for this app session only.".into();
+            self.capture_status =
+                "Select a region before repeating it. It is forgotten when the displays change."
+                    .into();
             self.show_page(ControlPage::History, cx);
             self.show_control(cx);
             cx.notify();
@@ -4072,6 +4122,7 @@ impl CaptureWorkspace {
     fn finish_quit_if_idle(&mut self, cx: &mut Context<Self>) {
         self.start_next_output(cx);
         self.show_unseen_failure(cx);
+        self.open_waiting_pins(cx);
         #[cfg(any(target_os = "linux", target_os = "macos"))]
         if self.unix_show_pending
             && !self.switching_graphics
@@ -4685,7 +4736,7 @@ impl CaptureWorkspace {
                         if let Some(region) =
                             remembered.filter(|_| this.topology_generation == topology)
                         {
-                            this.set_last_region(Some(region));
+                            this.remember_region(Some(region), cx);
                         }
                         this.history_focus = None;
                         this.replace_last_render(thumbnail, cx);
@@ -5120,6 +5171,19 @@ impl CaptureWorkspace {
             || self.editor.is_some()
             || self.editor_closing
         {
+            return;
+        }
+        self.start_file_copy(path, history_revision, kind, cx);
+    }
+
+    fn start_file_copy(
+        &mut self,
+        path: PathBuf,
+        history_revision: Option<u64>,
+        kind: FileClipboardKind,
+        cx: &mut Context<Self>,
+    ) {
+        if self.copying || self.quitting {
             return;
         }
         let (label, success) = match kind {
@@ -6955,7 +7019,7 @@ impl CaptureWorkspace {
         let (ids, names): (Vec<_>, Vec<_>) = self
             .upload_history_entries
             .iter()
-            .map(|entry| (entry.id, entry.filename.clone()))
+            .map(|entry| (entry.id, entry.filename.to_string()))
             .unzip();
         cx.spawn(async move |this, cx| {
             let pictures = cx
@@ -7525,6 +7589,7 @@ impl CaptureWorkspace {
     }
 
     fn cancel_upload(&mut self, cx: &mut Context<Self>) {
+        self.cancel_sign_in();
         if let Some(cancel) = &self.upload_cancel {
             self.upload_cancel_requested = true;
             cancel.cancel();
@@ -7851,7 +7916,7 @@ impl CaptureWorkspace {
                 if this.quitting { this.finish_quit_if_idle(cx); return; }
                 match result {
                     Ok((shot, render)) => {
-                        this.set_last_region(remembered);
+                        this.remember_region(remembered, cx);
                         tracing::info!(width = shot.width, height = shot.height, path = %shot.png_path.display(), "selection prepared");
                         this.capture_status = format!("Selection {}×{}  {}", shot.width, shot.height, shot.png_path.display());
                         this.finish_quick_capture(vec![shot], render, profile, cx);
@@ -7912,7 +7977,7 @@ impl CaptureWorkspace {
                 cancellation.check()?;
             }
             let area = match &preset_region {
-                Some(region) => Some((region.display_id().to_owned(), region.area_on(&value.0)?)),
+                Some(region) => Some(region.area_on(&value.0)?),
                 None => None,
             };
             Ok((value, area))
@@ -8077,6 +8142,11 @@ impl CaptureWorkspace {
             automatic: !preview && !edits_result && self.preferences.style.automatic,
             ..self.preferences.style
         };
+        let shadow = cfg!(target_os = "windows")
+            && !preview
+            && !edits_result
+            && !style.automatic
+            && self.preferences.window_shadow;
         let control = self.control;
         #[cfg(target_os = "linux")]
         let native_context = native_capture_context(cx);
@@ -8251,6 +8321,11 @@ impl CaptureWorkspace {
                     }
                     for shot in captured {
                         cancellation.check()?;
+                        let style = if shadow && shot.window_id.is_some() {
+                            WINDOW_SHADOW
+                        } else {
+                            style
+                        };
                         let shot = automatic_style(shot, style);
                         tracing::info!(
                             display_id = %shot.display_id,
@@ -8309,6 +8384,18 @@ impl Focusable for CaptureWorkspace {
         self.focus_handle.clone()
     }
 }
+
+/// Windows gives no picture of its own shadow, so it is drawn.
+const WINDOW_SHADOW: app_core::ImageStyle = app_core::ImageStyle {
+    automatic: true,
+    background: app_core::StyleBackground::Transparent,
+    space: app_core::StyleAmount::Small,
+    corners: app_core::StyleAmount::None,
+    shadow: app_core::StyleAmount::Medium,
+    border: app_core::StyleAmount::None,
+    border_color: app_core::StyleBorder::White,
+    look: app_core::StyleLook::Original,
+};
 
 /// Applies the chosen background and effects to a new screenshot when the user wants that for
 /// every one. A result that would be too large keeps the screenshot as it is.
@@ -9111,6 +9198,8 @@ fn close_application(cx: &mut App) {
             #[cfg(target_os = "windows")]
             this.end_recording();
             #[cfg(target_os = "windows")]
+            this.drop_series(cx);
+            #[cfg(target_os = "windows")]
             this.cancel_cut();
             this.quitting = true;
             #[cfg(any(target_os = "linux", target_os = "macos"))]
@@ -9170,6 +9259,8 @@ fn close_application(cx: &mut App) {
                     this.cancel_upload(cx);
                     #[cfg(target_os = "windows")]
                     this.end_recording();
+                    #[cfg(target_os = "windows")]
+                    this.drop_series(cx);
                     #[cfg(target_os = "windows")]
                     this.cancel_cut();
                     this.quitting = true;
@@ -10460,7 +10551,7 @@ mod tests {
                                 path: source.clone(),
                                 width: 3,
                                 height: 2,
-                                created_at: String::new(),
+                                created_at: Default::default(),
                                 mime_type: "image/png".into(),
                                 bytes: 2048,
                                 details: Default::default(),
@@ -10529,9 +10620,9 @@ mod tests {
                             controller.update(cx, |this, cx| {
                                 if phase == 0 {
                                     if this.upload_history_entries.len() != 1
-                                        || this.upload_history_entries[0].url
+                                        || &*this.upload_history_entries[0].url
                                             != "https://example.invalid/share/native"
-                                        || this.upload_history_entries[0].filename != "saved.png"
+                                        || &*this.upload_history_entries[0].filename != "saved.png"
                                     {
                                         return Err(
                                             "Successful upload was not restored from history"
@@ -11799,7 +11890,10 @@ mod tests {
                                             this.history_visible,
                                             page == ControlPage::History
                                         );
-                                        assert!(!this.upload_history_visible);
+                                        assert_eq!(
+                                            this.upload_history_visible,
+                                            page == ControlPage::Uploads
+                                        );
                                         assert!(
                                             this.history_entries.is_empty()
                                                 && this.upload_history_entries.is_empty()

@@ -12,6 +12,8 @@ pub struct CaptureHotkey<M: ShortcutManager = GlobalHotKeyManager> {
     pending: Vec<(HotKey, CaptureCommand)>,
     prepared: Option<Vec<(HotKey, CaptureCommand)>>,
     cleanup_failed: bool,
+    /// Released until [`CaptureHotkey::resume`] or the next change of the shortcuts.
+    paused: bool,
     #[cfg(target_os = "macos")]
     _native_thread: std::marker::PhantomData<std::rc::Rc<()>>,
 }
@@ -76,6 +78,7 @@ impl CaptureHotkey<GlobalHotKeyManager> {
             pending: Vec::new(),
             prepared: None,
             cleanup_failed: false,
+            paused: false,
             #[cfg(target_os = "macos")]
             _native_thread: std::marker::PhantomData,
         })
@@ -130,6 +133,7 @@ impl<M: ShortcutManager> CaptureHotkey<M> {
             pending: Vec::new(),
             prepared: None,
             cleanup_failed: false,
+            paused: false,
             #[cfg(target_os = "macos")]
             _native_thread: std::marker::PhantomData,
         }
@@ -156,6 +160,58 @@ impl<M: ShortcutManager> CaptureHotkey<M> {
             self.keys.is_empty() && self.pending.is_empty() && self.prepared.is_none(),
             "Shortcuts already initialized"
         );
+        self.register_missing(settings, extra)
+    }
+
+    /// Hands every shortcut back to the system except those that `keep` names.
+    pub fn pause(&mut self, keep: impl Fn(CaptureCommand) -> bool) -> Result<()> {
+        ensure!(
+            !self.cleanup_failed && self.pending.is_empty() && self.prepared.is_none(),
+            "Shortcut change or cleanup is pending; restart to retry"
+        );
+        let mut errors = Vec::new();
+        self.keys.retain(|(key, command)| {
+            if keep(*command) {
+                return true;
+            }
+            match self.manager.unregister(*key) {
+                Ok(()) => false,
+                Err(error) => {
+                    errors.push(format!("Could not release {key}: {error}"));
+                    true
+                }
+            }
+        });
+        self.paused = true;
+        self.status = "Shortcuts are paused".into();
+        ensure!(errors.is_empty(), "{}", errors.join("; "));
+        Ok(())
+    }
+
+    /// Takes them back. One that another program uses by now does not stop the others.
+    pub fn resume(
+        &mut self,
+        settings: &crate::CaptureHotkeys,
+        extra: &[crate::CustomShortcut],
+    ) -> Result<()> {
+        ensure!(
+            self.pending.is_empty() && self.prepared.is_none(),
+            "Shortcut change or cleanup is pending; restart to retry"
+        );
+        self.register_missing(settings, extra)?;
+        self.paused = false;
+        Ok(())
+    }
+
+    pub fn paused(&self) -> bool {
+        self.paused
+    }
+
+    fn register_missing(
+        &mut self,
+        settings: &crate::CaptureHotkeys,
+        extra: &[crate::CustomShortcut],
+    ) -> Result<()> {
         let mut status = Vec::new();
         for (value, command) in wanted(settings, extra)? {
             let label = command.label();
@@ -166,6 +222,10 @@ impl<M: ShortcutManager> CaptureHotkey<M> {
                 continue;
             }
             let key: HotKey = value.parse()?;
+            if self.keys.contains(&(key, command)) {
+                status.push(format!("{value}: {label}"));
+                continue;
+            }
             match self.manager.register(key) {
                 Ok(()) => {
                     self.keys.push((key, command));
@@ -266,7 +326,13 @@ impl<M: ShortcutManager> CaptureHotkey<M> {
             .map(|(key, command)| format!("{}: {}", shortcut_label(*key), command.label()))
             .collect::<Vec<_>>()
             .join(" | ");
-        if self.keys.is_empty() {
+        if commit {
+            // A new choice is always active at once.
+            self.paused = false;
+        }
+        if self.paused {
+            self.status = "Shortcuts are paused".into();
+        } else if self.keys.is_empty() {
             self.status = "All global shortcuts disabled".into();
         }
         if !errors.is_empty() {
@@ -359,6 +425,7 @@ mod tests {
             pending: Vec::new(),
             prepared: None,
             cleanup_failed: false,
+            paused: false,
         };
         let first = crate::CaptureHotkeys([
             "Ctrl+Alt+F20".into(),

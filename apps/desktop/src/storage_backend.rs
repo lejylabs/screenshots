@@ -29,7 +29,9 @@ fn upload(
         StorageTarget::Ftp { .. } => {
             crate::sharing_provider::upload_from_app(target, path, extension, cancel)
         }
-        StorageTarget::Cloud {} => bail!("The cloud has its own transfer"),
+        StorageTarget::Cloud {} | StorageTarget::Drive(_) => {
+            bail!("The cloud has its own transfer")
+        }
     }
 }
 
@@ -49,6 +51,8 @@ fn store_login(target: &StorageTarget, username: &str, secret: &str) -> Result<(
         StorageTarget::Ftp { .. } => {
             crate::sharing_provider::store_login_from_app(target, username, secret)
         }
-        StorageTarget::Cloud {} => bail!("The cloud uses the login of its destination"),
+        StorageTarget::Cloud {} | StorageTarget::Drive(_) => {
+            bail!("The cloud uses the login of its destination")
+        }
     }
 }

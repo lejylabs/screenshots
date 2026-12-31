@@ -332,8 +332,8 @@ impl CaptureWorkspace {
             .find(|entry| entry.id == id)
             .filter(|_| self.preferences.remember_window)
             .map_or(CaptureOrigin::Unknown, |entry| CaptureOrigin::Named {
-                title: entry.details.title.clone(),
-                app: entry.details.app.clone(),
+                title: entry.details.title.to_string(),
+                app: entry.details.app.to_string(),
             });
         let database = self.history_database.clone();
         let backend = self.backend.clone();

@@ -34,6 +34,9 @@ pub(in crate::workspace) enum Cmd {
     RecordVideo,
     #[cfg(target_os = "windows")]
     RecordGif,
+    #[cfg(target_os = "windows")]
+    Series,
+    QrCode,
     OpenImage,
     PasteImage,
     AddImages,
@@ -80,6 +83,9 @@ impl Cmd {
         Self::RecordVideo,
         #[cfg(target_os = "windows")]
         Self::RecordGif,
+        #[cfg(target_os = "windows")]
+        Self::Series,
+        Self::QrCode,
         Self::OpenImage,
         Self::PasteImage,
         Self::AddImages,
@@ -137,6 +143,9 @@ impl Cmd {
             Self::RecordVideo => "Record video".into(),
             #[cfg(target_os = "windows")]
             Self::RecordGif => "Record GIF".into(),
+            #[cfg(target_os = "windows")]
+            Self::Series => "Series of screenshots…".into(),
+            Self::QrCode => "Create QR code…".into(),
             Self::OpenImage => "Open image in editor…".into(),
             Self::PasteImage => "Edit image from clipboard".into(),
             Self::AddImages => "Add images to library…".into(),
@@ -166,7 +175,7 @@ impl Cmd {
             #[cfg(target_os = "windows")]
             Self::DelayedWindow | Self::DelayedDisplay => "delayed-region",
             Self::ScreenText => "screen-text",
-            Self::ScreenQr => "screen-qr",
+            Self::ScreenQr | Self::QrCode => "screen-qr",
             Self::ScreenColor => "screen-color",
             Self::ScreenMeasure => "screen-measure",
             Self::PinRegion => "pin-region",
@@ -174,6 +183,8 @@ impl Cmd {
             Self::ScrollCapture => "scroll-capture",
             #[cfg(target_os = "windows")]
             Self::RecordVideo | Self::RecordGif => "record-screen",
+            #[cfg(target_os = "windows")]
+            Self::Series => "delayed-region",
             Self::OpenImage => "edit-history-file",
             Self::PasteImage => "paste-image",
             Self::AddImages => "add-images",
@@ -205,6 +216,7 @@ impl Cmd {
             Self::DelayedWindow | Self::DelayedDisplay => &["timer", "countdown", "delay"],
             Self::ScreenText => &["ocr", "recognize"],
             Self::ScreenQr => &["barcode", "scan"],
+            Self::QrCode => &["generate", "make", "link"],
             Self::ScreenColor => &["picker", "hex", "pipette"],
             Self::ScreenMeasure => &["ruler", "size", "distance"],
             Self::PinRegion => &["stick", "always on top", "float"],
@@ -214,6 +226,8 @@ impl Cmd {
             Self::RecordVideo => &["mp4", "screen recording", "movie"],
             #[cfg(target_os = "windows")]
             Self::RecordGif => &["animation", "screen recording"],
+            #[cfg(target_os = "windows")]
+            Self::Series => &["interval", "timer", "automatic", "time lapse"],
             Self::AddImages => &["import"],
             Self::AddDestination => &["host", "server", "uploader"],
             Self::ImportShareX => &["sxcu"],
@@ -277,7 +291,14 @@ impl Cmd {
             Self::ScreenText | Self::ScreenQr => screen && tools::installed(),
             Self::ScreenColor | Self::ScreenMeasure | Self::PinRegion => screen,
             #[cfg(target_os = "windows")]
-            Self::SeveralAreas | Self::ScrollCapture | Self::RecordVideo | Self::RecordGif => screen,
+            Self::SeveralAreas
+            | Self::ScrollCapture
+            | Self::RecordVideo
+            | Self::RecordGif
+            | Self::Series => screen,
+            Self::QrCode => {
+                !app.image_input_busy() && tools::installed() && app.output_directory.is_some()
+            }
             Self::OpenImage | Self::PasteImage => !app.image_input_busy(),
             Self::AddImages => ready && !app.history_loading,
             Self::UploadLatest => {
@@ -333,6 +354,9 @@ impl Cmd {
             Self::RecordVideo => app.start_screen_tool(ScreenTool::Video, cx),
             #[cfg(target_os = "windows")]
             Self::RecordGif => app.start_screen_tool(ScreenTool::Gif, cx),
+            #[cfg(target_os = "windows")]
+            Self::Series => app.start_screen_tool(ScreenTool::Series, cx),
+            Self::QrCode => app.open_qr_dialog(cx),
             Self::OpenImage => app.open_image(cx),
             Self::PasteImage => app.paste_image(cx),
             Self::AddImages => {

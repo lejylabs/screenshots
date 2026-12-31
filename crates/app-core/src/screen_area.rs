@@ -103,8 +103,9 @@ impl Grabber {
         }
     }
 
-    /// Blue, green, red and an unused byte per pixel, top row first.
-    pub(crate) fn grab(&mut self, pointer: bool) -> Result<&[u8]> {
+    /// Blue, green, red and an unused byte per pixel, top row first. The next call replaces
+    /// all of it, so callers may draw into it.
+    pub(crate) fn grab(&mut self, pointer: bool) -> Result<&mut [u8]> {
         unsafe {
             ensure!(
                 BitBlt(
@@ -124,7 +125,7 @@ impl Grabber {
                 self.draw_pointer();
             }
             GdiFlush();
-            Ok(std::slice::from_raw_parts(
+            Ok(std::slice::from_raw_parts_mut(
                 self.bits,
                 self.area.width as usize * self.area.height as usize * 4,
             ))

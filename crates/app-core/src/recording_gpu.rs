@@ -4,6 +4,7 @@
 
 use crate::{
     recording_camera::Camera,
+    recording_pointer::{Mark, Part, Pointer},
     screen_area::ScreenArea,
     screen_recording::{RecordingOptions, VideoFile},
 };
@@ -393,10 +394,145 @@ impl GraphicsVideo {
     }
 }
 
+fn texture(
+    device: &ID3D11Device,
+    (width, height): (u32, u32),
+    usage: D3D11_USAGE,
+    access: u32,
+) -> Result<ID3D11Texture2D> {
+    let mut texture = None;
+    // SAFETY: a complete description without initial pixels.
+    unsafe {
+        device.CreateTexture2D(
+            &D3D11_TEXTURE2D_DESC {
+                Width: width,
+                Height: height,
+                MipLevels: 1,
+                ArraySize: 1,
+                Format: DXGI_FORMAT_B8G8R8A8_UNORM,
+                SampleDesc: DXGI_SAMPLE_DESC { Count: 1, Quality: 0 },
+                Usage: usage,
+                CPUAccessFlags: access,
+                ..Default::default()
+            },
+            None,
+            Some(&mut texture),
+        )?;
+    }
+    texture.context("Not enough graphics memory for the mouse pointer")
+}
+
+/// The mark around the mouse pointer. It moves without a new picture of the display, so the
+/// display is kept without it.
+struct Highlight {
+    pointer: Pointer,
+    clean: ID3D11Texture2D,
+    /// Only the part around the pointer comes back from the graphics card.
+    small: ID3D11Texture2D,
+    pixels: Vec<u8>,
+    shown: Option<Mark>,
+}
+
+impl Highlight {
+    fn new(device: &ID3D11Device, size: (u32, u32)) -> Result<Self> {
+        let pointer = Pointer::new();
+        let side = pointer.side();
+        Ok(Self {
+            clean: texture(device, size, D3D11_USAGE_DEFAULT, 0)?,
+            small: texture(
+                device,
+                (side, side),
+                D3D11_USAGE_STAGING,
+                D3D11_CPU_ACCESS_READ.0 as u32,
+            )?,
+            pointer,
+            pixels: Vec::new(),
+            shown: None,
+        })
+    }
+
+    fn restore(&self, video: &GraphicsVideo, part: Part) {
+        // SAFETY: both textures have the same size, and the part is inside.
+        unsafe {
+            video.context.CopySubresourceRegion(
+                &video.picture,
+                0,
+                part.left as u32,
+                part.top as u32,
+                0,
+                &self.clean,
+                0,
+                Some(&part_box(part)),
+            );
+        }
+    }
+
+    /// Runs once per step. `fresh`: the display changed.
+    fn step(&mut self, video: &mut GraphicsVideo, area: ScreenArea, fresh: bool) -> Result<()> {
+        let mark = self.pointer.look(area);
+        self.show(video, (area.width as usize, area.height as usize), mark, fresh)
+    }
+
+    fn show(
+        &mut self,
+        video: &mut GraphicsVideo,
+        size: (usize, usize),
+        mark: Option<Mark>,
+        fresh: bool,
+    ) -> Result<()> {
+        if !fresh && mark == self.shown {
+            return Ok(());
+        }
+        if fresh {
+            self.restore(video, Part { left: 0, top: 0, width: size.0, height: size.1 });
+        } else if let Some(part) = self.shown.and_then(|mark| mark.part(size)) {
+            self.restore(video, part);
+        }
+        video.changed = true;
+        self.shown = mark;
+        let Some((mark, part)) = mark.and_then(|mark| Some((mark, mark.part(size)?))) else {
+            return Ok(());
+        };
+        let row = part.width * 4;
+        // SAFETY: the part fits into the small texture, and each row read lies in the mapping.
+        unsafe {
+            let context = &video.context;
+            let source = part_box(part);
+            context.CopySubresourceRegion(&self.small, 0, 0, 0, 0, &self.clean, 0, Some(&source));
+            let mut mapped = D3D11_MAPPED_SUBRESOURCE::default();
+            context.Map(&self.small, 0, D3D11_MAP_READ, 0, Some(&mut mapped))?;
+            self.pixels.clear();
+            for y in 0..part.height {
+                let start = mapped.pData.cast::<u8>().add(y * mapped.RowPitch as usize);
+                self.pixels.extend_from_slice(std::slice::from_raw_parts(start, row));
+            }
+            context.Unmap(&self.small, 0);
+        }
+        mark.paint(&mut self.pixels, part.width, (part.left, part.top));
+        video.draw((part.left, part.top), part.width, &self.pixels);
+        Ok(())
+    }
+}
+
+fn part_box(part: Part) -> D3D11_BOX {
+    D3D11_BOX {
+        left: part.left as u32,
+        top: part.top as u32,
+        front: 0,
+        right: (part.left + part.width) as u32,
+        bottom: (part.top + part.height) as u32,
+        back: 1,
+    }
+}
+
 pub(crate) struct ScreenVideo {
     // First, so that no new pictures arrive while the rest is closed.
     screen: Session,
     source: D3D11_BOX,
+    area: ScreenArea,
+    highlight: Option<Highlight>,
+    /// The display changed since the last step.
+    fresh: bool,
     video: GraphicsVideo,
 }
 
@@ -443,8 +579,15 @@ impl ScreenVideo {
             .context("Windows would draw a border around the display")?;
         screen.session.StartCapture()?;
         let (left, top) = ((area.x - display.left) as u32, (area.y - display.top) as u32);
+        let highlight = options
+            .marks_pointer()
+            .then(|| Highlight::new(&device, (width, height)))
+            .transpose()?;
         let mut opened = Self {
             screen,
+            area,
+            highlight,
+            fresh: false,
             source: D3D11_BOX {
                 left,
                 top,
@@ -486,15 +629,22 @@ impl ScreenVideo {
             let texture: ID3D11Texture2D = access.GetInterface()?;
             let source = Some(&raw const self.source);
             let video = &self.video;
-            video.context.CopySubresourceRegion(&video.picture, 0, 0, 0, 0, &texture, 0, source);
+            let target = self.highlight.as_ref().map_or(&video.picture, |marked| &marked.clean);
+            video.context.CopySubresourceRegion(target, 0, 0, 0, 0, &texture, 0, source);
         }
         self.video.changed = true;
+        self.fresh = true;
         Ok(true)
     }
 
     /// Called once per step of the recording.
     pub(crate) fn step(&mut self, at: Duration, camera: Option<&Camera>) -> Result<()> {
         self.look()?;
+        // The first pictures came while the recording was opened.
+        let fresh = std::mem::take(&mut self.fresh);
+        if let Some(highlight) = &mut self.highlight {
+            highlight.step(&mut self.video, self.area, fresh)?;
+        }
         if let Some(camera) = camera {
             let area = (
                 (self.source.right - self.source.left) as usize,
@@ -567,6 +717,50 @@ mod tests {
         assert!(at(40)[0] > 200 && at(40)[2] < 60, "top {:?}", at(40));
         assert!(at(360)[2] > 200 && at(360)[0] < 60, "bottom {:?}", at(360));
         assert!(length.as_millis().abs_diff(2000) < 80, "{length:?}");
+        Ok(())
+    }
+
+    /// Uses the graphics card, but no display, no window and not the real mouse.
+    #[test]
+    fn a_mark_moves_without_leaving_traces() -> Result<()> {
+        let path = std::env::temp_dir().join(format!("recording-{}.mp4", uuid::Uuid::new_v4()));
+        let _staging = Staging(path.clone());
+        let options = RecordingOptions::new(RecordingFormat::Video);
+        let _media = Media::start()?;
+        let size = (640, 400);
+        let opened =
+            adapter().and_then(|adapter| GraphicsVideo::create(&adapter, &path, size, &options));
+        let (device, mut video) = match opened {
+            Ok(opened) => opened,
+            Err(error) => {
+                eprintln!("skipped, no usable graphics card: {error:#}");
+                return Ok(());
+            }
+        };
+        let mut highlight = Highlight::new(&device, size)?;
+        let gray = vec![120u8; 640 * 400 * 4];
+        // SAFETY: the pixels fill the whole texture.
+        unsafe {
+            let source = gray.as_ptr().cast();
+            video.context.UpdateSubresource(&highlight.clean, 0, None, source, 640 * 4, 0);
+        }
+        let (first, second) = (Mark::at(100, 100), Mark::at(500, 300));
+        highlight.show(&mut video, (640, 400), Some(first), true)?;
+        video.step(Duration::ZERO)?;
+        highlight.show(&mut video, (640, 400), Some(second), false)?;
+        assert!(video.changed);
+        for frame in 1..30u64 {
+            video.step(Duration::from_millis(frame * 33))?;
+            highlight.show(&mut video, (640, 400), Some(second), false)?;
+            assert!(!video.changed, "a resting pointer costs no picture");
+        }
+        video.finish(Duration::from_secs(1))?;
+        let (shot, _) = video_picture(&path, (640, 400), Duration::from_millis(700))?;
+        let yellow = |x, y| {
+            let [red, _, blue, _] = shot.get_pixel(x, y).0;
+            red > blue.saturating_add(30)
+        };
+        assert!(yellow(500, 300) && !yellow(100, 100) && !yellow(300, 200));
         Ok(())
     }
 

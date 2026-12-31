@@ -97,6 +97,30 @@ pub fn cursor_position() -> Option<[i32; 2]> {
         .then_some([point.x, point.y])
 }
 
+/// Id and size in pixels of the display with the mouse pointer, as they are right now.
+pub fn pointer_display() -> Option<(String, [u32; 2])> {
+    use windows_sys::Win32::Graphics::Gdi::{
+        GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromPoint,
+    };
+    let _pixels = crate::screen_area::PhysicalPixels::enter();
+    let [x, y] = cursor_position()?;
+    let point = windows_sys::Win32::Foundation::POINT { x, y };
+    // SAFETY: a valid structure with its size; a display that is gone only fails the call.
+    unsafe {
+        let monitor = MonitorFromPoint(point, MONITOR_DEFAULTTONEAREST);
+        let mut info: MONITORINFO = std::mem::zeroed();
+        info.cbSize = std::mem::size_of::<MONITORINFO>() as u32;
+        if GetMonitorInfoW(monitor, &mut info) == 0 {
+            return None;
+        }
+        let area = info.rcMonitor;
+        let side = |from: i32, to: i32| u32::try_from(to - from).ok();
+        // XCap's Windows monitor ID is the low 32 bits of HMONITOR.
+        let id = (monitor as usize as u32).to_string();
+        Some((id, [side(area.left, area.right)?, side(area.top, area.bottom)?]))
+    }
+}
+
 impl DesktopWindow {
     pub fn from_handle(handle: isize) -> Self {
         Self(handle)
@@ -437,5 +461,20 @@ mod tests {
     #[ignore = "requires an active Windows desktop compositor"]
     fn synchronizes_desktop_compositor() -> Result<()> {
         wait_for_desktop_compositor()
+    }
+}
+
+#[cfg(test)]
+mod pointer_display_tests {
+    /// Looks only at the list of displays; nothing is captured or shown.
+    #[test]
+    fn the_display_with_the_pointer_is_one_that_captures_know() {
+        let listed = crate::XcapBackend::new("unused").list_displays_with_cancel(&|| Ok(()));
+        let (Some((id, size)), Ok(displays)) = (super::pointer_display(), listed) else {
+            eprintln!("skipped, no display here");
+            return;
+        };
+        let known = displays.iter().find(|display| display.id == id).expect("the same id");
+        assert_eq!(size, [known.width, known.height]);
     }
 }

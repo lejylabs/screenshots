@@ -12,6 +12,8 @@ pub(super) struct Pins {
     /// An image is being prepared; the graphics must stay attached for it.
     preparing: usize,
     bytes: usize,
+    /// Ready, but the graphics are not attached yet. Counted as preparing.
+    waiting: Vec<(Arc<gpui::RenderImage>, Option<Origin>)>,
 }
 
 impl Pins {
@@ -87,6 +89,26 @@ impl CaptureWorkspace {
         );
     }
 
+    /// Pixels that are in memory anyway.
+    pub(super) fn pin_pixels(&mut self, pixels: Arc<image::RgbaImage>, cx: &mut Context<Self>) {
+        self.prepare_pin(move || Ok(pixels), None, cx);
+    }
+
+    /// Called whenever the graphics may have been attached or detached.
+    pub(super) fn open_waiting_pins(&mut self, cx: &mut Context<Self>) {
+        if self.pins.waiting.is_empty() || self.switching_graphics {
+            return;
+        }
+        let waiting = std::mem::take(&mut self.pins.waiting);
+        if self.quitting {
+            self.pins.preparing = self.pins.preparing.saturating_sub(waiting.len());
+            return;
+        }
+        for (picture, origin) in waiting {
+            self.open_pin(picture, origin, cx);
+        }
+    }
+
     pub(super) fn pin_latest(&mut self, cx: &mut Context<Self>) {
         if let Some(shot) = &self.last_capture {
             let pixels = shot.pixels.clone();
@@ -152,6 +174,12 @@ impl CaptureWorkspace {
         origin: Option<Origin>,
         cx: &mut Context<Self>,
     ) {
+        if !self.graphics {
+            self.pins.waiting.push((picture, origin));
+            // Does nothing while they are being switched; the end of that asks again.
+            self.attach_ui(UiRequest::Pins, cx);
+            return;
+        }
         let owner = cx.entity().downgrade();
         let displays = cx.displays();
         let from = origin

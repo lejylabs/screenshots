@@ -288,10 +288,15 @@ impl CaptureWorkspace {
         }
         let mut source = copied_shot.map(|shot| FollowUpSource::Pixels(Box::new(shot)));
         let mut failed = false;
+        let mut pixels = match &source {
+            Some(FollowUpSource::Pixels(shot)) => Some(shot.pixels.clone()),
+            _ => None,
+        };
         if let Some(saved) = saved {
             let current = self.last_capture.as_ref().is_none_or(|latest| {
-                shown.is_some_and(|shown| Arc::ptr_eq(&latest.pixels, &shown))
+                shown.as_ref().is_some_and(|shown| Arc::ptr_eq(&latest.pixels, shown))
             });
+            pixels = shown;
             source = saved
                 .results
                 .last()
@@ -303,7 +308,7 @@ impl CaptureWorkspace {
             self.load_capture_number(cx);
         }
         if !failed {
-            self.follow_up_capture(follow_up, source, newest && !copy_failed, cx);
+            self.follow_up_capture(follow_up, source, pixels, newest && !copy_failed, cx);
         }
     }
 
@@ -515,6 +520,53 @@ impl CaptureWorkspace {
         // Otherwise something else is running and the upload keeps its place.
         if self.upload_cancel.is_none() {
             self.outputs.uploads.push_front(upload);
+        }
+    }
+}
+
+/// What one more screenshot of a running series needs for its file.
+#[cfg(target_os = "windows")]
+#[derive(Clone)]
+pub(super) struct SeriesFiles {
+    database: Option<PathBuf>,
+    format_catalog: format_catalog::FormatCatalog,
+    backend: XcapBackend,
+    origin: CaptureOrigin,
+    remember_window: bool,
+    naming: app_core::CaptureNaming,
+    folder: Option<PathBuf>,
+}
+
+#[cfg(target_os = "windows")]
+impl SeriesFiles {
+    pub(super) fn save(self, shot: CapturedImage) -> Result<PathBuf, String> {
+        let work = SaveWork {
+            saves: vec![shot],
+            database: self.database,
+            format_catalog: self.format_catalog,
+            backend: self.backend,
+            origin: self.origin,
+            remember_window: self.remember_window,
+            naming: self.naming,
+            folder: self.folder,
+            retry: false,
+        };
+        let saved = work.run().results.pop().ok_or("Nothing was saved")?;
+        saved.result.map(|()| saved.capture.png_path)
+    }
+}
+
+#[cfg(target_os = "windows")]
+impl CaptureWorkspace {
+    pub(super) fn series_files(&self) -> SeriesFiles {
+        SeriesFiles {
+            database: self.history_database.clone(),
+            format_catalog: self.format_catalog.clone(),
+            backend: self.backend.clone(),
+            origin: self.capture_origin.clone(),
+            remember_window: self.preferences.remember_window,
+            naming: self.naming(),
+            folder: self.output_directory.clone(),
         }
     }
 }

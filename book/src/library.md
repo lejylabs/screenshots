@@ -9,6 +9,7 @@
 - Uploads show their progress on the picture. **Upload failed** stays until you try again; point at it for the reason.
 - **Trim or convert…** in the menu of a recording keeps a part of it, or turns a video into a GIF and back. The result is a new file; a GIF can be at most 60 seconds long.
 - **Background and effects…** puts a picture on a background with space, round corners, shadow, border and a look such as grayscale. The original stays unchanged.
+- Choose 2 to 16 pictures to **Combine side by side** or **Combine one below the other**. The result is a new file; the originals stay.
 - **Remove from library** takes a picture out of the list and keeps its file. **Undo** in the message brings it back.
 - **Add** lists existing PNG, JPEG or WebP files without moving them.
 - **Export a copy…** writes a copy to another folder.

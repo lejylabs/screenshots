@@ -1311,7 +1311,7 @@ fn typed_name_patterns_show_an_example_take_placeholders_and_are_saved(cx: &mut 
         })
         .unwrap();
     let details = app_core::capture_history_page(&database, None).unwrap().remove(0).details;
-    assert_eq!((details.title.as_str(), details.app.as_str()), ("", ""));
+    assert_eq!((&*details.title, &*details.app), ("", ""));
     std::fs::remove_dir_all(root).unwrap();
 }
 
@@ -5749,7 +5749,7 @@ fn removed_images_come_back_and_tags_are_changed_one_by_one(cx: &mut TestAppCont
     cx.run_until_parked();
     let revision = handle
         .update(cx, |this, _, cx| {
-            assert_eq!(this.history_entries[1].details.tags, "2026");
+            assert_eq!(&*this.history_entries[1].details.tags, "2026");
             this.remove_history_capture(ids[1], cx);
             this.history_revision
         })
@@ -5775,7 +5775,7 @@ fn removed_images_come_back_and_tags_are_changed_one_by_one(cx: &mut TestAppCont
         .update(cx, |this, _, _| {
             let now: Vec<_> = this.history_entries.iter().map(|entry| entry.id).collect();
             assert_eq!(now, ids);
-            assert_eq!(this.history_entries[1].details.tags, "2026");
+            assert_eq!(&*this.history_entries[1].details.tags, "2026");
         })
         .unwrap();
     std::fs::remove_dir_all(root).ok();

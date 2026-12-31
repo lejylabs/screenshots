@@ -24,6 +24,8 @@ pub enum TrayCommand {
     ToggleCopy,
     ToggleSave,
     ToggleEditor,
+    /// Turns the global shortcuts off and on again.
+    ToggleShortcuts,
     OpenFolder,
     Settings,
     Update,

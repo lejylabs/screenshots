@@ -36,3 +36,10 @@ bun scripts/pictures.mjs
 
 The last step cuts out what is needed and replaces the pictures in `src/assets/app/` and `book/src/images/`. Look at them
 before you commit: its fixed measurements no longer fit once a dialog of the app changes its size.
+
+The animation and the video in the README are drawn by a script. Change its tool bars when those of the app change:
+
+```sh
+bun scripts/video.mjs --animation ../.github/media/shotlet.webp
+bun scripts/video.mjs <ffmpeg> ../.github/media/shotlet.mp4
+```

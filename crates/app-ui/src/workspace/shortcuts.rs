@@ -297,6 +297,44 @@ impl CaptureWorkspace {
         }
     }
 
+    /// Which saved region the shortcut takes.
+    #[cfg(target_os = "windows")]
+    fn render_shortcut_preset(
+        &self,
+        index: usize,
+        presets: &[String],
+        disabled: bool,
+        cx: &mut Context<Self>,
+    ) -> gpui::AnyElement {
+        if presets.is_empty() {
+            return hint(cx, "Save a region under “Exact region and presets…” first.")
+                .text_xs()
+                .into_any_element();
+        }
+        let chosen = &self.preferences.shortcuts[index].preset;
+        let known = presets.iter().position(|name| name == chosen);
+        let mut labels: Vec<gpui::SharedString> =
+            presets.iter().map(|name| name.clone().into()).collect();
+        if known.is_none() {
+            labels.push("Choose a saved region".into());
+        }
+        let names = presets.to_vec();
+        choice_menu(
+            cx,
+            ("extra-shortcut-preset", index),
+            "Saved region".into(),
+            labels,
+            known.unwrap_or(presets.len()),
+            disabled,
+            move |this, picked, cx| {
+                if let Some(name) = names.get(picked).cloned() {
+                    this.change_extra_shortcuts(|extra| extra[index].preset = name, cx)
+                }
+            },
+        )
+        .into_any_element()
+    }
+
     /// Rows the user adds: any task, with its own output and upload choice.
     #[cfg(target_os = "windows")]
     pub(super) fn render_extra_shortcuts(
@@ -309,6 +347,8 @@ impl CaptureWorkspace {
             .map(|action| action.label().into())
             .to_vec();
         let outputs: Vec<gpui::SharedString> = super::OUTPUT_CHOICES.map(Into::into).to_vec();
+        let presets: Vec<String> =
+            self.region_presets.iter().map(|preset| preset.name.clone()).collect();
         let rows: Vec<_> = self
             .preferences
             .shortcuts
@@ -318,6 +358,7 @@ impl CaptureWorkspace {
                 let task = FIXED + index;
                 let label = entry.action.label();
                 let with_output = entry.action.takes_output();
+                let first = presets.first().cloned();
                 div()
                     .id(("extra-shortcut", index))
                     .flex()
@@ -339,6 +380,10 @@ impl CaptureWorkspace {
                                 |extra| {
                                     let action = ShortcutAction::ALL[picked];
                                     extra[index].action = action;
+                                    extra[index].preset = first
+                                        .clone()
+                                        .filter(|_| action == ShortcutAction::Preset)
+                                        .unwrap_or_default();
                                     if !action.takes_output() {
                                         extra[index].output = None;
                                         extra[index].upload = false;
@@ -399,6 +444,13 @@ impl CaptureWorkspace {
                                 )
                             })),
                     )
+                    .when(entry.action == ShortcutAction::Preset, |row| {
+                        row.child(
+                            div()
+                                .w_full()
+                                .child(self.render_shortcut_preset(index, &presets, disabled, cx)),
+                        )
+                    })
                     .children(self.shortcut_note(task).map(|note| {
                         div().w_full().child(hint(cx, note).text_xs())
                     }))
@@ -423,6 +475,7 @@ impl CaptureWorkspace {
                                 action: ShortcutAction::Region,
                                 output: None,
                                 upload: false,
+                                preset: String::new(),
                             })
                         },
                         cx,

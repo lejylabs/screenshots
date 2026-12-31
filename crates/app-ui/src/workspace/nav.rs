@@ -303,7 +303,7 @@ fn tools_menu(
     let menu = commands(
         menu.label(tr("Record")),
         owner,
-        &[Cmd::ScrollCapture, Cmd::RecordVideo, Cmd::RecordGif],
+        &[Cmd::ScrollCapture, Cmd::RecordVideo, Cmd::RecordGif, Cmd::Series],
         cx,
     );
     #[cfg(target_os = "windows")]
@@ -311,7 +311,7 @@ fn tools_menu(
     commands(
         menu.label(tr("Images")),
         owner,
-        &[Cmd::OpenImage, Cmd::PasteImage, Cmd::AddImages],
+        &[Cmd::OpenImage, Cmd::PasteImage, Cmd::AddImages, Cmd::QrCode],
         cx,
     )
 }

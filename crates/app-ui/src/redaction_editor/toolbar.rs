@@ -47,6 +47,13 @@ const TEXT_SIZES: [(&str, &str, &str, u32); 3] = [
     ("text-size-36", "36", "Text size 36 px", 36),
 ];
 
+/// The next size: larger steps for larger text, or a single pixel.
+fn text_size_step(size: u32, larger: bool, exact: bool) -> u32 {
+    let step = if exact { 1 } else { (size / 8).max(1) };
+    let next = if larger { size + step } else { size.saturating_sub(step) };
+    next.clamp(*crate::caption::TEXT_SIZES.start(), *crate::caption::TEXT_SIZES.end())
+}
+
 fn action(
     cx: &App,
     id: &'static str,
@@ -641,6 +648,37 @@ impl RedactionEditor {
                         }),
                     )
                 }))
+                .child(action(
+                    cx,
+                    "text-smaller",
+                    Glyph::Minus,
+                    "Smaller text · Shift changes it by one pixel",
+                    self.text_loading || self.text_size == *crate::caption::TEXT_SIZES.start(),
+                    cx.listener(|this, event: &gpui::ClickEvent, _, cx| {
+                        this.text_size =
+                            text_size_step(this.text_size, false, event.modifiers().shift);
+                        cx.notify();
+                    }),
+                ))
+                .child(
+                    div()
+                        .min_w(px(44.))
+                        .text_center()
+                        .text_sm()
+                        .child(format!("{} px", self.text_size)),
+                )
+                .child(action(
+                    cx,
+                    "text-larger",
+                    Glyph::Plus,
+                    "Larger text · Shift changes it by one pixel",
+                    self.text_loading || self.text_size == *crate::caption::TEXT_SIZES.end(),
+                    cx.listener(|this, event: &gpui::ClickEvent, _, cx| {
+                        this.text_size =
+                            text_size_step(this.text_size, true, event.modifiers().shift);
+                        cx.notify();
+                    }),
+                ))
                 .child(separator(cx))
                 .child(chosen(
                     cx,

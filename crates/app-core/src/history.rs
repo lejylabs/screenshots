@@ -49,8 +49,8 @@ pub struct HistoryEntry {
     pub path: PathBuf,
     pub width: u32,
     pub height: u32,
-    pub created_at: String,
-    pub mime_type: String,
+    pub created_at: Box<str>,
+    pub mime_type: Box<str>,
     /// Size of the file when it was added.
     pub bytes: u64,
     pub details: CaptureDetails,
@@ -59,11 +59,11 @@ pub struct HistoryEntry {
 impl HistoryEntry {
     /// A video or GIF of the screen; image actions do not apply to it.
     pub fn is_recording(&self) -> bool {
-        matches!(self.mime_type.as_str(), "video/mp4" | "image/gif")
+        matches!(&*self.mime_type, "video/mp4" | "image/gif")
     }
 
     pub fn format_name(&self) -> &'static str {
-        match self.mime_type.as_str() {
+        match &*self.mime_type {
             "image/png" => "PNG",
             "image/jpeg" => "JPEG",
             "image/webp" => "WebP",
@@ -380,10 +380,10 @@ fn check_known_schema(connection: &Connection) -> Result<()> {
 #[derive(Clone)]
 pub struct UploadHistoryEntry {
     pub id: i64,
-    pub filename: String,
-    pub origin: String,
-    pub url: String,
-    pub created_at: String,
+    pub filename: Box<str>,
+    pub origin: Box<str>,
+    pub url: Box<str>,
+    pub created_at: Box<str>,
 }
 
 pub fn record_uploaded_png(database: &Path, source: &Path, origin: &str, url: &str) -> Result<()> {
@@ -865,7 +865,7 @@ mod tests {
         );
         let first = upload_history_page(&database, None, || false)?;
         assert_eq!(first.len(), 21);
-        assert_eq!(first[0].filename, "image-24.png");
+        assert_eq!(&*first[0].filename, "image-24.png");
         let older = upload_history_page(&database, Some(first[19].id), || false)?;
         assert_eq!(older.len(), 5);
         assert!(older.iter().all(|entry| entry.id < first[19].id));

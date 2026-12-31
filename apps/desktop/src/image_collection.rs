@@ -61,53 +61,14 @@ fn combine(args: &[OsString]) -> Result<()> {
     };
     let destination = Path::new(&args[2]);
     fresh_output(destination, false)?;
-    let mut sources = Vec::with_capacity(args.len() - 3);
-    let (mut width, mut height) = (0_u32, 0_u32);
-    let mut remaining = app_core::MAX_CAPTURE_BYTES;
-    for input in &args[3..] {
-        let source = app_core::load_editor_image_with_limit(Path::new(input), remaining)?;
-        remaining -= u64::try_from(source.as_raw().len())?;
-        if horizontal {
-            width = width
-                .checked_add(source.width())
-                .context("Combined width overflow")?;
-            height = height.max(source.height());
-        } else {
-            width = width.max(source.width());
-            height = height
-                .checked_add(source.height())
-                .context("Combined height overflow")?;
-        }
-        app_core::validate_image_size(width, height)?;
-        sources.push(source);
-    }
-    let count = sources.len();
-    let mut output = RgbaImage::new(width, height);
-    let (mut x, mut y) = (0, 0);
-    for source in sources {
-        copy_at(&mut output, &source, x, y);
-        if horizontal {
-            x += source.width();
-        } else {
-            y += source.height();
-        }
-        // The owned source is released here; all sources are gone before encoding.
-    }
+    let count = args.len() - 3;
+    let output = app_core::combine_image_files(&args[3..], horizontal)?;
+    let (width, height) = output.dimensions();
     let format = save(output, destination)?;
     print_result(
         json!({"format":format.extension(),"width":width,"height":height,"inputs":count}),
         "Combined image was saved",
     )
-}
-
-fn copy_at(destination: &mut RgbaImage, source: &RgbaImage, x: u32, y: u32) {
-    let destination_stride = destination.width() as usize * 4;
-    let source_stride = source.width() as usize * 4;
-    let destination: &mut [u8] = destination.as_mut();
-    for (row, pixels) in source.as_raw().chunks_exact(source_stride).enumerate() {
-        let start = (y as usize + row) * destination_stride + x as usize * 4;
-        destination[start..start + source_stride].copy_from_slice(pixels);
-    }
 }
 
 fn compare(args: &[OsString]) -> Result<()> {

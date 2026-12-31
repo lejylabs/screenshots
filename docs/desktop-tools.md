@@ -5,18 +5,22 @@ The command line keeps its own, separately documented contracts.
 
 | Tool | Where | Systems |
 | --- | --- | --- |
-| Result message | after a capture while the app window is closed | Windows window; notification elsewhere |
+| Result message | after a capture unless the app window is in front | Windows window; notification elsewhere |
 | Upload right away | Settings → Uploads, **off** by default | all |
 | Text from screen | Tools, tray, shortcut | Windows' own recognition; `tesseract` elsewhere |
 | Pin a region or image | Tools, image menu, message, shortcut | all |
 | Scrolling capture | Tools, tray, shortcut | Windows |
 | Record video or GIF | Tools, tray, shortcut | Windows |
 | Several areas in one picture | Capture, shortcut | Windows |
+| Series of screenshots | Tools, shortcut | Windows |
+| Create a QR code | Tools | all |
+| Combine images | library selection | all |
+| Steps after a capture, own programs | Settings → Screenshots | all |
 | Trim or convert a recording | image menu | Windows |
 | Background and effects | image menu, Settings → Screenshots | all |
 | Watched folders | Settings → Files | Windows |
 | Upload any file or the clipboard | Upload, shortcut | all |
-| S3, SFTP, FTP and cloud destinations | Settings → Upload destinations | all |
+| Dropbox, S3, SFTP, FTP and Shotlet Cloud | Settings → Uploads | all |
 | Up to 16 extra shortcuts | Settings → Shortcuts | Windows |
 
 ## Result message
@@ -63,6 +67,15 @@ temporary name in the same folder and renamed when it is complete. A crash can l
 **Trim or convert** reads the file again with Media Foundation, or picture by picture for a GIF, and always
 writes a new one. It works in the background and can be canceled.
 
+**Highlight the mouse** and the camera are drawn into the recorded picture, on the graphics card where the
+recording runs there. Both cost nothing while they are off.
+
+## Series of screenshots
+
+One picture is in memory at a time. Between two pictures only a timer waits; it does not exist without a
+running series. The series ends when the displays change, when a picture fails or when the app quits, and
+keeps what it has saved. An interval that is shorter than a capture takes the next picture right away.
+
 ## Several areas
 
 `area_pick.rs` shares one list of areas between the overlays of all displays; `area_compose.rs` copies them
@@ -89,8 +102,17 @@ German is chosen. The tray menu follows the choice on every system.
 
 S3 and FTP use the transfers of the command line. Logins go to the system's credential store, not into
 the settings file. FTP without encryption is offered with that warning. SFTP needs the SHA256
-fingerprint of the server key. The cloud destination needs a
+fingerprint of the server key. The Shotlet Cloud destination needs a
 pasted token; there is no sign-in yet, and both the token and its links expire.
+
+Dropbox (`cloud_drive.rs`) uses OAuth with PKCE in the browser and a listener on this computer that lives
+for at most three minutes. The refresh token is in the system's credential store, the access token only in
+memory. Links are readable by everyone who has them. The key of the registered app is built in and no secret;
+`SHOTLET_DROPBOX_CLIENT_ID` replaces it at build time. Redirect address to register:
+`http://localhost:47823/oauth/callback`.
+
+Google Drive and OneDrive are implemented there too, but switched off: the app neither offers nor accepts
+them until they are added to `DriveService::OFFERED`.
 
 ## Checks
 
@@ -99,4 +121,5 @@ its orientation, colors and times; GIF changes and timing. The ignored test
 `an_own_window_is_recorded_and_the_frame_is_not` records only a window it opens itself.
 Not checked: real sound, microphones and cameras, pausing a real recording, selections across real displays,
 real browsers and other apps while scrolling, displays with different scaling, long
-recordings, processor and memory use, and real S3, FTP or cloud servers.
+recordings, processor and memory use, and real S3, FTP or cloud servers. Signing in to Dropbox
+and uploading there was only tested against a local stand-in.

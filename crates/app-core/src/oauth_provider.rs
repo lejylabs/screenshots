@@ -16,7 +16,7 @@ use std::{
 use zeroize::{Zeroize, Zeroizing};
 
 const PREFIX: &[u8] = b"screenshots-oauth-v1\0";
-const LOGIN_LIMIT: Duration = Duration::from_secs(180);
+pub(crate) const LOGIN_LIMIT: Duration = Duration::from_secs(180);
 const TICK: Duration = Duration::from_millis(25);
 const BODY_LIMIT: usize = 32 * 1024;
 
@@ -344,62 +344,12 @@ impl OAuthProfile {
                 query.append_pair(key, value);
             }
         }
-        ensure!(
-            url.as_str().len() <= 8192,
-            "OAuth authorization URL exceeds 8 KiB"
-        );
-        emit(OAuthEvent::Authorization {
-            url: url.into(),
-            expires_in: LOGIN_LIMIT.as_secs(),
-        })?;
-        let mut code = None;
-        let mut admitted = 0;
-        while code.is_none() {
-            active(check, deadline)?;
-            match listener.accept() {
-                Ok((mut stream, peer)) => {
-                    admitted += 1;
-                    ensure!(
-                        admitted <= 16 && peer.ip().is_loopback(),
-                        "OAuth callback connection budget exceeded"
-                    );
-                    let result = callback(
-                        &mut stream,
-                        &address.to_string(),
-                        &state,
-                        self.fields.issuer.as_deref(),
-                        deadline,
-                        check,
-                    );
-                    let success = result.is_ok();
-                    let message = if success {
-                        "Authorization received. You may close this window."
-                    } else {
-                        "Authorization callback refused."
-                    };
-                    stream.set_write_timeout(Some(Duration::from_millis(250)))?;
-                    let response = format!(
-                        "HTTP/1.1 {}\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\n\r\n{message}",
-                        if success { "200 OK" } else { "400 Bad Request" },
-                        message.len()
-                    );
-                    let _ = stream.write_all(response.as_bytes());
-                    match result {
-                        Ok(value) => code = Some(value),
-                        Err(error) if error.downcast_ref::<CallbackDenied>().is_some() => {
-                            return Err(error);
-                        }
-                        Err(_) => {}
-                    }
-                }
-                Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
-                    std::thread::sleep(TICK)
-                }
-                Err(_) => bail!("OAuth callback listener failed"),
-            }
-        }
+        ensure!(url.as_str().len() <= 8192, "OAuth authorization URL exceeds 8 KiB");
+        emit(OAuthEvent::Authorization { url: url.into(), expires_in: LOGIN_LIMIT.as_secs() })?;
+        let issuer = self.fields.issuer.as_deref();
+        let host = address.to_string();
+        let code = await_code(&listener, &host, &state, issuer, false, deadline, check)?;
         drop(listener);
-        let code = code.unwrap();
         let mut form = Form::new(&self.fields.token_parameters)?;
         for (name, value) in [
             ("grant_type", "authorization_code"),
@@ -567,7 +517,58 @@ impl OAuthProfile {
     }
 }
 
-fn active(check: &dyn Fn() -> Result<()>, deadline: Instant) -> Result<()> {
+/// Waits for the browser to come back with a code. `may_omit`: a known issuer can be missing.
+pub(crate) fn await_code(
+    listener: &TcpListener,
+    host: &str,
+    state: &str,
+    issuer: Option<&str>,
+    may_omit: bool,
+    deadline: Instant,
+    check: &dyn Fn() -> Result<()>,
+) -> Result<Zeroizing<String>> {
+    let mut admitted = 0;
+    loop {
+        active(check, deadline)?;
+        match listener.accept() {
+            Ok((mut stream, peer)) => {
+                admitted += 1;
+                ensure!(
+                    admitted <= 16 && peer.ip().is_loopback(),
+                    "OAuth callback connection budget exceeded"
+                );
+                let result =
+                    callback(&mut stream, host, state, (issuer, may_omit), deadline, check);
+                let success = result.is_ok();
+                let message = if success {
+                    "Authorization received. You may close this window."
+                } else {
+                    "Authorization callback refused."
+                };
+                stream.set_write_timeout(Some(Duration::from_millis(250)))?;
+                let response = format!(
+                    "HTTP/1.1 {}\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\n\r\n{message}",
+                    if success { "200 OK" } else { "400 Bad Request" },
+                    message.len()
+                );
+                let _ = stream.write_all(response.as_bytes());
+                match result {
+                    Ok(code) => return Ok(code),
+                    Err(error) if error.downcast_ref::<CallbackDenied>().is_some() => {
+                        return Err(error);
+                    }
+                    Err(_) => {}
+                }
+            }
+            Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
+                std::thread::sleep(TICK)
+            }
+            Err(_) => bail!("OAuth callback listener failed"),
+        }
+    }
+}
+
+pub(crate) fn active(check: &dyn Fn() -> Result<()>, deadline: Instant) -> Result<()> {
     check()?;
     ensure!(
         Instant::now() < deadline,
@@ -585,7 +586,7 @@ fn wait_until(until: Instant, deadline: Instant, check: &dyn Fn() -> Result<()>)
         std::thread::sleep(TICK.min(until.saturating_duration_since(now)));
     }
 }
-fn random() -> String {
+pub(crate) fn random() -> String {
     // Three OS-random UUIDs provide 366 random bits within PKCE's 128-char cap.
     format!(
         "{}{}{}",
@@ -595,7 +596,7 @@ fn random() -> String {
     )
 }
 
-fn challenge(verifier: &str) -> String {
+pub(crate) fn challenge(verifier: &str) -> String {
     base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(Sha256::digest(verifier.as_bytes()))
 }
 fn same_state(expected: &str, actual: &str) -> bool {
@@ -617,7 +618,7 @@ fn callback(
     stream: &mut TcpStream,
     host: &str,
     state: &str,
-    issuer: Option<&str>,
+    issuer: (Option<&str>, bool),
     deadline: Instant,
     check: &dyn Fn() -> Result<()>,
 ) -> Result<Zeroizing<String>> {
@@ -641,7 +642,7 @@ fn callback(
             Err(_) => bail!("OAuth callback read failed"),
         }
     }
-    parse_callback(&bytes, host, state, issuer)
+    parse_callback_from(&bytes, host, state, issuer)
 }
 #[derive(Debug)]
 struct CallbackDenied;
@@ -651,16 +652,22 @@ impl std::fmt::Display for CallbackDenied {
     }
 }
 impl std::error::Error for CallbackDenied {}
+#[cfg(test)]
 fn parse_callback(
     bytes: &[u8],
     host: &str,
     state: &str,
     issuer: Option<&str>,
 ) -> Result<Zeroizing<String>> {
-    ensure!(
-        bytes.len() <= 8192 && bytes.is_ascii(),
-        "Invalid OAuth callback headers"
-    );
+    parse_callback_from(bytes, host, state, (issuer, false))
+}
+fn parse_callback_from(
+    bytes: &[u8],
+    host: &str,
+    state: &str,
+    (issuer, may_omit): (Option<&str>, bool),
+) -> Result<Zeroizing<String>> {
+    ensure!(bytes.len() <= 8192 && bytes.is_ascii(), "Invalid OAuth callback headers");
     let text = std::str::from_utf8(bytes).map_err(|_| anyhow::anyhow!("Invalid OAuth callback"))?;
     let mut lines = text.split("\r\n");
     let request = lines.next().unwrap_or_default();
@@ -777,7 +784,8 @@ fn parse_callback(
         "OAuth callback state mismatch"
     );
     ensure!(
-        actual_issuer.as_deref().map(String::as_str) == issuer,
+        actual_issuer.as_deref().map(String::as_str) == issuer
+            || (may_omit && actual_issuer.is_none()),
         "OAuth callback issuer mismatch or unconfigured issuer"
     );
     if denied {
@@ -790,16 +798,16 @@ fn parse_callback(
     code.context("OAuth callback has no authorization code")
 }
 
-struct Form(Zeroizing<Vec<u8>>);
+pub(crate) struct Form(Zeroizing<Vec<u8>>);
 impl Form {
-    fn new(parameters: &BTreeMap<String, String>) -> Result<Self> {
+    pub(crate) fn new(parameters: &BTreeMap<String, String>) -> Result<Self> {
         let mut form = Self(Zeroizing::new(Vec::with_capacity(16 * 1024)));
         for (key, value) in parameters {
             form.add(key, value)?;
         }
         Ok(form)
     }
-    fn add(&mut self, name: &str, value: &str) -> Result<()> {
+    pub(crate) fn add(&mut self, name: &str, value: &str) -> Result<()> {
         fn encode(output: &mut Vec<u8>, text: &str) {
             const HEX: &[u8] = b"0123456789ABCDEF";
             for byte in text.bytes() {
@@ -834,12 +842,12 @@ impl Form {
     }
 }
 
-struct Http {
+pub(crate) struct Http {
     runtime: tokio::runtime::Runtime,
     client: reqwest::Client,
 }
 impl Http {
-    fn new() -> Result<Self> {
+    pub(crate) fn new() -> Result<Self> {
         let runtime = tokio::runtime::Builder::new_current_thread()
             .enable_all()
             .max_blocking_threads(1)
@@ -860,7 +868,7 @@ impl Http {
             .map_err(|_| anyhow::anyhow!("Could not initialize OAuth HTTPS transport"))?;
         Ok(Self { runtime, client })
     }
-    fn post(
+    pub(crate) fn post(
         &self,
         url: &str,
         form: Form,

@@ -514,7 +514,7 @@ Sends every new capture to your destination without asking.	Sendet jede neue Auf
 Copy the link	Link kopieren
 A finished upload puts its link in the clipboard.	Nach dem Hochladen liegt der Link in der Zwischenablage.
 Show a message on the desktop	Meldung auf dem Desktop zeigen
-After a capture or upload while this window is closed.	Nach einer Aufnahme oder einem Upload, wenn dieses Fenster geschlossen ist.
+After a capture or upload, unless this window is in front.	Nach einer Aufnahme oder einem Upload, außer dieses Fenster ist im Vordergrund.
 Preview	Vorschau
 The picture in the message. Click it to edit.	Das Bild in der Meldung. Ein Klick darauf öffnet den Editor.
 Show for	Anzeigedauer
@@ -528,7 +528,6 @@ Records what you hear. Videos only, a GIF has no sound.	Nimmt auf, was du hörst
 Microphone	Mikrofon
 Records your default microphone. Videos only.	Nimmt dein Standardmikrofon auf. Nur bei Videos.
 Camera	Kamera
-Shows your camera in the lower right corner of the recording.	Zeigt deine Kamera unten rechts in der Aufnahme.
 Mouse pointer	Mauszeiger
 Smooth recording	Flüssige Aufnahme
 Records 60 instead of 30 pictures per second, or 50 in a GIF. The file gets larger.	Nimmt 60 statt 30 Bilder pro Sekunde auf, bei GIFs 50. Die Datei wird größer.
@@ -707,13 +706,10 @@ Shadow	Schatten
 Border	Rahmen
 Border color	Rahmenfarbe
 Look	Bildlook
-Applying background and effects…	Hintergrund und Effekte werden angewendet…
 The image has no name	Das Bild hat keinen Namen
-New image prepared. The original is kept.	Neues Bild fertig. Das Original bleibt.
 Image is kept in memory	Das Bild bleibt im Arbeitsspeicher
 Clipboard unchanged (Save only)	Zwischenablage unverändert (nur speichern)
 Clipboard unchanged (Upload)	Zwischenablage unverändert (Hochladen)
-Background and effects failed: {}	Hintergrund und Effekte fehlgeschlagen: {}
 Transparent	Durchsichtig
 Ocean	Ozean
 Sunset	Sonnenuntergang
@@ -780,7 +776,6 @@ Not set up. Enter the address of your image host, or import a ShareX uploader (.
 Cancel setup	Einrichtung abbrechen
 Set up another	Weiteres einrichten
 Set up	Einrichten
-S3, FTP or cloud…	S3, FTP oder Cloud…
 Import ShareX…	ShareX importieren…
 Open profile…	Profil öffnen…
 Send test image	Testbild senden
@@ -1018,7 +1013,6 @@ Delayed capture canceled	Verzögerte Aufnahme abgebrochen
 Could not hide the previous overlay	Das vorherige Overlay konnte nicht ausgeblendet werden
 Active window not captured: {}	Aktives Fenster nicht aufgenommen: {}
 Active display not captured: {}	Aktiver Bildschirm nicht aufgenommen: {}
-Select a region on a stable display before repeating it. Regions are remembered for this app session only.	Wähle zuerst einen Bereich, bevor du ihn wiederholst. Er wird nur gemerkt, solange die App läuft.
 Preset loaded. Choose a display and capture explicitly.	Vorgabe geladen. Wähle jetzt einen Bildschirm und nimm auf.
 Saving region presets…	Vorgaben werden gespeichert…
 Region presets saved.	Vorgaben gespeichert.
@@ -1391,3 +1385,137 @@ Shortcut	Tastenkürzel
 Result	Ergebnis
 troubleshooting	Fehlersuche
 Version	Version
+Could not release {}: {}	{} konnte nicht freigegeben werden: {}
+Shortcuts are paused	Tastenkürzel sind pausiert
+Shortcuts are active again	Tastenkürzel sind wieder aktiv
+Shortcuts could not be changed: {}	Tastenkürzel konnten nicht geändert werden: {}
+Pause shortcuts	Tastenkürzel pausieren
+Resume shortcuts	Tastenkürzel fortsetzen
+Pause shortcuts (again to resume)	Tastenkürzel pausieren (erneut zum Fortsetzen)
+Saved region	Gespeicherter Bereich
+Series of screenshots	Serie von Screenshots
+Series of screenshots…	Serie von Screenshots…
+Series of screenshots (again to stop)	Serie von Screenshots (erneut zum Beenden)
+A series takes 1–1000 screenshots, one every 1–3600 seconds	Eine Serie macht 1–1000 Screenshots, alle 1–3600 Sekunden einen
+Drag an area or click a window for a series of screenshots · Esc cancels	Bereich aufziehen oder Fenster anklicken für eine Serie von Screenshots · Esc bricht ab
+Not enough graphics memory for the mouse pointer	Zu wenig Grafikspeicher für den Mauszeiger
+Select a region before repeating it. It is forgotten when the displays change.	Wähle zuerst einen Bereich, bevor du ihn wiederholst. Er wird vergessen, wenn sich die Bildschirme ändern.
+Smaller text · Shift changes it by one pixel	Kleinerer Text · mit Umschalt um ein Pixel
+Larger text · Shift changes it by one pixel	Größerer Text · mit Umschalt um ein Pixel
+The saved region of this shortcut no longer exists. Choose another one in the settings.	Den gespeicherten Bereich dieses Tastenkürzels gibt es nicht mehr. Wähle in den Einstellungen einen anderen.
+“{}” does not fit on this display	„{}“ passt nicht auf diesen Bildschirm
+Create QR code…	QR-Code erstellen…
+Combine side by side	Nebeneinander verbinden
+Combine one below the other	Untereinander verbinden
+Ask what to do	Fragen, was passieren soll
+Opens a menu at the mouse pointer: edit, pin, upload, copy text, own programs and more.	Öffnet ein Menü am Mauszeiger: bearbeiten, anheften, hochladen, Text kopieren, eigene Programme und mehr.
+Keeps every new screenshot above the other windows until you close it.	Lässt jeden neuen Screenshot über den anderen Fenstern, bis du ihn schließt.
+Opens the folder with the saved file selected.	Öffnet den Ordner und markiert die gespeicherte Datei.
+Play a sound	Ton abspielen
+After a capture and after an upload, even if sounds are off in Windows.	Nach einer Aufnahme und nach einem Upload, auch wenn Windows-Sounds aus sind.
+Windows without title bar	Fenster ohne Titelleiste
+Captures only the content of a window. For the active window and a window from the list.	Nimmt nur den Inhalt eines Fensters auf. Für das aktive Fenster und ein Fenster aus der Liste.
+Shadow around windows	Schatten um Fenster
+Adds a soft shadow on a transparent background to a captured window.	Gibt einem aufgenommenen Fenster einen weichen Schatten auf durchsichtigem Hintergrund.
+Time between two screenshots of the chosen area.	Zeit zwischen zwei Screenshots des gewählten Bereichs.
+1 second	1 Sekunde
+Ends earlier when you stop it. All of them are saved.	Endet früher, wenn du sie beendest. Alle Bilder werden gespeichert.
+{} screenshots	{} Screenshots
+{} of {} screenshots	{} von {} Screenshots
+1 screenshot saved	1 Screenshot gespeichert
+{} screenshots saved	{} Screenshots gespeichert
+Series not started	Serie nicht gestartet
+Series is running…	Serie läuft…
+Series finished	Serie fertig
+Series ended early	Serie vorzeitig beendet
+The displays changed	Die Bildschirme haben sich geändert
+Camera position	Position der Kamera
+Corner of the recording that shows the camera.	Ecke der Aufnahme, in der die Kamera zu sehen ist.
+Shows your camera in a corner of the recording.	Zeigt deine Kamera in einer Ecke der Aufnahme.
+Open the link	Link öffnen
+Shows every finished upload in your browser.	Zeigt jeden fertigen Upload in deinem Browser.
+Highlight the mouse	Maus hervorheben
+Marks the pointer with a yellow circle and every click with a red one. Needs the mouse pointer in the recording.	Markiert den Zeiger mit einem gelben Kreis und jeden Klick mit einem roten. Braucht den Mauszeiger in der Aufnahme.
+In the clipboard	In der Zwischenablage
+What is copied in the end. Files and paths need a saved screenshot.	Was am Ende kopiert wird. Datei und Pfad brauchen einen gespeicherten Screenshot.
+The picture	Das Bild
+Text in the picture	Text im Bild
+The saved file	Die gespeicherte Datei
+The file path	Der Dateipfad
+Own programs	Eigene Programme
+Get the saved screenshot. {file} in the arguments stands for it, otherwise it comes last.	Bekommen den gespeicherten Screenshot. {file} steht in den Argumenten für ihn, sonst kommt er zuletzt.
+Add program…	Programm hinzufügen…
+Choose a program	Programm wählen
+Arguments for {}	Argumente für {}
+Start every time	Jedes Mal starten
+Remove {}	{} entfernen
+Open with {}	Öffnen mit {}
+Choose the program file itself	Wähle die Programmdatei selbst
+The arguments are too long	Die Argumente sind zu lang
+The file name cannot be passed on	Der Dateiname kann nicht übergeben werden
+This file name cannot be stored	Dieser Dateiname kann nicht gespeichert werden
+The program could not be started	Das Programm konnte nicht gestartet werden
+At most 8 programs can be added	Es sind höchstens 8 Programme möglich
+Program not started	Programm nicht gestartet
+The screenshot was not saved	Der Screenshot wurde nicht gespeichert
+Copy text from the picture	Text aus dem Bild kopieren
+Copy the QR code content	Inhalt des QR-Codes kopieren
+Copy the file	Datei kopieren
+Copy the file path	Dateipfad kopieren
+Save a region under “Exact region and presets…” first.	Speichere zuerst einen Bereich unter „Genauer Bereich und Vorgaben…“.
+Choose a saved region	Gespeicherten Bereich wählen
+QR code	QR-Code
+Text or link	Text oder Link
+The code appears while you type.	Der Code erscheint, während du tippst.
+Create QR code	QR-Code erstellen
+Combined image	Verbundenes Bild
+Choose 2–16 images	Wähle 2–16 Bilder
+Preparing the new image…	Neues Bild wird vorbereitet…
+New image prepared. Originals are kept.	Neues Bild fertig. Die Originale bleiben.
+{} failed: {}	{} fehlgeschlagen: {}
+Cloud drive	Cloud-Speicher
+Dropbox, S3 or FTP…	Dropbox, S3 oder FTP…
+Client ID of your app	Client-ID deiner App
+Client secret (if Google shows one)	Clientschlüssel (falls Google einen anzeigt)
+Create a client of the type “Desktop app” in the Google Cloud console and turn on the Google Drive API there.	Lege in der Google Cloud Console einen Client vom Typ „Desktop-App“ an und schalte dort die Google Drive API ein.
+Register an app for personal and work accounts in Microsoft Entra, allow public client flows, and add this redirect address under “Mobile and desktop applications”:	Registriere in Microsoft Entra eine App für private und geschäftliche Konten, erlaube öffentliche Clientflows und trage unter „Mobilgerät- und Desktopanwendungen“ diese Umleitungsadresse ein:
+Create an app in the Dropbox App Console, allow public clients, files.content.write and sharing.write, and add this redirect address:	Lege in der Dropbox App Console eine App an, erlaube öffentliche Clients, files.content.write und sharing.write und trage diese Umleitungsadresse ein:
+Everyone with the link can open an uploaded file. Shotlet only sees files it uploaded itself. Every file gets a random name.	Jeder mit dem Link kann eine hochgeladene Datei öffnen. Shotlet sieht nur Dateien, die es selbst hochgeladen hat. Jede Datei bekommt einen zufälligen Namen.
+Everyone with the link can open an uploaded file. Files go into the folder “Shotlet” and get a random name.	Jeder mit dem Link kann eine hochgeladene Datei öffnen. Dateien kommen in den Ordner „Shotlet“ und bekommen einen zufälligen Namen.
+Sign in with the browser…	Im Browser anmelden…
+Cancel sign-in	Anmeldung abbrechen
+Open the registration page	Seite zum Registrieren öffnen
+Waiting for the sign-in in your browser…	Warte auf die Anmeldung in deinem Browser…
+The sign-in was canceled	Die Anmeldung wurde abgebrochen
+Enter the client ID of your registered app	Gib die Client-ID deiner registrierten App ein
+Invalid account of a cloud drive	Ungültiges Konto eines Cloud-Speichers
+This login is too long for the credential store	Diese Anmeldung ist zu lang für den Anmeldespeicher
+The login is missing. Set up the destination again.	Die Anmeldung fehlt. Richte das Ziel neu ein.
+The stored login is not valid. Sign in again.	Die gespeicherte Anmeldung ist ungültig. Melde dich neu an.
+The stored login is from another version. Sign in again.	Die gespeicherte Anmeldung stammt aus einer anderen Version. Melde dich neu an.
+The answer to the sign-in is not valid	Die Antwort auf die Anmeldung ist ungültig
+The client secret is not valid	Der Clientschlüssel ist ungültig
+The local address for the sign-in is in use	Die lokale Adresse für die Anmeldung ist belegt
+{} did not accept this app. Check its client ID, redirect address and permissions	{} hat diese App nicht angenommen. Prüfe Client-ID, Umleitungsadresse und Berechtigungen
+The sign-in returned no lasting login	Die Anmeldung lieferte keinen dauerhaften Zugang
+{} did not renew the login. If this happens again, set up the destination again	{} hat die Anmeldung nicht erneuert. Passiert das wieder, richte das Ziel neu ein
+Cloud drives take files of up to 64 MiB here	Cloud-Speicher nehmen hier Dateien bis 64 MiB
+Upload canceled. The file may already be in your drive.	Upload abgebrochen. Die Datei liegt vielleicht schon in deinem Speicher.
+Google Drive named no address for the file	Google Drive nannte keine Adresse für die Datei
+Google Drive named an address on another server	Google Drive nannte eine Adresse auf einem anderen Server
+The file is in {}, but there is no link to it	Die Datei liegt in {}, aber es gibt keinen Link dazu
+The answer does not name the file	Die Antwort nennt die Datei nicht
+The answer contains no link	Die Antwort enthält keinen Link
+{} did not answer	{} hat nicht geantwortet
+{} no longer accepts the login. Try again or set up the destination again.	{} nimmt die Anmeldung nicht mehr an. Versuche es noch einmal oder richte das Ziel neu ein.
+{} refused the request (HTTP {}){}	{} hat die Anfrage abgelehnt (HTTP {}){}
+The answer of {} is not valid	Die Antwort von {} ist ungültig
+The answer is too long	Die Antwort ist zu lang
+Every	Abstand
+Number	Anzahl
+Upload source must be a file	Nur Dateien können hochgeladen werden
+This cloud drive is not available	Dieser Cloud-Speicher ist nicht verfügbar
+Sign out	Abmelden
+Signed out	Abgemeldet
+Could not sign out: {}	Abmelden fehlgeschlagen: {}
+Signing out removes the login from this computer. You can also withdraw the access on the website of the service.	Abmelden entfernt die Anmeldung von diesem Computer. Den Zugriff kannst du auch auf der Website des Dienstes entziehen.

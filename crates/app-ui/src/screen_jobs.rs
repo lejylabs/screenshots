@@ -13,7 +13,10 @@ pub(super) struct Recording {
 }
 
 /// The selected area in desktop pixels.
-fn desktop_area(source: &CapturedImage, region: app_core::PixelRegion) -> Result<ScreenArea, String> {
+pub(super) fn desktop_area(
+    source: &CapturedImage,
+    region: app_core::PixelRegion,
+) -> Result<ScreenArea, String> {
     let display = source
         .display_geometry
         .filter(|display| (display.width, display.height) == (source.width, source.height))
@@ -28,15 +31,12 @@ fn desktop_area(source: &CapturedImage, region: app_core::PixelRegion) -> Result
 
 impl CaptureWorkspace {
     /// Hides the selection and returns what the worker waits for before it reads the screen.
-    fn begin_screen_job(
+    pub(super) fn begin_screen_job(
         &mut self,
         cx: &mut Context<Self>,
-    ) -> impl FnOnce() -> Result<(), String> + Send + 'static {
-        let hidden: Vec<_> = self
-            .overlays
-            .iter()
-            .filter_map(|handle| handle.read(cx).ok()?.native)
-            .collect();
+    ) -> impl FnOnce() -> Result<(), String> + Send + use<> {
+        let hidden: Vec<_> =
+            self.overlays.iter().filter_map(|handle| handle.read(cx).ok()?.native).collect();
         self.screen_job = true;
         self.close_overlays(cx);
         self.begin_capturing(cx);
@@ -52,12 +52,17 @@ impl CaptureWorkspace {
         }
     }
 
-    fn end_screen_job(&mut self, cx: &mut Context<Self>) {
+    pub(super) fn end_screen_job(&mut self, cx: &mut Context<Self>) {
         self.screen_job = false;
         self.finish_capturing(cx);
     }
 
-    fn screen_job_failed(&mut self, title: &'static str, error: String, cx: &mut Context<Self>) {
+    pub(super) fn screen_job_failed(
+        &mut self,
+        title: &'static str,
+        error: String,
+        cx: &mut Context<Self>,
+    ) {
         self.capture_status = format!("{title}: {error}");
         if self.control.is_none() {
             tools::notify(title, error.clone(), cx);
@@ -226,6 +231,8 @@ impl CaptureWorkspace {
             computer_sound: choice.computer_sound,
             microphone: choice.microphone,
             camera: choice.camera,
+            camera_corner: choice.camera_corner,
+            highlight_pointer: choice.highlight_pointer,
             smooth: choice.smooth,
             countdown: std::time::Duration::from_secs(choice.countdown_seconds.into()),
             length: (choice.length_seconds > 0)
@@ -339,31 +346,8 @@ impl CaptureWorkspace {
         else {
             return;
         };
-        let display = cx
-            .displays()
-            .into_iter()
-            .find(|display| u64::from(display.id()).to_string() == source.display_id);
-        let Some(display) = display.or_else(|| cx.primary_display()) else {
+        let Some(options) = bar_options(source, region, BAR[0], cx) else {
             return;
-        };
-        let screen = display.bounds();
-        let scale = source.width as f32 / f32::from(screen.size.width);
-        let units = |pixels: u32| px(pixels as f32 / scale);
-        let area = Bounds::new(
-            screen.origin + point(units(region.x), units(region.y)),
-            size(units(region.width), units(region.height)),
-        );
-        let options = WindowOptions {
-            window_bounds: Some(WindowBounds::Windowed(bar_place(area, display.visible_bounds()))),
-            display_id: Some(display.id()),
-            titlebar: None,
-            focus: false,
-            show: true,
-            kind: WindowKind::PopUp,
-            is_movable: true,
-            is_resizable: false,
-            is_minimizable: false,
-            ..Default::default()
         };
         let owner = cx.entity().downgrade();
         cx.defer(move |cx| {
@@ -397,9 +381,43 @@ impl CaptureWorkspace {
 
 const BAR: [f32; 2] = [390., 44.];
 
+/// A small window next to the area that never takes the focus.
+pub(super) fn bar_options(
+    source: &CapturedImage,
+    region: app_core::PixelRegion,
+    width: f32,
+    cx: &App,
+) -> Option<WindowOptions> {
+    let display = cx
+        .displays()
+        .into_iter()
+        .find(|display| u64::from(display.id()).to_string() == source.display_id)
+        .or_else(|| cx.primary_display())?;
+    let screen = display.bounds();
+    let scale = source.width as f32 / f32::from(screen.size.width);
+    let units = |pixels: u32| px(pixels as f32 / scale);
+    let area = Bounds::new(
+        screen.origin + point(units(region.x), units(region.y)),
+        size(units(region.width), units(region.height)),
+    );
+    let place = bar_place(area, display.visible_bounds(), width);
+    Some(WindowOptions {
+        window_bounds: Some(WindowBounds::Windowed(place)),
+        display_id: Some(display.id()),
+        titlebar: None,
+        focus: false,
+        show: true,
+        kind: WindowKind::PopUp,
+        is_movable: true,
+        is_resizable: false,
+        is_minimizable: false,
+        ..Default::default()
+    })
+}
+
 /// Below the area, above it, or inside its lower edge.
-fn bar_place(area: Bounds<Pixels>, screen: Bounds<Pixels>) -> Bounds<Pixels> {
-    let extent = size(px(BAR[0]), px(BAR[1]));
+fn bar_place(area: Bounds<Pixels>, screen: Bounds<Pixels>, width: f32) -> Bounds<Pixels> {
+    let extent = size(px(width), px(BAR[1]));
     let gap = px(10.);
     let y = if area.bottom() + gap + extent.height <= screen.bottom() {
         area.bottom() + gap
@@ -587,7 +605,7 @@ mod tests {
         for (y, height) in [(100., 200.), (600., 190.), (0., 800.)] {
             for x in [0., 400., 950.] {
                 let area = Bounds::new(point(px(x), px(y)), size(px(50.), px(height)));
-                let bar = bar_place(area, screen);
+                let bar = bar_place(area, screen, BAR[0]);
                 assert!(bar.left() >= screen.left() && bar.right() <= screen.right());
                 assert!(bar.top() >= screen.top() && bar.bottom() <= screen.bottom());
                 assert!(height == 800. || !bar.intersects(&area));

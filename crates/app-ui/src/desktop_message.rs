@@ -1,4 +1,4 @@
-//! Result of a capture or upload on the desktop while the app window is closed.
+//! Result of a capture or upload on the desktop unless the app window is in front.
 //! Windows shows a small window with actions; other systems use their own notifications.
 use super::*;
 
@@ -95,6 +95,13 @@ impl Messages {
     }
 }
 
+/// The address comes from a server, so nothing but a web page may open.
+fn open_link(link: &str, cx: &App) {
+    if link.starts_with("https://") || link.starts_with("http://") {
+        cx.open_url(link);
+    }
+}
+
 fn done_title(profile: CaptureOutputProfile) -> &'static str {
     match (profile.copies(), profile.saves()) {
         (true, true) => "Copied and saved",
@@ -127,6 +134,7 @@ impl CaptureWorkspace {
         &mut self,
         follow_up: Option<FollowUp>,
         source: Option<output_queue::FollowUpSource>,
+        pixels: Option<Arc<image::RgbaImage>>,
         show: bool,
         cx: &mut Context<Self>,
     ) {
@@ -138,6 +146,14 @@ impl CaptureWorkspace {
         }) = follow_up.filter(|_| !self.quitting) else {
             return;
         };
+        if single {
+            let file = match &source {
+                Some(output_queue::FollowUpSource::File(path)) => Some(path.clone()),
+                _ => None,
+            };
+            let uploads = wanted && destination.is_some();
+            self.run_after_capture(after_capture::Finished { file, pixels }, show, uploads, cx);
+        }
         let mut upload = false;
         if wanted {
             if !single {
@@ -152,6 +168,10 @@ impl CaptureWorkspace {
             }
         }
         if show {
+            #[cfg(target_os = "windows")]
+            if self.preferences.sounds {
+                cx.background_spawn(async { app_core::system_sound(true) }).detach();
+            }
             self.show_message(done_title(profile), upload, cx);
         }
     }
@@ -159,6 +179,18 @@ impl CaptureWorkspace {
     pub(super) fn follow_up_upload(&mut self, probe: bool, cx: &mut Context<Self>) {
         if probe || self.quitting {
             return;
+        }
+        // Links are cleared when an upload starts, so this one belongs to the upload that ended.
+        let link = self.upload_url.clone();
+        #[cfg(target_os = "windows")]
+        if self.preferences.sounds && !self.upload_cancel_requested {
+            let success = link.is_some();
+            cx.background_spawn(async move { app_core::system_sound(success) }).detach();
+        }
+        if self.preferences.open_upload_link
+            && let Some(link) = link
+        {
+            open_link(&link, cx);
         }
         if self.messages.idle() {
             self.show_message("Upload", true, cx);
@@ -184,10 +216,16 @@ impl CaptureWorkspace {
         }
     }
 
+    /// Whether the user is looking at the app window, which shows the result itself. Open behind
+    /// other windows it shows nothing.
+    fn shows_results(&self, cx: &App) -> bool {
+        self.control.is_some() && self.control == cx.active_window()
+    }
+
     fn show_message(&mut self, title: &'static str, upload: bool, cx: &mut Context<Self>) {
         let picture = self.messages.picture.take().or_else(|| self.last_render.clone());
         if !self.preferences.desktop_message
-            || self.control.is_some()
+            || self.shows_results(cx)
             || (self.switching_graphics && cfg!(not(target_os = "windows")))
             || self.capturing
             || self.preview_active
@@ -351,6 +389,7 @@ impl CaptureWorkspace {
         &mut self,
         cx: &mut Context<Self>,
     ) -> Option<app_core::DesktopWindow> {
+        app_core::close_pick_menu();
         self.messages.timer = None;
         self.messages.pending = None;
         let handle = self.messages.open.take()?;
@@ -636,6 +675,8 @@ mod tests {
     #[gpui::test]
     fn a_capture_uploads_only_when_asked_and_only_after_its_outputs(cx: &mut TestAppContext) {
         let handle = crate::ui_tests::open_workspace(cx);
+        handle.update(cx, |_, window, _| window.activate_window()).unwrap();
+        cx.run_until_parked();
         handle
             .update(cx, |this, _, cx| {
                 let file =
@@ -644,7 +685,7 @@ mod tests {
                 this.upload_destination = Some(destination());
                 this.expect_follow_up(CaptureOutputProfile::SaveAndCopy, 1);
                 let follow_up = this.take_follow_up();
-                this.follow_up_capture(follow_up, file(), true, cx);
+                this.follow_up_capture(follow_up, file(), None, true, cx);
                 assert!(this.outputs_waiting_for_upload().is_empty());
 
                 // The next capture may be saving already; the upload waits and keeps its own
@@ -664,7 +705,7 @@ mod tests {
                     )
                     .unwrap(),
                 );
-                this.follow_up_capture(follow_up, file(), true, cx);
+                this.follow_up_capture(follow_up, file(), None, true, cx);
                 assert!(this.upload_cancel.is_none());
                 assert_eq!(this.outputs_waiting_for_upload(), [kept]);
                 this.quitting = true;
@@ -675,16 +716,30 @@ mod tests {
 
                 this.expect_follow_up(CaptureOutputProfile::SaveOnly, 2);
                 let follow_up = this.take_follow_up();
-                this.follow_up_capture(follow_up, file(), true, cx);
+                this.follow_up_capture(follow_up, file(), None, true, cx);
                 assert!(this.upload_status.contains("Several images"));
                 this.upload_destination = None;
                 this.expect_follow_up(CaptureOutputProfile::CopyOnly, 1);
                 let follow_up = this.take_follow_up();
-                this.follow_up_capture(follow_up, file(), true, cx);
+                this.follow_up_capture(follow_up, file(), None, true, cx);
                 assert!(this.upload_status.contains("Set up a destination"));
                 assert!(this.upload_cancel.is_none());
-                // The open app window already shows the result.
-                assert!(this.messages.idle());
+                // The app window in front already shows the result.
+                assert!(this.shows_results(cx) && this.messages.idle());
+            })
+            .unwrap();
+    }
+
+    #[cfg(target_os = "windows")]
+    #[gpui::test]
+    fn the_message_shows_while_the_app_window_is_behind_others(cx: &mut TestAppContext) {
+        let handle = crate::ui_tests::open_workspace(cx);
+        handle
+            .update(cx, |this, _, cx| {
+                assert!(this.control.is_some() && !this.shows_results(cx));
+                this.show_message("Copied", false, cx);
+                assert!(this.switching_graphics || !this.messages.idle());
+                this.quitting = true;
             })
             .unwrap();
     }

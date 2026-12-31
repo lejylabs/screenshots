@@ -42,7 +42,7 @@ export const texts = {
   library: {
     title: "Find it again",
     text: "What you save lands in a library. Search by name, date or tag, or by the window and program a screenshot came from. Editing makes a copy, so the original stays as it was.",
-    alt: "The library of Shotlet with eleven sample pictures, a search field and a preview of the chosen one.",
+    alt: "The library of Shotlet with buttons for each kind of capture, sample pictures, a search field and a preview of the chosen one.",
   },
   style: {
     title: "Make it presentable",
@@ -56,9 +56,9 @@ export const texts = {
   },
   upload: {
     title: "Upload to your own place",
-    text: "S3-compatible storage, SFTP, FTPS, FTP or your own HTTP server. If you come from ShareX, import your uploaders.",
+    text: "Dropbox, S3-compatible storage, SFTP, FTPS, FTP or your own HTTP server. If you come from ShareX, import your uploaders.",
     more: `<a href="/guide/uploads">Set up a destination</a>`,
-    alt: "The form for an S3 storage with address, region, bucket and folder.",
+    alt: "The choice of destinations and the form for an S3 storage with address, region, bucket and folder.",
   },
 
   toolbox: "The rest of the toolbox",

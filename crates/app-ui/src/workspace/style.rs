@@ -276,26 +276,41 @@ impl CaptureWorkspace {
 
     /// The result becomes the latest image; it never uploads on its own.
     fn output_styled(&mut self, source: StyleSource, copy: bool, cx: &mut Context<Self>) {
+        let style = self.preferences.style;
+        let work = move || {
+            let pixels = source.load()?;
+            style.apply(&pixels).map(Arc::new).map_err(|error| format!("{error:#}"))
+        };
+        self.output_made("styled", "Background and effects", copy, work, cx);
+    }
+
+    /// Copies or saves an image that is made here instead of captured.
+    pub(super) fn output_made(
+        &mut self,
+        prefix: &'static str,
+        title: &'static str,
+        copy: bool,
+        work: impl FnOnce() -> Result<Arc<image::RgbaImage>, String> + Send + 'static,
+        cx: &mut Context<Self>,
+    ) {
         let Some(folder) = self.output_directory.clone().filter(|_| !self.image_input_busy())
         else {
             return;
         };
-        let style = self.preferences.style;
         self.capture_origin = CaptureOrigin::Unknown;
         self.begin_capturing(cx);
-        self.capture_status = "Applying background and effects…".into();
+        self.capture_status = "Preparing the new image…".into();
         cx.spawn(async move |this, cx| {
             let result = cx
                 .background_spawn(async move {
-                    let pixels = source.load()?;
-                    let pixels = style.apply(&pixels).map_err(|error| format!("{error:#}"))?;
+                    let pixels = work()?;
                     let shot = CapturedImage {
                         display_id: String::new(),
                         window_id: None,
                         width: pixels.width(),
                         height: pixels.height(),
-                        png_path: folder.join(format!("styled-{}.png", app_core::cuid2(24))),
-                        pixels: Arc::new(pixels),
+                        png_path: folder.join(format!("{prefix}-{}.png", app_core::cuid2(24))),
+                        pixels,
                         elapsed_ms: 0,
                         source_format: app_core::PixelFormat::Rgba8UnormSrgb,
                         display_geometry: None,
@@ -317,7 +332,7 @@ impl CaptureWorkspace {
                         this.replace_last_render(render, cx);
                         this.last_saved = None;
                         this.last_capture = Some(shot.clone());
-                        this.capture_status = "New image prepared. The original is kept.".into();
+                        this.capture_status = "New image prepared. Originals are kept.".into();
                         if copy {
                             this.save_status = "Not saved · Image is kept in memory".into();
                             this.expire_last_capture(cx);
@@ -327,7 +342,11 @@ impl CaptureWorkspace {
                         this.output_captures(if copy { Vec::new() } else { vec![shot] }, copy, cx);
                     }
                     Err(error) => {
-                        this.capture_status = format!("Background and effects failed: {error}")
+                        this.capture_status = format!("{title} failed: {error}");
+                        this.show_notification(
+                            crate::ui::Notification::error(tr(error)).title(tr(title)),
+                            cx,
+                        );
                     }
                 }
                 this.finish_quit_if_idle(cx);

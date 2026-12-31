@@ -194,6 +194,7 @@ fn image_tools() -> app_ui::ImageTools {
                 .collect::<Vec<_>>()
                 .join("\n"))
         },
+        qr_code: qr::generate_pixels,
         sha256: |path| Ok(hash_file::digest(path)?.0),
         autostart: autostart::state,
         notify: desktop_integration::submit_notification,

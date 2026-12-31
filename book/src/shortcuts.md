@@ -8,7 +8,9 @@
 | `Ctrl+Shift+R` | Quick region |
 | `Ctrl+Shift+S` | Primary display |
 
-Change them under **Settings → Shortcuts**: click a field and press the new keys. `Backspace` switches one off. Active window, last region and active display have no keys at first, and you can add up to 16 more shortcuts for other tools.
+Change them under **Settings → Shortcuts**: click a field and press the new keys. `Backspace` switches one off. Active window, last region and active display have no keys at first, and you can add up to 16 more shortcuts for other tools, among them one for each region saved under **Exact region and presets…**.
+
+**Pause shortcuts** in the tray menu or the settings gives the keys back to other programs until you resume them or restart the app. A shortcut you set for pausing keeps working.
 
 ## In the app window
 

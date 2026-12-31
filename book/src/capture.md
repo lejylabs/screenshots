@@ -4,11 +4,23 @@
 | --- | --- |
 | New screenshot, region | The screen freezes. Finished as soon as you release the mouse or click a window |
 | Window, display, all displays | Captured at once |
-| Last region again, exact region | The area is already chosen; `Enter` finishes |
+| Last region again, exact region | The area is already chosen; `Enter` finishes. The last region is remembered after a restart and forgotten when the displays change |
 | Several areas | Choose as many areas as you like, also across displays, then press `Enter`. They become one picture with the gaps left transparent. Windows only |
 | With a countdown | Time to open a menu first |
 
 **After capture** below the capture buttons decides what happens with a finished picture, for example copy and save. It also applies if you draw first and then choose the area with **Select area** (`C`). To decide each time, hold `Ctrl` while releasing the mouse or choose **Open the editor first** there. Then finish with **Copy**, **Save** or **Upload**. **Settings → Shortcuts** can set a different action for each shortcut.
+
+**Settings → Screenshots → After a capture** adds more steps, in any combination:
+
+| Setting | Effect |
+| --- | --- |
+| Ask what to do (Windows) | A menu at the mouse pointer: edit, pin, upload, copy text, the QR code content, the file or its path, show in folder, or open with one of your programs |
+| In the clipboard | The picture, the text in it, the saved file or its path |
+| Pin to the screen | Keeps the new screenshot above other windows |
+| Show in folder | Opens the folder with the file selected |
+| Own programs | Up to 8 programs. **Start every time** opens each new screenshot in one; otherwise it is only in the menu. `{file}` in the arguments stands for the screenshot |
+
+On Windows you can also turn on a sound, a soft shadow around windows and windows without their title bar.
 
 While choosing an area:
 

@@ -1,6 +1,7 @@
-//! The camera picture in the lower right corner of a recording.
+//! The camera picture in a corner of a recording.
 //! The camera runs only while a recording that asked for it is open.
 
+use crate::ScreenCorner;
 use anyhow::{Context, Result, ensure};
 use std::{
     sync::{
@@ -28,13 +29,20 @@ struct Shared {
     stop: AtomicBool,
 }
 
-pub(crate) struct Camera(Arc<Shared>);
+pub(crate) struct Camera {
+    shared: Arc<Shared>,
+    corner: ScreenCorner,
+}
 
 impl Camera {
     /// Waits for the first picture; `ended` stops waiting.
-    pub(crate) fn open(area: (u32, u32), ended: &dyn Fn() -> bool) -> Result<Self> {
+    pub(crate) fn open(
+        area: (u32, u32),
+        corner: ScreenCorner,
+        ended: &dyn Fn() -> bool,
+    ) -> Result<Self> {
         let shared = Arc::new(Shared::default());
-        let camera = Self(shared.clone());
+        let camera = Self { shared: shared.clone(), corner };
         // A quarter of the width, but never most of a small area.
         let most = ((area.0 / 4).clamp(64, 480) as usize, (area.1 / 3).max(48) as usize);
         std::thread::Builder::new()
@@ -45,8 +53,8 @@ impl Camera {
                 }
             })?;
         let started = Instant::now();
-        while camera.0.latest.lock().unwrap().is_none() && !ended() {
-            if let Some(error) = camera.0.failed.lock().unwrap().take() {
+        while camera.shared.latest.lock().unwrap().is_none() && !ended() {
+            if let Some(error) = camera.shared.failed.lock().unwrap().take() {
                 anyhow::bail!(error);
             }
             ensure!(started.elapsed() < Duration::from_secs(8), "The camera did not start");
@@ -65,9 +73,13 @@ impl Camera {
     }
 
     /// Calls `draw` with left, top, width and the pixels, unless the area is too small.
-    pub(crate) fn place(&self, area: (usize, usize), draw: impl FnOnce(usize, usize, usize, &[u8])) {
-        if let Some(picture) = &*self.0.latest.lock().unwrap()
-            && let Some((left, top)) = corner(picture, area)
+    pub(crate) fn place(
+        &self,
+        area: (usize, usize),
+        draw: impl FnOnce(usize, usize, usize, &[u8]),
+    ) {
+        if let Some(picture) = &*self.shared.latest.lock().unwrap()
+            && let Some((left, top)) = place(picture, area, self.corner)
         {
             draw(left, top, picture.width, &picture.pixels);
         }
@@ -77,16 +89,25 @@ impl Camera {
 impl Drop for Camera {
     fn drop(&mut self) {
         // The thread notices with its next picture; waiting here could hang with the driver.
-        self.0.stop.store(true, Ordering::Relaxed);
+        self.shared.stop.store(true, Ordering::Relaxed);
     }
 }
 
-fn corner(picture: &Picture, (width, height): (usize, usize)) -> Option<(usize, usize)> {
+fn place(
+    picture: &Picture,
+    (width, height): (usize, usize),
+    corner: ScreenCorner,
+) -> Option<(usize, usize)> {
     const MARGIN: usize = 12;
-    Some((
-        width.checked_sub(picture.width + MARGIN)?,
-        height.checked_sub(picture.height + MARGIN)?,
-    ))
+    let right = width.checked_sub(picture.width + MARGIN)?;
+    let bottom = height.checked_sub(picture.height + MARGIN)?;
+    let (left, top) = (right.min(MARGIN), bottom.min(MARGIN));
+    Some(match corner {
+        ScreenCorner::BottomRight => (right, bottom),
+        ScreenCorner::BottomLeft => (left, bottom),
+        ScreenCorner::TopRight => (right, top),
+        ScreenCorner::TopLeft => (left, top),
+    })
 }
 
 /// Nearest pixels are enough for a small moving picture.
@@ -220,12 +241,15 @@ mod tests {
         let data: Vec<u8> = [[2u8; 16], [1; 16]].concat();
         let picture = reduce(&data, -16, (4, 2), (2, 2)).unwrap();
         assert_eq!((picture.width, picture.height, picture.pixels[0]), (2, 1, 1));
-        assert!(corner(&picture, (5, 5)).is_none());
+        assert!(place(&picture, (5, 5), ScreenCorner::BottomRight).is_none());
+        assert_eq!(place(&picture, (40, 30), ScreenCorner::TopLeft), Some((12, 12)));
+        assert_eq!(place(&picture, (40, 30), ScreenCorner::TopRight), Some((26, 12)));
+        assert_eq!(place(&picture, (40, 30), ScreenCorner::BottomLeft), Some((12, 17)));
         let mut target = vec![0; 40 * 30 * 4];
-        let camera = Camera(Arc::new(Shared {
-            latest: Mutex::new(Some(picture)),
-            ..Default::default()
-        }));
+        let camera = Camera {
+            shared: Arc::new(Shared { latest: Mutex::new(Some(picture)), ..Default::default() }),
+            corner: ScreenCorner::BottomRight,
+        };
         camera.draw(&mut target, 40);
         assert_eq!(target[((30 - 12 - 1) * 40 + 40 - 12 - 2) * 4], 1);
         assert_eq!(target.iter().filter(|byte| **byte == 1).count(), 8);

@@ -466,16 +466,16 @@ fn upload_row(row: &Row<'_>) -> Result<UploadHistoryEntry> {
     };
     ensure!(
         entry.id > 0
-            && Path::new(&entry.filename)
+            && Path::new(&*entry.filename)
                 .file_name()
-                .is_some_and(|name| name == entry.filename.as_str())
+                .is_some_and(|name| name == &*entry.filename)
             && !entry.filename.chars().any(char::is_control),
         "Invalid upload history metadata"
     );
     let origin = reqwest::Url::parse(&entry.origin).context("Invalid upload history origin")?;
     ensure!(
         matches!(origin.scheme(), "http" | "https")
-            && origin.origin().ascii_serialization() == entry.origin,
+            && origin.origin().ascii_serialization() == *entry.origin,
         "Invalid upload history origin"
     );
     crate::upload::validate_link(&entry.url)?;
@@ -589,7 +589,7 @@ pub fn query_capture_history_by_date(
         Kind::Captures,
         capture_row,
         |entry| HistoryDateCursor {
-            created_at: entry.created_at.clone(),
+            created_at: entry.created_at.to_string(),
             id: entry.id,
         },
     )
@@ -610,7 +610,7 @@ pub fn query_upload_history_by_date(
         Kind::Uploads,
         upload_row,
         |entry| HistoryDateCursor {
-            created_at: entry.created_at.clone(),
+            created_at: entry.created_at.to_string(),
             id: entry.id,
         },
     )

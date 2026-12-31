@@ -13,13 +13,17 @@ pub struct TextAnnotation {
 }
 
 impl TextAnnotation {
+    /// Largest raster of one label.
+    pub const MAX_WIDTH: u32 = 2048;
+    pub const MAX_HEIGHT: u32 = 512;
+
     pub(crate) fn validate(&self) -> Result<()> {
         ensure!(
             self.color <= 0xffffff
                 && self.width > 0
-                && self.width <= 1024
+                && self.width <= Self::MAX_WIDTH
                 && self.height > 0
-                && self.height <= 128
+                && self.height <= Self::MAX_HEIGHT
                 && self.mask.len() == (self.width * self.height) as usize,
             "Invalid text raster"
         );

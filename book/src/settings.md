@@ -14,8 +14,8 @@ Copies from before the app was called Shotlet keep using `lejylabs\screenshots` 
 | Settings page | What you find there |
 | --- | --- |
 | General | Themes, language, startup, quitting, desktop message |
-| Screenshots | What happens after a capture, delay, mouse pointer, background and effects, text language |
-| Videos and GIFs | Sound, camera, mouse pointer, smooth recording, start and length |
+| Screenshots | What happens after a capture, own programs, delay, mouse pointer, windows, series, background and effects, text language |
+| Videos and GIFs | Sound, camera and its corner, mouse pointer and its highlight, smooth recording, start and length |
 | Files | Save folder, subfolders, [file names](#file-names), formats and quality, library, watched folders |
 | Shortcuts | Global shortcuts, their results and, with saved destinations, where each command uploads to |
 | Uploads | Current and saved destinations, logins, automatic upload, copying the link, metadata, import and export |

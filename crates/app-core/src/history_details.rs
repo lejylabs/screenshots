@@ -18,10 +18,10 @@ const MAX_TAGS: usize = 12;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct CaptureDetails {
-    pub title: String,
-    pub app: String,
+    pub title: Box<str>,
+    pub app: Box<str>,
     /// Separated by a comma and a space.
-    pub tags: String,
+    pub tags: Box<str>,
 }
 
 pub(super) fn ensure_table(connection: &Connection) -> Result<()> {
@@ -131,8 +131,8 @@ fn record(connection: &mut Connection, path: &Path, title: &str, app: &str) -> R
         .optional()?
         .context("The image is not in the library")?;
     let details = CaptureDetails {
-        title: short(title, 256),
-        app: short(app, 128),
+        title: short(title, 256).into(),
+        app: short(app, 128).into(),
         ..read(&transaction, id)?
     };
     write(&transaction, id, &details)?;
@@ -140,7 +140,7 @@ fn record(connection: &mut Connection, path: &Path, title: &str, app: &str) -> R
 }
 
 /// Replaces the tags and returns how they were saved.
-pub fn set_capture_tags(database: &Path, id: i64, tags: &str) -> Result<String> {
+pub fn set_capture_tags(database: &Path, id: i64, tags: &str) -> Result<Box<str>> {
     let mut list: Vec<String> = Vec::new();
     for tag in tags.split(',').map(|tag| short(tag, 40)) {
         let known = list.iter().any(|other| other.to_lowercase() == tag.to_lowercase());
@@ -158,7 +158,7 @@ pub fn set_capture_tags(database: &Path, id: i64, tags: &str) -> Result<String> 
         "The image is no longer in the library"
     );
     let details = CaptureDetails {
-        tags: list.join(", "),
+        tags: list.join(", ").into(),
         ..read(&transaction, id)?
     };
     write(&transaction, id, &details)?;
@@ -190,9 +190,9 @@ mod tests {
         };
         let entry = find("firefox übers")?.pop().context("found by window")?;
         assert_eq!(entry.path, paths[0]);
-        assert_eq!(entry.details.title, "Übersicht – Rechnung");
+        assert_eq!(&*entry.details.title, "Übersicht – Rechnung");
         let tags = set_capture_tags(&database, entry.id, " Steuer, steuer,, 2026 ")?;
-        assert_eq!(tags, "Steuer, 2026");
+        assert_eq!(&*tags, "Steuer, 2026");
         assert_eq!(find("STEUER firefox")?.len(), 1);
         assert_eq!(find("png")?.len(), 2, "each entry once");
         assert!(find("steuer missing")?.is_empty());

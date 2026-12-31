@@ -11,6 +11,8 @@ pub struct ImageTools {
     /// Installed recognition languages as tag and name; empty where they cannot be listed.
     pub text_languages: fn() -> anyhow::Result<Vec<(String, String)>>,
     pub qr: fn(image::RgbaImage) -> anyhow::Result<String>,
+    /// Makes a QR code from 1–2048 bytes of text.
+    pub qr_code: fn(&str) -> anyhow::Result<image::RgbaImage>,
     pub sha256: fn(&Path) -> anyhow::Result<String>,
     /// Takes `status`, `enable` or `disable`; answers `enabled`, `disabled`, `conflict` or `blocked`.
     pub autostart: fn(&str) -> anyhow::Result<&'static str>,
@@ -47,6 +49,9 @@ pub(crate) enum ScreenTool {
     Video,
     #[cfg(target_os = "windows")]
     Gif,
+    /// One screenshot of the area after the other.
+    #[cfg(target_os = "windows")]
+    Series,
 }
 
 impl ScreenTool {
@@ -71,6 +76,8 @@ impl ScreenTool {
             Self::Scroll => "Scrolling capture",
             #[cfg(target_os = "windows")]
             Self::Video | Self::Gif => "Recording",
+            #[cfg(target_os = "windows")]
+            Self::Series => "Series of screenshots",
         }
     }
 
@@ -95,6 +102,10 @@ impl ScreenTool {
             Self::Video => "Drag an area or click a window to record a video · Esc cancels".into(),
             #[cfg(target_os = "windows")]
             Self::Gif => "Drag an area or click a window to record a GIF · Esc cancels".into(),
+            #[cfg(target_os = "windows")]
+            Self::Series => {
+                "Drag an area or click a window for a series of screenshots · Esc cancels".into()
+            }
             Self::Color => source
                 .zip(at)
                 .and_then(|(source, at)| color_at(source, at))
@@ -123,6 +134,11 @@ fn read(tool: ScreenTool, pixels: image::RgbaImage, language: &str) -> Result<St
     .map_err(|error| format!("{error:#}"))
 }
 
+pub(crate) fn qr_code(text: &str) -> Result<image::RgbaImage, String> {
+    let tools = TOOLS.get().ok_or("This tool is not available here.")?;
+    (tools.qr_code)(text).map_err(|error| format!("{error:#}"))
+}
+
 pub(crate) fn notify(title: &'static str, body: String, cx: &App) {
     if let Some(tools) = TOOLS.get().copied() {
         cx.background_spawn(async move {
@@ -141,6 +157,10 @@ impl CaptureWorkspace {
         #[cfg(target_os = "windows")]
         if matches!(tool, ScreenTool::Video | ScreenTool::Gif) && self.recording() {
             self.end_recording();
+            return;
+        }
+        #[cfg(target_os = "windows")]
+        if tool == ScreenTool::Series && self.end_series(cx) {
             return;
         }
         if self.capture_input_busy() || self.tool_busy || self.capture_waits_for_output(cx) {
@@ -173,6 +193,7 @@ impl CaptureWorkspace {
         #[cfg(target_os = "windows")]
         match tool {
             ScreenTool::Scroll => return self.capture_scrolling(source, region, cx),
+            ScreenTool::Series => return self.start_series(source, region, cx),
             ScreenTool::Video => {
                 return self.start_recording(source, region, app_core::RecordingFormat::Video, cx);
             }
@@ -221,6 +242,21 @@ impl CaptureWorkspace {
                     .map_err(|error| format!("{error:#}"))?;
                 read(tool, pixels, &language)
             },
+            cx,
+        );
+    }
+
+    /// The same for pixels that are in memory already.
+    pub(super) fn read_pixels(
+        &mut self,
+        tool: ScreenTool,
+        pixels: Arc<image::RgbaImage>,
+        cx: &mut Context<Self>,
+    ) {
+        let language = self.preferences.text_language.clone();
+        self.spawn_tool(
+            tool.result_name(),
+            move || read(tool, Arc::unwrap_or_clone(pixels), &language),
             cx,
         );
     }

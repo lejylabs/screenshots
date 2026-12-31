@@ -60,6 +60,8 @@ pub(crate) const MENU: &[Row] = &[
             Check(TrayCommand::ToggleEditor, "Open the editor first"),
         ],
     ),
+    #[cfg(target_os = "windows")]
+    Check(TrayCommand::ToggleShortcuts, "Pause shortcuts"),
     Separator,
     Entry(TrayCommand::Show, "Open Shotlet"),
     Entry(TrayCommand::OpenFolder, "Open screenshot folder"),
@@ -87,6 +89,9 @@ pub struct TrayMenuState {
     pub recording: Option<bool>,
     /// A new version waits for a decision.
     pub update: bool,
+    /// The global shortcuts are paused.
+    #[serde(default)]
+    pub shortcuts_paused: bool,
 }
 
 impl TrayMenuState {
@@ -105,6 +110,7 @@ impl TrayMenuState {
             TrayCommand::ToggleCopy => !self.edits && (self.saves || !self.copies),
             TrayCommand::ToggleSave => !self.edits && (self.copies || !self.saves),
             TrayCommand::ToggleEditor
+            | TrayCommand::ToggleShortcuts
             | TrayCommand::OpenFolder
             | TrayCommand::Show
             | TrayCommand::Settings
@@ -121,6 +127,7 @@ impl TrayMenuState {
             TrayCommand::ToggleCopy => self.copies,
             TrayCommand::ToggleSave => self.saves,
             TrayCommand::ToggleEditor => self.edits,
+            TrayCommand::ToggleShortcuts => self.shortcuts_paused,
             _ => false,
         }
     }

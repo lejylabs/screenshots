@@ -160,10 +160,15 @@ pub enum ShortcutAction {
     RecordGif,
     UploadClipboard,
     OpenApp,
+    /// One saved region, on the display with the mouse pointer.
+    Preset,
+    Series,
+    /// Turns every other shortcut off and on again.
+    PauseShortcuts,
 }
 
 impl ShortcutAction {
-    pub const ALL: [Self; 17] = [
+    pub const ALL: [Self; 20] = [
         Self::Region,
         Self::NewScreenshot,
         Self::ActiveWindow,
@@ -181,6 +186,9 @@ impl ShortcutAction {
         Self::RecordGif,
         Self::UploadClipboard,
         Self::OpenApp,
+        Self::Preset,
+        Self::Series,
+        Self::PauseShortcuts,
     ];
 
     pub fn label(self) -> &'static str {
@@ -202,6 +210,9 @@ impl ShortcutAction {
             Self::RecordGif => "Record GIF (again to stop)",
             Self::UploadClipboard => "Upload clipboard",
             Self::OpenApp => "Open the app",
+            Self::Preset => "Saved region",
+            Self::Series => "Series of screenshots (again to stop)",
+            Self::PauseShortcuts => "Pause shortcuts (again to resume)",
         }
     }
 
@@ -216,6 +227,7 @@ impl ShortcutAction {
                 | Self::LastRegion
                 | Self::SeveralAreas
                 | Self::Scroll
+                | Self::Preset
         )
     }
 }
@@ -233,6 +245,9 @@ pub struct CustomShortcut {
     /// Uploads this result even while the general upload is off.
     #[serde(default)]
     pub upload: bool,
+    /// Name of the [`RegionPreset`] for [`ShortcutAction::Preset`].
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub preset: String,
 }
 
 impl CustomShortcut {
@@ -244,6 +259,10 @@ impl CustomShortcut {
         let mut result: Vec<Self> = Vec::with_capacity(list.len());
         for mut entry in list {
             entry.keys = canonical_shortcut(&entry.keys)?;
+            ensure!(
+                entry.preset.len() <= 64 && !entry.preset.chars().any(char::is_control),
+                "Use a preset name of 1–64 bytes without control characters"
+            );
             ensure!(
                 entry.keys.is_empty() || result.iter().all(|other| other.keys != entry.keys),
                 "Two commands cannot use the same shortcut"
@@ -383,7 +402,10 @@ pub struct RecordingPreferences {
     pub computer_sound: bool,
     pub microphone: bool,
     pub camera: bool,
+    pub camera_corner: ScreenCorner,
     pub pointer: bool,
+    /// Marks the pointer and every click.
+    pub highlight_pointer: bool,
     /// 60 instead of 30 pictures per second, 50 in a GIF.
     pub smooth: bool,
     pub countdown_seconds: u8,
@@ -397,11 +419,32 @@ impl Default for RecordingPreferences {
             computer_sound: false,
             microphone: false,
             camera: false,
+            camera_corner: ScreenCorner::default(),
             pointer: true,
+            highlight_pointer: false,
             smooth: false,
             countdown_seconds: 0,
             length_seconds: 0,
         }
+    }
+}
+
+/// Screenshots of one area at a fixed interval.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct SeriesPreferences {
+    pub interval_seconds: u16,
+    pub count: u16,
+}
+
+impl SeriesPreferences {
+    /// A forgotten series ends on its own here, so it cannot fill the disk.
+    pub const MOST: u16 = 1000;
+}
+
+impl Default for SeriesPreferences {
+    fn default() -> Self {
+        Self { interval_seconds: 5, count: 10 }
     }
 }
 
@@ -454,6 +497,16 @@ pub struct CapturePreferences {
     pub message_corner: ScreenCorner,
     /// Draws the mouse pointer into screenshots. Never used by the screen tools.
     pub capture_pointer: bool,
+    /// Leaves out title bar and frame when a window is captured.
+    pub window_content_only: bool,
+    /// Draws a shadow around a captured window.
+    pub window_shadow: bool,
+    pub after_capture: crate::AfterCapture,
+    /// Opens the link of every finished upload in the browser.
+    pub open_upload_link: bool,
+    /// Short system sounds after a capture and an upload.
+    pub sounds: bool,
+    pub series: SeriesPreferences,
     /// The switch of earlier versions; [`Self::validated`] turns it into `folder_template`.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub month_folders: bool,
@@ -489,8 +542,10 @@ impl CapturePreferences {
             })
     }
 
-    /// A backup never turns on sending pictures; that stays a decision made on this computer.
+    /// A backup never turns on sending pictures or starting programs; that stays a decision
+    /// made on this computer.
     fn stop_automatic_uploads(&mut self) {
+        self.after_capture.stop_programs();
         self.upload_after_capture = false;
         self.upload_watched = false;
         for shortcut in &mut self.shortcuts {
@@ -500,6 +555,12 @@ impl CapturePreferences {
 
     pub fn validated(mut self) -> Result<Self> {
         self.shortcuts = CustomShortcut::validated(self.shortcuts)?;
+        self.after_capture = self.after_capture.validated()?;
+        ensure!(
+            (1..=3600).contains(&self.series.interval_seconds)
+                && (1..=SeriesPreferences::MOST).contains(&self.series.count),
+            "A series takes 1–1000 screenshots, one every 1–3600 seconds"
+        );
         if std::mem::take(&mut self.month_folders) && self.folder_template.trim().is_empty() {
             self.folder_template = "{year}-{month}".into();
         }
@@ -550,6 +611,12 @@ impl Default for CapturePreferences {
             message_seconds: 6,
             message_corner: ScreenCorner::default(),
             capture_pointer: false,
+            window_content_only: false,
+            window_shadow: false,
+            after_capture: crate::AfterCapture::default(),
+            open_upload_link: false,
+            sounds: false,
+            series: SeriesPreferences::default(),
             month_folders: false,
             folder_template: String::new(),
             window_name_template: String::new(),
@@ -954,6 +1021,7 @@ impl CaptureSettings {
         ensure!(bytes.len() <= 65536, "Settings backup exceeds 64 KiB");
         identity.verify_file(&file)?;
         let mut settings: Self = serde_json::from_slice(&bytes)?;
+        settings.preferences.after_capture.drop_foreign_programs();
         settings.validate_backup()?;
         settings.hotkeys = settings.hotkeys.validated()?;
         settings.preferences = settings.preferences.validated()?;
@@ -1659,6 +1727,7 @@ mod tests {
                 action: ShortcutAction::Region,
                 output: None,
                 upload: true,
+                preset: String::new(),
             }],
             ..Default::default()
         };
@@ -2016,6 +2085,7 @@ mod tests {
                 action: ShortcutAction::Region,
                 output: Some(CaptureOutputProfile::CopyOnly),
                 upload: true,
+                preset: String::new(),
             }],
             ..Default::default()
         };

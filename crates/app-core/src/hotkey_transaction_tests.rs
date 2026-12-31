@@ -50,6 +50,37 @@ fn startup_uses_only_configured_bindings_and_reports_conflicts() -> Result<()> {
     Ok(())
 }
 #[test]
+fn a_pause_frees_the_keys_and_resuming_takes_back_what_is_free() -> Result<()> {
+    let chosen = settings(&["Ctrl+Alt+F8", "Ctrl+Alt+F9"]);
+    let extra = [crate::CustomShortcut {
+        keys: "Ctrl+Alt+F10".into(),
+        action: crate::ShortcutAction::PauseShortcuts,
+        output: None,
+        upload: false,
+        preset: String::new(),
+    }];
+    let mut keys = CaptureHotkey::with_manager(Registrar::default());
+    keys.register_all(&chosen, &extra)?;
+    keys.pause(|command| command == CaptureCommand::Custom(0))?;
+    assert!(keys.paused() && keys.manager.held.borrow().len() == 1);
+    assert!(keys.is_registered("Ctrl+Alt+F10", CaptureCommand::Custom(0)));
+    // Another program took one of them.
+    keys.manager.conflict.set(Some("Ctrl+Alt+F9".parse()?));
+    keys.resume(&chosen, &extra)?;
+    assert!(!keys.paused() && keys.manager.held.borrow().len() == 2);
+    assert!(keys.is_registered("Ctrl+Alt+F8", CaptureCommand::Primary));
+    assert!(keys.status().contains("unavailable"));
+    // Saving other shortcuts ends a pause, a refused change does not.
+    keys.pause(|_| false)?;
+    assert!(keys.prepare_all(&chosen, &extra).is_err());
+    assert!(keys.paused() && keys.manager.held.borrow().is_empty());
+    keys.manager.conflict.set(None);
+    keys.prepare_all(&chosen, &extra)?;
+    keys.finish(true)?;
+    assert!(!keys.paused() && keys.manager.held.borrow().len() == 3);
+    Ok(())
+}
+#[test]
 fn rollback_releases_only_new_reservations_and_never_routes_them() -> Result<()> {
     let mut keys = CaptureHotkey::with_manager(Registrar::default());
     keys.register_settings(&settings(&["Ctrl+Alt+F8"]))?;
@@ -128,6 +159,7 @@ fn extra_shortcuts_follow_their_position_and_cannot_repeat_a_fixed_one() -> Resu
                 action: crate::ShortcutAction::ScreenText,
                 output: None,
                 upload: false,
+                preset: String::new(),
             })
             .collect()
     };

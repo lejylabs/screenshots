@@ -343,6 +343,11 @@ impl UploadDestination {
         Self::for_target(url, target)
     }
 
+    /// A signed-in cloud drive.
+    pub fn drive(account: crate::DriveAccount) -> Result<Self> {
+        Self::storage(crate::StorageTarget::Drive(account))
+    }
+
     /// The Shotlet Cloud at `address`; its login is attached like any other.
     pub fn cloud(address: &str) -> Result<Self> {
         let url = reqwest::Url::parse(address.trim())
@@ -2414,6 +2419,11 @@ fn run_storage_upload(
                 ) => result.context("Upload exceeded its 60 second deadline; the server may have received the file")?
             }
         })?
+    } else if let crate::StorageTarget::Drive(account) = storage {
+        ensure!(path.metadata()?.is_file(), "Upload source must be a file");
+        let file = std::fs::File::open(&path)?;
+        cancel.verify_source_file(&file)?;
+        crate::cloud_drive::upload_to_drive(account, file, &extension, &cancel)?
     } else {
         let backend = crate::storage_backend().context("This storage is not available here")?;
         (backend.upload)(storage, &path, &extension, cancel)?

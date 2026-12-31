@@ -116,13 +116,17 @@ mod resample;
 pub use resample::{ExportSize, downscale_export, downscale_export_with_cancel};
 mod file_identity;
 pub use file_identity::FileIdentity;
+mod combine;
+pub use combine::{MAX_COMBINED_IMAGES, combine_image_files};
 mod filenames;
+mod last_region;
 pub use arrows::ArrowAnnotation;
 pub use filenames::{
     CaptureNaming, MAX_NAME_TEMPLATE, NAME_PLACEHOLDERS, NameDetails, capture_number, cuid2, local_time,
     restart_capture_number, validate_capture_folder_template, validate_capture_name_template,
     web_file_name,
 };
+pub use last_region::{load_last_region, save_last_region};
 mod capture_color;
 mod capture_rgb;
 pub use capture_rgb::{
@@ -202,7 +206,9 @@ pub use blur::blur_preview_bgra;
 pub use webp_lossy::save_lossy_webp;
 mod selection;
 pub use pixelation::PixelationGrid;
+mod cloud_drive;
 mod oauth_provider;
+pub use cloud_drive::{DriveAccount, DriveService, DriveSignIn};
 mod sharex;
 mod sharex_interpreter;
 pub use sharex::{
@@ -234,6 +240,8 @@ pub use saved_image::{
 };
 mod network;
 pub use network::{NetworkProxy, set_network_proxy};
+mod after_capture;
+pub use after_capture::{AfterCapture, CaptureClipboard, CaptureProgram};
 mod settings;
 mod upload;
 mod upload_credentials;
@@ -282,8 +290,9 @@ pub use selection::{
     render_pixelated_snapshot, render_text_snapshot,
 };
 pub use settings::{
-    CaptureHotkeys, CaptureOutputProfile, CapturePreferences, CaptureSettings, Language, RecordingPreferences, CustomShortcut, MessagePreview, ScreenCorner, ShortcutAction, DEFAULT_JPEG_QUALITY, RegionPreset, UploadName,
-    system_uses_german,
+    CaptureHotkeys, CaptureOutputProfile, CapturePreferences, CaptureSettings, CustomShortcut,
+    DEFAULT_JPEG_QUALITY, Language, MessagePreview, RecordingPreferences, RegionPreset,
+    ScreenCorner, SeriesPreferences, ShortcutAction, UploadName, system_uses_german,
 };
 pub use themes::{
     CustomTheme, ThemeColors, UiTheme, format_color, mix_colors, parse_color,
@@ -369,7 +378,11 @@ pub use unix_desktop_services::{
 #[cfg(target_os = "windows")]
 mod native_appearance;
 #[cfg(target_os = "windows")]
-pub use native_appearance::apply_native_menus;
+pub use native_appearance::{apply_native_menus, follow_app_mode, system_sound};
+#[cfg(target_os = "windows")]
+mod pick_menu;
+#[cfg(target_os = "windows")]
+pub use pick_menu::{close_pick_menu, pick_from_menu};
 #[cfg(any(target_os = "windows", target_os = "macos"))]
 mod tray;
 #[cfg(any(target_os = "windows", target_os = "macos"))]
@@ -401,6 +414,8 @@ pub use recording_edit::{RecordingCut, cut_file_name, cut_recording, recording_p
 #[cfg(target_os = "windows")]
 mod recording_gpu;
 #[cfg(target_os = "windows")]
+mod recording_pointer;
+#[cfg(target_os = "windows")]
 mod recording_process;
 #[cfg(target_os = "windows")]
 pub use recording_process::{install_recording_process, try_recording_child};
@@ -416,7 +431,7 @@ pub use screen_recording::{
 mod desktop_window;
 #[cfg(target_os = "windows")]
 pub use desktop_window::{
-    DesktopWindow, cursor_position, foreground_display_capture, foreground_window_capture,
+    DesktopWindow, cursor_position, foreground_display_capture, foreground_window_capture, pointer_display,
     wait_for_desktop_compositor,
 };
 

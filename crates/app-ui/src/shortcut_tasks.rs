@@ -36,6 +36,14 @@ impl CaptureWorkspace {
             self.end_recording();
             return;
         }
+        match shortcut.action {
+            Action::PauseShortcuts => {
+                self.toggle_shortcuts(cx);
+                return;
+            }
+            Action::Series if self.end_series(cx) => return,
+            _ => {}
+        }
         let busy = if shortcut.action == Action::UploadClipboard {
             self.image_input_busy()
         } else {
@@ -45,10 +53,8 @@ impl CaptureWorkspace {
             return;
         }
         let action = shortcut.action;
-        self.shortcut_task = Some(ShortcutTask {
-            shortcut,
-            starting: true,
-        });
+        let preset = shortcut.preset.clone();
+        self.shortcut_task = Some(ShortcutTask { shortcut, starting: true });
         match action {
             Action::Region => self.open_overlays(OverlayMode::Fullscreen, cx),
             Action::NewScreenshot => self.select_region_to_edit(cx),
@@ -66,12 +72,84 @@ impl CaptureWorkspace {
             Action::RecordVideo => self.start_screen_tool(tools::ScreenTool::Video, cx),
             Action::RecordGif => self.start_screen_tool(tools::ScreenTool::Gif, cx),
             Action::UploadClipboard => self.upload_clipboard(cx),
-            Action::OpenApp => {}
+            Action::Series => self.start_screen_tool(tools::ScreenTool::Series, cx),
+            Action::Preset => self.capture_preset(&preset, cx),
+            Action::OpenApp | Action::PauseShortcuts => {}
         }
         // Without graphics the capture starts after they are attached.
         if !self.capturing && !self.switching_graphics {
             self.shortcut_task = None;
         }
+    }
+
+    /// Takes a saved region at once, on the display with the mouse pointer.
+    #[cfg(target_os = "windows")]
+    fn capture_preset(&mut self, name: &str, cx: &mut Context<Self>) {
+        let Some(preset) = self.region_presets.iter().find(|preset| preset.name == name) else {
+            let error = "The saved region of this shortcut no longer exists. Choose another one in the settings.";
+            self.screen_job_failed("Not captured", error.into(), cx);
+            cx.notify();
+            return;
+        };
+        let fits = app_core::pointer_display().filter(|(_, [width, height])| {
+            preset.x.checked_add(preset.width).is_some_and(|right| right <= *width)
+                && preset.y.checked_add(preset.height).is_some_and(|end| end <= *height)
+        });
+        let Some((display_id, _)) = fits else {
+            let error = format!("“{name}” does not fit on this display");
+            self.screen_job_failed("Not captured", error, cx);
+            cx.notify();
+            return;
+        };
+        let job = CaptureJob::Region {
+            display_id,
+            x: preset.x as i32,
+            y: preset.y as i32,
+            width: preset.width,
+            height: preset.height,
+        };
+        self.apply_upload_task_default(1, cx);
+        self.start_capture_task(1, vec![job], cx);
+    }
+
+    #[cfg(target_os = "windows")]
+    pub(super) fn shortcuts_paused(&self) -> bool {
+        self.hotkey.as_ref().is_some_and(app_core::CaptureHotkey::paused)
+    }
+
+    /// Gives the keys to other programs, such as a game, and takes them back.
+    #[cfg(target_os = "windows")]
+    pub(super) fn toggle_shortcuts(&mut self, cx: &mut Context<Self>) {
+        if self.settings_loading || self.settings_saving || self.quitting {
+            return;
+        }
+        let Some(hotkey) = &mut self.hotkey else {
+            return;
+        };
+        let extra = &self.preferences.shortcuts;
+        let result = if hotkey.paused() {
+            hotkey.resume(&self.hotkey_bindings, extra)
+        } else {
+            hotkey.pause(|command| match command {
+                app_core::CaptureCommand::Custom(index) => {
+                    extra.get(usize::from(index)).is_some_and(|shortcut| {
+                        shortcut.action == app_core::ShortcutAction::PauseShortcuts
+                    })
+                }
+                _ => false,
+            })
+        };
+        let paused = hotkey.paused();
+        self.hotkey_status = hotkey.status().to_owned();
+        self.settings_status = match result {
+            Ok(()) if paused => "Shortcuts are paused".into(),
+            Ok(()) => "Shortcuts are active again".into(),
+            Err(error) => format!("Shortcuts could not be changed: {error:#}"),
+        };
+        if self.control.is_none() {
+            tools::notify("Shotlet", self.settings_status.clone(), cx);
+        }
+        cx.notify();
     }
 
     pub(super) fn starting_shortcut_output(&self) -> Option<CaptureOutputProfile> {
@@ -118,6 +196,7 @@ mod tests {
                         action: app_core::ShortcutAction::Region,
                         output: Some(CaptureOutputProfile::CopyOnly),
                         upload: true,
+                        preset: String::new(),
                     },
                     starting: true,
                 });

@@ -5,12 +5,13 @@ const gallery = "../target/ui-preview/gallery";
 const app = "src/assets/app";
 // Without the invisible frame that Windows adds around a window.
 const whole = { left: 8, top: 0, width: 1060, height: 760 };
-const form = { left: 230, top: 386, width: 836, height: 272 };
+const screen = { left: 8, top: 0, width: 1280, height: 720 };
+const form = { left: 226, top: 433, width: 748, height: 270 };
 const trim = { left: 198, top: 76, width: 680, height: 477 };
 
 await Promise.all(
   [
-    ["shotlet-10-frozen-annotate", null, "../book/src/images/capture"],
+    ["shotlet-10-frozen-annotate", screen, "../book/src/images/capture"],
     ["shotlet-1-images", whole, "../book/src/images/library"],
     ["shotlet-2-style", { left: 222, top: 76, width: 632, height: 524 }, `${app}/style`],
     ["shotlet-2-cut", trim, `${app}/trim`],

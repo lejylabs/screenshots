@@ -81,6 +81,11 @@ fn source_font() -> &'static str {
     }
 }
 
+/// Sizes a label can have, in pixels of the image.
+pub(super) const TEXT_SIZES: std::ops::RangeInclusive<u32> = 8..=160;
+const MAX_WIDTH: i32 = app_core::TextAnnotation::MAX_WIDTH as i32;
+const MAX_HEIGHT: i32 = app_core::TextAnnotation::MAX_HEIGHT as i32;
+
 pub(super) fn rasterize(
     fonts: &dyn PlatformTextSystem,
     text: String,
@@ -96,7 +101,7 @@ pub(super) fn rasterize(
         || text.len() > 512
         || text.bytes().filter(|byte| *byte == b'\n').count() >= MAX_LINES
         || text.chars().any(|ch| ch.is_control() && ch != '\n')
-        || ![16, 24, 36].contains(&font_size)
+        || !TEXT_SIZES.contains(&font_size)
         || color > 0xffffff
     {
         return Err("Use up to four lines and 512 UTF-8 bytes".into());
@@ -138,7 +143,7 @@ pub(super) fn rasterize(
             .max(1.0) as i32;
         right = right.max(f32::from(layout.width).ceil() as i32);
         bottom = bottom.max(line_y + line_height);
-        if bottom - top > 128 {
+        if bottom - top > MAX_HEIGHT {
             return Err("Text is too tall. Use fewer lines or a smaller size.".into());
         }
         for run in &layout.runs {
@@ -164,9 +169,9 @@ pub(super) fn rasterize(
                     continue;
                 }
                 if bounds.size.width.0 < 0
-                    || bounds.size.width.0 > 1024
+                    || bounds.size.width.0 > MAX_WIDTH
                     || bounds.size.height.0 < 0
-                    || bounds.size.height.0 > 128
+                    || bounds.size.height.0 > MAX_HEIGHT
                 {
                     return Err("Text glyph exceeds the label size limit".into());
                 }
@@ -184,7 +189,7 @@ pub(super) fn rasterize(
         line_y += line_height;
     }
     let (width, height) = (right - left, bottom - top);
-    if width <= 0 || width > 1024 || height <= 0 || height > 128 || glyphs.is_empty() {
+    if width <= 0 || width > MAX_WIDTH || height <= 0 || height > MAX_HEIGHT || glyphs.is_empty() {
         return Err(
             "Text is too wide/tall or has no visible glyphs; shorten it or choose a smaller size"
                 .into(),

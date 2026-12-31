@@ -37,7 +37,7 @@ Both contain the same program, share the same settings and update themselves the
 - **Read from the screen**: copy text (OCR), read QR codes, pick a color, measure in pixels, pin a region on top.
 - **Make it presentable**: background, shadow, round corners and looks.
 - **Find it again**: a library with tags, searchable by window and program, with editing, export and upload.
-- **Upload where you want**: your own HTTP server, S3-compatible storage, SFTP, FTPS or FTP, or an imported ShareX uploader (`.sxcu`).
+- **Upload where you want**: your own HTTP server, Dropbox, S3-compatible storage, SFTP, FTPS or FTP, or an imported ShareX uploader (`.sxcu`).
 - **Automate** the same functions from the [command line](docs/README.md#command-line).
 
 ![The image library](book/src/images/library.png)

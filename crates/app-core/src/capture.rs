@@ -336,8 +336,8 @@ pub fn validate_display_pixel_coordinates(display: &DisplayInfo) -> Result<(), C
     Ok(())
 }
 
-/// Session metadata only: never retains the source frame or a texture.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+/// Metadata only: never retains the source frame or a texture.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RememberedRegion {
     display_id: String,
@@ -415,18 +415,28 @@ impl RememberedRegion {
     }
 
     /// The area on a fresh capture of its display; any changed geometry makes it stale.
-    pub fn area_on(&self, captures: &[CapturedImage]) -> Result<crate::PixelRegion, CaptureError> {
-        let shot = captures
-            .iter()
-            .find(|shot| shot.window_id.is_none() && shot.display_id == self.display_id)
+    /// Returns the display it is on now as well: its id can be another one after a restart.
+    pub fn area_on(
+        &self,
+        captures: &[CapturedImage],
+    ) -> Result<(String, crate::PixelRegion), CaptureError> {
+        let displays = || captures.iter().filter(|shot| shot.window_id.is_none());
+        let shot = displays()
+            .find(|shot| shot.display_id == self.display_id)
+            .filter(|shot| shot.display_geometry == Some(self.geometry))
+            .or_else(|| displays().find(|shot| shot.display_geometry == Some(self.geometry)))
+            .or_else(|| displays().find(|shot| shot.display_id == self.display_id))
             .ok_or_else(|| CaptureError::DisplayNotFound(self.display_id.clone()))?;
         let current = Self::from_snapshot(shot, self.area)?;
         self.validate_geometry(current.geometry)?;
-        Ok(self.area)
+        Ok((shot.display_id.clone(), self.area))
     }
 
-    pub fn display_id(&self) -> &str {
-        &self.display_id
+    /// Whether stored values describe an area inside a display.
+    pub(crate) fn is_plausible(&self) -> bool {
+        !self.display_id.is_empty()
+            && self.display_id.len() <= 64
+            && self.validate_geometry(self.geometry).is_ok()
     }
 
     fn validate_geometry(&self, current: DisplayGeometry) -> Result<(), CaptureError> {

@@ -5,6 +5,7 @@ use crate::{
     gif_recording::GifRecording,
     recording_camera::Camera,
     recording_gpu::ScreenVideo,
+    recording_pointer::Pointer,
     recording_sound::{RATE, Sound},
     screen_area::{Grabber, PhysicalPixels, ScreenArea},
 };
@@ -69,9 +70,12 @@ impl RecordingFormat {
 pub struct RecordingOptions {
     pub format: RecordingFormat,
     pub pointer: bool,
+    /// Marks the pointer and its clicks. Nothing without the pointer itself.
+    pub highlight_pointer: bool,
     pub computer_sound: bool,
     pub microphone: bool,
     pub camera: bool,
+    pub camera_corner: crate::ScreenCorner,
     /// More pictures: 60 instead of 30 a second, or 50 in a GIF.
     pub smooth: bool,
     /// Waits this long before the first picture.
@@ -85,13 +89,19 @@ impl RecordingOptions {
         Self {
             format,
             pointer: true,
+            highlight_pointer: false,
             computer_sound: false,
             microphone: false,
             camera: false,
+            camera_corner: crate::ScreenCorner::default(),
             smooth: false,
             countdown: Duration::ZERO,
             length: None,
         }
+    }
+
+    pub(crate) fn marks_pointer(&self) -> bool {
+        self.pointer && self.highlight_pointer
     }
 
     pub(crate) fn frames_per_second(&self) -> u32 {
@@ -425,7 +435,10 @@ fn record(
     let frame = AreaFrame::show(area);
     let camera = options
         .camera
-        .then(|| Camera::open((area.width, area.height), &|| control.ended()))
+        .then(|| {
+            let size = (area.width, area.height);
+            Camera::open(size, options.camera_corner, &|| control.ended())
+        })
         .transpose()?;
     if format == RecordingFormat::Video {
         match record_on_graphics_card(area, &options, path, control, camera.as_ref()) {
@@ -446,7 +459,7 @@ fn record(
     }
     let mut grabber = Grabber::new(area)?;
     let mut take = |step_done: &mut dyn FnMut(Step<'_>) -> Result<()>| -> Result<Duration> {
-        let mut with_camera = Vec::new();
+        let mut pointer = options.marks_pointer().then(Pointer::new);
         let (mut recorded, mut unreadable) = (false, false);
         keep_time(&options, control, &mut |tick| {
             let Tick::At(at) = tick else {
@@ -454,15 +467,13 @@ fn record(
             };
             match grabber.grab(options.pointer) {
                 Ok(pixels) => {
-                    let pixels = match &camera {
-                        Some(camera) => {
-                            with_camera.clear();
-                            with_camera.extend_from_slice(pixels);
-                            camera.draw(&mut with_camera, area.width as usize);
-                            with_camera.as_slice()
-                        }
-                        None => pixels,
-                    };
+                    let width = area.width as usize;
+                    if let Some(mark) = pointer.as_mut().and_then(|pointer| pointer.look(area)) {
+                        mark.paint(pixels, width, (0, 0));
+                    }
+                    if let Some(camera) = &camera {
+                        camera.draw(pixels, width);
+                    }
                     (recorded, unreadable) = (true, false);
                     step_done(Step::Picture(pixels, at))
                 }

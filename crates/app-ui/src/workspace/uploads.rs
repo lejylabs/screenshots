@@ -204,7 +204,7 @@ impl CaptureWorkspace {
                         if self.storage_form.is_some() {
                             "Cancel setup"
                         } else {
-                            "S3, FTP or cloud…"
+                            "Dropbox, S3 or FTP…"
                         },
                         blocked,
                         false,
@@ -212,7 +212,7 @@ impl CaptureWorkspace {
                             let kind = this
                                 .storage_form
                                 .is_none()
-                                .then_some(storage_form::StorageKind::S3);
+                                .then_some(storage_form::StorageKind::FIRST);
                             this.open_storage_form(kind, window, cx)
                         }),
                     ))
@@ -292,12 +292,23 @@ impl CaptureWorkspace {
             .upload_destination
             .as_ref()
             .and_then(|value| value.credential_target());
-        if self
-            .upload_destination
-            .as_ref()
-            .and_then(|value| value.storage_target())
-            .is_some_and(|storage| !matches!(storage, app_core::StorageTarget::Cloud {}))
-        {
+        let storage = self.upload_destination.as_ref().and_then(|value| value.storage_target());
+        if let Some(app_core::StorageTarget::Drive(_)) = storage {
+            return row(
+                cx,
+                "Login",
+                "Signing out removes the login from this computer. You can also withdraw the access on the website of the service.",
+            )
+            .child(ui_button(
+                cx,
+                "sign-out-drive",
+                "Sign out",
+                blocked,
+                false,
+                cx.listener(|this, _, _, cx| this.sign_out_of_drive(cx)),
+            ));
+        }
+        if storage.is_some_and(|storage| !matches!(storage, app_core::StorageTarget::Cloud {})) {
             return row(
                 cx,
                 "Login",
@@ -737,9 +748,9 @@ impl CaptureWorkspace {
                                     .flex()
                                     .flex_col()
                                     .child(
-                                        div().text_sm().text_ellipsis().child(entry.filename.clone()),
+                                        div().text_sm().text_ellipsis().child(entry.filename.to_string()),
                                     )
-                                    .child(hint(cx, entry.url.clone()).text_ellipsis())
+                                    .child(hint(cx, entry.url.to_string()).text_ellipsis())
                                     .child(hint(cx, age(&entry.created_at))),
                             )
                             .child(ui_button(
@@ -757,7 +768,7 @@ impl CaptureWorkspace {
                                             .any(|entry| entry.id == id)
                                     {
                                         cx.write_to_clipboard(gpui::ClipboardItem::new_string(
-                                            url.clone(),
+                                            url.to_string(),
                                         ));
                                         this.clipboard_status = "Upload history link copied".into();
                                         cx.notify();
