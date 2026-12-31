@@ -12,6 +12,8 @@ mod cut;
 #[cfg(target_os = "windows")]
 pub(crate) use cut::Cutting;
 mod flyout;
+mod image_change;
+pub(crate) use image_change::ImageChange;
 mod library;
 mod library_rows;
 pub(super) use library::{LibraryGrid, MAX_HISTORY_ENTRIES};
@@ -21,6 +23,8 @@ mod nav;
 mod part;
 mod settings;
 mod shortcuts;
+#[cfg(target_os = "windows")]
+mod shortcut_file;
 mod storage_form;
 pub(crate) use storage_form::StorageForm;
 #[cfg(all(test, target_os = "windows"))]
@@ -77,7 +81,7 @@ fn section_title(title: &'static str) -> gpui::Div {
     div().font_weight(gpui::FontWeight::SEMIBOLD).child(tr(title))
 }
 
-fn hint(cx: &App, text: impl Into<gpui::SharedString>) -> gpui::Div {
+pub(crate) fn hint(cx: &App, text: impl Into<gpui::SharedString>) -> gpui::Div {
     plain_hint(cx, tr(text))
 }
 
@@ -150,14 +154,14 @@ fn output_choice(profile: Option<CaptureOutputProfile>) -> usize {
         .map_or(0, |index| index + 1)
 }
 
-fn choice_menu(
-    cx: &mut Context<CaptureWorkspace>,
+fn choice_menu<T: 'static>(
+    cx: &mut Context<T>,
     id: (&'static str, usize),
     name: String,
     labels: Vec<gpui::SharedString>,
     selected: usize,
     disabled: bool,
-    pick: impl Fn(&mut CaptureWorkspace, usize, &mut Context<CaptureWorkspace>) + 'static,
+    pick: impl Fn(&mut T, usize, &mut Context<T>) + 'static,
 ) -> gpui::AnyElement {
     let labels: Vec<_> = labels.into_iter().map(tr).collect();
     let owner = cx.entity().downgrade();
@@ -672,11 +676,11 @@ impl CaptureWorkspace {
         if let Some(flag) = &self.history_export_cancel {
             banners.push(
                 banner()
-                    .child(div().flex_1().child(tr("Exporting images…")))
+                    .child(div().flex_1().child(tr(self.save_status.clone())))
                     .child(ui_button(
                         cx,
                         "cancel-history-export",
-                        "Cancel export",
+                        "Cancel",
                         flag.load(std::sync::atomic::Ordering::Relaxed),
                         false,
                         cx.listener(|this, _, _, cx| this.cancel_history_export(cx)),
@@ -912,10 +916,13 @@ pub(super) fn ui_icon(cx: &App, id: &'static str, edge: f32) -> Icon {
         "tool-highlight" => Glyph::Highlighter,
         "tool-spotlight" => Glyph::Focus,
         "tool-lens" => Glyph::Search,
+        "tool-copy" => Glyph::Stamp,
         "tool-picture" => Glyph::ImagePlus,
+        "tool-sticker" => Glyph::Smile,
         "tool-redact" => Glyph::Shield,
         "tool-pixelate" => Glyph::Grid2x2,
         "tool-blur" => Glyph::Droplet,
+        "tool-eraser" => Glyph::Eraser,
         "check-updates" => Glyph::RefreshCw,
         _ => Glyph::Image,
     };

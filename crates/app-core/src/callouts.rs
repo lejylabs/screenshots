@@ -127,7 +127,7 @@ impl BalloonAnnotation {
     }
 }
 
-/// `source` shown again, enlarged, in `area`.
+/// `source` shown again in `area`: enlarged, or as a copy without frames if `width` is 0.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct LensAnnotation {
     pub source: PixelRegion,
@@ -136,6 +136,29 @@ pub struct LensAnnotation {
     pub width: u8,
 }
 impl LensAnnotation {
+    /// A copy at its own size next to `source`, where the image has room for it.
+    pub fn copy(source: PixelRegion, image: [u32; 2]) -> Self {
+        const GAP: u32 = 8;
+        let mut area = source;
+        if source.x + source.width + GAP + source.width <= image[0] {
+            area.x += source.width + GAP;
+        } else if source.x >= source.width + GAP {
+            area.x -= source.width + GAP;
+        } else if source.y + source.height + GAP + source.height <= image[1] {
+            area.y += source.height + GAP;
+        } else if source.y >= source.height + GAP {
+            area.y -= source.height + GAP;
+        } else {
+            area.x = if source.x > 0 { 0 } else { image[0] - source.width };
+            area.y = if source.y > 0 { 0 } else { image[1] - source.height };
+        }
+        Self { source, area, color: 0, width: 0 }
+    }
+
+    pub fn is_copy(&self) -> bool {
+        self.width == 0
+    }
+
     /// Around the center of `around`, moved or shrunk only as far as the image requires.
     pub fn placed(source: PixelRegion, around: PixelRegion, zoom: f32, image: [u32; 2]) -> PixelRegion {
         let zoom = zoom
@@ -313,6 +336,29 @@ mod tests {
         for (x, y, pixel) in cropped.enumerate_pixels() {
             assert_eq!(pixel, open.get_pixel(x + crop.x, y + crop.y));
         }
+        Ok(())
+    }
+
+    #[test]
+    fn a_copy_repeats_its_place_without_a_frame_and_hides_what_is_covered() -> Result<()> {
+        let copy = LensAnnotation::copy(area(2, 2, 10, 10), [60, 40]);
+        assert_eq!(copy.area, area(20, 2, 10, 10));
+        let mark = DrawAnnotation::Lens(copy);
+        let open = render(&[], None, std::slice::from_ref(&mark))?;
+        let before = source().pixels;
+        for (x, y, pixel) in open.enumerate_pixels() {
+            let inside = (20..30).contains(&x) && (2..12).contains(&y);
+            assert_eq!(pixel, before.get_pixel(if inside { x - 18 } else { x }, y));
+        }
+        let covered = render(&[area(2, 2, 10, 10)], None, std::slice::from_ref(&mark))?;
+        assert_eq!(covered.get_pixel(25, 7).0, [0, 0, 0, 255]);
+
+        let place = |source| LensAnnotation::copy(source, [60, 40]).area;
+        assert_eq!(place(area(45, 0, 10, 10)), area(27, 0, 10, 10));
+        assert_eq!(place(area(0, 0, 50, 10)), area(0, 18, 50, 10));
+        assert_eq!(place(area(0, 25, 50, 10)), area(0, 7, 50, 10));
+        assert_eq!(place(area(0, 0, 60, 40)), area(0, 0, 60, 40));
+        assert_eq!(place(area(5, 5, 50, 30)), area(0, 0, 50, 30));
         Ok(())
     }
 

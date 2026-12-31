@@ -94,6 +94,7 @@ mod tray_activity;
 mod screen_jobs;
 #[cfg(target_os = "windows")]
 mod series;
+mod text_window;
 mod tools;
 mod upload_source;
 use upload_source::UploadSource;
@@ -242,6 +243,7 @@ enum ControlPage {
 enum HistoryCommand {
     Edit,
     Style,
+    Change(workspace::ImageChange),
     CopyImage,
     ReadText,
     ReadQr,
@@ -295,12 +297,23 @@ pub struct CaptureWorkspace {
     screen_job: bool,
     #[cfg(target_os = "windows")]
     recording: Option<screen_jobs::Recording>,
+    /// Whether videos can be H.265 here; asked when the setting is first shown.
+    #[cfg(target_os = "windows")]
+    h265: screen_jobs::H265,
     #[cfg(target_os = "windows")]
     series: Option<series::Series>,
     #[cfg(target_os = "windows")]
     cutting: Option<workspace::Cutting>,
     #[cfg(target_os = "windows")]
     watched: watched_folders::WatchedFolders,
+    /// Chosen in the Explorer and waiting for their upload.
+    #[cfg(target_os = "windows")]
+    requested_uploads: std::collections::VecDeque<PathBuf>,
+    /// What Windows said about the entry in the Explorer menu.
+    #[cfg(target_os = "windows")]
+    explorer_menu: Option<&'static str>,
+    #[cfg(target_os = "windows")]
+    explorer_menu_busy: bool,
     /// A click on the tray icon that can still become a double-click.
     #[cfg(target_os = "windows")]
     tray_click: Option<gpui::Task<()>>,
@@ -323,8 +336,18 @@ pub struct CaptureWorkspace {
     editor_closing: bool,
     messages: desktop_message::Messages,
     pins: pins::Pins,
+    text_windows: text_window::TextWindows,
     /// The extra shortcut whose capture is starting or running.
     shortcut_task: Option<shortcut_tasks::ShortcutTask>,
+    /// Exists only while the settings want the pause for full screen programs.
+    #[cfg(target_os = "windows")]
+    fullscreen_watch: Option<app_core::FullscreenWatch>,
+    /// Such a program is in front; false again once the user decided about the pause.
+    #[cfg(target_os = "windows")]
+    fullscreen_program: bool,
+    /// The present pause was not chosen by the user and ends with the program.
+    #[cfg(target_os = "windows")]
+    paused_for_fullscreen: bool,
     backend: XcapBackend,
     #[cfg(test)]
     test_capture_capabilities: Option<app_core::CaptureCapabilities>,
@@ -567,6 +590,7 @@ impl Drop for EarlyFrames {
 #[derive(Default)]
 struct SelectionSetup {
     tool: Option<tools::ScreenTool>,
+    color_format: app_core::ColorFormat,
     profile: CaptureOutputProfile,
     /// Preselected display and area.
     area: Option<(String, app_core::PixelRegion)>,
@@ -705,6 +729,7 @@ impl CaptureWorkspace {
                             UiRequest::Pins => {}
                         }
                         this.open_waiting_pins(cx);
+                        this.open_waiting_texts(cx);
                         // Not taken by a capture: it was refused in the meantime.
                         #[cfg(target_os = "windows")]
                         {
@@ -1026,7 +1051,7 @@ impl CaptureWorkspace {
                 // Linux also retires its last-window shared GPU context.
                 // Pinned images stay on the desktop, so the graphics stay with them.
                 #[cfg(not(any(target_os = "linux", target_os = "macos")))]
-                let pinned = owner.update(cx, |this, _| this.pins.active()).unwrap_or(false);
+                let pinned = owner.update(cx, |this, _| this.pins.active() || this.text_windows.active()).unwrap_or(false);
                 #[cfg(not(any(target_os = "linux", target_os = "macos")))]
                 let result = if pinned {
                     Ok(())
@@ -1179,11 +1204,19 @@ impl CaptureWorkspace {
             #[cfg(target_os = "windows")]
             recording: None,
             #[cfg(target_os = "windows")]
+            h265: screen_jobs::H265::Unknown,
+            #[cfg(target_os = "windows")]
             series: None,
             #[cfg(target_os = "windows")]
             cutting: None,
             #[cfg(target_os = "windows")]
             watched: Default::default(),
+            #[cfg(target_os = "windows")]
+            requested_uploads: Default::default(),
+            #[cfg(target_os = "windows")]
+            explorer_menu: None,
+            #[cfg(target_os = "windows")]
+            explorer_menu_busy: false,
             #[cfg(target_os = "windows")]
             tray_click: None,
             #[cfg(target_os = "windows")]
@@ -1203,7 +1236,14 @@ impl CaptureWorkspace {
             editor_closing: false,
             messages: Default::default(),
             pins: Default::default(),
+            text_windows: Default::default(),
             shortcut_task: None,
+            #[cfg(target_os = "windows")]
+            fullscreen_watch: None,
+            #[cfg(target_os = "windows")]
+            fullscreen_program: false,
+            #[cfg(target_os = "windows")]
+            paused_for_fullscreen: false,
             backend,
             #[cfg(test)]
             test_capture_capabilities: None,
@@ -2438,6 +2478,8 @@ impl CaptureWorkspace {
         }
         if page == ControlPage::Settings {
             self.query_autostart("status", cx);
+            #[cfg(target_os = "windows")]
+            self.query_explorer_menu("status", cx);
         }
         if page == ControlPage::History && self.control.is_some() {
             self.history_visible = true;
@@ -2630,6 +2672,7 @@ impl CaptureWorkspace {
             HistoryCommand::CopyImage if entry.is_recording() => HistoryCommand::CopyFile,
             HistoryCommand::CopyImage
             | HistoryCommand::Style
+            | HistoryCommand::Change(_)
             | HistoryCommand::ReadText
             | HistoryCommand::ReadQr
             | HistoryCommand::Pin
@@ -2646,6 +2689,7 @@ impl CaptureWorkspace {
             HistoryCommand::Style => {
                 self.open_style_dialog(workspace::StyleSource::File(path), cx)
             }
+            HistoryCommand::Change(kind) => self.change_history_image(id, kind, cx),
             HistoryCommand::CopyImage => self.copy_history_capture(path, cx),
             HistoryCommand::ReadText => {
                 self.run_image_tool(tools::ScreenTool::Text, path, cx)
@@ -3200,6 +3244,12 @@ impl CaptureWorkspace {
     /// latest one runs right after that.
     #[cfg(target_os = "windows")]
     fn desktop_event(&mut self, event: app_core::DesktopEvent, cx: &mut Context<Self>) {
+        // These need no window and must not replace another event that waits.
+        match event {
+            app_core::DesktopEvent::Uploads => return self.take_upload_requests(cx),
+            app_core::DesktopEvent::Fullscreen(on) => return self.fullscreen_changed(on, cx),
+            _ => {}
+        }
         if self.switching_graphics && !matches!(event, app_core::DesktopEvent::Menu(_)) {
             self.waiting_event = Some(event);
             return;
@@ -3211,6 +3261,7 @@ impl CaptureWorkspace {
                 self.show_control(cx)
             }
             app_core::DesktopEvent::TrayClick => self.tray_clicked(cx),
+            app_core::DesktopEvent::Uploads | app_core::DesktopEvent::Fullscreen(_) => {}
             app_core::DesktopEvent::Hotkey(event) => {
                 self.from_shortcut = true;
                 match self
@@ -4123,6 +4174,7 @@ impl CaptureWorkspace {
         self.start_next_output(cx);
         self.show_unseen_failure(cx);
         self.open_waiting_pins(cx);
+        self.open_waiting_texts(cx);
         #[cfg(any(target_os = "linux", target_os = "macos"))]
         if self.unix_show_pending
             && !self.switching_graphics
@@ -4168,6 +4220,7 @@ impl CaptureWorkspace {
             && self.graphics
             && self.messages.idle()
             && !self.pins.active()
+            && !self.text_windows.active()
             && self.editor.is_none()
             && !self.editor_closing
             && !self.preview_active
@@ -4183,7 +4236,10 @@ impl CaptureWorkspace {
         }
         self.upload_next_capture(cx);
         #[cfg(target_os = "windows")]
-        self.upload_next_watched(cx);
+        {
+            self.upload_next_requested(cx);
+            self.upload_next_watched(cx);
+        }
     }
 
     fn copy_last_capture(&mut self, cx: &mut Context<Self>) {
@@ -4701,10 +4757,8 @@ impl CaptureWorkspace {
         self.close_editor(cx);
         self.begin_capturing(cx);
         self.capture_status = "Applying image edits…".into();
-        let style = app_core::ImageStyle {
-            automatic: captured && self.preferences.style.automatic,
-            ..self.preferences.style
-        };
+        let style = self.capture_style();
+        let style = app_core::ImageStyle { automatic: captured && style.automatic, ..style };
         cx.spawn(async move |this, cx| {
             let result = cx
                 .background_spawn(async move {
@@ -6202,6 +6256,10 @@ impl CaptureWorkspace {
     fn use_preferences(&mut self, preferences: app_core::CapturePreferences, cx: &mut Context<Self>) {
         if language::choose(preferences.language) {
             self.translate_tray();
+            #[cfg(target_os = "windows")]
+            if self.explorer_menu == Some("enabled") {
+                self.query_explorer_menu("enable", cx);
+            }
             // Every open window shows texts; a changed language concerns them all.
             cx.refresh_windows();
         }
@@ -6209,6 +6267,8 @@ impl CaptureWorkspace {
             app_core::set_network_proxy(proxy);
         }
         self.preferences = preferences;
+        #[cfg(target_os = "windows")]
+        self.update_fullscreen_watch(cx);
     }
 
     /// Changes one choice of the shared block and keeps the old one if saving fails.
@@ -7368,6 +7428,38 @@ impl CaptureWorkspace {
         .detach();
     }
 
+    /// Packs one chosen folder into a ZIP file and uploads that.
+    fn upload_folder(&mut self, cx: &mut Context<Self>) {
+        if self.image_input_busy()
+            || self.upload_cancel.is_some()
+            || self.upload_config_loading
+            || self.upload_destination.is_none()
+        {
+            return;
+        }
+        let dialog = cx.prompt_for_paths(gpui::PathPromptOptions {
+            files: false,
+            directories: true,
+            multiple: false,
+            prompt: Some(tr("Upload a folder as one ZIP file")),
+        });
+        cx.spawn(async move |this, cx| {
+            let selected = dialog.await;
+            this.update(cx, |this, cx| {
+                if let Ok(Ok(Some(mut paths))) = selected
+                    && let Some(path) = paths.pop()
+                {
+                    this.begin_upload(UploadSource::Folder(path), cx);
+                } else {
+                    this.upload_status = "No folder chosen. Nothing uploaded.".into();
+                }
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
+    }
+
     fn start_destination_probe(&mut self, cx: &mut Context<Self>) {
         self.begin_upload(UploadSource::Test, cx);
     }
@@ -7436,12 +7528,14 @@ impl CaptureWorkspace {
         let generation = self.upload_generation;
         let (reporter, mut progress) = app_core::upload_progress_channel();
         let filename = source.name();
-        self.upload_other = matches!(source, UploadSource::File(_) | UploadSource::Clipboard);
+        self.upload_other = !matches!(source, UploadSource::Test | UploadSource::Image(_));
         self.card_uploads.start(match &source {
             UploadSource::Image(path) | UploadSource::File(path) => {
                 Some(upload_source::UploadTarget::File(path.clone()))
             }
-            UploadSource::Test | UploadSource::Clipboard => None,
+            #[cfg(target_os = "windows")]
+            UploadSource::Any(path) => Some(upload_source::UploadTarget::File(path.clone())),
+            UploadSource::Test | UploadSource::Clipboard | UploadSource::Folder(_) => None,
         });
         if probe {
             self.upload_status = format!(
@@ -7451,7 +7545,9 @@ impl CaptureWorkspace {
             );
         } else {
             self.clear_upload_links();
-            self.upload_status = if strip {
+            self.upload_status = if matches!(source, UploadSource::Folder(_)) {
+                format!("Packing {filename} for {}…", destination.origin())
+            } else if strip {
                 format!(
                     "Uploading {filename} without metadata via {} to {}…",
                     destination.request_method(),
@@ -7593,6 +7689,9 @@ impl CaptureWorkspace {
         if let Some(cancel) = &self.upload_cancel {
             self.upload_cancel_requested = true;
             cancel.cancel();
+            // Whoever cancels one of several files wants to stop them all.
+            #[cfg(target_os = "windows")]
+            self.requested_uploads.clear();
             self.upload_status = if self.upload_probe {
                 "Canceling test… The server may already have received the file.".into()
             } else {
@@ -7859,10 +7958,10 @@ impl CaptureWorkspace {
 
     /// Annotate first continues in the editor, which applies the style with its own result.
     fn style_for(&self, profile: CaptureOutputProfile) -> app_core::ImageStyle {
+        let style = self.capture_style();
         app_core::ImageStyle {
-            automatic: self.preferences.style.automatic
-                && profile != CaptureOutputProfile::AnnotateFirst,
-            ..self.preferences.style
+            automatic: style.automatic && profile != CaptureOutputProfile::AnnotateFirst,
+            ..style
         }
     }
 
@@ -8003,6 +8102,7 @@ impl CaptureWorkspace {
                     if preview {
                         let setup = SelectionSetup {
                             tool: screen_tool,
+                            color_format: self.preferences.color_format,
                             profile,
                             area,
                         };
@@ -8137,10 +8237,11 @@ impl CaptureWorkspace {
         let backend = self
             .with_pointer_choice(self.backend.clone())
             .with_cancellation(cancellation.clone());
+        let style = self.capture_style();
         let style = app_core::ImageStyle {
             // The editor and the selection need the plain pixels.
-            automatic: !preview && !edits_result && self.preferences.style.automatic,
-            ..self.preferences.style
+            automatic: !preview && !edits_result && style.automatic,
+            ..style
         };
         let shadow = cfg!(target_os = "windows")
             && !preview
@@ -8520,6 +8621,10 @@ struct Overlay {
     _geometry_subscriptions: [gpui::Subscription; 2],
     /// Tools that read the screen pick here; every other selection is drawn by the editor.
     tool: Option<tools::ScreenTool>,
+    color_format: app_core::ColorFormat,
+    /// What was measured; it stays open to be adjusted.
+    ruler: Option<app_core::PixelRegion>,
+    ruler_grip: Option<selection::Grip>,
     editor: Option<gpui::Entity<RedactionEditor>>,
     active: bool,
     #[cfg(target_os = "windows")]
@@ -8568,6 +8673,9 @@ impl Overlay {
             _geometry_subscriptions: [bounds_subscription, display],
             active: true,
             tool: None,
+            color_format: Default::default(),
+            ruler: None,
+            ruler_grip: None,
             editor: None,
             #[cfg(target_os = "windows")]
             native: native_window(_window)
@@ -8603,6 +8711,7 @@ impl Overlay {
         cx: &mut Context<Self>,
     ) {
         self.tool = setup.tool;
+        self.color_format = setup.color_format;
         if setup.tool.is_some() {
             self.snapshot = Some(shot);
             self.render_image = Some(render);
@@ -8638,6 +8747,8 @@ impl Overlay {
     /// Give back the session's pixels and textures; the native window may be kept for reuse.
     fn release(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.drag_start = None;
+        self.ruler = None;
+        self.ruler_grip = None;
         self.close_on_release = false;
         self.pointer = None;
         self.targets = Vec::new();
@@ -8686,6 +8797,69 @@ impl Overlay {
             at.x / viewport.width * snapshot.width as f32,
             at.y / viewport.height * snapshot.height as f32,
         ])
+    }
+
+    /// The measured area as it is while one of its edges is dragged.
+    fn measured(&self, viewport: gpui::Size<Pixels>) -> Option<app_core::PixelRegion> {
+        let area = self.ruler?;
+        let (Some(grip), Some(start), Some(snapshot)) =
+            (self.ruler_grip, self.drag_start, &self.snapshot)
+        else {
+            return Some(area);
+        };
+        let [from, to] = [start, self.drag_end].map(|at| self.source_position(at, viewport));
+        let delta = from.zip(to).map(|(from, to)| [to[0] - from[0], to[1] - from[1]])?;
+        Some(selection::adjust(area, grip, delta, [snapshot.width, snapshot.height]))
+    }
+
+    /// A press takes hold of the measured area, or begins a new one beside it.
+    fn grab_ruler(&mut self, at: gpui::Point<Pixels>, viewport: gpui::Size<Pixels>) {
+        self.ruler_grip = self.ruler.zip(self.source_position(at, viewport)).and_then(
+            |(area, source)| {
+                let reach = 10. * self.snapshot.as_ref()?.width as f32 / f32::from(viewport.width);
+                selection::grip_at(area, source, reach)
+            },
+        );
+        if self.ruler_grip.is_none() {
+            self.ruler = None;
+        }
+    }
+
+    fn finish_tool_with(&self, region: app_core::PixelRegion, at: [f32; 2], cx: &mut Context<Self>) {
+        let (Some(tool), Some(snapshot)) = (self.tool, self.snapshot.clone()) else {
+            return;
+        };
+        let owner = self.owner.clone();
+        let generation = self.selection_generation;
+        let format = self.color_format;
+        cx.defer(move |cx| {
+            owner
+                .update(cx, |this, cx| {
+                    if this.preview_active
+                        && (this.capture_generation, this.topology_generation) == generation
+                    {
+                        this.run_screen_tool(tool, snapshot, region, at, format, cx)
+                    }
+                })
+                .ok();
+        });
+    }
+
+    /// Every display shows the color the same way.
+    fn next_color_format(&self, cx: &mut Context<Self>) {
+        let owner = self.owner.clone();
+        let format = self.color_format.next();
+        cx.defer(move |cx| {
+            let overlays = owner.read_with(cx, |this, _| this.overlays.clone()).unwrap_or_default();
+            for overlay in overlays {
+                overlay
+                    .update(cx, |overlay, _, cx| {
+                        overlay.color_format = format;
+                        cx.notify();
+                    })
+                    .ok();
+            }
+        });
     }
 
     fn cancel(&self, cx: &mut Context<Self>) {
@@ -8756,6 +8930,14 @@ impl Overlay {
             return;
         }
         let viewport = window.viewport_size();
+        if self.ruler_grip.is_some() {
+            self.drag_end = end;
+            self.ruler = self.measured(viewport);
+            self.ruler_grip = None;
+            self.drag_start = None;
+            cx.notify();
+            return;
+        }
         let dragged = self.drag_area(end, viewport, window.modifiers().shift);
         let clicked = self.source_position(end, viewport);
         let Some(pressed) = self.drag_start.take() else {
@@ -8763,8 +8945,7 @@ impl Overlay {
         };
         let pressed = self.source_position(pressed, viewport);
         cx.notify();
-        let (Some(tool), Some(snapshot), Some(clicked), Some(pressed)) =
-            (self.tool, self.snapshot.clone(), clicked, pressed)
+        let (Some(snapshot), Some(clicked), Some(pressed)) = (&self.snapshot, clicked, pressed)
         else {
             return;
         };
@@ -8776,19 +8957,12 @@ impl Overlay {
                 [snapshot.width, snapshot.height],
             )
         });
-        let owner = self.owner.clone();
-        let generation = self.selection_generation;
-        cx.defer(move |cx| {
-            owner
-                .update(cx, |this, cx| {
-                    if this.preview_active
-                        && (this.capture_generation, this.topology_generation) == generation
-                    {
-                        this.run_screen_tool(tool, snapshot, region, clicked, cx)
-                    }
-                })
-                .ok();
-        });
+        if self.tool == Some(tools::ScreenTool::Measure) {
+            // It stays, so that its edges can be moved to the exact pixel.
+            self.ruler = Some(region);
+        } else {
+            self.finish_tool_with(region, clicked, cx);
+        }
     }
 }
 
@@ -8834,7 +9008,8 @@ impl Render for Overlay {
         let several: Option<gpui::AnyElement> = None;
         let single = picking && several.is_none();
         let viewport = window.viewport_size();
-        let dragged = self.drag_area(self.drag_end, viewport, window.modifiers().shift);
+        let ruler = self.measured(viewport);
+        let dragged = ruler.or_else(|| self.drag_area(self.drag_end, viewport, window.modifiers().shift));
         let at = self
             .pointer
             .filter(|_| picking)
@@ -8861,13 +9036,24 @@ impl Render for Overlay {
             .items_start()
             .when(self.mode == OverlayMode::Probe, |view| view.justify_start())
             .when(self.mode == OverlayMode::Fullscreen, |view| view.justify_center())
-            .when(picking, |view| view.cursor_crosshair())
+            .when(picking, |view| {
+                let grip = ruler.zip(at).and_then(|(area, at)| {
+                    self.ruler_grip.or_else(|| selection::grip_at(area, at, 10. / image_scale))
+                });
+                view.cursor(grip.map_or(gpui::CursorStyle::Crosshair, selection::grip_cursor))
+            })
             .bg(fill)
             .text_color(rgb(0xffffff))
             .on_mouse_down(
                 gpui::MouseButton::Left,
-                cx.listener(|this, event: &gpui::MouseDownEvent, _, cx| {
+                cx.listener(|this, event: &gpui::MouseDownEvent, window, cx| {
                     if this.snapshot.is_some() {
+                        let viewport = window.viewport_size();
+                        if let Some(area) = this.ruler.filter(|_| event.click_count == 2) {
+                            this.finish_tool_with(area, [0.; 2], cx);
+                            return;
+                        }
+                        this.grab_ruler(event.position, viewport);
                         this.carrying = false;
                         this.drag_start = Some(event.position);
                         this.press = selection::Press::new();
@@ -8888,7 +9074,8 @@ impl Render for Overlay {
                         this.close_on_release = !this.undo_pick(cx);
                         return;
                     }
-                    if this.drag_start.take().is_some() {
+                    let measured = this.ruler_grip.take().is_none() && this.ruler.take().is_some();
+                    if this.drag_start.take().is_some() || measured {
                         cx.notify();
                     } else {
                         this.close_on_release = true;
@@ -8921,6 +9108,7 @@ impl Render for Overlay {
                 if this.drag_start.is_some() {
                     if !event.dragging() {
                         this.drag_start = None;
+                        this.ruler_grip = None;
                         cx.notify();
                         return;
                     }
@@ -8958,9 +9146,16 @@ impl Render for Overlay {
                 }
                 if let Some(delta) = redaction_editor::nudge_delta(key, modifiers.shift) {
                     selection::step_pointer(delta);
+                } else if key == "f" && this.tool == Some(tools::ScreenTool::Color) {
+                    this.next_color_format(cx);
                 } else if key == "space" {
-                    this.carrying = this.drag_start.is_some();
+                    this.carrying = this.drag_start.is_some() && this.ruler_grip.is_none();
                 } else if key == "enter" && !event.is_held {
+                    if let Some(area) = this.ruler.filter(|_| this.drag_start.is_none()) {
+                        this.finish_tool_with(area, [0.; 2], cx);
+                        cx.stop_propagation();
+                        return;
+                    }
                     // Takes what is outlined, like releasing or clicking the mouse here.
                     let Some(pointer) = this.pointer else { return };
                     this.drag_start.get_or_insert(pointer);
@@ -9014,7 +9209,10 @@ impl Render for Overlay {
                         |_, _, _| (),
                         move |bounds, _, window, cx| match area {
                             Some(area) => {
-                                selection::paint_area(window, cx, bounds, area, image_scale, false, false)
+                                selection::paint_area(window, cx, bounds, area, image_scale, ruler.is_some(), false);
+                                if ruler.is_some() {
+                                    selection::paint_ruler(window, cx, bounds, area, image_scale);
+                                }
                             }
                             None => window.paint_quad(gpui::fill(bounds, rgba(selection::DIM))),
                         },
@@ -9026,7 +9224,12 @@ impl Render for Overlay {
                 )
             })
             .children(area.filter(|_| single).map(|area| {
-                selection::size_label(area, point(px(0.), px(0.)), image_scale, viewport, cx)
+                if self.tool == Some(tools::ScreenTool::Measure) {
+                    selection::ruler_label(area, image_scale, viewport, cx).into_any_element()
+                } else {
+                    selection::size_label(area, point(px(0.), px(0.)), image_scale, viewport, cx)
+                        .into_any_element()
+                }
             }))
             .children(
                 self.snapshot
@@ -9041,7 +9244,13 @@ impl Render for Overlay {
                 |view| {
                     view.child(
                         selection::chip(cx).relative().mt_4().h(px(32.)).children(
-                            self.tool.map(|tool| tr(tool.instruction(self.snapshot.as_ref(), at))),
+                            self.tool.map(|tool| {
+                                if ruler.is_some() {
+                                    tr("Drag the edges to adjust · Enter copies · Esc closes")
+                                } else {
+                                    tr(tool.instruction(self.snapshot.as_ref(), at, self.color_format))
+                                }
+                            }),
                         ),
                     )
                 },
@@ -9824,7 +10033,25 @@ fn run_prepared(
 
 #[cfg(target_os = "windows")]
 fn run_resident(at_login: bool) {
-    let instance = match app_core::SingleInstance::acquire() {
+    let mut arguments = std::env::args_os().skip(1);
+    let upload = arguments
+        .next()
+        .filter(|argument| argument == "--upload")
+        .and_then(|_| arguments.next());
+    if let Some(path) = &upload
+        && let Err(error) = std::path::absolute(path)
+            .map_err(anyhow::Error::from)
+            .and_then(|path| app_core::request_upload(&path))
+    {
+        eprintln!("shotlet: {error:#}");
+        std::process::exit(1);
+    }
+    let request = if upload.is_some() {
+        app_core::LaunchRequest::Upload
+    } else {
+        app_core::LaunchRequest::Show
+    };
+    let instance = match app_core::SingleInstance::acquire(request) {
         Ok(Some(instance)) => Arc::new(Mutex::new(instance)),
         Ok(None) => return,
         Err(error) => {
@@ -9834,7 +10061,8 @@ fn run_resident(at_login: bool) {
     };
     let listener = instance.clone();
     // Only the entry that starts the app at login asks for this.
-    let hidden = at_login || std::env::args().any(|arg| arg == "--tray");
+    let hidden =
+        at_login || upload.is_some() || std::env::args_os().nth(1).is_some_and(|arg| arg == "--tray");
     let deadline = std::env::args()
         .find_map(|arg| {
             arg.strip_prefix("--exit-after=")
@@ -9852,7 +10080,10 @@ fn run_resident(at_login: bool) {
             redaction_editor::bind_keys(cx);
             let controller = cx.new(|cx| CaptureWorkspace::new_controller(None, cx));
             cx.set_global(ResidentController(controller.clone()));
-            if let Err(error) = listener.lock().unwrap().listen(app_core::request_reopen) {
+            if let Err(error) = listener.lock().unwrap().listen(|request| match request {
+                app_core::LaunchRequest::Show => app_core::request_reopen(),
+                app_core::LaunchRequest::Upload => app_core::request_uploads(),
+            }) {
                 tracing::error!(%error, "Could not start launch listener");
                 cx.quit();
                 return;
@@ -10714,7 +10945,7 @@ mod tests {
                         cx.background_spawn(async move {
                             let mut masks = Vec::new();
                             for (bold, italic) in [(false, false), (true, false), (false, true), (true, true)] {
-                                let asset = caption::rasterize(style_fonts.as_ref(), "Style 123".into(), 24, 0x22c55e, bold, italic, || false)?;
+                                let asset = caption::rasterize(style_fonts.as_ref(), "Style 123".into(), caption::TextStyle { size: 24, color: 0x22c55e, bold, italic, font: None }, || false)?;
                                 if asset.bold != bold || asset.italic != italic || asset.stamp.width > 1024 || asset.stamp.height > 128 || asset.bytes() > 4 * 1024 * 1024 {
                                     return Err("Native text style lost metadata or exceeded its admission bounds".to_string());
                                 }
@@ -10723,9 +10954,9 @@ mod tests {
                             if (1..masks.len()).any(|index| masks[..index].contains(&masks[index])) {
                                 return Err("Native style variants did not change the shaped glyphs".to_string());
                             }
-                            let single = caption::rasterize(style_fonts.as_ref(), "Row".into(), 16, 0x22c55e, false, false, || false)?;
+                            let single = caption::rasterize(style_fonts.as_ref(), "Row".into(), caption::TextStyle { size: 16, color: 0x22c55e, ..Default::default() }, || false)?;
                             for (text, rows) in [("Row\n\nRow", 3), ("Row\n", 2)] {
-                                let block = caption::rasterize(style_fonts.as_ref(), text.into(), 16, 0x22c55e, false, false, || false)?;
+                                let block = caption::rasterize(style_fonts.as_ref(), text.into(), caption::TextStyle { size: 16, color: 0x22c55e, ..Default::default() }, || false)?;
                                 let row_bytes = single.stamp.mask.len();
                                 if block.stamp.width != single.stamp.width || block.stamp.height != single.stamp.height * rows
                                     || block.stamp.mask[..row_bytes] != *single.stamp.mask
@@ -10736,7 +10967,7 @@ mod tests {
                                 }
                             }
                             for (text, size) in [("A\nB\nC\nD\nE", 16), ("Row\nRow\nRow\nRow", 36)] {
-                                if caption::rasterize(style_fonts.as_ref(), text.into(), size, 0, false, false, || false).is_ok() {
+                                if caption::rasterize(style_fonts.as_ref(), text.into(), caption::TextStyle { size, ..Default::default() }, || false).is_ok() {
                                     return Err("Native multiline rasterization exceeded its line/mask limits".to_string());
                                 }
                             }

@@ -705,7 +705,7 @@ fn pick(id: impl Into<gpui::ElementId>, label: &str, window: &mut Window, cx: &m
     window.render_frame(cx);
 }
 
-fn click_label(label: &str, window: &mut Window, cx: &mut App) {
+pub(crate) fn click_label(label: &str, window: &mut Window, cx: &mut App) {
     use crate::ui::test::TestWindowExt;
     let target = window.find_by_label(label).bounds().center();
     window.pointer_down(target, gpui::MouseButton::Left, cx);
@@ -5567,6 +5567,74 @@ fn resized_overlay_drops_frozen_pixels_and_stale_cancel_cannot_close_later_previ
         .unwrap();
 }
 
+/// A measured area stays until it is copied, and a color is written the way it was chosen.
+#[gpui::test]
+fn measured_areas_can_be_adjusted_and_colors_change_their_format(cx: &mut TestAppContext) {
+    let handle = open_workspace(cx);
+    let open = |cx: &mut TestAppContext, tool| {
+        handle
+            .update(cx, |this, _, cx| {
+                let shot = CapturedImage {
+                    desktop_layout: None,
+                    display_id: u64::from(cx.primary_display().unwrap().id()).to_string(),
+                    window_id: None,
+                    width: 400,
+                    height: 300,
+                    pixels: Arc::new(image::RgbaImage::from_pixel(400, 300, image::Rgba([255, 128, 0, 255]))),
+                    png_path: PathBuf::from("synthetic-selection.png"),
+                    elapsed_ms: 0,
+                    source_format: app_core::PixelFormat::Rgba8UnormSrgb,
+                    display_geometry: None,
+                };
+                let renders = HashMap::from([(shot.png_path.clone(), render_frame(&shot))]);
+                let setup = SelectionSetup { tool: Some(tool), ..Default::default() };
+                this.show_overlays(OverlayMode::Fullscreen, &[shot], &renders, setup, cx);
+                this.overlays[0]
+            })
+            .unwrap()
+    };
+    let overlay = open(cx, tools::ScreenTool::Measure);
+    overlay
+        .update(cx, |overlay, window, cx| {
+            let viewport = window.viewport_size();
+            let at = |x: f32, y: f32| {
+                point(viewport.width * (x / 400.), viewport.height * (y / 300.))
+            };
+            let size = |overlay: &Overlay| overlay.ruler.map(|area| [area.width, area.height]);
+            overlay.drag_start = Some(at(100., 100.));
+            overlay.finish_drag(at(200., 180.), window, cx);
+            assert_eq!(size(overlay), Some([100, 80]));
+            // The lower right corner moves, the other one stays.
+            overlay.grab_ruler(at(200., 180.), viewport);
+            assert_eq!(overlay.ruler_grip, Some([1, 1]));
+            overlay.drag_start = Some(at(200., 180.));
+            overlay.drag_end = at(203., 184.);
+            assert_eq!(overlay.measured(viewport).map(|area| area.width), Some(103));
+            overlay.finish_drag(at(203., 184.), window, cx);
+            assert_eq!(size(overlay), Some([103, 84]));
+            assert!(overlay.ruler_grip.is_none() && overlay.drag_start.is_none());
+            overlay.finish_tool_with(overlay.ruler.unwrap(), [0.; 2], cx);
+        })
+        .unwrap();
+    cx.run_until_parked();
+    let copied = |cx: &mut TestAppContext| cx.read_from_clipboard().and_then(|item| item.text());
+    assert_eq!(copied(cx).as_deref(), Some("103 × 84"));
+
+    let overlay = open(cx, tools::ScreenTool::Color);
+    overlay.update(cx, |overlay, _, cx| overlay.next_color_format(cx)).unwrap();
+    cx.run_until_parked();
+    overlay
+        .update(cx, |overlay, window, cx| {
+            assert_eq!(overlay.color_format, app_core::ColorFormat::Rgb);
+            overlay.drag_start = Some(point(px(5.), px(5.)));
+            overlay.finish_drag(point(px(5.), px(5.)), window, cx);
+            assert!(overlay.ruler.is_none());
+        })
+        .unwrap();
+    cx.run_until_parked();
+    assert_eq!(copied(cx).as_deref(), Some("rgb(255, 128, 0)"));
+}
+
 #[gpui::test]
 fn deferred_topology_retirement_cannot_close_a_new_selection(cx: &mut TestAppContext) {
     let handle = open_workspace(cx);
@@ -7181,4 +7249,31 @@ fn pointing_at_one_part_leaves_the_others_as_drawn(cx: &mut TestAppContext) {
     cx.run_until_parked();
     let changed = drawn(cx);
     assert!((0..3).all(|part| changed[part] > after[part]), "{after:?} {changed:?}");
+}
+
+#[cfg(target_os = "windows")]
+#[gpui::test]
+fn the_recording_page_asks_once_what_this_computer_can(cx: &mut TestAppContext) {
+    use crate::screen_jobs::H265;
+    let window = open_workspace(cx);
+    window
+        .update(cx, |app, _, cx| {
+            assert!(app.h265 == H265::Unknown, "nothing runs before");
+            app.show_settings(crate::workspace::SettingsSection::Recording, cx);
+        })
+        .unwrap();
+    let any: AnyWindowHandle = window.into();
+    // The row lies further down; nothing is asked before it is seen.
+    cx.simulate_window_resize(any, size(px(1060.), px(1600.)));
+    for _ in 0..3 {
+        any.update(cx, |_, window, cx| window.render_frame(cx)).unwrap();
+        cx.run_until_parked();
+    }
+    window
+        .update(cx, |app, _, _| {
+            // Tests have no process to ask, which counts as a no.
+            assert!(app.h265 == H265::Known(false));
+            assert!(!app.preferences.recording.h265);
+        })
+        .unwrap();
 }

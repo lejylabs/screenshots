@@ -248,10 +248,42 @@ pub struct CustomShortcut {
     /// Name of the [`RegionPreset`] for [`ShortcutAction::Preset`].
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub preset: String,
+    /// None saves like every screenshot.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub format: Option<crate::ImageExportFormat>,
+    /// Used instead of the save folder; empty keeps that one.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub folder: String,
+    /// Used instead of the general choice when set, also to leave the effects out.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub style: Option<crate::ImageStyle>,
 }
 
 impl CustomShortcut {
     pub const MAX: usize = 16;
+
+    /// Without keys, and with every choice like in general.
+    pub fn new(action: ShortcutAction) -> Self {
+        Self {
+            keys: String::new(),
+            action,
+            output: None,
+            upload: false,
+            preset: String::new(),
+            format: None,
+            folder: String::new(),
+            style: None,
+        }
+    }
+
+    /// Back to the general choices, for an action that makes no picture.
+    pub fn clear_output(&mut self) {
+        *self = Self {
+            keys: std::mem::take(&mut self.keys),
+            preset: std::mem::take(&mut self.preset),
+            ..Self::new(self.action)
+        };
+    }
 
     /// Checks a list on its own; the caller compares it with the six fixed shortcuts.
     pub fn validated(list: Vec<Self>) -> Result<Vec<Self>> {
@@ -262,6 +294,13 @@ impl CustomShortcut {
             ensure!(
                 entry.preset.len() <= 64 && !entry.preset.chars().any(char::is_control),
                 "Use a preset name of 1–64 bytes without control characters"
+            );
+            ensure!(
+                entry.folder.is_empty()
+                    || entry.folder.len() <= 4096
+                        && !entry.folder.chars().any(char::is_control)
+                        && std::path::Path::new(&entry.folder).is_absolute(),
+                "Choose the complete path of a folder for a shortcut"
             );
             ensure!(
                 entry.keys.is_empty() || result.iter().all(|other| other.keys != entry.keys),
@@ -355,6 +394,50 @@ impl ScreenCorner {
     }
 }
 
+/// Outline of the camera in a recording.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CameraShape {
+    #[default]
+    Rectangle,
+    Rounded,
+    Circle,
+}
+
+impl CameraShape {
+    pub const ALL: [Self; 3] = [Self::Rectangle, Self::Rounded, Self::Circle];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Rectangle => "Rectangle",
+            Self::Rounded => "Rounded corners",
+            Self::Circle => "Circle",
+        }
+    }
+}
+
+/// How much detail a video keeps. A GIF has its own colors and ignores this.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum VideoQuality {
+    Small,
+    #[default]
+    Normal,
+    High,
+}
+
+impl VideoQuality {
+    pub const ALL: [Self; 3] = [Self::Small, Self::Normal, Self::High];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Small => "Small file",
+            Self::Normal => "Normal",
+            Self::High => "High",
+        }
+    }
+}
+
 /// Language of the texts in the app.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -403,11 +486,15 @@ pub struct RecordingPreferences {
     pub microphone: bool,
     pub camera: bool,
     pub camera_corner: ScreenCorner,
+    pub camera_shape: CameraShape,
     pub pointer: bool,
     /// Marks the pointer and every click.
     pub highlight_pointer: bool,
     /// 60 instead of 30 pictures per second, 50 in a GIF.
     pub smooth: bool,
+    pub quality: VideoQuality,
+    /// Used only where the computer can; H.264 otherwise.
+    pub h265: bool,
     pub countdown_seconds: u8,
     /// Zero records until it is stopped.
     pub length_seconds: u16,
@@ -420,9 +507,12 @@ impl Default for RecordingPreferences {
             microphone: false,
             camera: false,
             camera_corner: ScreenCorner::default(),
+            camera_shape: CameraShape::default(),
             pointer: true,
             highlight_pointer: false,
             smooth: false,
+            quality: VideoQuality::default(),
+            h265: false,
             countdown_seconds: 0,
             length_seconds: 0,
         }
@@ -517,17 +607,25 @@ pub struct CapturePreferences {
     pub upload_name: UploadName,
     /// Installed recognition language such as `de-DE`; empty follows the system languages.
     pub text_language: String,
+    /// Shows recognized text in a window to correct it.
+    pub correct_text: bool,
+    /// How the color picker writes a color.
+    pub color_format: crate::ColorFormat,
     /// Keeps title and program of the captured window in the library on this computer.
     pub remember_window: bool,
     /// See [`crate::NetworkProxy`]; empty follows the system.
     pub proxy: String,
     pub recording: RecordingPreferences,
     pub style: crate::ImageStyle,
+    /// What the watermark dialog showed last.
+    pub watermark: crate::Watermark,
     /// New pictures in these folders are added to the library.
     pub watched_folders: Vec<String>,
     /// Also uploads them. Off unless the user turns it on.
     pub upload_watched: bool,
     pub shortcuts: Vec<CustomShortcut>,
+    /// Gives the keys to a program that fills a whole display. Off unless the user turns it on.
+    pub pause_in_fullscreen: bool,
     /// Color themes made or imported by the user.
     pub themes: Vec<CustomTheme>,
 }
@@ -570,6 +668,7 @@ impl CapturePreferences {
         crate::validate_capture_folder_template(&self.folder_template)?;
         crate::validate_capture_name_template(&self.window_name_template)?;
         self.themes = CustomTheme::validated(self.themes)?;
+        self.watermark.validate()?;
         self.proxy = crate::NetworkProxy::parse(&self.proxy)?.as_setting().to_owned();
         ensure!(
             self.recording.countdown_seconds <= 60 && self.recording.length_seconds <= 3600,
@@ -626,9 +725,13 @@ impl Default for CapturePreferences {
             proxy: String::new(),
             recording: RecordingPreferences::default(),
             style: crate::ImageStyle::default(),
+            watermark: crate::Watermark::default(),
             watched_folders: Vec::new(),
             upload_watched: false,
             shortcuts: Vec::new(),
+            pause_in_fullscreen: false,
+            correct_text: false,
+            color_format: crate::ColorFormat::Hex,
             themes: Vec::new(),
         }
     }
@@ -1724,10 +1827,8 @@ mod tests {
             watched_folders: vec![dir.to_str().unwrap().into()],
             shortcuts: vec![CustomShortcut {
                 keys: "Ctrl+Alt+U".into(),
-                action: ShortcutAction::Region,
-                output: None,
                 upload: true,
-                preset: String::new(),
+                ..CustomShortcut::new(ShortcutAction::Region)
             }],
             ..Default::default()
         };
@@ -2082,10 +2183,12 @@ mod tests {
             text_language: "de-DE".into(),
             shortcuts: vec![CustomShortcut {
                 keys: "Ctrl+Alt+T".into(),
-                action: ShortcutAction::Region,
                 output: Some(CaptureOutputProfile::CopyOnly),
                 upload: true,
-                preset: String::new(),
+                format: Some(crate::ImageExportFormat::Jpeg),
+                folder: root.to_str().unwrap().into(),
+                style: Some(crate::ImageStyle::default()),
+                ..CustomShortcut::new(ShortcutAction::Region)
             }],
             ..Default::default()
         };

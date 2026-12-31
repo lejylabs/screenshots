@@ -33,6 +33,17 @@ pub(crate) fn run(args: &[OsString]) -> Result<()> {
                 "Association operation completed, but its result could not be written; inspect status",
             )
         }
+        #[cfg(target_os = "windows")]
+        Some("upload-menu")
+            if args.len() == 2
+                && matches!(args[1].to_str(), Some("status" | "enable" | "disable")) =>
+        {
+            let status = windows::explorer_menu(args[1].to_str().unwrap(), "Upload with Shotlet")?;
+            emit(
+                serde_json::json!({"scope":"user_explorer_menu","status":status}),
+                "Menu operation completed, but its result could not be written; inspect status",
+            )
+        }
         Some("notify") if args.len() == 3 => {
             let title = args[1]
                 .to_str()
@@ -57,7 +68,7 @@ pub(crate) fn run(args: &[OsString]) -> Result<()> {
             )
         }
         _ => bail!(
-            "Usage: shotlet desktop associations status|enable|disable; shotlet desktop notify TITLE BODY"
+            "Usage: shotlet desktop associations|upload-menu status|enable|disable; shotlet desktop notify TITLE BODY"
         ),
     }
 }
@@ -122,6 +133,9 @@ fn notification_command(title: &str, body: &str) -> Command {
 pub(crate) fn submit_notification(title: &str, body: &str) -> Result<()> {
     helper(notification_command(title, body)).context("Notification was not confirmed submitted")
 }
+#[cfg(target_os = "windows")]
+pub(crate) use windows::explorer_menu;
+
 #[cfg(target_os = "windows")]
 pub(crate) fn submit_notification(title: &str, body: &str) -> Result<()> {
     windows::notify(title, body)

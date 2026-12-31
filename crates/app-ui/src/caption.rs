@@ -58,6 +58,8 @@ impl Global for CaptionFonts {}
 
 pub(super) struct TextAsset {
     pub text: String,
+    /// `None` is the usual font of the system.
+    pub font: Option<SharedString>,
     pub font_size: u32,
     pub bold: bool,
     pub italic: bool,
@@ -86,15 +88,23 @@ pub(super) const TEXT_SIZES: std::ops::RangeInclusive<u32> = 8..=160;
 const MAX_WIDTH: i32 = app_core::TextAnnotation::MAX_WIDTH as i32;
 const MAX_HEIGHT: i32 = app_core::TextAnnotation::MAX_HEIGHT as i32;
 
+#[derive(Clone, Default)]
+pub(super) struct TextStyle {
+    /// `None` is the usual font of the system.
+    pub font: Option<SharedString>,
+    pub size: u32,
+    pub color: u32,
+    pub bold: bool,
+    pub italic: bool,
+}
+
 pub(super) fn rasterize(
     fonts: &dyn PlatformTextSystem,
     text: String,
-    font_size: u32,
-    color: u32,
-    bold: bool,
-    italic: bool,
+    style: TextStyle,
     cancelled: impl Fn() -> bool,
 ) -> Result<TextAsset, String> {
+    let TextStyle { font, size: font_size, color, bold, italic } = style;
     #[cfg(test)]
     let started = std::time::Instant::now();
     if text.trim().is_empty()
@@ -118,7 +128,7 @@ pub(super) fn rasterize(
             } else {
                 FontStyle::Normal
             },
-            family: source_font().into(),
+            family: font.clone().unwrap_or_else(|| source_font().into()),
             ..Font::default()
         })
         .map_err(|e| e.to_string())?;
@@ -157,7 +167,7 @@ pub(super) fn rasterize(
                     font_size: px(font_size as f32),
                     subpixel_variant: Default::default(),
                     scale_factor: 1.0,
-                    // Color glyphs use the UI's shared D3D context; workers only rasterize coverage.
+                    // A label has one color; `emoji_picture` draws colored ones.
                     is_emoji: false,
                     subpixel_rendering: false,
                     dilation: 0,
@@ -246,6 +256,7 @@ pub(super) fn rasterize(
     );
     Ok(TextAsset {
         text,
+        font,
         font_size,
         bold,
         italic,
@@ -263,6 +274,48 @@ pub(super) fn rasterize(
         },
         preview: Arc::new(RenderImage::new(vec![image::Frame::new(bgra)])),
     })
+}
+
+/// One emoji in its own colors, about `size` pixels high.
+pub(super) fn emoji_picture(
+    fonts: &dyn PlatformTextSystem,
+    emoji: &str,
+    size: u32,
+) -> Result<image::RgbaImage, String> {
+    const MISSING: &str = "This computer has no colored picture of this emoji";
+    let font = Font { family: source_font().into(), ..Font::default() };
+    let font_id = fonts.font_id(&font).map_err(|error| error.to_string())?;
+    let size = px(size as f32);
+    let layout = fonts.layout_line(emoji, size, &[FontRun { len: emoji.len(), font_id }]);
+    let (run, glyph) = layout
+        .runs
+        .iter()
+        .flat_map(|run| run.glyphs.iter().map(move |glyph| (run, glyph)))
+        .find(|(_, glyph)| glyph.is_emoji)
+        .ok_or(MISSING)?;
+    let params = RenderGlyphParams {
+        font_id: run.font_id,
+        glyph_id: glyph.id,
+        font_size: size,
+        subpixel_variant: Default::default(),
+        scale_factor: 1.0,
+        is_emoji: true,
+        subpixel_rendering: false,
+        dilation: 0,
+    };
+    let bounds = fonts.glyph_raster_bounds(&params).map_err(|error| error.to_string())?;
+    let side = 1..=MAX_HEIGHT;
+    if !side.contains(&bounds.size.width.0) || !side.contains(&bounds.size.height.0) {
+        return Err(MISSING.into());
+    }
+    let (size, mut pixels) =
+        fonts.rasterize_glyph(&params, bounds).map_err(|error| error.to_string())?;
+    // The text system draws color glyphs as BGRA.
+    for pixel in pixels.as_chunks_mut::<4>().0 {
+        pixel.swap(0, 2);
+    }
+    image::RgbaImage::from_raw(size.width.0 as u32, size.height.0 as u32, pixels)
+        .ok_or_else(|| MISSING.into())
 }
 
 // Source-label editing keeps pre-insert byte/line bounds and pixel-mask geometry.
@@ -1025,5 +1078,38 @@ mod tests {
             vec!["A", "😀", "e\u{301}", "日"]
         );
         assert_eq!(utf16(text, text.len()), 6);
+    }
+}
+
+#[cfg(all(test, target_os = "windows"))]
+mod font_tests {
+    use super::*;
+
+    #[test]
+    fn labels_use_the_chosen_font_and_emoji_keep_their_colors() {
+        let fonts = gpui_platform::current_platform(false).text_system();
+        let draw = |font: Option<&'static str>| {
+            let style = TextStyle { font: font.map(Into::into), size: 24, ..Default::default() };
+            rasterize(fonts.as_ref(), "Will".into(), style, || false).unwrap()
+        };
+        let (usual, narrow) = (draw(None), draw(Some("Courier New")));
+        assert_ne!(usual.stamp.mask, narrow.stamp.mask);
+        assert_eq!((usual.font, narrow.font.as_deref()), (None, Some("Courier New")));
+        assert!(fonts.all_font_names().iter().any(|name| name == "Courier New"));
+
+        for emoji in crate::redaction_editor::EMOJI {
+            let picture = emoji_picture(fonts.as_ref(), emoji, 128).unwrap();
+            assert!(picture.height() > 60 && picture.len() < 200_000, "{emoji}");
+            let colored = picture.pixels().filter(|pixel| {
+                let [red, green, blue, alpha] = pixel.0;
+                alpha > 200 && red.abs_diff(green).max(green.abs_diff(blue)) > 40
+            });
+            assert!(colored.count() > 100, "{emoji} has no colors");
+        }
+        // Red stays red: the channels are in the order of a picture.
+        let cross = emoji_picture(fonts.as_ref(), "❌", 128).unwrap();
+        let sum = |channel: usize| cross.pixels().map(|p| u64::from(p.0[channel])).sum::<u64>();
+        assert!(sum(0) > sum(2) * 2);
+        assert!(emoji_picture(fonts.as_ref(), "a", 128).is_err());
     }
 }

@@ -1,7 +1,7 @@
 //! The camera picture in a corner of a recording.
 //! The camera runs only while a recording that asked for it is open.
 
-use crate::ScreenCorner;
+use crate::{CameraShape, ScreenCorner, recording_pointer::Part};
 use anyhow::{Context, Result, ensure};
 use std::{
     sync::{
@@ -18,7 +18,8 @@ use windows::Win32::{
 struct Picture {
     width: usize,
     height: usize,
-    /// Blue, green, red and an unused byte, top row first.
+    /// Blue, green, red and how much of the pixel is seen, top row first. A rectangle is seen
+    /// completely, whatever that byte says.
     pixels: Vec<u8>,
 }
 
@@ -32,6 +33,7 @@ struct Shared {
 pub(crate) struct Camera {
     shared: Arc<Shared>,
     corner: ScreenCorner,
+    shape: CameraShape,
 }
 
 impl Camera {
@@ -39,16 +41,17 @@ impl Camera {
     pub(crate) fn open(
         area: (u32, u32),
         corner: ScreenCorner,
+        shape: CameraShape,
         ended: &dyn Fn() -> bool,
     ) -> Result<Self> {
         let shared = Arc::new(Shared::default());
-        let camera = Self { shared: shared.clone(), corner };
+        let camera = Self { shared: shared.clone(), corner, shape };
         // A quarter of the width, but never most of a small area.
         let most = ((area.0 / 4).clamp(64, 480) as usize, (area.1 / 3).max(48) as usize);
         std::thread::Builder::new()
             .name("recording-camera".into())
             .spawn(move || {
-                if let Err(error) = run(&shared, most) {
+                if let Err(error) = run(&shared, most, shape) {
                     *shared.failed.lock().unwrap() = Some(format!("{error:#}"));
                 }
             })?;
@@ -63,25 +66,56 @@ impl Camera {
         Ok(camera)
     }
 
+    /// One picture in a single color, without a camera.
+    #[cfg(test)]
+    pub(crate) fn still(size: (usize, usize), [blue, green, red]: [u8; 3], shape: CameraShape) -> Self {
+        let data = [blue, green, red, 0].repeat(size.0 * size.1);
+        let latest = Mutex::new(reduce(&data, size.0 as i32 * 4, size, size, shape));
+        let shared = Arc::new(Shared { latest, ..Default::default() });
+        Self { shared, corner: ScreenCorner::BottomRight, shape }
+    }
+
     /// Draws the latest picture; when the camera fails later, the last one stays.
     pub(crate) fn draw(&self, target: &mut [u8], width: usize) {
-        self.place((width, target.len() / (width * 4)), |left, top, picture, pixels| {
-            for (y, row) in pixels.chunks(picture * 4).enumerate() {
-                target[((top + y) * width + left) * 4..][..row.len()].copy_from_slice(row);
+        self.place((width, target.len() / (width * 4)), |part, pixels| {
+            for (y, row) in pixels.chunks(part.width * 4).enumerate() {
+                let target = &mut target[((part.top + y) * width + part.left) * 4..][..row.len()];
+                self.blend(target, row);
             }
         });
     }
 
-    /// Calls `draw` with left, top, width and the pixels, unless the area is too small.
+    /// Whether the picture behind the camera is seen as well.
+    pub(crate) fn shows_behind(&self) -> bool {
+        self.shape != CameraShape::Rectangle
+    }
+
+    /// Puts pixels of the camera over those behind them.
+    pub(crate) fn blend(&self, behind: &mut [u8], camera: &[u8]) {
+        if !self.shows_behind() {
+            behind.copy_from_slice(camera);
+            return;
+        }
+        for (behind, camera) in behind.as_chunks_mut::<4>().0.iter_mut().zip(camera.as_chunks::<4>().0) {
+            let seen = u16::from(camera[3]);
+            for (behind, camera) in behind[..3].iter_mut().zip(camera) {
+                let mixed = u16::from(*behind) * (255 - seen) + u16::from(*camera) * seen;
+                *behind = ((mixed + 127) / 255) as u8;
+            }
+        }
+    }
+
+    /// Calls `draw` with the place and the pixels, unless the area is too small.
     pub(crate) fn place(
         &self,
         area: (usize, usize),
-        draw: impl FnOnce(usize, usize, usize, &[u8]),
+        draw: impl FnOnce(Part, &[u8]),
     ) {
         if let Some(picture) = &*self.shared.latest.lock().unwrap()
             && let Some((left, top)) = place(picture, area, self.corner)
         {
-            draw(left, top, picture.width, &picture.pixels);
+            let part = Part { left, top, width: picture.width, height: picture.height };
+            draw(part, &picture.pixels);
         }
     }
 }
@@ -110,32 +144,62 @@ fn place(
     })
 }
 
-/// Nearest pixels are enough for a small moving picture.
-fn reduce(data: &[u8], stride: i32, (width, height): (usize, usize), most: (usize, usize)) -> Option<Picture> {
+/// How much of a pixel lies inside the shape, with one soft pixel at its edge.
+fn seen(shape: CameraShape, (x, y): (usize, usize), (width, height): (usize, usize)) -> u8 {
+    let least = width.min(height) as f32;
+    let radius = match shape {
+        CameraShape::Rectangle => return 255,
+        CameraShape::Rounded => least / 7.,
+        CameraShape::Circle => least / 2.,
+    };
+    // How far the pixel is inside the corner; straight edges stay sharp.
+    let deep = |at: usize, length: usize| {
+        let at = at as f32 + 0.5;
+        (radius - at.min(length as f32 - at)).max(0.)
+    };
+    let (x, y) = (deep(x, width), deep(y, height));
+    ((radius - x.hypot(y) + 0.5).clamp(0., 1.) * 255.) as u8
+}
+
+/// Nearest pixels are enough for a small moving picture. A circle shows the middle.
+fn reduce(
+    data: &[u8],
+    stride: i32,
+    (width, height): (usize, usize),
+    most: (usize, usize),
+    shape: CameraShape,
+) -> Option<Picture> {
     let step = stride.unsigned_abs() as usize;
     if step < width * 4 || data.len() < step * height || width == 0 || height == 0 {
         return None;
     }
-    let scale = (most.0 as f32 / width as f32).min(most.1 as f32 / height as f32).min(1.);
+    let part = match shape {
+        CameraShape::Circle => (width.min(height), width.min(height)),
+        _ => (width, height),
+    };
+    let from = ((width - part.0) / 2, (height - part.1) / 2);
+    let scale = (most.0 as f32 / part.0 as f32).min(most.1 as f32 / part.1 as f32).min(1.);
     let small = |length: usize| ((length as f32 * scale) as usize).max(1);
-    let (small_width, small_height) = (small(width), small(height));
-    let mut pixels = Vec::with_capacity(small_width * small_height * 4);
-    for y in 0..small_height {
-        let row = y * height / small_height;
+    let size = (small(part.0), small(part.1));
+    let mut pixels = Vec::with_capacity(size.0 * size.1 * 4);
+    for y in 0..size.1 {
+        let row = from.1 + y * part.1 / size.1;
         let row = if stride < 0 { height - 1 - row } else { row };
-        for x in 0..small_width {
-            pixels.extend_from_slice(&data[row * step + x * width / small_width * 4..][..4]);
+        for x in 0..size.0 {
+            let at = row * step + (from.0 + x * part.0 / size.0) * 4;
+            pixels.extend_from_slice(&data[at..at + 3]);
+            pixels.push(seen(shape, (x, y), size));
         }
     }
-    Some(Picture { width: small_width, height: small_height, pixels })
+    Some(Picture { width: size.0, height: size.1, pixels })
 }
 
-fn run(shared: &Shared, most: (usize, usize)) -> Result<()> {
+fn run(shared: &Shared, most: (usize, usize), shape: CameraShape) -> Result<()> {
     ensure!(crate::screen_recording::system_library("mf.dll"), "Windows has no camera support here");
     let _media = crate::screen_recording::Media::start()?;
     unsafe {
         let source = first_camera()?;
-        let result = read(&source, shared, most);
+        let result = read(&source, shared, most, shape);
         let _ = source.Shutdown();
         result
     }
@@ -166,7 +230,12 @@ unsafe fn first_camera() -> Result<IMFMediaSource> {
     }
 }
 
-unsafe fn read(source: &IMFMediaSource, shared: &Shared, most: (usize, usize)) -> Result<()> {
+unsafe fn read(
+    source: &IMFMediaSource,
+    shared: &Shared,
+    most: (usize, usize),
+    shape: CameraShape,
+) -> Result<()> {
     unsafe {
         let mut options = None;
         MFCreateAttributes(&mut options, 1)?;
@@ -216,6 +285,7 @@ unsafe fn read(source: &IMFMediaSource, shared: &Shared, most: (usize, usize)) -
                     stride,
                     size,
                     most,
+                    shape,
                 );
                 buffer.Unlock()?;
                 if picture.is_some() {
@@ -239,7 +309,7 @@ mod tests {
     fn the_camera_picture_is_reduced_upright_and_stays_inside() {
         // Two rows of four pixels, stored from below.
         let data: Vec<u8> = [[2u8; 16], [1; 16]].concat();
-        let picture = reduce(&data, -16, (4, 2), (2, 2)).unwrap();
+        let picture = reduce(&data, -16, (4, 2), (2, 2), CameraShape::Rectangle).unwrap();
         assert_eq!((picture.width, picture.height, picture.pixels[0]), (2, 1, 1));
         assert!(place(&picture, (5, 5), ScreenCorner::BottomRight).is_none());
         assert_eq!(place(&picture, (40, 30), ScreenCorner::TopLeft), Some((12, 12)));
@@ -249,10 +319,40 @@ mod tests {
         let camera = Camera {
             shared: Arc::new(Shared { latest: Mutex::new(Some(picture)), ..Default::default() }),
             corner: ScreenCorner::BottomRight,
+            shape: CameraShape::Rectangle,
         };
         camera.draw(&mut target, 40);
         assert_eq!(target[((30 - 12 - 1) * 40 + 40 - 12 - 2) * 4], 1);
-        assert_eq!(target.iter().filter(|byte| **byte == 1).count(), 8);
-        assert!(reduce(&data, 8, (4, 2), (2, 2)).is_none());
+        assert_eq!(target.iter().filter(|byte| **byte == 1).count(), 6);
+        assert!(reduce(&data, 8, (4, 2), (2, 2), CameraShape::Rectangle).is_none());
+    }
+
+    #[test]
+    fn a_shaped_camera_shows_the_screen_around_its_soft_edge() {
+        let (width, height) = (160, 90);
+        let row: Vec<u8> = (0..width).flat_map(|x| [200, x as u8, 0, 0]).collect();
+        let data = row.repeat(height);
+        let shown = |shape| {
+            let size = (width, height);
+            let picture = reduce(&data, width as i32 * 4, size, (160, 90), shape).unwrap();
+            let camera = Camera {
+                shared: Arc::new(Shared { latest: Mutex::new(Some(picture)), ..Default::default() }),
+                corner: ScreenCorner::TopLeft,
+                shape,
+            };
+            let mut target = vec![10; 200 * 120 * 4];
+            camera.draw(&mut target, 200);
+            move |x: usize, y: usize| target[((12 + y) * 200 + 12 + x) * 4]
+        };
+        let circle = shown(CameraShape::Circle);
+        // The middle square of the wide picture, 90 pixels on each side.
+        assert_eq!(circle(45, 45), 200);
+        assert!(circle(0, 45) > 190 && circle(89, 45) > 190);
+        assert_eq!((circle(0, 0), circle(89, 89), circle(95, 45)), (10, 10, 10));
+        assert!((0..45).any(|x| (20..190).contains(&circle(x, 5))), "a soft edge");
+        let rounded = shown(CameraShape::Rounded);
+        assert_eq!((rounded(0, 0), rounded(159, 89)), (10, 10));
+        assert_eq!((rounded(0, 45), rounded(80, 0), rounded(159, 45)), (200, 200, 200));
+        assert_eq!(shown(CameraShape::Rectangle)(0, 0), 200);
     }
 }

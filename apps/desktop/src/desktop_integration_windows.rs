@@ -12,7 +12,7 @@ use windows_sys::Win32::{
     System::Registry::{
         HKEY, HKEY_CURRENT_USER, KEY_QUERY_VALUE, KEY_SET_VALUE, REG_NONE, REG_OPTION_NON_VOLATILE,
         REG_SZ, RegCloseKey, RegCreateKeyExW, RegDeleteValueW, RegOpenKeyExW, RegQueryValueExW,
-        RegSetValueExW,
+        RegDeleteTreeW, RegSetValueExW,
     },
 };
 
@@ -266,6 +266,65 @@ pub(super) fn associations(action: &str) -> Result<serde_json::Value> {
     )
 }
 
+const MENU: &str = "Shotlet.Upload";
+const MENU_MARKER: &str = "Shotlet upload menu v1";
+
+/// The menu entry for files and the one for folders, each with its marker first.
+fn menu_values(base: &str, executable: &Path, label: &str) -> Result<[(String, Vec<Value>); 2]> {
+    let path = executable.to_str().context("The program path must be UTF-8")?;
+    ensure!(
+        executable.is_absolute() && !path.contains('"') && !path.chars().any(char::is_control),
+        "Invalid program path"
+    );
+    // Windows adds this prefix to a canonical path; the Explorer cannot read icons through it.
+    let path = path.strip_prefix(r"\\?\").filter(|path| !path.starts_with("UNC")).unwrap_or(path);
+    Ok(["*", "Directory"].map(|kind| {
+        let key = format!("{base}\\{kind}\\shell\\{MENU}");
+        let values = vec![
+            string(key.clone(), "ManagedBy", MENU_MARKER),
+            string(format!("{key}\\command"), "", &format!("\"{path}\" --upload \"%1\"")),
+            string(key.clone(), "", label),
+            string(key.clone(), "Icon", &format!("\"{path}\",0")),
+        ];
+        (key, values)
+    }))
+}
+
+/// Another copy of the program may own the entry; enabling takes it over, disabling leaves it.
+fn manage_menu(action: &str, menus: &[(String, Vec<Value>)]) -> Result<&'static str> {
+    let mut enabled = 0;
+    for (key, values) in menus {
+        let marker = inspect(&values[0])?;
+        if marker != State::Owned && open(key, false, false)?.is_some() {
+            ensure!(action == "status", "Another program uses the name of this menu entry");
+            return Ok("conflict");
+        }
+        let current = marker == State::Owned && inspect(&values[1])? == State::Owned;
+        match action {
+            "enable" => values.iter().try_for_each(set)?,
+            "disable" if current => {
+                check(unsafe { RegDeleteTreeW(HKEY_CURRENT_USER, wide(key).as_ptr()) })?
+            }
+            _ => enabled += usize::from(current),
+        }
+    }
+    Ok(match action {
+        "enable" => "enabled",
+        "status" if enabled == menus.len() => "enabled",
+        _ => "disabled",
+    })
+}
+
+/// Takes `status`, `enable` or `disable`. Existing entries of other programs stay untouched.
+pub(crate) fn explorer_menu(action: &str, label: &str) -> Result<&'static str> {
+    if app_core::from_store() {
+        // Windows keeps registry entries of a Store app to itself, so the Explorer never sees them.
+        ensure!(action == "status", "The Microsoft Store version cannot add a menu entry");
+        return Ok("blocked");
+    }
+    manage_menu(action, &menu_values(BASE, &std::env::current_exe()?.canonicalize()?, label)?)
+}
+
 fn select_notification_id(
     application: Option<String>,
     package_absent: bool,
@@ -421,13 +480,44 @@ mod tests {
         assert_eq!(manage("status", &expected).unwrap(), "conflict");
         assert!(manage("disable", &expected).is_err());
         assert!(inspect(&edited).unwrap() == State::Owned);
-        use windows_sys::Win32::System::Registry::RegDeleteTreeW;
         unsafe {
             assert_eq!(
                 RegDeleteTreeW(HKEY_CURRENT_USER, wide(&base).as_ptr()),
                 ERROR_SUCCESS
             );
         }
+    }
+    #[test]
+    fn the_upload_menu_follows_its_program_and_leaves_others_alone() {
+        let base = format!(r"Software\ShotletTests\Menu\{}", uuid::Uuid::new_v4());
+        let menu = |program: &str, label| menu_values(&base, Path::new(program), label).unwrap();
+        let mine = menu(r"\\?\C:\A folder\shotlet.exe", "Upload");
+        assert!(mine[0].1[1] .bytes == string(String::new(), "", r#""C:\A folder\shotlet.exe" --upload "%1""#).bytes);
+        assert_eq!(manage_menu("status", &mine).unwrap(), "disabled");
+        assert_eq!(manage_menu("disable", &mine).unwrap(), "disabled");
+        assert_eq!(manage_menu("enable", &mine).unwrap(), "enabled");
+        // Another language is still the same entry.
+        let german = menu(r"C:\A folder\shotlet.exe", "Hochladen");
+        assert_eq!(manage_menu("status", &german).unwrap(), "enabled");
+        assert_eq!(manage_menu("enable", &german).unwrap(), "enabled");
+        assert!(inspect(&german[1].1[2]).unwrap() == State::Owned);
+        // Removing another copy keeps the entry; that copy can take it over.
+        let moved = menu(r"D:\shotlet.exe", "Upload");
+        assert_eq!(manage_menu("status", &moved).unwrap(), "disabled");
+        assert_eq!(manage_menu("disable", &moved).unwrap(), "disabled");
+        assert_eq!(manage_menu("status", &mine).unwrap(), "enabled");
+        assert_eq!(manage_menu("enable", &moved).unwrap(), "enabled");
+        assert_eq!(manage_menu("disable", &moved).unwrap(), "disabled");
+        assert!(open(&moved[0].0, false, false).unwrap().is_none());
+
+        set(&string(mine[1].0.clone(), "", "foreign")).unwrap();
+        assert_eq!(manage_menu("status", &mine).unwrap(), "conflict");
+        assert!(manage_menu("disable", &mine).is_err());
+        assert!(open(&mine[1].0, false, false).unwrap().is_some());
+        assert_eq!(
+            unsafe { RegDeleteTreeW(HKEY_CURRENT_USER, wide(&base).as_ptr()) },
+            ERROR_SUCCESS
+        );
     }
     #[test]
     fn command_quotes_one_path_and_one_file_argument() {

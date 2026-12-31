@@ -14,9 +14,11 @@ pub mod editor_document;
 mod callouts;
 mod layers;
 mod pen;
+mod pointer_picture;
 pub use callouts::{BalloonAnnotation, LensAnnotation, PictureAnnotation, scale_picture};
 pub use layers::{DrawAnnotation, HighlightAnnotation};
-pub use pen::{MAX_DOCUMENT_PEN_POINTS, MAX_PEN_POINTS, PenAnnotation};
+pub use pointer_picture::{POINTER_TIP, pointer_picture};
+pub use pen::{MAX_DOCUMENT_PEN_POINTS, MAX_PEN_POINTS, MAX_PEN_WIDTH, PenAnnotation};
 mod capture;
 #[cfg(target_os = "linux")]
 pub use capture::{linux_wayland_markers, linux_wayland_session};
@@ -155,20 +157,32 @@ pub use export::{ExportReport, export_saved_pngs, export_saved_pngs_with_metadat
 #[cfg(target_os = "windows")]
 mod desktop_events;
 #[cfg(target_os = "windows")]
+mod fullscreen;
+#[cfg(target_os = "windows")]
+pub use fullscreen::FullscreenWatch;
+#[cfg(target_os = "windows")]
 mod window_controls;
 #[cfg(target_os = "windows")]
 pub use window_controls::{move_pointer, window_outlines};
 #[cfg(target_os = "windows")]
 mod single_instance;
 #[cfg(target_os = "windows")]
-pub use desktop_events::{DesktopEvent, desktop_events, double_click_time, request_reopen};
+pub use desktop_events::{DesktopEvent, desktop_events, double_click_time, request_reopen, request_uploads};
 #[cfg(target_os = "windows")]
-pub use single_instance::SingleInstance;
+pub use single_instance::{LaunchRequest, SingleInstance};
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 mod single_instance_unix;
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 pub use single_instance_unix::{UnixInstanceAdmission, UnixSingleInstance};
 mod blur;
+mod color_format;
+pub use color_format::ColorFormat;
+mod folder_zip;
+pub use folder_zip::{FolderZip, zip_folder};
+#[cfg(target_os = "windows")]
+mod upload_requests;
+#[cfg(target_os = "windows")]
+pub use upload_requests::{request_upload, take_upload_requests};
 mod bmp_export;
 mod bmp_input;
 mod gif_assembly;
@@ -224,6 +238,11 @@ pub use provider_credentials::{
 mod capture_format;
 mod s3_upload;
 mod storage_target;
+mod image_change;
+pub use image_change::{
+    ImageComparison, ImageSize, MAX_IMAGE_PARTS, Watermark, WatermarkColor, WatermarkPlace,
+    compare_images, flatten_on_white, image_parts, resize_image,
+};
 mod image_style;
 pub use image_style::{ImageStyle, StyleAmount, StyleBackground, StyleBorder, StyleLook};
 mod recording_preview;
@@ -290,9 +309,9 @@ pub use selection::{
     render_pixelated_snapshot, render_text_snapshot,
 };
 pub use settings::{
-    CaptureHotkeys, CaptureOutputProfile, CapturePreferences, CaptureSettings, CustomShortcut,
+    CameraShape, CaptureHotkeys, CaptureOutputProfile, CapturePreferences, CaptureSettings, CustomShortcut,
     DEFAULT_JPEG_QUALITY, Language, MessagePreview, RecordingPreferences, RegionPreset,
-    ScreenCorner, SeriesPreferences, ShortcutAction, UploadName, system_uses_german,
+    ScreenCorner, SeriesPreferences, ShortcutAction, UploadName, VideoQuality, system_uses_german,
 };
 pub use themes::{
     CustomTheme, ThemeColors, UiTheme, format_color, mix_colors, parse_color,
@@ -418,7 +437,7 @@ mod recording_pointer;
 #[cfg(target_os = "windows")]
 mod recording_process;
 #[cfg(target_os = "windows")]
-pub use recording_process::{install_recording_process, try_recording_child};
+pub use recording_process::{can_record_h265, install_recording_process, try_recording_child};
 #[cfg(target_os = "windows")]
 mod recording_sound;
 #[cfg(target_os = "windows")]

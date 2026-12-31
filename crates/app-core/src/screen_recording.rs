@@ -24,7 +24,7 @@ use std::{
 use windows::{
     Win32::{
         Media::MediaFoundation::*,
-        System::Com::{COINIT_MULTITHREADED, CoInitializeEx, CoUninitialize},
+        System::Com::{COINIT_MULTITHREADED, CoInitializeEx, CoTaskMemFree, CoUninitialize},
     },
     core::HSTRING,
 };
@@ -76,8 +76,13 @@ pub struct RecordingOptions {
     pub microphone: bool,
     pub camera: bool,
     pub camera_corner: crate::ScreenCorner,
+    pub camera_shape: crate::CameraShape,
     /// More pictures: 60 instead of 30 a second, or 50 in a GIF.
     pub smooth: bool,
+    /// Videos only, like the next one.
+    pub quality: crate::VideoQuality,
+    /// Where the graphics card can; H.264 otherwise.
+    pub h265: bool,
     /// Waits this long before the first picture.
     pub countdown: Duration,
     /// Ends on its own after this time; the format may end earlier.
@@ -94,7 +99,10 @@ impl RecordingOptions {
             microphone: false,
             camera: false,
             camera_corner: crate::ScreenCorner::default(),
+            camera_shape: crate::CameraShape::default(),
             smooth: false,
+            quality: crate::VideoQuality::default(),
+            h265: false,
             countdown: Duration::ZERO,
             length: None,
         }
@@ -437,7 +445,7 @@ fn record(
         .camera
         .then(|| {
             let size = (area.width, area.height);
-            Camera::open(size, options.camera_corner, &|| control.ended())
+            Camera::open(size, options.camera_corner, options.camera_shape, &|| control.ended())
         })
         .transpose()?;
     if format == RecordingFormat::Video {
@@ -495,10 +503,10 @@ fn record(
             let with_sound = options.computer_sound || options.microphone;
             let mut video = VideoFile::new(
                 path,
-                area.width,
-                area.height,
+                (area.width, area.height),
                 options.frames_per_second(),
                 with_sound,
+                options.quality,
             )?;
             let mut sound = with_sound
                 .then(|| Sound::open(options.computer_sound, options.microphone))
@@ -704,28 +712,86 @@ fn picture_kind(
     }
 }
 
+/// Whether the graphics card writes H.265 and Windows can also play it. Media Foundation has to
+/// run. The answer only says that it is worth trying.
+pub(crate) fn has_h265() -> bool {
+    let kind = MFT_REGISTER_TYPE_INFO {
+        guidMajorType: MFMediaType_Video,
+        guidSubtype: MFVideoFormat_HEVC,
+    };
+    let found = |category, flags, input, output| {
+        let (mut list, mut count) = (std::ptr::null_mut(), 0);
+        // SAFETY: the list holds `count` entries, whose references are all released here.
+        unsafe {
+            if MFTEnumEx(category, flags, input, output, &mut list, &mut count).is_err() {
+                return false;
+            }
+            for index in 0..count as usize {
+                drop(std::ptr::read(list.add(index)));
+            }
+            CoTaskMemFree(Some(list.cast_const().cast()));
+        }
+        count > 0
+    };
+    let (kind, any) = (Some(&raw const kind), MFT_ENUM_FLAG_ALL);
+    found(MFT_CATEGORY_VIDEO_ENCODER, MFT_ENUM_FLAG_HARDWARE, None, kind)
+        && found(MFT_CATEGORY_VIDEO_DECODER, any, kind, None)
+}
+
+/// What decides about the size of a video file.
+#[derive(Clone, Copy)]
+pub(crate) struct Detail {
+    pub quality: crate::VideoQuality,
+    pub h265: bool,
+}
+
+impl Detail {
+    /// Sharp text needs more than camera video of the same size.
+    fn bits_per_second(self, (width, height): (u32, u32), rate: u32) -> u32 {
+        let normal = u64::from(width) * u64::from(height) * u64::from(rate) * 15 / 100;
+        let normal = normal.clamp(1_000_000, 40_000_000);
+        let bits = match self.quality {
+            crate::VideoQuality::Small => normal / 2,
+            crate::VideoQuality::Normal => normal,
+            crate::VideoQuality::High => normal * 2,
+        };
+        // The same picture takes about a third less.
+        (if self.h265 { bits * 2 / 3 } else { bits }) as u32
+    }
+}
+
 impl VideoFile {
-    pub(crate) fn new(path: &Path, width: u32, height: u32, rate: u32, sound: bool) -> Result<Self> {
+    /// H.264 from the processor.
+    pub(crate) fn new(
+        path: &Path,
+        (width, height): (u32, u32),
+        rate: u32,
+        sound: bool,
+        quality: crate::VideoQuality,
+    ) -> Result<Self> {
         let media = Media::start()?;
         let source = picture_kind(&MFVideoFormat_RGB32, (width, height), rate)?;
         // Positive: the first row is the top one.
         unsafe { source.SetUINT32(&MF_MT_DEFAULT_STRIDE, width * 4)? };
         let target = picture_kind(&MFVideoFormat_H264, (width, height), rate)?;
-        Self::open(path, (width, height), rate, sound, (&source, &target), writer_options(1)?, media)
+        let detail = Detail { quality, h265: false };
+        let options = writer_options(1)?;
+        Self::open(path, (width, height), rate, sound, detail, (&source, &target), options, media)
     }
 
     /// Takes pictures that are in graphics memory; `share` prepares the device for them.
     pub(crate) fn on_device<T>(
         path: &Path,
-        width: u32,
-        height: u32,
+        (width, height): (u32, u32),
         rate: u32,
         sound: bool,
+        detail: Detail,
         share: impl FnOnce(&IMFMediaType) -> Result<(IMFDXGIDeviceManager, T)>,
     ) -> Result<(Self, T)> {
         let media = Media::start()?;
         let source = picture_kind(&MFVideoFormat_NV12, (width, height), rate)?;
-        let target = picture_kind(&MFVideoFormat_H264, (width, height), rate)?;
+        let format = if detail.h265 { MFVideoFormat_HEVC } else { MFVideoFormat_H264 };
+        let target = picture_kind(&format, (width, height), rate)?;
         for kind in [&source, &target] {
             unsafe {
                 kind.SetUINT32(&MF_MT_YUV_MATRIX, MFVideoTransferMatrix_BT709.0 as u32)?;
@@ -740,16 +806,19 @@ impl VideoFile {
             options.SetUINT32(&MF_READWRITE_ENABLE_HARDWARE_TRANSFORMS, 1)?;
             options.SetUnknown(&MF_SINK_WRITER_D3D_MANAGER, &manager)?;
         }
+        let size = (width, height);
         let file =
-            Self::open(path, (width, height), rate, sound, (&source, &target), options, media)?;
+            Self::open(path, size, rate, sound, detail, (&source, &target), options, media)?;
         Ok((file, shared))
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn open(
         path: &Path,
         (width, height): (u32, u32),
         rate: u32,
         sound: bool,
+        detail: Detail,
         (source, target): (&IMFMediaType, &IMFMediaType),
         options: IMFAttributes,
         media: Media,
@@ -757,9 +826,7 @@ impl VideoFile {
         unsafe {
             let on_device = options.GetUnknown::<IMFDXGIDeviceManager>(&MF_SINK_WRITER_D3D_MANAGER).is_ok();
             let writer = MFCreateSinkWriterFromURL(&HSTRING::from(path), None, &options)?;
-            // Sharp text needs more than camera video of the same size.
-            let bits = u64::from(width) * u64::from(height) * u64::from(rate) * 15 / 100;
-            let bits = bits.clamp(1_000_000, 40_000_000) as u32;
+            let bits = detail.bits_per_second((width, height), rate);
             target.SetUINT32(&MF_MT_AVG_BITRATE, bits)?;
             let mut encoder = None;
             if on_device {
@@ -957,7 +1024,13 @@ mod tests {
                 });
             }
         }
-        let mut video = VideoFile::new(&path, width as u32, height as u32, 30, true)?;
+        let mut video = VideoFile::new(
+            &path,
+            (width as u32, height as u32),
+            30,
+            true,
+            crate::VideoQuality::Normal,
+        )?;
         for frame in 0..30u64 {
             // The second half is slower than the first.
             let at = if frame < 15 { frame * 33 } else { 500 + (frame - 15) * 100 };
@@ -973,6 +1046,41 @@ mod tests {
         assert!(length.as_millis().abs_diff(1933) < 80, "{length:?}");
         drop(staging);
         assert!(!path.exists());
+        Ok(())
+    }
+
+    #[test]
+    fn a_higher_quality_writes_a_larger_file() -> Result<()> {
+        use crate::VideoQuality;
+        let size = (640u32, 400u32);
+        // Soft noise that differs from picture to picture: any detail costs space.
+        let mut noise = 1u32;
+        let pictures: Vec<Vec<u8>> = (0..4)
+            .map(|_| {
+                std::iter::repeat_with(|| {
+                    noise = noise.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                    112 + (noise >> 27) as u8
+                })
+                .take((size.0 * size.1 * 4) as usize)
+                .collect()
+            })
+            .collect();
+        let mut sizes = Vec::new();
+        for quality in VideoQuality::ALL {
+            let path = std::env::temp_dir().join(format!("recording-{}.mp4", uuid::Uuid::new_v4()));
+            let _staging = Staging(path.clone());
+            let mut video = VideoFile::new(&path, size, 30, false, quality)?;
+            for frame in 0..60 {
+                video.push(&pictures[frame % 4], Duration::from_millis(frame as u64 * 33))?;
+            }
+            video.finish()?;
+            sizes.push(path.metadata()?.len());
+        }
+        assert!(sizes[0] * 5 < sizes[1] * 4 && sizes[1] * 5 < sizes[2] * 4, "{sizes:?}");
+        let bits = |h265| {
+            Detail { quality: VideoQuality::High, h265 }.bits_per_second((4096, 2304), 60)
+        };
+        assert_eq!((bits(false), bits(true)), (80_000_000, 53_333_333));
         Ok(())
     }
 

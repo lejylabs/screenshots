@@ -166,7 +166,8 @@ fn image_menu(
     owner: &gpui::WeakEntity<CaptureWorkspace>,
     id: i64,
     revision: u64,
-    cx: &App,
+    window: &mut Window,
+    cx: &mut Context<PopupMenu>,
 ) -> PopupMenu {
     let Some(app) = owner.upgrade() else {
         return menu;
@@ -224,24 +225,55 @@ fn image_menu(
     ];
     let groups = if recording { recording_groups } else { image_groups };
     let mut menu = menu.min_w(px(210.));
+    let entry = |label: &'static str, command: HistoryCommand, disabled: bool| {
+        let owner = owner.clone();
+        PopupMenuItem::new(tr(label)).disabled(disabled).on_click(move |_, _, cx| {
+            owner
+                .update(cx, |this, cx| this.run_history_command(id, revision, command, cx))
+                .ok();
+        })
+    };
     for (index, group) in groups.into_iter().enumerate() {
         if index > 0 {
             menu = menu.separator();
         }
         for (label, command, disabled) in group.iter().copied() {
-            let owner = owner.clone();
-            menu = menu.item(PopupMenuItem::new(tr(label)).disabled(disabled).on_click(
-                move |_, _, cx| {
-                    owner
-                        .update(cx, |this, cx| {
-                            this.run_history_command(id, revision, command, cx)
-                        })
-                        .ok();
-                },
-            ));
+            menu = menu.item(entry(label, command, disabled));
+            if matches!(command, HistoryCommand::Style) {
+                let title = tr("Change a copy");
+                menu = menu.submenu_with_icon(None, title, window, cx, |menu, _, _| {
+                    ImageChange::ALL.into_iter().fold(menu, |menu, kind| {
+                        menu.item(entry(kind.label(), HistoryCommand::Change(kind), busy))
+                    })
+                });
+            }
         }
     }
     menu
+}
+
+/// What makes new images from all chosen ones.
+fn selection_menu(
+    menu: PopupMenu,
+    owner: &gpui::WeakEntity<CaptureWorkspace>,
+    count: usize,
+    revision: u64,
+) -> PopupMenu {
+    let kinds = [ImageChange::Resize, ImageChange::Convert, ImageChange::Watermark];
+    let menu = kinds.into_iter().fold(menu.min_w(px(210.)), |menu, kind| {
+        let owner = owner.clone();
+        menu.item(PopupMenuItem::new(tr(kind.label())).on_click(move |_, _, cx| {
+            owner.update(cx, |this, cx| this.change_chosen_images(kind, revision, cx)).ok();
+        }))
+    });
+    let owner = owner.clone();
+    menu.separator().item(
+        PopupMenuItem::new(tr("Compare two images…")).disabled(count != 2).on_click(
+            move |_, _, cx| {
+                owner.update(cx, |this, cx| this.compare_chosen_images(revision, cx)).ok();
+            },
+        ),
+    )
 }
 
 /// The rarer actions for the capture of this session.
@@ -262,6 +294,10 @@ fn latest_menu(menu: PopupMenu, owner: &gpui::WeakEntity<CaptureWorkspace>, cx: 
             };
             this.open_style_dialog(source, cx)
         }),
+        ("Resize…", blocked, |this, cx| this.change_latest(ImageChange::Resize, cx)),
+        ("Convert…", blocked, |this, cx| this.change_latest(ImageChange::Convert, cx)),
+        ("Split into parts…", blocked, |this, cx| this.change_latest(ImageChange::Split, cx)),
+        ("Watermark…", blocked, |this, cx| this.change_latest(ImageChange::Watermark, cx)),
         ("Show in folder", unsaved, |this, cx| {
             if let Some(path) = &this.last_saved {
                 cx.reveal_path(path);
@@ -1017,14 +1053,14 @@ impl CaptureWorkspace {
                             .accessibility_label(tr("More actions"))
                             .icon(ui_icon(cx, "history-more-actions", 16.))
                             .disabled(self.history_loading || self.history_mutating)
-                            .dropdown_menu(move |menu, _, cx| {
-                                image_menu(menu, &menu_owner, id, revision, cx)
+                            .dropdown_menu(move |menu, window, cx| {
+                                image_menu(menu, &menu_owner, id, revision, window, cx)
                             }),
                     ),
             )
             .when(page.busy, |card| card.cursor_default())
-            .context_menu(move |menu, _, cx| {
-                image_menu(menu, &context_owner, id, revision, cx)
+            .context_menu(move |menu, window, cx| {
+                image_menu(menu, &context_owner, id, revision, window, cx)
             })
     }
 
@@ -1120,6 +1156,19 @@ impl CaptureWorkspace {
                             }),
                         )
                     }),
+                )
+            })
+            .when_some(self.chosen_images().map(|images| images.len()), |view, count| {
+                let owner = cx.entity().downgrade();
+                let blocked = blocked || self.output_directory.is_none();
+                view.child(
+                    Button::new("change-history-selection")
+                        .ghost()
+                        .small()
+                        .label(tr("Change copies"))
+                        .dropdown_caret(true)
+                        .disabled(blocked)
+                        .dropdown_menu(move |menu, _, _| selection_menu(menu, &owner, count, revision)),
                 )
             })
             .child(quiet_button(
@@ -1383,8 +1432,8 @@ impl CaptureWorkspace {
                     cx.listener(run(HistoryCommand::Pin)),
                 ).into_any_element()),
                 Some(more_button(cx, self.history_loading || self.history_mutating)
-                    .dropdown_menu_with_anchor(gpui::Anchor::TopRight, move |menu, _, cx| {
-                        image_menu(menu, &owner, id, revision, cx)
+                    .dropdown_menu_with_anchor(gpui::Anchor::TopRight, move |menu, window, cx| {
+                        image_menu(menu, &owner, id, revision, window, cx)
                     }).into_any_element()),
             ],
         )

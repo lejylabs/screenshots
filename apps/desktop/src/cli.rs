@@ -7,6 +7,7 @@ const HELP: &str = "shotlet — native capture and image tools
 
 Desktop: shotlet [--show | --tray]
 Open image: shotlet --open FILE
+Upload with the app: shotlet --upload FILE|FOLDER (Windows)
 Headless commands (no desktop UI; outputs and uploads require explicit actions):
   shotlet --help | --version
   shotlet formats show|set-capture POLICY_JSON|set-library POLICY_JSON [--config FILE]
@@ -148,6 +149,15 @@ pub fn run(args: Vec<OsString>) -> Result<bool> {
                         && !args[1].is_empty()
                         && args[1].as_encoded_bytes().len() <= 4096,
                 "Usage: shotlet --open [FILE] (path at most 4096 bytes)"
+            );
+            return Ok(false);
+        }
+        // The Explorer menu starts this for each chosen file or folder.
+        #[cfg(target_os = "windows")]
+        "--upload" => {
+            ensure!(
+                args.len() == 2 && !args[1].is_empty(),
+                "Usage: shotlet --upload FILE|FOLDER (to the destination of the app)"
             );
             return Ok(false);
         }

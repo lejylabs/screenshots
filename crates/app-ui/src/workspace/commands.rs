@@ -42,6 +42,7 @@ pub(in crate::workspace) enum Cmd {
     AddImages,
     UploadLatest,
     UploadFile,
+    UploadFolder,
     UploadClipboard,
     UploadHistory,
     AddDestination,
@@ -93,6 +94,7 @@ impl Cmd {
     const UPLOAD: &'static [Self] = &[
         Self::UploadLatest,
         Self::UploadFile,
+        Self::UploadFolder,
         Self::UploadClipboard,
         Self::UploadHistory,
         Self::AddDestination,
@@ -151,6 +153,7 @@ impl Cmd {
             Self::AddImages => "Add images to library…".into(),
             Self::UploadLatest => "Upload latest screenshot".into(),
             Self::UploadFile => "Upload file…".into(),
+            Self::UploadFolder => "Upload folder…".into(),
             Self::UploadClipboard => "Upload clipboard".into(),
             Self::UploadHistory => "Upload history".into(),
             Self::AddDestination => "Add destination…".into(),
@@ -188,7 +191,9 @@ impl Cmd {
             Self::OpenImage => "edit-history-file",
             Self::PasteImage => "paste-image",
             Self::AddImages => "add-images",
-            Self::UploadLatest | Self::UploadFile | Self::UploadClipboard => "nav-uploads",
+            Self::UploadLatest | Self::UploadFile | Self::UploadFolder | Self::UploadClipboard => {
+                "nav-uploads"
+            },
             Self::UploadHistory => "upload-history",
             Self::AddDestination | Self::ImportShareX => "add-destination",
             Self::Images => "nav-library",
@@ -307,7 +312,7 @@ impl Cmd {
                     && app.upload_destination.is_some()
                     && (app.last_saved.is_some() || app.last_capture.is_some())
             }
-            Self::UploadFile | Self::UploadClipboard => {
+            Self::UploadFile | Self::UploadFolder | Self::UploadClipboard => {
                 ready && uploads && app.upload_destination.is_some()
             }
             Self::AddDestination | Self::ImportShareX => uploads && !app.quitting,
@@ -356,7 +361,7 @@ impl Cmd {
             Self::RecordGif => app.start_screen_tool(ScreenTool::Gif, cx),
             #[cfg(target_os = "windows")]
             Self::Series => app.start_screen_tool(ScreenTool::Series, cx),
-            Self::QrCode => app.open_qr_dialog(cx),
+            Self::QrCode => app.open_qr_dialog(None, cx),
             Self::OpenImage => app.open_image(cx),
             Self::PasteImage => app.paste_image(cx),
             Self::AddImages => {
@@ -365,6 +370,7 @@ impl Cmd {
             }
             Self::UploadLatest => app.start_upload(cx),
             Self::UploadFile => app.upload_file(cx),
+            Self::UploadFolder => app.upload_folder(cx),
             Self::UploadClipboard => app.upload_clipboard(cx),
             Self::UploadHistory => app.show_page(ControlPage::Uploads, cx),
             Self::AddDestination => app.add_destination(cx),

@@ -36,6 +36,11 @@ const OPACITIES: [(&str, &str, &str, u8); 5] = [
     ("highlight-75", "75%", "Opacity 75%", 191),
     ("highlight-100", "100%", "Opacity 100%", 255),
 ];
+const ERASER_WIDTHS: [(&str, &str, &str, u8); 3] = [
+    ("eraser-width-16", "16", "Width 16 px", 16),
+    ("eraser-width-32", "32", "Width 32 px", 32),
+    ("eraser-width-64", "64", "Width 64 px", 64),
+];
 const LENS_ZOOMS: [(&str, &str, &str, u32); 3] = [
     ("lens-zoom-2", "2×", "Enlarge 2 times", 2),
     ("lens-zoom-3", "3×", "Enlarge 3 times", 3),
@@ -319,6 +324,9 @@ impl RedactionEditor {
             Tool::Balloon => "Drag from what you explain to where the text goes",
             Tool::Cut => "Drag along what to leave out; the rest moves together when you finish",
             Tool::Lens => "Drag over the detail to enlarge",
+            Tool::Copy => "Drag over the part to copy, then move it",
+            Tool::Sticker => "Choose one, then click where it goes",
+            Tool::Eraser => "Paint over something in the color where you start · use Redact for secrets",
             Tool::Picture => "Choose an image to insert",
             Tool::Number => "Click to place the next step",
             Tool::Highlight => "Drag over what matters",
@@ -447,7 +455,14 @@ impl RedactionEditor {
         let color = match self.tool {
             Tool::Select => selected.and_then(|mark| self.edits.color(mark)),
             Tool::Spotlight => Some(self.spotlight_color),
-            Tool::Crop | Tool::Cut | Tool::Redact | Tool::Pixelate | Tool::Blur => None,
+            Tool::Crop
+            | Tool::Cut
+            | Tool::Copy
+            | Tool::Sticker
+            | Tool::Eraser
+            | Tool::Redact
+            | Tool::Pixelate
+            | Tool::Blur => None,
             _ => Some(self.frame_color),
         };
         let stroke = match self.tool {
@@ -538,7 +553,33 @@ impl RedactionEditor {
                     })),
             );
         }
-        if let Some(current) = stroke {
+        // An erased place stays one: it keeps the wide strokes.
+        let eraser = if self.tool == Tool::Eraser {
+            Some(self.eraser_width)
+        } else {
+            stroke.filter(|width| *width > 12)
+        };
+        if let Some(current) = eraser {
+            row = row.when(color.is_some(), |row| row.child(separator(cx))).children(
+                ERASER_WIDTHS.map(|(id, label, description, width)| {
+                    choice(
+                        cx,
+                        id,
+                        label,
+                        description,
+                        current == width,
+                        locked,
+                        cx.listener(move |this, _, _, cx| {
+                            this.eraser_width = width;
+                            if let (Tool::Select, Some(mark)) = (this.tool, this.selected) {
+                                this.edits.set_stroke_width(mark, width);
+                            }
+                            cx.notify();
+                        }),
+                    )
+                }),
+            );
+        } else if let Some(current) = stroke {
             row = row
                 .child(separator(cx))
                 .children(WIDTHS.map(|(id, description, width)| {
@@ -631,8 +672,50 @@ impl RedactionEditor {
                 },
             ));
         }
+        if self.tool == Tool::Sticker {
+            let pointer = action(
+                cx,
+                "sticker-pointer",
+                Glyph::MousePointer,
+                "Mouse pointer",
+                false,
+                cx.listener(|this, _, _, cx| {
+                    this.sticker = 0;
+                    cx.notify();
+                }),
+            );
+            row = row.child(chosen(cx, pointer, self.sticker == 0)).child(separator(cx)).children(
+                stickers::EMOJI.iter().enumerate().map(|(index, emoji)| {
+                    let button = Button::new(("sticker", index))
+                        .ghost()
+                        .small()
+                        .label(*emoji)
+                        .accessibility_label(*emoji)
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            this.sticker = index + 1;
+                            cx.notify();
+                        }));
+                    chosen(cx, button, self.sticker == index + 1)
+                }),
+            );
+        }
         if text {
+            let font = self.text_font.clone().unwrap_or_else(|| tr("Standard font"));
             row = row
+                .child(separator(cx))
+                .child(
+                    Button::new("text-font")
+                        .ghost()
+                        .small()
+                        .accessibility_label(tr(format!("Font: {font}")))
+                        .tooltip(tr("Choose the font"))
+                        .toggled(self.font_picker.is_some())
+                        .disabled(self.text_loading)
+                        .child(div().max_w(px(140.)).truncate().child(font))
+                        .on_click(cx.listener(|this, _, window, cx| {
+                            this.toggle_font_picker(window, cx)
+                        })),
+                )
                 .child(separator(cx))
                 .children(TEXT_SIZES.map(|(id, label, description, size)| {
                     choice(
@@ -853,6 +936,7 @@ impl RedactionEditor {
         cx: &mut Context<Self>,
     ) {
         use crate::workspace::{ColorPicked, ColorPicker};
+        self.font_picker = None;
         if self.color_picker.take().is_some() {
             window.focus(&self.focus, cx);
         } else {

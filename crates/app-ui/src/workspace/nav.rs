@@ -284,7 +284,12 @@ fn upload_menu(
     let ready = owner
         .upgrade()
         .is_some_and(|app| app.read(cx).upload_destination.is_some());
-    let menu = commands(menu, owner, &[Cmd::UploadLatest, Cmd::UploadFile, Cmd::UploadClipboard], cx);
+    let menu = commands(
+        menu,
+        owner,
+        &[Cmd::UploadLatest, Cmd::UploadFile, Cmd::UploadFolder, Cmd::UploadClipboard],
+        cx,
+    );
     let menu = if ready {
         menu
     } else {

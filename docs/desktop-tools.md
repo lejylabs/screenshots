@@ -51,7 +51,8 @@ Pointer, computer sound, microphone, camera, delay and length are set under Sett
 only the pointer is on by default. Files go to the screenshot folder and are
 listed in the library with a preview and their length. Trash, move and retention skip or reject them.
 
-- **Video**: MP4 with H.264 from Windows (Media Foundation), up to 30 pictures per second (60 with **Smooth recording**), optional sound (WASAPI, AAC),
+- **Video**: MP4 with H.264 from Windows (Media Foundation), or H.265 when a hardware encoder and a decoder exist (a short
+  process asks when the setting is shown; a failing encoder falls back to H.264), up to 30 pictures per second (60 with **Smooth recording**), optional sound (WASAPI, AAC),
   64 × 64 to 4096 × 2304 pixels, at most 60 minutes. Windows N editions need the Media Feature Pack.
 - **GIF**: up to 30 pictures per second, or 50 with **Smooth recording** (browsers slow down faster ones), at most 60 seconds, repeats forever. Only changed parts are
   stored. If choosing colors falls behind, pictures wait in a temporary file of at most 2 GB beside the

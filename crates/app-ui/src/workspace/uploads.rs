@@ -50,6 +50,16 @@ impl CaptureWorkspace {
         let running = self.upload_cancel.is_some();
         let links = [
             copy_link(cx, "copy-upload-link", "Copy link", "Upload", &self.upload_url),
+            self.upload_url.clone().map(|url| {
+                ui_button(
+                    cx,
+                    "show-upload-qr",
+                    "QR code",
+                    !tools::installed(),
+                    false,
+                    cx.listener(move |this, _, _, cx| this.open_qr_dialog(Some(url.clone()), cx)),
+                )
+            }),
             copy_link(
                 cx,
                 "copy-upload-thumbnail",
@@ -709,6 +719,7 @@ impl CaptureWorkspace {
                         let id = entry.id;
                         let url = entry.url.clone();
                         let page = url.clone();
+                        let code = url.clone();
                         div()
                             .id(gpui::SharedString::from(format!("upload-history-{id}")))
                             .px_3()
@@ -773,6 +784,16 @@ impl CaptureWorkspace {
                                         this.clipboard_status = "Upload history link copied".into();
                                         cx.notify();
                                     }
+                                }),
+                            ))
+                            .child(ui_button(
+                                cx,
+                                "upload-history-qr",
+                                "QR code",
+                                !tools::installed(),
+                                false,
+                                cx.listener(move |this, _, _, cx| {
+                                    this.open_qr_dialog(Some(code.to_string()), cx)
                                 }),
                             ))
                             .child(ui_button(

@@ -16,7 +16,7 @@ pub fn local_time(created_at: Option<&str>) -> Option<DateTime> {
     })
 }
 
-fn local(at: jiff::Timestamp) -> DateTime {
+pub(crate) fn local(at: jiff::Timestamp) -> DateTime {
     let utc = jiff::tz::TimeZone::UTC.to_datetime(at);
     system_local_time(at, utc).unwrap_or(utc)
 }
@@ -350,17 +350,21 @@ impl CaptureNaming {
         } else {
             0
         };
-        let folder = base.join(folder);
-        let mut stem = stem_at(template, details, time, number, false)?;
-        if cfg!(target_os = "windows") {
-            // Most programs still stop at 260 characters for a whole path.
-            let used = folder.as_os_str().to_string_lossy().encode_utf16().count();
-            shorten(&mut stem, 235_usize.saturating_sub(used).max(32), char::len_utf16);
-        }
-        let known = crate::history::known_capture_paths(database)?;
-        free_path(&folder, &stem, extension, |path| {
-            Ok(path.symlink_metadata().is_ok() || known(path)?)
-        })
+        let stem = stem_at(template, details, time, number, false)?;
+        free_library_path(&base.join(folder), stem, extension, database)
+    }
+
+    /// A free path for an image made from another one, which gives it its name.
+    pub fn path_for_copy(
+        &self,
+        base: &Path,
+        name: &str,
+        details: NameDetails<'_>,
+        extension: &str,
+        database: Option<&Path>,
+    ) -> Result<PathBuf> {
+        let folder = folder_at(&self.folder, details, local_now())?;
+        free_library_path(&base.join(folder), name.to_owned(), extension, database)
     }
 
     /// The same without a counter that moves on or real random characters, for the settings.
@@ -379,6 +383,23 @@ impl CaptureNaming {
     pub fn stem(&self, details: NameDetails<'_>) -> Result<String> {
         stem_at(self.template(details), details, local_now(), 0, false)
     }
+}
+
+fn free_library_path(
+    folder: &Path,
+    mut stem: String,
+    extension: &str,
+    database: Option<&Path>,
+) -> Result<PathBuf> {
+    if cfg!(target_os = "windows") {
+        // Most programs still stop at 260 characters for a whole path.
+        let used = folder.as_os_str().to_string_lossy().encode_utf16().count();
+        shorten(&mut stem, 235_usize.saturating_sub(used).max(32), char::len_utf16);
+    }
+    let known = crate::history::known_capture_paths(database)?;
+    free_path(folder, &stem, extension, |path| {
+        Ok(path.symlink_metadata().is_ok() || known(path)?)
+    })
 }
 
 /// The path itself, or the next free one if it was taken in the meantime.

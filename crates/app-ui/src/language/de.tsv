@@ -130,7 +130,7 @@ Drag over the part that scrolls. Move the mouse later to stop · Esc cancels	Rah
 Drag an area or click a window to record a video · Esc cancels	Bereich aufziehen oder Fenster anklicken, um ein Video aufzunehmen · Esc bricht ab
 Drag an area or click a window to record a GIF · Esc cancels	Bereich aufziehen oder Fenster anklicken, um ein GIF aufzunehmen · Esc bricht ab
 Click to copy a color · Esc cancels	Klicken kopiert eine Farbe · Esc bricht ab
-{} · Click to copy · Esc cancels	{} · Klicken kopiert · Esc bricht ab
+{} · Click to copy · F changes the format · Esc cancels	{} · Klicken kopiert · F wechselt das Format · Esc bricht ab
 Esc cancels	Esc bricht ab
 This tool is not available here.	Dieses Werkzeug ist hier nicht verfügbar.
 No pixel at this position.	An dieser Stelle ist kein Pixel.
@@ -1519,3 +1519,134 @@ Sign out	Abmelden
 Signed out	Abgemeldet
 Could not sign out: {}	Abmelden fehlgeschlagen: {}
 Signing out removes the login from this computer. You can also withdraw the access on the website of the service.	Abmelden entfernt die Anmeldung von diesem Computer. Den Zugriff kannst du auch auf der Website des Dienstes entziehen.
+Resize…	Größe ändern…
+Convert…	Umwandeln…
+Split into parts…	In Teile schneiden…
+Watermark…	Wasserzeichen…
+Resize	Größe ändern
+Convert	Umwandeln
+Split into parts	In Teile schneiden
+Watermark	Wasserzeichen
+Change a copy	Kopie ändern
+Change copies	Kopien ändern
+Compare two images…	Zwei Bilder vergleichen…
+Compare two images	Zwei Bilder vergleichen
+Comparing…	Wird verglichen…
+Not compared: {}	Nicht verglichen: {}
+First image	Erstes Bild
+Second image	Zweites Bild
+Differences	Unterschiede
+Differences failed: {}	Unterschiede fehlgeschlagen: {}
+No visible difference	Kein sichtbarer Unterschied
+Less than 0.01 % is different	Weniger als 0,01 % sind anders
+{} % is different	{} % sind anders
+Different sizes: {} and {}	Verschiedene Größen: {} und {}
+Red marks what is different. Tiny differences from compression are left out.	Rot zeigt, was anders ist. Winzige Unterschiede durch Komprimierung zählen nicht.
+Percent	Prozent
+Quality (1–100)	Qualität (1–100)
+Quality must be 1–100.	Die Qualität muss 1–100 sein.
+Columns	Spalten
+Rows	Zeilen
+Choose 1–64 parts	Wähle 1–64 Teile
+Choose at least two parts	Wähle mindestens zwei Teile
+The image is too small for so many parts	Das Bild ist zu klein für so viele Teile
+{} new images	{} neue Bilder
+{} images	{} Bilder
+Transparent parts become white.	Durchsichtige Stellen werden weiß.
+Enter a size greater than zero.	Gib eine Größe über null ein.
+Enter the text of the watermark.	Gib den Text des Wasserzeichens ein.
+Text of the watermark	Text des Wasserzeichens
+Choose a picture for the watermark.	Wähle ein Bild als Wasserzeichen.
+Choose picture…	Bild wählen…
+Choose a PNG, JPEG or WebP image as watermark	Ein PNG-, JPEG- oder WebP-Bild als Wasserzeichen wählen
+Place	Position
+Opacity	Deckkraft
+Everywhere	Überall
+Top	Oben
+Left	Links
+Center	Mitte
+Right	Rechts
+Bottom	Unten
+No preview	Keine Vorschau
+Originals stay unchanged. New images go to the save folder.	Die Originale bleiben unverändert. Neue Bilder kommen in den Speicherordner.
+Save new images	Neue Bilder speichern
+Making new images…	Neue Bilder werden erstellt…
+No new image was made.	Es wurde kein neues Bild erstellt.
+No new image was made. {}	Es wurde kein neues Bild erstellt. {}
+1 new image saved. The original is kept.	1 neues Bild gespeichert. Das Original bleibt erhalten.
+{} new images saved. Originals are kept.	{} neue Bilder gespeichert. Die Originale bleiben erhalten.
+WebP (lossless)	WebP (verlustfrei)
+Format	Format
+Upload with Shotlet	Mit Shotlet hochladen
+Explorer	Explorer
+Explorer menu	Explorer-Menü
+Not possible with the version from the Microsoft Store.	Mit der Version aus dem Microsoft Store nicht möglich.
+Adds “Upload with Shotlet” to the right-click menu of files and folders. Windows 11 shows it under “Show more options”.	Ergänzt „Mit Shotlet hochladen“ im Rechtsklickmenü von Dateien und Ordnern. Windows 11 zeigt es unter „Weitere Optionen anzeigen“.
+Explorer menu unchanged: {}	Explorer-Menü unverändert: {}
+Files from the Explorer not taken: {}	Dateien aus dem Explorer nicht übernommen: {}
+Too many files at once · Some were not uploaded	Zu viele Dateien auf einmal · Einige wurden nicht hochgeladen
+Upload folder…	Ordner hochladen…
+Upload a folder as one ZIP file	Ordner als eine ZIP-Datei hochladen
+No folder chosen. Nothing uploaded.	Kein Ordner gewählt. Nichts hochgeladen.
+Packing {} for {}…	{} wird für {} gepackt…
+The folder has no files	Der Ordner hat keine Dateien
+The folder has more than 10000 files	Der Ordner hat mehr als 10000 Dateien
+The folder has more than 1 GiB	Der Ordner hat mehr als 1 GiB
+The folder is larger than {} MiB as a ZIP	Der Ordner ist als ZIP größer als {} MiB
+The folder is nested too deeply	Der Ordner ist zu tief verschachtelt
+The folder has too many folders	Der Ordner hat zu viele Unterordner
+Format, folder and effects…	Format, Ordner und Effekte…
+Format, folder and effects: {}	Format, Ordner und Effekte: {}
+Own effects	Eigene Effekte
+No effects	Keine Effekte
+Like every screenshot	Wie bei jedem Screenshot
+Effects	Effekte
+Choose…	Auswählen…
+JPEG uses the quality from the settings.	JPEG nutzt die Qualität aus den Einstellungen.
+Background, frame, shadow and look.	Hintergrund, Rahmen, Schatten und Aussehen.
+Folder for this shortcut	Ordner für dieses Tastenkürzel
+This folder is watched. Choose another one.	Dieser Ordner wird überwacht. Wähle einen anderen.
+Pause for full screen programs	Bei Vollbildprogrammen pausieren
+Games and videos get the keys while they fill a display. The shortcut that pauses keeps working.	Spiele und Videos bekommen die Tasten, solange sie einen Bildschirm ausfüllen. Das Tastenkürzel zum Pausieren geht weiter.
+Shortcuts are not paused by themselves: {}	Tastenkürzel pausieren nicht von selbst: {}
+Choose the complete path of a folder for a shortcut	Wähle den vollständigen Pfad eines Ordners für das Tastenkürzel
+Copy a part (K)	Teil kopieren (K)
+Mouse pointer and emoji (G)	Mauszeiger und Emoji (G)
+Smart eraser (J)	Smarter Radierer (J)
+Drag over the part to copy, then move it	Ziehe über den Teil, der kopiert werden soll, und verschiebe ihn dann
+Choose one, then click where it goes	Such eins aus und klicke auf die gewünschte Stelle
+Paint over something in the color where you start · use Redact for secrets	Übermalt mit der Farbe an der Startstelle · für Geheimes „Schwärzen“ nehmen
+Standard font	Standardschrift
+Search fonts…	Schriften suchen…
+No font has this name	Keine Schrift heißt so
+Font	Schrift
+Font: {}	Schrift: {}
+Choose the font	Schrift auswählen
+Could not load image: This computer has no colored picture of this emoji	Dieser Computer hat kein farbiges Bild von diesem Emoji
+Drag the edges to adjust · Enter copies · Esc closes	Kanten ziehen zum Anpassen · Enter kopiert · Esc schließt
+Recognized text	Erkannter Text
+It is copied already. Correct it here and copy it again.	Er ist schon kopiert. Hier korrigieren und noch einmal kopieren.
+Copy and close	Kopieren und schließen
+Correct the text	Text korrigieren
+Also opens the copied text in a small window where you can change it.	Öffnet den kopierten Text zusätzlich in einem kleinen Fenster, in dem du ihn ändern kannst.
+Color format	Farbformat
+F changes it while you pick a color.	Beim Auswählen einer Farbe wechselt es mit F.
+More transparent	Durchsichtiger
+Less transparent	Weniger durchsichtig
+Quality	Qualität
+Rectangle	Rechteck
+Circle	Kreis
+Normal	Normal
+High	Hoch
+Small file	Kleine Datei
+Rounded corners	Abgerundete Ecken
+Video format	Videoformat
+Video quality	Videoqualität
+Camera shape	Form der Kamera
+A circle shows the middle of the camera picture.	Ein Kreis zeigt die Mitte des Kamerabilds.
+High keeps more detail and makes larger files. Also used by Trim or convert.	Hoch erhält mehr Einzelheiten und macht die Dateien größer. Gilt auch für „Kürzen oder umwandeln“.
+H.265 makes smaller files, but some programs and websites cannot play it.	H.265 macht kleinere Dateien, aber manche Programme und Webseiten können es nicht abspielen.
+This PC cannot record H.265.	Dieser PC kann kein H.265 aufnehmen.
+Checking what this PC can do…	Es wird geprüft, was dieser PC kann…
+H.265	H.265
+H.264	H.264

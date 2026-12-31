@@ -226,6 +226,30 @@ impl CaptureWorkspace {
         )
     }
 
+    #[cfg(target_os = "windows")]
+    fn render_explorer_menu(&self, cx: &mut Context<Self>) -> gpui::Div {
+        let on = self.explorer_menu == Some("enabled");
+        let note = match self.explorer_menu {
+            Some("conflict") => "Another entry with the same name exists. It was left untouched.",
+            Some("blocked") => "Not possible with the version from the Microsoft Store.",
+            Some(_) => {
+                "Adds “Upload with Shotlet” to the right-click menu of files and folders. Windows 11 shows it under “Show more options”."
+            }
+            None if crate::tools::installed() => "Checking…",
+            None => "Not available in this build.",
+        };
+        let fixed = !matches!(self.explorer_menu, Some("enabled" | "disabled"));
+        row(cx, "Explorer menu", note).child(
+            Switch::new("explorer-menu")
+                .checked(on)
+                .accessibility_label(tr("Explorer menu"))
+                .disabled(fixed || self.explorer_menu_busy)
+                .on_change(cx.listener(|this, on, _, cx| {
+                    this.query_explorer_menu(if *on { "enable" } else { "disable" }, cx)
+                })),
+        )
+    }
+
     fn render_backup(&self, page: Page, cx: &mut Context<Self>) -> gpui::Div {
         row(
             cx,
@@ -761,6 +785,64 @@ impl CaptureWorkspace {
         )
     }
 
+    #[cfg(target_os = "windows")]
+    fn render_camera_shape(&self, cx: &mut Context<Self>) -> gpui::Div {
+        self.preference_choice(
+            "camera-shape",
+            "Camera shape",
+            "A circle shows the middle of the camera picture.",
+            &app_core::CameraShape::ALL,
+            |shape: app_core::CameraShape| shape.label().into(),
+            |preferences| &mut preferences.recording.camera_shape,
+            self.preferences.recording.camera,
+            cx,
+        )
+    }
+
+    #[cfg(target_os = "windows")]
+    fn render_video_quality(&self, cx: &mut Context<Self>) -> gpui::Div {
+        self.preference_choice(
+            "video-quality",
+            "Video quality",
+            "High keeps more detail and makes larger files. Also used by Trim or convert.",
+            &app_core::VideoQuality::ALL,
+            |quality: app_core::VideoQuality| quality.label().into(),
+            |preferences| &mut preferences.recording.quality,
+            true,
+            cx,
+        )
+    }
+
+    #[cfg(target_os = "windows")]
+    fn render_video_format(&self, cx: &mut Context<Self>) -> gpui::Div {
+        use crate::screen_jobs::H265;
+        if self.h265 == H265::Unknown {
+            // After this frame; nothing may change while it is drawn.
+            let owner = cx.entity().downgrade();
+            cx.defer(move |cx| {
+                owner.update(cx, |this, cx| this.ask_for_h265(cx)).ok();
+            });
+        }
+        let (note, usable) = match self.h265 {
+            H265::Known(true) => {
+                ("H.265 makes smaller files, but some programs and websites cannot play it.", true)
+            }
+            H265::Known(false) => ("This PC cannot record H.265.", false),
+            _ => ("Checking what this PC can do…", false),
+        };
+        self.preference_choice(
+            "video-format",
+            "Video format",
+            note,
+            &[false, true],
+            |h265| if h265 { "H.265" } else { "H.264" }.into(),
+            |preferences| &mut preferences.recording.h265,
+            // Settings from another PC can always be changed back.
+            usable || self.preferences.recording.h265,
+            cx,
+        )
+    }
+
     fn render_open_link(&self, cx: &mut Context<Self>) -> gpui::Div {
         self.preference(
             "open-upload-link",
@@ -1066,6 +1148,24 @@ impl CaptureWorkspace {
         )
     }
 
+    fn render_color_format(&self, cx: &mut Context<Self>) -> gpui::Div {
+        use app_core::ColorFormat;
+        let labels = ColorFormat::ALL.map(|format| format.write([255, 128, 0]).into());
+        let chosen = self.preferences.color_format;
+        row(cx, "Color format", "F changes it while you pick a color.").child(choice_menu(
+            cx,
+            ("color-format", 0),
+            "Color format".into(),
+            labels.to_vec(),
+            ColorFormat::ALL.iter().position(|format| *format == chosen).unwrap_or(0),
+            self.settings_saving,
+            |this, index, cx| {
+                let format = ColorFormat::ALL[index % ColorFormat::ALL.len()];
+                this.change_preferences(|preferences| preferences.color_format = format, cx);
+            },
+        ))
+    }
+
     #[cfg(target_os = "windows")]
     fn render_text_language(&self, cx: &mut Context<Self>) -> gpui::Div {
         let found = self.text_languages.clone().unwrap_or_default();
@@ -1268,6 +1368,18 @@ impl CaptureWorkspace {
             .map(|_page| {
                 #[cfg(target_os = "windows")]
                 let _page = _page.child(self.render_extra_shortcuts(disabled, cx));
+                _page
+            })
+            .map(|_page| {
+                #[cfg(target_os = "windows")]
+                let _page = _page.child(self.preference(
+                    "pause-in-fullscreen",
+                    "Pause for full screen programs",
+                    "Games and videos get the keys while they fill a display. The shortcut that pauses keeps working.",
+                    self.preferences.pause_in_fullscreen,
+                    |preferences, on| preferences.pause_in_fullscreen = on,
+                    cx,
+                ));
                 _page
             })
             .child(
@@ -1518,7 +1630,7 @@ fn section_groups(
                 .item(item(
                     owner,
                     &["Space", "Round corners", "Shadow", "Border", "background", "corners", "sepia", "grayscale", "Look"],
-                    |this, _, cx| this.style_controls(cx),
+                    |this, _, cx| this.style_controls(style::StyleOf::Screenshots, cx),
                 )),
             #[cfg(target_os = "windows")]
             group("Copy text from screen")
@@ -1526,7 +1638,26 @@ fn section_groups(
                     owner,
                     &["Text language", "ocr", "recognize"],
                     |this, _, cx| this.render_text_language(cx),
+                ))
+                .item(item(
+                    owner,
+                    &["Correct the text", "ocr", "recognize", "window"],
+                    |this, _, cx| {
+                        this.preference(
+                            "correct-text",
+                            "Correct the text",
+                            "Also opens the copied text in a small window where you can change it.",
+                            this.preferences.correct_text,
+                            |preferences, on| preferences.correct_text = on,
+                            cx,
+                        )
+                    },
                 )),
+            group("Pick a color").item(item(
+                owner,
+                &["Color format", "hex", "rgb", "hsl", "hsv", "cmyk"],
+                |this, _, cx| this.render_color_format(cx),
+            )),
         ],
         #[cfg(target_os = "windows")]
         SettingsSection::Recording => vec![
@@ -1577,6 +1708,22 @@ fn section_groups(
                     owner,
                     &["Length", "duration", "gif"],
                     |this, _, cx| this.render_recording_length(cx),
+                )),
+            group("Quality")
+                .item(item(
+                    owner,
+                    &["Video quality", "bitrate", "size", "small"],
+                    |this, _, cx| this.render_video_quality(cx),
+                ))
+                .item(item(
+                    owner,
+                    &["Video format", "h265", "hevc", "h264", "codec"],
+                    |this, _, cx| this.render_video_format(cx),
+                ))
+                .item(item(
+                    owner,
+                    &["Camera shape", "webcam", "circle", "round"],
+                    |this, _, cx| this.render_camera_shape(cx),
                 )),
         ],
         SettingsSection::Files => vec![
@@ -1651,7 +1798,7 @@ fn section_groups(
                 .description(tr("Click a shortcut and press the new keys. They work while the app is in the background."))
                 .item(item(
                     owner,
-                    &["Shortcuts", "hotkeys", "keyboard", "after capture", "destination"],
+                    &["Shortcuts", "hotkeys", "keyboard", "after capture", "destination", "full screen", "game", "pause"],
                     |this, page, cx| this.render_commands(page, cx),
                 )),
         ],
@@ -1703,6 +1850,13 @@ fn section_groups(
                     owner,
                     &["Remove metadata", "privacy", "exif"],
                     |this, _, cx| this.render_strip_metadata(cx),
+                )),
+            #[cfg(target_os = "windows")]
+            group("Explorer")
+                .item(item(
+                    owner,
+                    &["Explorer menu", "context menu", "right click", "files", "folder"],
+                    |this, _, cx| this.render_explorer_menu(cx),
                 )),
         ],
         SettingsSection::System => vec![

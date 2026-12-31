@@ -7,9 +7,23 @@ pub(super) struct ShortcutTask {
     starting: bool,
 }
 
+#[derive(Default)]
+pub(super) struct SavePlace {
+    pub(super) format: Option<app_core::ImageExportFormat>,
+    pub(super) folder: Option<PathBuf>,
+}
+
 impl ShortcutTask {
     pub(super) fn uploads(&self) -> bool {
         !self.starting && self.shortcut.upload
+    }
+
+    /// Where and how the picture is saved, as far as this shortcut decides it.
+    pub(super) fn place(&self) -> SavePlace {
+        SavePlace {
+            format: self.shortcut.format,
+            folder: (!self.shortcut.folder.is_empty()).then(|| (&self.shortcut.folder).into()),
+        }
     }
 }
 
@@ -117,19 +131,55 @@ impl CaptureWorkspace {
         self.hotkey.as_ref().is_some_and(app_core::CaptureHotkey::paused)
     }
 
-    /// Gives the keys to other programs, such as a game, and takes them back.
+    /// Starts or ends listening for programs that fill a display, as the settings want it.
     #[cfg(target_os = "windows")]
-    pub(super) fn toggle_shortcuts(&mut self, cx: &mut Context<Self>) {
-        if self.settings_loading || self.settings_saving || self.quitting {
+    pub(super) fn update_fullscreen_watch(&mut self, cx: &mut Context<Self>) {
+        if self.hotkey.is_none() || self.preferences.pause_in_fullscreen == self.fullscreen_watch.is_some()
+        {
             return;
         }
-        let Some(hotkey) = &mut self.hotkey else {
+        if self.fullscreen_watch.take().is_some() {
+            self.fullscreen_changed(false, cx);
             return;
+        }
+        match app_core::FullscreenWatch::start() {
+            Ok(watch) => self.fullscreen_watch = Some(watch),
+            Err(error) => self.settings_status = format!("Shortcuts are not paused by themselves: {error:#}"),
+        }
+    }
+
+    #[cfg(target_os = "windows")]
+    pub(super) fn fullscreen_changed(&mut self, fullscreen: bool, cx: &mut Context<Self>) {
+        self.fullscreen_program = fullscreen;
+        self.follow_fullscreen(cx);
+    }
+
+    /// Pauses only what is active, and takes back only what was paused here. A recording or series
+    /// keeps the shortcuts, because the same keys end it.
+    #[cfg(target_os = "windows")]
+    pub(super) fn follow_fullscreen(&mut self, cx: &mut Context<Self>) {
+        let fullscreen =
+            self.fullscreen_program && self.recording.is_none() && self.series.is_none();
+        let paused = self.shortcuts_paused();
+        let ours = std::mem::take(&mut self.paused_for_fullscreen) && paused;
+        if self.quitting || (if fullscreen { paused } else { !ours }) {
+            self.paused_for_fullscreen = ours;
+            return;
+        }
+        if let Err(error) = self.set_shortcuts_paused(fullscreen) {
+            tracing::warn!(%error, "shortcuts did not follow a full screen program");
+        }
+        self.paused_for_fullscreen = fullscreen && self.shortcuts_paused();
+        cx.notify();
+    }
+
+    #[cfg(target_os = "windows")]
+    fn set_shortcuts_paused(&mut self, pause: bool) -> anyhow::Result<()> {
+        let Some(hotkey) = &mut self.hotkey else {
+            return Ok(());
         };
         let extra = &self.preferences.shortcuts;
-        let result = if hotkey.paused() {
-            hotkey.resume(&self.hotkey_bindings, extra)
-        } else {
+        let result = if pause {
             hotkey.pause(|command| match command {
                 app_core::CaptureCommand::Custom(index) => {
                     extra.get(usize::from(index)).is_some_and(|shortcut| {
@@ -138,9 +188,27 @@ impl CaptureWorkspace {
                 }
                 _ => false,
             })
+        } else {
+            hotkey.resume(&self.hotkey_bindings, extra)
         };
-        let paused = hotkey.paused();
         self.hotkey_status = hotkey.status().to_owned();
+        result
+    }
+
+    /// Gives the keys to other programs, such as a game, and takes them back.
+    #[cfg(target_os = "windows")]
+    pub(super) fn toggle_shortcuts(&mut self, cx: &mut Context<Self>) {
+        if self.settings_loading || self.settings_saving || self.quitting {
+            return;
+        }
+        if self.hotkey.is_none() {
+            return;
+        }
+        // From here on the user decides, until another program fills the display.
+        self.paused_for_fullscreen = false;
+        self.fullscreen_program = false;
+        let result = self.set_shortcuts_paused(!self.shortcuts_paused());
+        let paused = self.shortcuts_paused();
         self.settings_status = match result {
             Ok(()) if paused => "Shortcuts are paused".into(),
             Ok(()) => "Shortcuts are active again".into(),
@@ -150,6 +218,19 @@ impl CaptureWorkspace {
             tools::notify("Shotlet", self.settings_status.clone(), cx);
         }
         cx.notify();
+    }
+
+    #[cfg(target_os = "windows")]
+    pub(super) fn shortcut_style(&self) -> Option<app_core::ImageStyle> {
+        self.shortcut_task.as_ref()?.shortcut.style
+    }
+
+    /// Background and effects of the capture that runs; `automatic` says whether they apply.
+    pub(super) fn capture_style(&self) -> app_core::ImageStyle {
+        self.shortcut_task
+            .as_ref()
+            .and_then(|task| task.shortcut.style)
+            .unwrap_or(self.preferences.style)
     }
 
     pub(super) fn starting_shortcut_output(&self) -> Option<CaptureOutputProfile> {
@@ -192,11 +273,9 @@ mod tests {
                 this.output_task_profiles[1] = None;
                 this.shortcut_task = Some(ShortcutTask {
                     shortcut: app_core::CustomShortcut {
-                        keys: String::new(),
-                        action: app_core::ShortcutAction::Region,
                         output: Some(CaptureOutputProfile::CopyOnly),
                         upload: true,
-                        preset: String::new(),
+                        ..app_core::CustomShortcut::new(app_core::ShortcutAction::Region)
                     },
                     starting: true,
                 });
@@ -213,6 +292,116 @@ mod tests {
                 // The next capture without a task forgets the canceled one.
                 this.admit_shortcut_task();
                 assert!(this.shortcut_task.is_none());
+            })
+            .unwrap();
+    }
+
+    #[gpui::test]
+    fn a_shortcut_saves_with_its_own_format_folder_and_effects(cx: &mut gpui::TestAppContext) {
+        let root = std::env::temp_dir().join(format!("shotlet-shortcut-{}", app_core::cuid2(12)));
+        let (general, own) = (root.join("general"), root.join("own/deeper"));
+        std::fs::create_dir_all(&general).unwrap();
+        let handle = ui_tests::open_workspace(cx);
+        let shot = CapturedImage {
+            pixels: Arc::new(image::RgbaImage::from_pixel(100, 60, image::Rgba([9, 9, 9, 255]))),
+            png_path: general.join("a.png"),
+            width: 100,
+            height: 60,
+            desktop_layout: None,
+            display_id: "shortcut-fixture".into(),
+            window_id: None,
+            elapsed_ms: 0,
+            source_format: app_core::PixelFormat::Rgba8UnormSrgb,
+            display_geometry: None,
+        };
+        let region = app_core::PixelRegion { x: 0, y: 0, width: 100, height: 60 };
+        handle
+            .update(cx, |this, _, cx| {
+                this.format_catalog = format_catalog::FormatCatalog::at(root.join("formats.json"));
+                this.filename_template = "Shot".into();
+                this.output_directory = Some(general.clone());
+                this.history_database = Some(root.join("history.sqlite3"));
+                this.shortcut_task = Some(ShortcutTask {
+                    shortcut: app_core::CustomShortcut {
+                        format: Some(app_core::ImageExportFormat::Jpeg),
+                        folder: own.to_str().unwrap().into(),
+                        style: Some(app_core::ImageStyle {
+                            automatic: true,
+                            background: app_core::StyleBackground::Transparent,
+                            ..Default::default()
+                        }),
+                        ..app_core::CustomShortcut::new(app_core::ShortcutAction::Region)
+                    },
+                    starting: false,
+                });
+                this.save_selection(shot.clone(), region, CaptureOutputProfile::SaveOnly, cx);
+            })
+            .unwrap();
+        cx.run_until_parked();
+        let saved = image::open(own.join("Shot.jpg")).unwrap().to_rgb8();
+        assert!(saved.width() > 100, "the frame needs room");
+        assert!(saved.get_pixel(0, 0).0.iter().all(|part| *part > 240), "white, not black");
+
+        // The next one without this shortcut is saved like always.
+        handle
+            .update(cx, |this, _, cx| {
+                assert!(this.shortcut_task.is_none());
+                this.save_selection(shot, region, CaptureOutputProfile::SaveOnly, cx);
+            })
+            .unwrap();
+        cx.run_until_parked();
+        assert_eq!(image::image_dimensions(general.join("Shot.png")).unwrap(), (100, 60));
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[gpui::test]
+    fn a_full_screen_program_pauses_only_what_the_user_left_active(cx: &mut gpui::TestAppContext) {
+        let handle = ui_tests::open_workspace(cx);
+        handle
+            .update(cx, |this, _, cx| {
+                // No keys, so nothing is registered in the system of whoever runs the tests.
+                this.hotkey_bindings = app_core::CaptureHotkeys(std::array::from_fn(|_| String::new()));
+                this.preferences.shortcuts.clear();
+                this.hotkey = Some(app_core::CaptureHotkey::unregistered().unwrap());
+                this.settings_loading = false;
+                this.settings_saving = false;
+
+                this.fullscreen_changed(true, cx);
+                assert!(this.shortcuts_paused());
+                this.fullscreen_changed(false, cx);
+                assert!(!this.shortcuts_paused());
+
+                // Paused by hand stays paused.
+                this.toggle_shortcuts(cx);
+                this.fullscreen_changed(true, cx);
+                this.fullscreen_changed(false, cx);
+                assert!(this.shortcuts_paused());
+                this.toggle_shortcuts(cx);
+
+                // Taken back during the game stays active, and its end changes nothing.
+                this.fullscreen_changed(true, cx);
+                this.toggle_shortcuts(cx);
+                assert!(!this.shortcuts_paused());
+                this.fullscreen_changed(false, cx);
+                assert!(!this.shortcuts_paused());
+
+                // A recording can be ended with its keys; afterwards the game has them again.
+                this.recording = Some(screen_jobs::Recording::for_test());
+                this.fullscreen_changed(true, cx);
+                assert!(!this.shortcuts_paused());
+                this.close_recording_bar(cx);
+                assert!(this.shortcuts_paused());
+                this.fullscreen_changed(false, cx);
+                assert!(!this.shortcuts_paused());
+
+                // Without the setting nothing listens, and a pause of its own ends with it.
+                this.preferences.pause_in_fullscreen = true;
+                this.update_fullscreen_watch(cx);
+                assert!(this.fullscreen_watch.is_some());
+                this.fullscreen_changed(true, cx);
+                this.preferences.pause_in_fullscreen = false;
+                this.update_fullscreen_watch(cx);
+                assert!(this.fullscreen_watch.is_none() && !this.shortcuts_paused());
             })
             .unwrap();
     }

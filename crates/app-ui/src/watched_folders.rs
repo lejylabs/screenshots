@@ -131,6 +131,61 @@ impl CaptureWorkspace {
         .detach();
     }
 
+    /// Takes the files and folders that were chosen in the Explorer.
+    pub(super) fn take_upload_requests(&mut self, cx: &mut Context<Self>) {
+        cx.spawn(async move |this, cx| {
+            let result = cx.background_spawn(async { app_core::take_upload_requests() }).await;
+            this.update(cx, |this, cx| {
+                match result {
+                    Ok(paths) => this.queue_requested_uploads(paths, cx),
+                    Err(error) => {
+                        this.upload_status = format!("Files from the Explorer not taken: {error:#}")
+                    }
+                }
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
+    }
+
+    pub(super) fn queue_requested_uploads(&mut self, paths: Vec<PathBuf>, cx: &mut Context<Self>) {
+        let room = MOST_UPLOADS.saturating_sub(self.requested_uploads.len());
+        if paths.len() > room {
+            self.upload_status = "Too many files at once · Some were not uploaded".into();
+        }
+        self.requested_uploads.extend(paths.into_iter().take(room));
+        self.upload_next_requested(cx);
+    }
+
+    /// One after the other; called again whenever other work has ended.
+    pub(super) fn upload_next_requested(&mut self, cx: &mut Context<Self>) {
+        if self.requested_uploads.is_empty()
+            || self.quitting
+            || self.upload_cancel.is_some()
+            // Right after the start the destination is not known yet.
+            || self.upload_config_loading
+            || self.settings_loading
+        {
+            return;
+        }
+        if self.upload_destination.is_none() {
+            self.requested_uploads.clear();
+            self.upload_status = "Not uploaded · Set up a destination first".into();
+            self.show_control(cx);
+            cx.notify();
+            return;
+        }
+        let Some(path) = self.requested_uploads.front().cloned() else {
+            return;
+        };
+        self.begin_upload(UploadSource::Any(path), cx);
+        // Otherwise something else is running and the file keeps its place.
+        if self.upload_cancel.is_some() {
+            self.requested_uploads.pop_front();
+        }
+    }
+
     /// One after the other; called again whenever other work has ended.
     pub(super) fn upload_next_watched(&mut self, cx: &mut Context<Self>) {
         if self.watched.uploads.is_empty() || self.quitting || self.upload_cancel.is_some() {
@@ -168,7 +223,14 @@ impl CaptureWorkspace {
                 let Some(folder) = paths.into_iter().next() else {
                     return;
                 };
-                let own = this.output_directory.as_ref().is_some_and(|own| folder.starts_with(own));
+                let own = this.output_directory.as_ref().is_some_and(|own| folder.starts_with(own))
+                    || this
+                        .preferences
+                        .shortcuts
+                        .iter()
+                        .any(|shortcut| {
+                            !shortcut.folder.is_empty() && folder.starts_with(&shortcut.folder)
+                        });
                 match folder.to_str() {
                     _ if own => {
                         this.settings_status =
@@ -193,5 +255,112 @@ impl CaptureWorkspace {
             .ok();
         })
         .detach();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ui::test::TestWindowExt as _;
+    use std::{
+        io::{Read as _, Write as _},
+        net::{TcpListener, TcpStream},
+    };
+
+    /// Answers one upload with a link and returns what was sent.
+    fn receive(mut stream: TcpStream, number: usize) -> Vec<u8> {
+        stream.set_read_timeout(Some(std::time::Duration::from_secs(5))).unwrap();
+        let mut sent = Vec::new();
+        while !sent.ends_with(b"\r\n\r\n") {
+            let mut byte = [0];
+            stream.read_exact(&mut byte).unwrap();
+            sent.push(byte[0]);
+        }
+        let headers = String::from_utf8(std::mem::take(&mut sent)).unwrap().to_lowercase();
+        let length = headers.lines().find_map(|line| line.strip_prefix("content-length:"));
+        sent.resize(length.unwrap().trim().parse().unwrap(), 0);
+        stream.read_exact(&mut sent).unwrap();
+        let link = format!("https://example.invalid/{number}");
+        write!(
+            stream,
+            "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{link}",
+            link.len()
+        )
+        .unwrap();
+        sent
+    }
+
+    #[gpui::test]
+    fn files_and_folders_from_the_explorer_are_sent_one_after_the_other(
+        cx: &mut gpui::TestAppContext,
+    ) {
+        let root = std::env::temp_dir().join(format!("shotlet-explorer-{}", app_core::cuid2(12)));
+        let folder = root.join("Notes");
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::write(root.join("one.txt"), "first file").unwrap();
+        std::fs::write(folder.join("inside.txt"), "x").unwrap();
+        let paths = || vec![root.join("one.txt"), folder.clone()];
+        let handle = crate::ui_tests::open_workspace(cx);
+
+        // Without a destination nothing waits for one.
+        handle
+            .update(cx, |this, _, cx| {
+                this.upload_destination = None;
+                this.upload_config_loading = true;
+                this.queue_requested_uploads(paths(), cx);
+                assert_eq!(this.requested_uploads.len(), 2, "the start is not over");
+                this.upload_config_loading = false;
+                this.upload_next_requested(cx);
+                assert!(this.requested_uploads.is_empty() && this.upload_cancel.is_none());
+                assert_eq!(this.upload_status, "Not uploaded · Set up a destination first");
+            })
+            .unwrap();
+
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = listener.local_addr().unwrap();
+        let server = std::thread::spawn(move || {
+            [0, 1].map(|number| receive(listener.accept().unwrap().0, number))
+        });
+        let destination = app_core::UploadDestination::manual(
+            format!("http://{address}/upload"),
+            app_core::UploadMethod::Post,
+            "file".into(),
+            None,
+            true,
+        )
+        .unwrap();
+        handle
+            .update(cx, |this, _, cx| {
+                this.upload_destination = Some(destination);
+                // The clipboard belongs to whoever runs the tests.
+                this.preferences.copy_upload_link = false;
+                this.preferences.sounds = false;
+                this.queue_requested_uploads(paths(), cx);
+                assert_eq!(this.requested_uploads.len(), 1, "the first one is running");
+            })
+            .unwrap();
+        cx.run_until_parked();
+        let sent = server.join().unwrap();
+        let has = |sent: &[u8], part: &[u8]| sent.windows(part.len()).any(|bytes| bytes == part);
+        assert!(has(&sent[0], b"first file"));
+        assert!(has(&sent[1], b"PK\x03\x04") && has(&sent[1], b"inside.txt"));
+        handle
+            .update(cx, |this, _, _| {
+                assert!(this.requested_uploads.is_empty() && this.upload_cancel.is_none());
+                assert_eq!(this.upload_url.as_deref(), Some("https://example.invalid/1"));
+            })
+            .unwrap();
+
+        // The link of the upload as a code.
+        handle
+            .update(cx, |this, _, cx| this.open_qr_dialog(this.upload_url.clone(), cx))
+            .unwrap();
+        cx.run_until_parked();
+        cx.update_window(handle.into(), |_, window, cx| {
+            window.render_frame(cx);
+            assert_eq!(window.find("qr-code-text").value(), Some("https://example.invalid/1"));
+        })
+        .unwrap();
+        std::fs::remove_dir_all(root).unwrap();
     }
 }

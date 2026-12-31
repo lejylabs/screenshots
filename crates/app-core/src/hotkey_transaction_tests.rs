@@ -54,10 +54,7 @@ fn a_pause_frees_the_keys_and_resuming_takes_back_what_is_free() -> Result<()> {
     let chosen = settings(&["Ctrl+Alt+F8", "Ctrl+Alt+F9"]);
     let extra = [crate::CustomShortcut {
         keys: "Ctrl+Alt+F10".into(),
-        action: crate::ShortcutAction::PauseShortcuts,
-        output: None,
-        upload: false,
-        preset: String::new(),
+        ..crate::CustomShortcut::new(crate::ShortcutAction::PauseShortcuts)
     }];
     let mut keys = CaptureHotkey::with_manager(Registrar::default());
     keys.register_all(&chosen, &extra)?;
@@ -156,10 +153,7 @@ fn extra_shortcuts_follow_their_position_and_cannot_repeat_a_fixed_one() -> Resu
         keys.iter()
             .map(|keys| crate::CustomShortcut {
                 keys: (*keys).into(),
-                action: crate::ShortcutAction::ScreenText,
-                output: None,
-                upload: false,
-                preset: String::new(),
+                ..crate::CustomShortcut::new(crate::ShortcutAction::ScreenText)
             })
             .collect()
     };

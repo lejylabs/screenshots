@@ -10,6 +10,8 @@
 - **Trim or convert…** in the menu of a recording keeps a part of it, or turns a video into a GIF and back. The result is a new file; a GIF can be at most 60 seconds long.
 - **Background and effects…** puts a picture on a background with space, round corners, shadow, border and a look such as grayscale. The original stays unchanged.
 - Choose 2 to 16 pictures to **Combine side by side** or **Combine one below the other**. The result is a new file; the originals stay.
+- **Change a copy** in the menu of a picture can **resize** it, **convert** it to another format, **split** it into up to 64 parts or add a **watermark** made of text or a picture. For several chosen pictures, **Change copies** does the same with up to 20 at once, except for splitting. JPEG has no transparency, so transparent areas become white.
+- Choose two pictures and **Compare two images…** to see what is different, marked in red. The result can be copied or saved.
 - **Remove from library** takes a picture out of the list and keeps its file. **Undo** in the message brings it back.
 - **Add** lists existing PNG, JPEG or WebP files without moving them.
 - **Export a copy…** writes a copy to another folder.

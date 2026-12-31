@@ -20,7 +20,7 @@ use gpui_base::{
         SelectAll,
     },
 };
-pub use gpui_base::input::{InputEvent, InputState};
+pub use gpui_base::input::{InputEvent, InputState, TextareaState as TextAreaState};
 use std::rc::Rc;
 
 #[derive(IntoElement)]
@@ -284,5 +284,60 @@ impl RenderOnce for Input {
             }))
             .child(state)
             .children(buttons)
+    }
+}
+
+/// Several lines of text that fill the space they are given.
+#[derive(IntoElement)]
+pub struct TextArea {
+    state: Entity<TextAreaState>,
+    label: SharedString,
+}
+
+impl TextArea {
+    /// `label` is the name for screen readers.
+    pub fn new(state: &Entity<TextAreaState>, label: impl Into<SharedString>) -> Self {
+        Self { state: state.clone(), label: label.into() }
+    }
+}
+
+impl RenderOnce for TextArea {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let theme = cx.theme();
+        let style = InputEditorStyle {
+            foreground: theme.foreground,
+            muted_foreground: theme.muted_foreground,
+            background: theme.background,
+            border: theme.border,
+            selection: theme.selection,
+            caret: theme.caret,
+            ..Default::default()
+        };
+        let (fill, radius, ring, border) =
+            (theme.input_background, theme.radius, theme.ring, theme.input);
+        let foreground = theme.foreground;
+        self.state.update(cx, |state, _| {
+            state.set_editor_style(style);
+            state.on_context_menu(Rc::new(|_, can, position, window, cx| {
+                native_menu::show(edit_menu(can), position, window, cx);
+            }));
+            state.set_accessibility(
+                InputAccessibility::new(Some(Role::MultilineTextInput)).with_label(Some(self.label)),
+            );
+        });
+        let focused = self.state.focus_handle(cx).is_focused(window);
+        div()
+            .size_full()
+            .overflow_hidden()
+            .line_height(text::LINE)
+            .text_size(text::SM)
+            .text_color(foreground)
+            .px(space::X2)
+            .py(space::X1)
+            .bg(fill)
+            .rounded(radius)
+            .border_1()
+            .border_color(if focused { ring } else { border })
+            .child(self.state)
     }
 }

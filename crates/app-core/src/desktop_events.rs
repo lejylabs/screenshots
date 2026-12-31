@@ -8,6 +8,10 @@ use tokio::sync::mpsc;
 
 pub enum DesktopEvent {
     Reopen,
+    /// The Explorer menu has left files to upload.
+    Uploads,
+    /// Whether a program fills a whole display from now on.
+    Fullscreen(bool),
     /// One left click on the tray icon; a second one can still make it a double-click.
     TrayClick,
     TrayDoubleClick,
@@ -19,10 +23,14 @@ pub fn request_reopen() {
     deliver(DesktopEvent::Reopen);
 }
 
+pub fn request_uploads() {
+    deliver(DesktopEvent::Uploads);
+}
+
 static SENDER: OnceLock<Mutex<Option<mpsc::Sender<DesktopEvent>>>> = OnceLock::new();
 static INSTALL: Once = Once::new();
 
-fn deliver(event: DesktopEvent) {
+pub(crate) fn deliver(event: DesktopEvent) {
     if let Some(sender) = SENDER
         .get()
         .and_then(|slot| slot.lock().ok())

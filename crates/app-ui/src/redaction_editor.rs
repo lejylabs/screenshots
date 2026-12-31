@@ -13,6 +13,9 @@ use gpui::{
 use gpui_base::TestSupportExt as _;
 use std::sync::Arc;
 
+mod stickers;
+#[cfg(all(test, target_os = "windows"))]
+pub(crate) use stickers::EMOJI;
 mod toolbar;
 
 const FOOTER_HEIGHT: f32 = 44.0;
@@ -77,7 +80,8 @@ fn pen_path(
         gpui::PathStyle::Stroke(gpui::StrokeOptions {
             line_width: f32::from(pen.width) * scale,
             miter_limit: 1.0,
-            ..Default::default()
+            line_cap: if pen.round() { gpui::LineCap::Round } else { gpui::LineCap::Butt },
+            line_join: if pen.round() { gpui::LineJoin::Round } else { gpui::LineJoin::Miter },
         }),
     );
     builder.move_to(map(first));
@@ -335,12 +339,15 @@ impl EditState {
             _ => None,
         }
     }
+    /// A copied part has neither color nor steps of enlargement.
+    fn lens_with_frame(&self, index: usize) -> Option<&LensAnnotation> {
+        self.lenses.get(index).filter(|lens| !lens.is_copy())
+    }
     fn lens_zoom(&self, selected: Selected) -> Option<u32> {
         let Selected::Lens(i) = selected else {
             return None;
         };
-        self.lenses
-            .get(i)
+        self.lens_with_frame(i)
             .map(|lens| (lens.area.width as f32 / lens.source.width as f32).round() as u32)
     }
     fn filled(&self, selected: Selected) -> Option<bool> {
@@ -395,7 +402,7 @@ impl EditState {
             Selected::Frame(i) => self.frames.get(i).map(|mark| mark.width),
             Selected::Ellipse(i) => self.ellipses.get(i).map(|mark| mark.width),
             Selected::Arrow(i) => self.arrows.get(i).map(|mark| mark.width),
-            Selected::Lens(i) => self.lenses.get(i).map(|mark| mark.width),
+            Selected::Lens(i) => self.lens_with_frame(i).map(|mark| mark.width),
             _ => None,
         }
     }
@@ -446,7 +453,7 @@ impl EditState {
             Selected::Frame(i) => self.frames.get(i).map(|mark| mark.color),
             Selected::Arrow(i) => self.arrows.get(i).map(|mark| mark.color),
             Selected::Ellipse(i) => self.ellipses.get(i).map(|mark| mark.color),
-            Selected::Lens(i) => self.lenses.get(i).map(|mark| mark.color),
+            Selected::Lens(i) => self.lens_with_frame(i).map(|mark| mark.color),
             Selected::Picture(_)
             | Selected::Cut(_)
             | Selected::Redaction(_)
@@ -952,7 +959,8 @@ impl RectEdits {
         }
     }
     fn set_stroke_width(&mut self, selected: Selected, width: u8) {
-        if !(1..=12).contains(&width)
+        let most = if matches!(selected, Selected::Pen(_)) { app_core::MAX_PEN_WIDTH } else { 12 };
+        if !(1..=most).contains(&width)
             || self
                 .stroke_width(selected)
                 .is_none_or(|previous| previous == width)
@@ -1273,10 +1281,13 @@ enum Tool {
     Lens,
     Picture,
     Cut,
+    Copy,
+    Sticker,
+    Eraser,
 }
 
 // Each group shares a purpose; keep the order identical in both editors.
-const TOOLBAR_TOOLS: [(Tool, &str, &str, bool); 18] = [
+const TOOLBAR_TOOLS: [(Tool, &str, &str, bool); 21] = [
     (Tool::Select, "tool-select", "Select (V)", false),
     (Tool::Crop, "tool-crop", "Crop (C)", false),
     (Tool::Cut, "tool-cut", "Cut out a strip (O)", false),
@@ -1291,17 +1302,21 @@ const TOOLBAR_TOOLS: [(Tool, &str, &str, bool); 18] = [
     (Tool::Highlight, "tool-highlight", "Highlight (H)", false),
     (Tool::Spotlight, "tool-spotlight", "Spotlight (S)", false),
     (Tool::Lens, "tool-lens", "Magnify (M)", false),
+    (Tool::Copy, "tool-copy", "Copy a part (K)", false),
     (Tool::Picture, "tool-picture", "Insert image (I)", false),
+    (Tool::Sticker, "tool-sticker", "Mouse pointer and emoji (G)", false),
     (Tool::Redact, "tool-redact", "Redact (X)", true),
     (Tool::Pixelate, "tool-pixelate", "Pixelate (P)", false),
     (Tool::Blur, "tool-blur", "Blur (B)", false),
+    (Tool::Eraser, "tool-eraser", "Smart eraser (J)", false),
 ];
 
 /// Tools of one kind share a place in the toolbar; the row below offers the others.
-const FAMILIES: [&[Tool]; 3] = [
+const FAMILIES: [&[Tool]; 4] = [
     &[Tool::Frame, Tool::Ellipse],
     &[Tool::Arrow, Tool::Line],
-    &[Tool::Redact, Tool::Pixelate, Tool::Blur],
+    &[Tool::Lens, Tool::Copy],
+    &[Tool::Redact, Tool::Pixelate, Tool::Blur, Tool::Eraser],
 ];
 
 fn family(tool: Tool) -> Option<usize> {
@@ -1318,6 +1333,10 @@ fn tool_icon(cx: &App, tool: Tool) -> crate::ui::Icon {
 }
 
 impl Tool {
+    /// Drawn point by point instead of from one corner to the other.
+    fn freehand(self) -> bool {
+        matches!(self, Self::Pen | Self::Eraser)
+    }
     fn shortcut(key: &str) -> Option<Self> {
         match key {
             "l" => Some(Self::Line),
@@ -1338,6 +1357,9 @@ impl Tool {
             "m" => Some(Self::Lens),
             "i" => Some(Self::Picture),
             "o" => Some(Self::Cut),
+            "k" => Some(Self::Copy),
+            "g" => Some(Self::Sticker),
+            "j" => Some(Self::Eraser),
             _ => None,
         }
     }
@@ -1376,7 +1398,7 @@ pub(super) struct OverlaySession {
 
 /// Tool choice that follows the pointer to another display.
 pub(super) struct ToolState {
-    family_tools: [Tool; 3],
+    family_tools: [Tool; FAMILIES.len()],
     instant: bool,
     toolbar_bottom: bool,
     tool: Tool,
@@ -1386,6 +1408,9 @@ pub(super) struct ToolState {
     spotlight_opacity: u8,
     stroke_width: u8,
     shape_filled: bool,
+    eraser_width: u8,
+    sticker: usize,
+    text_font: Option<gpui::SharedString>,
     text_size: u32,
     text_bold: bool,
     text_italic: bool,
@@ -1428,9 +1453,10 @@ pub(super) struct RedactionEditor {
     layout: Option<[f32; 2]>,
     tool: Tool,
     /// The one of each family that was used last.
-    family_tools: [Tool; 3],
+    family_tools: [Tool; FAMILIES.len()],
     /// Open below the toolbar while a color is mixed.
     color_picker: Option<(gpui::Entity<crate::workspace::ColorPicker>, gpui::Subscription)>,
+    font_picker: Option<stickers::FontPicker>,
     selected: Option<Selected>,
     resize_handle: Option<ResizeHandle>,
     frame_color: u32,
@@ -1451,6 +1477,8 @@ pub(super) struct RedactionEditor {
     pending_effect: Option<Tool>,
     text_draft: Option<TextDraft>,
     text_assets: Vec<Arc<TextAsset>>,
+    /// `None` is the usual font of the system.
+    text_font: Option<gpui::SharedString>,
     text_size: u32,
     text_bold: bool,
     text_italic: bool,
@@ -1461,6 +1489,9 @@ pub(super) struct RedactionEditor {
     text_job: u64,
     text_cancel: Option<Arc<std::sync::atomic::AtomicBool>>,
     lens_zoom: u32,
+    eraser_width: u8,
+    /// 0 is the mouse pointer, then the emoji in their order.
+    sticker: usize,
     picture_loading: bool,
     picture_assets: Vec<Arc<PictureAsset>>,
     pen_trace: Vec<[u32; 2]>,
@@ -1743,6 +1774,7 @@ impl RedactionEditor {
             self.edits.undo();
         }
         self.color_picker = None;
+        self.font_picker = None;
         self.selected = None;
         self.drag = None;
         self.sync_orientation(window, cx);
@@ -1932,6 +1964,7 @@ impl RedactionEditor {
             self.family_tools[family] = tool;
         }
         self.color_picker = None;
+        self.font_picker = None;
         self.offered = None;
         self.pen_trace.clear();
         self.pen_limit_hit = false;
@@ -1994,6 +2027,19 @@ impl RedactionEditor {
         self.sample_pen(pen_point(position, scale, image), true);
         cx.notify();
     }
+    /// The eraser paints with the color of the image where it was put down.
+    fn freehand_stroke(&self) -> Option<app_core::PenAnnotation> {
+        let (color, width) = if self.tool == Tool::Eraser {
+            let [x, y] = *self.pen_trace.first()?;
+            let [red, green, blue, _] = self.source.pixels.get_pixel_checked(x, y)?.0;
+            (u32::from_be_bytes([0, red, green, blue]), self.eraser_width)
+        } else {
+            (self.frame_color, self.stroke_width)
+        };
+        let mut pen = app_core::PenAnnotation::from_trace(&self.pen_trace, color)?;
+        pen.width = width;
+        Some(pen)
+    }
     fn finish_pen(
         &mut self,
         position: [f32; 2],
@@ -2001,15 +2047,12 @@ impl RedactionEditor {
         image: [u32; 2],
         cx: &mut Context<Self>,
     ) {
-        if self.tool != Tool::Pen || self.drag.is_none() {
+        if !self.tool.freehand() || self.drag.is_none() {
             return;
         }
         self.sample_pen(pen_point(position, scale, image), true);
         self.drag = None;
-        if let Some(mut pen) =
-            app_core::PenAnnotation::from_trace(&self.pen_trace, self.frame_color)
-        {
-            pen.width = self.stroke_width;
+        if let Some(pen) = self.freehand_stroke() {
             let index = self.edits.pens.len();
             if self.edits.add_pen(pen) {
                 self.selected = Some(Selected::Pen(index));
@@ -2057,6 +2100,7 @@ impl RedactionEditor {
         let content = editing
             .and_then(|index| self.edits.texts.get(index))
             .map(|text| {
+                self.text_font = text.asset.font.clone();
                 self.text_size = text.asset.font_size;
                 self.text_bold = text.asset.bold;
                 self.text_italic = text.asset.italic;
@@ -2076,6 +2120,8 @@ impl RedactionEditor {
             input,
         });
         self.drag = None;
+        self.color_picker = None;
+        self.font_picker = None;
         self.text_error = None;
         self.tool = if tip.is_some() { Tool::Balloon } else { Tool::Text };
         cx.notify();
@@ -2154,7 +2200,14 @@ impl RedactionEditor {
                 color: fill,
             }
         });
-        let (bold, italic) = (self.text_bold, self.text_italic);
+        let style = crate::caption::TextStyle {
+            font: self.text_font.clone(),
+            size: font_size,
+            color,
+            bold: self.text_bold,
+            italic: self.text_italic,
+        };
+        self.font_picker = None;
         let cancelled = self.effects_cancel.clone();
         let text_cancel = Arc::new(std::sync::atomic::AtomicBool::new(false));
         self.text_cancel = Some(text_cancel.clone());
@@ -2170,7 +2223,7 @@ impl RedactionEditor {
         self.text_error = None;
         cx.notify();
         cx.spawn_in(window,async move|this,cx|{
-            let result=cx.background_spawn(async move{crate::caption::rasterize(fonts.as_ref(),text,font_size,color,bold,italic,||cancelled.load(std::sync::atomic::Ordering::Relaxed)||text_cancel.load(std::sync::atomic::Ordering::Relaxed))}).await;
+            let result=cx.background_spawn(async move{crate::caption::rasterize(fonts.as_ref(),text,style,||cancelled.load(std::sync::atomic::Ordering::Relaxed)||text_cancel.load(std::sync::atomic::Ordering::Relaxed))}).await;
             this.update_in(cx,|this,window,cx|{
                 this.text_loading=false;
                 this.text_cancel=None;
@@ -2762,12 +2815,18 @@ impl RedactionEditor {
                     .await
                 }
             };
-            this.update(cx, |this, cx| this.place_picture(result, cx)).ok();
+            this.update(cx, |this, cx| this.place_picture(result, None, cx)).ok();
         })
         .detach();
         cx.notify();
     }
-    fn place_picture(&mut self, result: Result<PictureAsset, String>, cx: &mut Context<Self>) {
+    /// Without an `area` it is shown in the middle, small enough to see what is around it.
+    fn place_picture(
+        &mut self,
+        result: Result<PictureAsset, String>,
+        area: Option<PixelRegion>,
+        cx: &mut Context<Self>,
+    ) {
         self.picture_loading = false;
         cx.notify();
         if self.effects_cancel.load(std::sync::atomic::Ordering::Relaxed) {
@@ -2807,7 +2866,7 @@ impl RedactionEditor {
             .min(around.height as f32 * 0.6 / height as f32)
             .min(1.0);
         let asset = Arc::new(asset);
-        let area = LensAnnotation::placed(natural, around, zoom, image);
+        let area = area.unwrap_or_else(|| LensAnnotation::placed(natural, around, zoom, image));
         match self.edits.add_picture(Picture { area, asset: asset.clone() }) {
             Some(selected) => {
                 self.picture_assets.push(asset);
@@ -2957,6 +3016,7 @@ impl RedactionEditor {
             && let Some(selected) = self.selected.take()
         {
             self.color_picker = None;
+            self.font_picker = None;
             self.edits.delete_selected(selected);
             self.drag = None;
             cx.notify();
@@ -3110,7 +3170,7 @@ impl RedactionEditor {
     pub(super) fn insert_for_test(&mut self, pixels: image::RgbaImage, cx: &mut Context<Self>) {
         let image = [self.source.width, self.source.height];
         let picture = prepare_picture(Arc::new(pixels), image, || false);
-        self.place_picture(picture, cx);
+        self.place_picture(picture, None, cx);
     }
 
     #[cfg(all(test, target_os = "windows"))]
@@ -3145,6 +3205,7 @@ impl RedactionEditor {
     pub(super) fn hand_over(&mut self, window: &Window, cx: &mut Context<Self>) -> ToolState {
         let instant = self.session().is_some_and(|session| session.instant);
         self.color_picker = None;
+        self.font_picker = None;
         self.set_lead(false, window, cx);
         ToolState {
             instant,
@@ -3157,6 +3218,9 @@ impl RedactionEditor {
             spotlight_opacity: self.spotlight_opacity,
             stroke_width: self.stroke_width,
             shape_filled: self.shape_filled,
+            eraser_width: self.eraser_width,
+            sticker: self.sticker,
+            text_font: self.text_font.clone(),
             text_size: self.text_size,
             text_bold: self.text_bold,
             text_italic: self.text_italic,
@@ -3182,6 +3246,9 @@ impl RedactionEditor {
         self.spotlight_opacity = tools.spotlight_opacity;
         self.stroke_width = tools.stroke_width;
         self.shape_filled = tools.shape_filled;
+        self.eraser_width = tools.eraser_width;
+        self.sticker = tools.sticker;
+        self.text_font = tools.text_font;
         self.text_size = tools.text_size;
         self.text_bold = tools.text_bold;
         self.text_italic = tools.text_italic;
@@ -3280,6 +3347,7 @@ impl RedactionEditor {
             },
             family_tools: FAMILIES.map(|family| family[0]),
             color_picker: None,
+            font_picker: None,
             frame_color: 0xef4444,
             highlight_opacity: 85,
             spotlight_color: 0,
@@ -3300,6 +3368,7 @@ impl RedactionEditor {
             pending_effect: None,
             text_draft: None,
             text_assets: Vec::new(),
+            text_font: stickers::last_font(cx),
             text_size: 24,
             text_bold: false,
             text_italic: false,
@@ -3309,6 +3378,8 @@ impl RedactionEditor {
             text_job: 0,
             text_cancel: None,
             lens_zoom: 2,
+            eraser_width: 32,
+            sticker: 0,
             picture_loading: false,
             picture_assets: Vec::new(),
             pen_trace: Vec::new(),
@@ -3819,7 +3890,7 @@ impl Render for RedactionEditor {
                 [dimensions.0, dimensions.1],
             );
         }
-        let selected_bounds = if self.tool == Tool::Select {
+        let mut selected_bounds = if self.tool == Tool::Select {
             self.selected
                 .and_then(|selected| displayed.bounds(selected))
         } else {
@@ -3855,11 +3926,8 @@ impl Render for RedactionEditor {
         if let Some(start) = self.drag {
             if self.tool == Tool::Select {
                 // Transforms are previewed in metadata above and committed on release.
-            } else if self.tool == Tool::Pen {
-                if let Some(mut pen) =
-                    app_core::PenAnnotation::from_trace(&self.pen_trace, self.frame_color)
-                {
-                    pen.width = self.stroke_width;
+            } else if self.tool.freehand() {
+                if let Some(pen) = self.freehand_stroke() {
                     paint_order.push(Selected::Pen(pen_preview.len()));
                     pen_preview.push(pen);
                 }
@@ -3918,6 +3986,10 @@ impl Render for RedactionEditor {
                     }
                 } else if self.tool == Tool::Cut {
                     cut_preview.push(Cut::dragged(region, [dimensions.0, dimensions.1]));
+                } else if self.tool == Tool::Copy {
+                    paint_order.push(Selected::Lens(lens_preview.len()));
+                    lens_preview.push(LensAnnotation::copy(region, [dimensions.0, dimensions.1]));
+                    selected_bounds = Some(region);
                 } else if self.tool == Tool::Lens {
                     paint_order.push(Selected::Lens(lens_preview.len()));
                     lens_preview.push(self.lens(region));
@@ -3984,11 +4056,7 @@ impl Render for RedactionEditor {
         let cursor = match (self.tool, self.crop_grip.or(self.hovered_grip)) {
             (Tool::Select, _) => gpui::CursorStyle::Arrow,
             (Tool::Text, _) => gpui::CursorStyle::IBeam,
-            (Tool::Crop, Some([0, 0])) => gpui::CursorStyle::OpenHand,
-            (Tool::Crop, Some([0, _])) => gpui::CursorStyle::ResizeUpDown,
-            (Tool::Crop, Some([_, 0])) => gpui::CursorStyle::ResizeLeftRight,
-            (Tool::Crop, Some([x, y])) if x == y => gpui::CursorStyle::ResizeUpLeftDownRight,
-            (Tool::Crop, Some(_)) => gpui::CursorStyle::ResizeUpRightDownLeft,
+            (Tool::Crop, Some(grip)) => crate::selection::grip_cursor(grip),
             _ => gpui::CursorStyle::Crosshair,
         };
         let underlay = Underlay {
@@ -4015,7 +4083,7 @@ impl Render for RedactionEditor {
             .key_context("RedactionEditor")
             .when(!in_overlay, |view| view.child(editor_title_bar(self.origin, cx)))
             .on_key_down(cx.listener(move |this, event: &gpui::KeyDownEvent, window, cx| {
-                if this.text_draft.is_some() || this.text_loading {return;}
+                if this.text_draft.is_some() || this.text_loading || this.font_picker.is_some() {return;}
                 let modifiers = event.keystroke.modifiers;
                 let output = match event.keystroke.key.as_str() {
                     "c" if modifiers == gpui::Modifiers::secondary_key(cx) => Some(OutputMode::CopyOnly),
@@ -4074,11 +4142,11 @@ impl Render for RedactionEditor {
             .on_key_up(cx.listener(|this, event: &gpui::KeyUpEvent, _, _| {
                 if event.keystroke.key == "space" { this.carrying = false; }
             }))
-            .on_action(cx.listener(|this, _: &CloseOverlay, window, cx| {if this.color_picker.take().is_some(){window.focus(&this.focus,cx);cx.notify();}else if this.text_draft.is_some(){this.cancel_text(window,cx);}else if this.tool==Tool::Pen && this.drag.is_some(){this.cancel_pen(cx);}else{this.cancel(cx);}}))
+            .on_action(cx.listener(|this, _: &CloseOverlay, window, cx| {if this.close_font_picker(window,cx){}else if this.color_picker.take().is_some(){window.focus(&this.focus,cx);cx.notify();}else if this.text_draft.is_some(){this.cancel_text(window,cx);}else if this.tool.freehand() && this.drag.is_some(){this.cancel_pen(cx);}else{this.cancel(cx);}}))
             .on_action(cx.listener(|this, _: &DeleteAnnotation, _, cx| this.delete_selection(cx)))
             .on_action(cx.listener(|this, _: &DuplicateAnnotation, _, cx| this.duplicate_selection(cx)))
             .on_modifiers_changed(cx.listener(|this, _, _, cx| {
-                if this.drag.is_some() && !matches!(this.tool, Tool::Select | Tool::Pen) {
+                if this.drag.is_some() && this.tool != Tool::Select && !this.tool.freehand() {
                     cx.notify();
                 }
             }))
@@ -4103,7 +4171,7 @@ impl Render for RedactionEditor {
                     this.end = [f32::from(event.position.x)-origin[0],f32::from(event.position.y)-origin[1]];
                     cx.notify();
                 }
-                if this.tool==Tool::Pen && this.drag.is_some() && event.dragging(){
+                if this.tool.freehand() && this.drag.is_some() && event.dragging(){
                     let position=[f32::from(event.position.x)-origin[0],f32::from(event.position.y)-origin[1]];
                     if this.sample_pen(pen_point(position,scale,[dimensions.0,dimensions.1]),false){cx.notify();}
                 }
@@ -4147,6 +4215,9 @@ impl Render for RedactionEditor {
                             .occlude().child(
                             div().w_full().child(picker.clone()),
                         )
+                    }))
+                    .children(self.render_font_picker(cx).map(|picker| {
+                        picker.when(!in_overlay, |view| view.mt_2()).occlude()
                     }))
                     .children(self.notice().map(|notice| {
                         crate::selection::chip(cx)
@@ -4265,8 +4336,13 @@ impl Render for RedactionEditor {
                                 gpui::MouseButton::Left,
                                 cx.listener(move |this, event: &gpui::MouseDownEvent, window, cx| {
                                     if this.text_draft.is_some() || this.text_loading {return;}
-                                    if this.tool==Tool::Pen {this.begin_pen([f32::from(event.position.x)-origin[0],f32::from(event.position.y)-origin[1]],scale,[dimensions.0,dimensions.1],cx);return;}
+                                    if this.tool.freehand() {this.begin_pen([f32::from(event.position.x)-origin[0],f32::from(event.position.y)-origin[1]],scale,[dimensions.0,dimensions.1],cx);return;}
                                     if this.tool==Tool::Line {this.pen_limit_hit=false;}
+                                    if this.tool == Tool::Sticker {
+                                        let at = [f32::from(event.position.x) - origin[0], f32::from(event.position.y) - origin[1]];
+                                        this.place_sticker(pen_point(at, scale, [dimensions.0, dimensions.1]), cx);
+                                        return;
+                                    }
                                     if this.tool==Tool::Number {let position=[((f32::from(event.position.x)-origin[0])/scale).floor().max(0.0) as u32,((f32::from(event.position.y)-origin[1])/scale).floor().max(0.0) as u32];this.begin_number(position,window,cx);return;}
                                     if this.tool==Tool::Text {let position=[((f32::from(event.position.x)-origin[0])/scale).floor().max(0.0) as u32,((f32::from(event.position.y)-origin[1])/scale).floor().max(0.0) as u32];this.begin_text(position,None,None,window,cx);
                                         // The click must not move focus from the new entry back to the image.
@@ -4307,6 +4383,7 @@ impl Render for RedactionEditor {
                                         this.carrying = false;
                                         this.drag = Some(position);
                                         this.color_picker = None;
+                                        this.font_picker = None;
                                         this.press = crate::selection::Press::new();
                                         this.end = position;
                                         cx.notify();
@@ -4315,7 +4392,7 @@ impl Render for RedactionEditor {
                             )
                             .on_mouse_move(cx.listener(
                                 move |this, event: &gpui::MouseMoveEvent, _, cx| {
-                                    if this.tool != Tool::Select && this.tool!=Tool::Pen && this.drag.is_some() {
+                                    if this.tool != Tool::Select && !this.tool.freehand() && this.drag.is_some() {
                                         if event.dragging() {
                                             let end = [
                                                 f32::from(event.position.x) - origin[0],
@@ -4336,7 +4413,7 @@ impl Render for RedactionEditor {
                             .on_mouse_up(
                                 gpui::MouseButton::Left,
                                 cx.listener(move |this, event: &gpui::MouseUpEvent, window, cx| {
-                                    if this.tool == Tool::Select || this.tool==Tool::Pen { return; }
+                                    if this.tool == Tool::Select || this.tool.freehand() { return; }
                                     if let Some(start) = this.drag.take() {
                                         let end = [
                                             f32::from(event.position.x) - origin[0],
@@ -4373,6 +4450,12 @@ impl Render for RedactionEditor {
                                                 if this.blur.is_some() { this.edits.add_blur(region); }
                                             } else if this.tool == Tool::Cut {
                                                 this.edits.add_cut(Cut::dragged(region, [dimensions.0, dimensions.1]));
+                                            } else if this.tool == Tool::Copy {
+                                                let copy = Selected::Lens(this.edits.lenses.len());
+                                                this.edits.add_lens(LensAnnotation::copy(region, [dimensions.0, dimensions.1]));
+                                                // It is moved to its place next.
+                                                this.select_tool(Tool::Select, cx);
+                                                this.selected = Some(copy);
                                             } else if this.tool == Tool::Lens {
                                                 this.edits.add_lens(this.lens(region));
                                             } else if this.tool == Tool::Frame {
@@ -5407,6 +5490,7 @@ mod tests {
             balloon: None,
             area,
             asset: Arc::new(TextAsset {
+                font: None,
                 bold: true,
                 italic: true,
                 text: regular.asset.text.clone(),
@@ -5442,6 +5526,147 @@ mod tests {
         ));
         assert_eq!(edits.texts[index].asset.bytes(), regular.asset.bytes());
     }
+    /// All of it on a frozen display, which has the same tools as the window.
+    #[gpui::test]
+    fn copy_eraser_sticker_and_font_work_on_a_frozen_display(cx: &mut gpui::TestAppContext) {
+        use crate::ui::test::TestWindowExt as _;
+        use crate::window::OpenKitWindow as _;
+        use gpui::{MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, PlatformInput};
+        let mut source = orientation_fixture(400, 300);
+        let plain = image::RgbaImage::from_fn(400, 300, |x, _| {
+            image::Rgba(if x < 200 { [10, 20, 30, 255] } else { [200, 210, 220, 255] })
+        });
+        source.pixels = Arc::new(plain);
+        let handle = cx.update(|cx| {
+            crate::ui::init(cx);
+            cx.bind_keys([KeyBinding::new("escape", CloseOverlay, None)]);
+            super::bind_keys(cx);
+            let origin = EditorOrigin::Overlay(OverlaySession {
+                generation: (0, 0),
+                profile: CaptureOutputProfile::default(),
+                instant: false,
+                lead: true,
+            });
+            cx.open_kit_window(crate::window::app_window_options("Edit a copy"), |window, cx| {
+                let owner = cx.new(|cx| CaptureWorkspace::isolated_ui(window, cx)).downgrade();
+                let image = crate::render_frame(&source);
+                cx.new(|cx| RedactionEditor::new(source.clone(), image, owner, origin, false, window, cx))
+            })
+            .unwrap()
+        });
+        let drag = |cx: &mut gpui::TestAppContext, tool: Tool, points: [[f32; 2]; 2]| {
+            handle.update(cx, |this, _, cx| this.select_tool(tool, cx)).unwrap();
+            cx.update_window(handle.into(), |_, window, cx| {
+                window.render_frame(cx);
+                let viewport = window.viewport_size();
+                let [width, height] = [viewport.width, viewport.height].map(f32::from);
+                let scale = (width / 400.).min(height / 300.);
+                let [from, to] = points.map(|[x, y]| {
+                    let left = (width - 400. * scale) / 2.;
+                    let top = (height - 300. * scale) / 2.;
+                    gpui::point(px(left + x * scale), px(top + y * scale))
+                });
+                let button = MouseButton::Left;
+                for event in [
+                    PlatformInput::MouseDown(MouseDownEvent {
+                        button,
+                        position: from,
+                        click_count: 1,
+                        ..Default::default()
+                    }),
+                    PlatformInput::MouseMove(MouseMoveEvent {
+                        position: to,
+                        pressed_button: Some(button),
+                        ..Default::default()
+                    }),
+                    PlatformInput::MouseUp(MouseUpEvent {
+                        button,
+                        position: to,
+                        click_count: 1,
+                        ..Default::default()
+                    }),
+                ] {
+                    window.dispatch_event(event, cx);
+                    window.render_frame(cx);
+                }
+            })
+            .unwrap();
+            cx.run_until_parked();
+        };
+
+        drag(cx, Tool::Copy, [[20.5, 150.5], [60.5, 190.5]]);
+        handle
+            .update(cx, |this, _, _| {
+                assert_eq!((this.tool, this.selected), (Tool::Select, Some(Selected::Lens(0))));
+                let copy = this.edits.lenses[0];
+                assert!(copy.is_copy() && copy.area.x >= copy.source.x + copy.source.width);
+                let mark = Selected::Lens(0);
+                assert_eq!(this.edits.color(mark), None);
+                assert_eq!(this.edits.stroke_width(mark), None);
+                assert_eq!(this.edits.lens_zoom(mark), None);
+            })
+            .unwrap();
+
+        // The color comes from where the stroke begins, not from where it ends.
+        drag(cx, Tool::Eraser, [[150., 200.], [250., 200.]]);
+        cx.update_window(handle.into(), |_, window, cx| {
+            window.click("eraser-width-64", cx);
+            window.render_frame(cx);
+        })
+        .unwrap();
+        drag(cx, Tool::Eraser, [[250., 220.], [150., 220.]]);
+        handle
+            .update(cx, |this, _, _| {
+                let strokes: Vec<_> = this.edits.pens.iter().map(|pen| (pen.color, pen.width)).collect();
+                assert_eq!(strokes, [(0x0a141e, 32), (0xc8d2dc, 64)]);
+            })
+            .unwrap();
+
+        drag(cx, Tool::Sticker, [[100.5, 160.5], [100.5, 160.5]]);
+        handle
+            .update(cx, |this, _, _| {
+                assert_eq!(this.selected, Some(Selected::Picture(0)));
+                let area = this.edits.pictures[0].area;
+                assert_eq!([area.x, area.y, area.height], [98, 158, 32]);
+                this.edits.undo();
+                assert!(this.edits.pictures.is_empty());
+            })
+            .unwrap();
+
+        // Typing in the font list chooses no tool, and Escape closes only the list.
+        handle
+            .update(cx, |this, window, cx| {
+                let platform = gpui_platform::current_platform(false);
+                cx.set_global(CaptionFonts(platform.text_system()));
+                this.select_tool(Tool::Text, cx);
+                this.toggle_font_picker(window, cx);
+            })
+            .unwrap();
+        cx.run_until_parked();
+        cx.update_window(handle.into(), |_, window, cx| window.render_frame(cx)).unwrap();
+        cx.simulate_keystrokes(handle.into(), "escape");
+        handle
+            .update(cx, |this, window, cx| {
+                assert!(this.font_picker.is_none());
+                assert_eq!((this.tool, this.edits.pens.len()), (Tool::Text, 2));
+                this.toggle_font_picker(window, cx);
+            })
+            .unwrap();
+        cx.run_until_parked();
+        cx.update_window(handle.into(), |_, window, cx| window.render_frame(cx)).unwrap();
+        cx.simulate_input(handle.into(), "courier new");
+        cx.update_window(handle.into(), |_, window, cx| window.render_frame(cx)).unwrap();
+        cx.simulate_keystrokes(handle.into(), "enter");
+        handle
+            .update(cx, |this, _, cx| {
+                assert_eq!(this.tool, Tool::Text);
+                assert!(this.font_picker.is_none());
+                assert_eq!(this.text_font.as_deref(), Some("Courier New"));
+                assert_eq!(stickers::last_font(cx), this.text_font);
+            })
+            .unwrap();
+    }
+
     #[test]
     fn filled_shapes_share_selection_style_duplication_and_undo() {
         let shape = FrameAnnotation {
@@ -5570,6 +5795,7 @@ mod tests {
             balloon: None,
             area,
             asset: Arc::new(TextAsset {
+                font: None,
                 bold: false,
                 italic: false,
                 text: text.into(),
@@ -5990,6 +6216,7 @@ mod tests {
             balloon: None,
             area,
             asset: Arc::new(TextAsset {
+                font: None,
                 bold: false,
                 italic: false,
                 text: text.into(),
@@ -6062,7 +6289,7 @@ mod tests {
         for (target, width) in [
             (selected, 3),
             (selected, 0),
-            (selected, 13),
+            (selected, app_core::MAX_PEN_WIDTH + 1),
             (Selected::Pen(9), 6),
             (Selected::Highlight(0), 6),
         ] {
@@ -6338,6 +6565,7 @@ mod tests {
             height: 2,
         };
         let asset = Arc::new(TextAsset {
+            font: None,
             bold: false,
             italic: false,
             text: "label".into(),

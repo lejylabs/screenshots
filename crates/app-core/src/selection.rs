@@ -466,7 +466,7 @@ pub fn render_ordered_snapshot_with_cancel(
             crate::DrawAnnotation::Balloon(balloon, _) => balloon.validate([width, height])?,
             crate::DrawAnnotation::Lens(lens) => {
                 ensure!(
-                    lens.color <= 0xffffff && (1..=12).contains(&lens.width),
+                    lens.color <= 0xffffff && lens.width <= 12,
                     "Invalid shape color or width"
                 );
                 placed.extend([lens.source, lens.area]);

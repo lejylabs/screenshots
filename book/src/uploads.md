@@ -50,6 +50,12 @@ Choose **Dropbox** when you add a destination, then **Sign in with the browser�
 
 Only if you build Shotlet yourself and want to use an app of your own: create one in the [App Console](https://www.dropbox.com/developers/apps) with access to an app folder, **Allow public clients** turned on, the permissions `files.content.write` and `sharing.write` and the redirect address `http://localhost:47823/oauth/callback`. Then build with its app key in `SHOTLET_DROPBOX_CLIENT_ID`.
 
+## Files and folders
+
+- **Upload file…** and **Upload folder…** are in the **Upload** menu. A folder is sent as one ZIP file with one link. The ZIP can have up to 64 MiB, the folder up to 10000 files. Links to other places are left out, and the temporary ZIP is deleted after the upload.
+- **Settings → Uploads → Explorer menu** adds **Upload with Shotlet** to the right-click menu of files and folders. Windows 11 shows it under **Show more options**. Several files are sent one after the other, with one link each; the clipboard keeps the last one and the upload history has them all. Shotlet starts in the tray if it is not running. Not available in the version from the Microsoft Store.
+- **QR code** beside a finished upload and in the upload history shows its link as a code, for example to open it on a phone.
+
 ## Logins
 
 Tokens and passwords are stored in the Windows Credential Manager, never in the destination file. They require HTTPS. **Forget** removes a destination and leaves its login; use **Remove login** for that.

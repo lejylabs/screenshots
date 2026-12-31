@@ -2,6 +2,23 @@
 
 Downloads for every version are on the [releases page](https://github.com/lejylabs/shotlet/releases).
 
+## 0.1.10
+
+- The library can **resize**, **convert** and **split** pictures and add a **watermark** made of text or a picture, also for several pictures at once. The result is always a new file.
+- **Compare two images…** marks in red what is different.
+- **Upload folder…** sends a folder as one ZIP file with one link.
+- **Upload with Shotlet** in the right-click menu of the Windows Explorer, for files and folders. Switch it on under **Settings → Uploads**.
+- **QR code** shows the link of an upload as a code.
+- An added shortcut can have its own format, folder and effects.
+- Shortcuts can pause by themselves while a game or another program fills the screen.
+- New in the editor and on the frozen screen: choose the **font** of texts, place a **mouse pointer** or an **emoji**, **copy a part** of the picture, and paint over something with the **smart eraser**.
+- Recognized text can open in a small window to **correct** it. Switch it on under **Settings → Screenshots**.
+- Pinned images can be **transparent** and have a border.
+- Fixed: the buttons of a pinned image flickered while the pointer was on them.
+- The color picker writes HEX, RGB, HSL, HSV, CMYK or a number.
+- **Measure in pixels** has a ruler, shows diagonal and angle, and stays open so that you can move the edges to the exact pixel. `Enter` copies the size.
+- Recordings: choose the **video quality**, record as **H.265** if your PC can, and show the camera **rounded or as a circle**.
+
 ## 0.1.9
 
 - **After a capture** can do more, in any combination: ask with a menu at the mouse pointer, pin, show in folder, start your own programs, and copy the text, the file or its path instead of the picture.

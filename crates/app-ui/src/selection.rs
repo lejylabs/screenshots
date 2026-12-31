@@ -150,6 +150,16 @@ pub(super) fn grip_at(area: PixelRegion, at: [f32; 2], tolerance: f32) -> Option
         .or_else(|| contains(area, at).then_some([0, 0]))
 }
 
+pub(super) fn grip_cursor(grip: Grip) -> gpui::CursorStyle {
+    match grip {
+        [0, 0] => gpui::CursorStyle::OpenHand,
+        [0, _] => gpui::CursorStyle::ResizeUpDown,
+        [_, 0] => gpui::CursorStyle::ResizeLeftRight,
+        [x, y] if x == y => gpui::CursorStyle::ResizeUpLeftDownRight,
+        _ => gpui::CursorStyle::ResizeUpRightDownLeft,
+    }
+}
+
 /// Move or resize without leaving the image; dragged edges may cross their opposite edge.
 pub(super) fn adjust(area: PixelRegion, grip: Grip, delta: [f32; 2], image: [u32; 2]) -> PixelRegion {
     let axis = |start: u32, length: u32, side: i8, delta: f32, limit: u32| {
@@ -458,9 +468,80 @@ pub(super) fn magnifier(
         )
 }
 
+/// Diagonal and angle of a measured area.
+fn slope(area: PixelRegion) -> (f64, f64) {
+    let (width, height) = (f64::from(area.width), f64::from(area.height));
+    (width.hypot(height), height.atan2(width).to_degrees())
+}
+
+/// Pixels between two marks of the ruler, so that marks never run together.
+fn ruler_step(scale: f32) -> u32 {
+    [1, 5, 10, 50, 100].into_iter().find(|step| *step as f32 * scale >= 4.).unwrap_or(500)
+}
+
+/// Marks along the upper and left edge of a measured area.
+pub(super) fn paint_ruler(
+    window: &mut Window,
+    cx: &App,
+    image: Bounds<Pixels>,
+    area: PixelRegion,
+    scale: f32,
+) {
+    let inner = area_bounds(area, image.origin, scale);
+    let color = rgb(crate::theme::current(cx).capture);
+    let step = ruler_step(scale);
+    let mark = |index: u32| {
+        let length = if index.is_multiple_of(10) {
+            12.
+        } else if index.is_multiple_of(5) {
+            8.
+        } else {
+            4.
+        };
+        (px((index * step) as f32 * scale), px(length))
+    };
+    for index in 1..area.width.div_ceil(step) {
+        let (at, length) = mark(index);
+        let from = inner.origin + point(at, px(0.));
+        let length = length.min(inner.size.height);
+        window.paint_quad(gpui::fill(Bounds::new(from, size(px(1.), length)), color));
+    }
+    for index in 1..area.height.div_ceil(step) {
+        let (at, length) = mark(index);
+        let from = inner.origin + point(px(0.), at);
+        let length = length.min(inner.size.width);
+        window.paint_quad(gpui::fill(Bounds::new(from, size(length, px(1.))), color));
+    }
+}
+
+/// Everything a ruler tells: size, diagonal and angle.
+pub(super) fn ruler_label(
+    area: PixelRegion,
+    scale: f32,
+    viewport: gpui::Size<Pixels>,
+    cx: &App,
+) -> impl IntoElement + use<> {
+    let (diagonal, angle) = slope(area);
+    let text = format!("{} × {} · ↘ {diagonal:.1} · ∠ {angle:.1}°", area.width, area.height);
+    area_label(area, text, 220., Point::default(), scale, viewport, cx)
+}
+
 /// Small readout beside a selection, kept inside the viewport.
 pub(super) fn size_label(
     area: PixelRegion,
+    origin: Point<Pixels>,
+    scale: f32,
+    viewport: gpui::Size<Pixels>,
+    cx: &App,
+) -> impl IntoElement + use<> {
+    let text = format!("{} × {}", area.width, area.height);
+    area_label(area, text, 96., origin, scale, viewport, cx)
+}
+
+fn area_label(
+    area: PixelRegion,
+    text: String,
+    width: f32,
     origin: Point<Pixels>,
     scale: f32,
     viewport: gpui::Size<Pixels>,
@@ -476,10 +557,10 @@ pub(super) fn size_label(
     };
     chip(cx)
         .absolute()
-        .left(bounds.left().clamp(px(0.), (viewport.width - px(96.)).max(px(0.))))
+        .left(bounds.left().clamp(px(0.), (viewport.width - px(width)).max(px(0.))))
         .top(top)
         .h(height)
-        .child(format!("{} × {}", area.width, area.height))
+        .child(text)
 }
 
 pub(super) fn chip(cx: &App) -> gpui::Div {
@@ -501,6 +582,14 @@ pub(super) fn chip(cx: &App) -> gpui::Div {
 mod tests {
     use super::*;
     use std::sync::Arc;
+
+    #[test]
+    fn the_ruler_knows_diagonal_angle_and_readable_marks() {
+        let (diagonal, angle) = slope(area(5, 5, 300, 400));
+        assert_eq!(diagonal, 500.);
+        assert!((angle - 53.13).abs() < 0.01);
+        assert_eq!([8., 1., 0.5, 0.1, 0.01].map(ruler_step), [1, 5, 10, 50, 500]);
+    }
 
     #[test]
     fn a_whole_display_is_recognized_at_fractional_scales() {

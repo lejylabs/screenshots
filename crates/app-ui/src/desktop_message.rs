@@ -59,6 +59,8 @@ pub(super) struct FollowUp {
     upload: bool,
     /// Chosen for this capture; a later one can use another.
     destination: Option<app_core::UploadDestination>,
+    /// What the shortcut of this capture chose for its file.
+    pub(super) place: shortcut_tasks::SavePlace,
 }
 
 #[derive(Clone)]
@@ -116,6 +118,7 @@ impl CaptureWorkspace {
         self.messages.follow_up = Some(FollowUp {
             profile,
             single: images == 1,
+            place: task.as_ref().map(shortcut_tasks::ShortcutTask::place).unwrap_or_default(),
             upload: self.preferences.upload_after_capture
                 || task.is_some_and(|task| task.uploads()),
             destination: self
@@ -143,6 +146,7 @@ impl CaptureWorkspace {
             single,
             upload: wanted,
             destination,
+            ..
         }) = follow_up.filter(|_| !self.quitting) else {
             return;
         };

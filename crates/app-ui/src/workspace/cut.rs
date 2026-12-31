@@ -239,10 +239,17 @@ impl Render for CutDialog {
                             .label(tr("Save"))
                             .disabled(busy || problem.is_some())
                             .on_click(cx.listener(|this, _, window, cx| {
+                                let Ok(quality) = this
+                                    .owner
+                                    .read_with(cx, |app, _| app.preferences.recording.quality)
+                                else {
+                                    return;
+                                };
                                 let cut = RecordingCut {
                                     start: this.start,
                                     end: this.end,
                                     format: this.format,
+                                    quality,
                                 };
                                 let (id, path) = (this.source.id, this.source.path.clone());
                                 let size = this.source.size;

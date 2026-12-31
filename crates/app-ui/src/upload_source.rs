@@ -9,6 +9,11 @@ pub(super) enum UploadSource {
     Image(PathBuf),
     /// Any file the user picked.
     File(PathBuf),
+    /// A folder, sent as one ZIP file.
+    Folder(PathBuf),
+    /// A file or a folder; only the worker looks which.
+    #[cfg(target_os = "windows")]
+    Any(PathBuf),
     /// Whatever is copied right now: one file, a picture or text.
     Clipboard,
 }
@@ -18,6 +23,12 @@ impl UploadSource {
         match self {
             Self::Test => "Test image".into(),
             Self::Clipboard => "Clipboard".into(),
+            Self::Folder(path) => path
+                .file_name()
+                .map(|name| format!("{}.zip", name.to_string_lossy()))
+                .unwrap_or_else(|| "Folder.zip".into()),
+            #[cfg(target_os = "windows")]
+            Self::Any(path) => Self::File(path.clone()).name(),
             Self::Image(path) | Self::File(path) => path
                 .file_name()
                 .map(|name| name.to_string_lossy().into_owned())
@@ -115,12 +126,28 @@ pub(super) fn send(
     cancel: app_core::UploadCancellation,
     progress: app_core::UploadProgressReporter,
 ) -> anyhow::Result<(app_core::UploadOutcome, PathBuf)> {
+    #[cfg(target_os = "windows")]
+    let source = match source {
+        UploadSource::Any(path) if path.is_dir() => UploadSource::Folder(path),
+        UploadSource::Any(path) => UploadSource::File(path),
+        source => source,
+    };
     let path = match source {
         UploadSource::Test => {
             let outcome = app_core::probe_upload(destination, cancel, Some(progress))?;
             return Ok((outcome, "test.png".into()));
         }
+        UploadSource::Folder(folder) => {
+            let zip = app_core::zip_folder(&folder, || cancel.is_canceled())?;
+            let name = name.stem(|| stem(zip.path()));
+            let outcome =
+                app_core::upload_any_file(destination, zip.path(), name, cancel, progress)?;
+            let name = zip.path().file_name().map(PathBuf::from).unwrap_or_default();
+            return Ok((outcome, name));
+        }
         UploadSource::Image(path) | UploadSource::File(path) => path,
+        #[cfg(target_os = "windows")]
+        UploadSource::Any(path) => path,
         UploadSource::Clipboard => match read_clipboard(&cancel)? {
             Copied::File(path) => path,
             Copied::Picture(png) => {
@@ -139,9 +166,7 @@ pub(super) fn send(
             }
         },
     };
-    let name = name.stem(|| {
-        path.file_stem().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default()
-    });
+    let name = name.stem(|| stem(&path));
     let outcome = if strip_metadata && is_image(&path) {
         let png = app_core::saved_image_png_without_metadata(&path, || cancel.is_canceled())?;
         app_core::upload_png_bytes_with_progress(destination, png, name, cancel, Some(progress))?
@@ -149,6 +174,10 @@ pub(super) fn send(
         app_core::upload_any_file(destination, &path, name, cancel, progress)?
     };
     Ok((outcome, path))
+}
+
+fn stem(path: &std::path::Path) -> String {
+    path.file_stem().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default()
 }
 
 enum Copied {

@@ -4,6 +4,8 @@ use std::sync::Arc;
 
 pub const MAX_PEN_POINTS: usize = 1024;
 pub const MAX_DOCUMENT_PEN_POINTS: usize = 8192;
+/// The eraser is a wide stroke in the color of the background.
+pub const MAX_PEN_WIDTH: u8 = 64;
 
 #[derive(Clone)]
 pub struct PenAnnotation {
@@ -57,6 +59,10 @@ impl PenAnnotation {
             width: 3,
         })
     }
+    /// Wide strokes would show the edges between their points.
+    pub fn round(&self) -> bool {
+        self.width > 12
+    }
     /// Shared source-pixel centerline. Resizing changes geometry and retains the chosen ink width.
     pub fn positions(&self) -> impl Iterator<Item = [f32; 2]> + '_ {
         self.points.iter().map(|point| {
@@ -102,7 +108,7 @@ impl PenAnnotation {
     pub(crate) fn validate(&self) -> Result<()> {
         ensure!(
             self.color <= 0xffffff
-                && (1..=12).contains(&self.width)
+                && (1..=MAX_PEN_WIDTH).contains(&self.width)
                 && !self.points.is_empty()
                 && self.points.len() <= MAX_PEN_POINTS
                 && !self.original_size.contains(&0)
@@ -145,11 +151,15 @@ impl PenAnnotation {
             let path = path
                 .finish()
                 .ok_or_else(|| anyhow::anyhow!("Invalid pen path"))?;
-            let stroke = tiny_skia::Stroke {
+            let mut stroke = tiny_skia::Stroke {
                 width,
                 miter_limit: 1.0,
                 ..Default::default()
             };
+            if self.round() {
+                stroke.line_cap = tiny_skia::LineCap::Round;
+                stroke.line_join = tiny_skia::LineJoin::Round;
+            }
             layer.stroke_path(
                 &path,
                 &paint,
@@ -165,6 +175,22 @@ impl PenAnnotation {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn an_eraser_is_round_and_covers_its_whole_width() -> Result<()> {
+        let source = source(100, 80);
+        let mut pen = PenAnnotation::from_trace(&[[30, 40], [70, 40]], 0x22c55e).unwrap();
+        pen.width = MAX_PEN_WIDTH;
+        let draw = crate::DrawAnnotation::Pen(pen.clone());
+        let draw = std::slice::from_ref(&draw);
+        let output = crate::render_ordered_snapshot(&source, &[], None, draw, &[], None, &[])?;
+        for at in [[50, 10], [50, 70], [3, 40], [96, 40]] {
+            assert_eq!(output.pixels.get_pixel(at[0], at[1]).0, [34, 197, 94, 255]);
+        }
+        assert_eq!(output.pixels.get_pixel(2, 12), source.pixels.get_pixel(2, 12));
+        pen.width += 1;
+        assert!(pen.validate().is_err());
+        Ok(())
+    }
     #[test]
     fn widths_cover_lines_dots_and_crop_without_modifying_source() -> Result<()> {
         let source = source(64, 48);
@@ -226,7 +252,7 @@ mod tests {
             }
         }
         let mut invalid = PenAnnotation::from_trace(&[[1, 1]], 0).unwrap();
-        for width in [0, 13, 255] {
+        for width in [0, MAX_PEN_WIDTH + 1, 255] {
             invalid.width = width;
             assert!(
                 crate::render_ordered_snapshot(

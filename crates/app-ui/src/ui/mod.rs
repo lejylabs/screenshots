@@ -41,7 +41,7 @@ pub use gpui_base::{
     Disableable, Selectable, TextView,
 };
 pub use icon::{Icon, IconName};
-pub use input::{Input, InputEvent, InputState};
+pub use input::{Input, InputEvent, InputState, TextArea, TextAreaState};
 pub use kbd::Kbd;
 pub use menu::{DropdownMenu, PopupMenu, PopupMenuItem};
 pub use notification::Notification;

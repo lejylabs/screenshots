@@ -385,8 +385,7 @@ impl CaptureWorkspace {
                                         .filter(|_| action == ShortcutAction::Preset)
                                         .unwrap_or_default();
                                     if !action.takes_output() {
-                                        extra[index].output = None;
-                                        extra[index].upload = false;
+                                        extra[index].clear_output();
                                     }
                                 },
                                 cx,
@@ -451,6 +450,9 @@ impl CaptureWorkspace {
                                 .child(self.render_shortcut_preset(index, &presets, disabled, cx)),
                         )
                     })
+                    .when(with_output, |row| {
+                        row.child(div().w_full().child(self.render_shortcut_file(index, disabled, cx)))
+                    })
                     .children(self.shortcut_note(task).map(|note| {
                         div().w_full().child(hint(cx, note).text_xs())
                     }))
@@ -470,13 +472,7 @@ impl CaptureWorkspace {
                 cx.listener(|this, _, _, cx| {
                     this.change_extra_shortcuts(
                         |extra| {
-                            extra.push(CustomShortcut {
-                                keys: String::new(),
-                                action: ShortcutAction::Region,
-                                output: None,
-                                upload: false,
-                                preset: String::new(),
-                            })
+                            extra.push(CustomShortcut::new(ShortcutAction::Region))
                         },
                         cx,
                     )

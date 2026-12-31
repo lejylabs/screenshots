@@ -6,8 +6,31 @@ const MAX: usize = 12;
 /// Decoded pixels of all pinned images together; about seven full 4K screens.
 const MAX_BYTES: usize = 256 * 1024 * 1024;
 
+/// How a pinned image is shown. The next one starts like the last one was left.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Look {
+    /// Percent.
+    opacity: u8,
+    border: bool,
+}
+
+impl Default for Look {
+    fn default() -> Self {
+        Self { opacity: 100, border: false }
+    }
+}
+
+impl Look {
+    /// Never so faint that it cannot be found again.
+    fn fade(&mut self, more_visible: bool) {
+        let step = if more_visible { 10 } else { -10 };
+        self.opacity = self.opacity.saturating_add_signed(step).clamp(20, 100);
+    }
+}
+
 #[derive(Default)]
 pub(super) struct Pins {
+    look: Look,
     open: usize,
     /// An image is being prepared; the graphics must stay attached for it.
     preparing: usize,
@@ -230,16 +253,18 @@ impl CaptureWorkspace {
             focus: false,
             show: true,
             kind: WindowKind::PopUp,
+            window_background: WindowBackgroundAppearance::Transparent,
             is_movable: true,
             is_resizable: false,
             is_minimizable: false,
             ..Default::default()
         };
+        let look = self.pins.look;
         // Its first frame must not read this controller while it is being updated.
         cx.defer(move |cx| {
             let pin_owner = owner.clone();
-            let opened = cx.open_kit_window(options, move |window, cx| {
-                cx.new(|cx| Pin::new(pin_owner, picture, scale, window, cx))
+            let opened = cx.open_kit_window(options, move |_, cx| {
+                cx.new(|cx| Pin::new(pin_owner, picture, scale, look, cx))
             });
             owner
                 .update(cx, |this, cx| {
@@ -265,7 +290,10 @@ pub(super) struct Pin {
     picture: Arc<gpui::RenderImage>,
     /// Image pixels per window unit.
     scale: f32,
+    look: Look,
     hovered: bool,
+    /// The buttons cover the image, which is not hovered below them.
+    on_buttons: bool,
     copied: bool,
     focus: FocusHandle,
 }
@@ -275,7 +303,7 @@ impl Pin {
         owner: gpui::WeakEntity<CaptureWorkspace>,
         picture: Arc<gpui::RenderImage>,
         scale: f32,
-        _: &mut Window,
+        look: Look,
         cx: &mut Context<Self>,
     ) -> Self {
         cx.on_release(|this: &mut Self, cx| {
@@ -296,7 +324,9 @@ impl Pin {
             owner,
             picture,
             scale,
+            look,
             hovered: false,
+            on_buttons: false,
             copied: false,
             focus: cx.focus_handle(),
         }
@@ -309,6 +339,13 @@ impl Pin {
         let smallest = (width.min(height) / 48.).max(0.125);
         self.scale = (self.scale * 1.1_f32.powf(-steps)).clamp(0.125, smallest);
         window.resize(size(px(width / self.scale), px(height / self.scale)));
+    }
+
+    fn change_look(&mut self, change: impl FnOnce(&mut Look), cx: &mut Context<Self>) {
+        change(&mut self.look);
+        let look = self.look;
+        self.owner.update(cx, |owner, _| owner.pins.look = look).ok();
+        cx.notify();
     }
 
     fn copy(&mut self, cx: &mut Context<Self>) {
@@ -344,7 +381,21 @@ impl Pin {
 impl Render for Pin {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         use crate::ui::ActiveTheme as _;
+        use crate::ui::{Button, Disableable as _, IconName, Selectable as _, Sizable as _};
         use workspace::ui_button;
+        let look = self.look;
+        let frame = rgb(theme::current(cx).capture);
+        let fade = |id: &'static str, icon, name: &'static str, more: bool, end: bool| {
+            Button::new(id)
+                .ghost()
+                .small()
+                .icon(icon)
+                .accessibility_label(tr(name))
+                .disabled(end)
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    this.change_look(|look| look.fade(more), cx)
+                }))
+        };
         let colors = cx.theme().colors;
         let this = cx.entity().downgrade();
         div()
@@ -353,7 +404,8 @@ impl Render for Pin {
             .relative()
             .size_full()
             .overflow_hidden()
-            .bg(colors.background)
+            // Behind a faded image is the desktop, not a surface.
+            .when(look.opacity == 100, |view| view.bg(colors.background))
             .cursor_move()
             // Windows moves the window itself from a caption area.
             .window_control_area(gpui::WindowControlArea::Drag)
@@ -373,9 +425,11 @@ impl Render for Pin {
                     _ => {}
                 }
             }))
-            .on_scroll(cx.listener(|this, event: &gpui::ScrollEvent, window, _| {
+            .on_scroll(cx.listener(|this, event: &gpui::ScrollEvent, window, cx| {
                 let y = f32::from(event.delta.pixel_delta(px(20.)).y);
-                if y != 0. {
+                if y != 0. && event.modifiers.secondary(cx) {
+                    this.change_look(|look| look.fade(y > 0.), cx);
+                } else if y != 0. {
                     this.zoom(y.signum(), window);
                 }
             }))
@@ -387,20 +441,45 @@ impl Render for Pin {
             .child(
                 gpui::img(gpui::ImageSource::Render(self.picture.clone()))
                     .size_full()
-                    .object_fit(gpui::ObjectFit::Fill),
+                    .object_fit(gpui::ObjectFit::Fill)
+                    .opacity(f32::from(look.opacity) / 100.),
             )
-            .when(self.hovered, |view| {
+            .when(look.border, |view| {
+                view.child(div().absolute().inset_0().border_2().border_color(frame))
+            })
+            .when(self.hovered || self.on_buttons, |view| {
                 view.child(
                     div()
+                        .id("pin-buttons")
+                        .on_hover(cx.listener(|this, hovered: &bool, _, cx| {
+                            this.on_buttons = *hovered;
+                            cx.notify();
+                        }))
                         .absolute()
                         .top_1()
                         .right_1()
                         .occlude()
                         .flex()
+                        .flex_wrap()
+                        .items_center()
                         .gap_1()
                         .p_1()
                         .rounded_md()
                         .bg(colors.background)
+                        .child(fade("pin-fainter", IconName::Minus, "More transparent", false, look.opacity == 20))
+                        .child(div().text_sm().child(format!("{} %", look.opacity)))
+                        .child(fade("pin-stronger", IconName::Plus, "Less transparent", true, look.opacity == 100))
+                        .child(
+                            Button::new("pin-border")
+                                .ghost()
+                                .small()
+                                .label(tr("Border"))
+                                .selected(look.border)
+                                .toggled(look.border)
+                                .on_click(cx.listener(|this, _, _, cx| {
+                                    this.change_look(|look| look.border = !look.border, cx)
+                                })),
+                        )
                         .child(ui_button(
                             cx,
                             "pin-copy",
@@ -459,6 +538,25 @@ mod tests {
             .expect("pin window");
         handle
             .update(cx, |this, _, _| assert_eq!((this.pins.open, this.pins.preparing, this.pins.bytes), (1, 0, 80_000)))
+            .unwrap();
+        // The next pinned image starts with the look of this one.
+        let shown = cx.update(|cx| WindowHandle::<Pin>::from_handle(pin, cx)).unwrap();
+        shown
+            .update(cx, |this, _, cx| {
+                this.change_look(|look| (0..20).for_each(|_| look.fade(false)), cx);
+                this.change_look(|look| look.border = true, cx);
+                this.hovered = true;
+            })
+            .unwrap();
+        cx.update_window(pin, |_, window, cx| {
+            use crate::ui::test::TestWindowExt as _;
+            window.render_frame(cx);
+            window.click("pin-stronger", cx);
+            window.render_frame(cx);
+        })
+        .unwrap();
+        handle
+            .update(cx, |this, _, _| assert_eq!(this.pins.look, Look { opacity: 30, border: true }))
             .unwrap();
         pin.update(cx, |_, window, _| window.remove_window()).unwrap();
         cx.run_until_parked();

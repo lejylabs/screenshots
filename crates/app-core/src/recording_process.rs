@@ -4,7 +4,7 @@
 
 use crate::{
     screen_area::ScreenArea,
-    screen_recording::{EARLY, RecordingControl, RecordingOptions, record_here},
+    screen_recording::{EARLY, Media, RecordingControl, RecordingOptions, has_h265, record_here},
 };
 use anyhow::{Context, Result, bail};
 use serde::{Deserialize, Serialize};
@@ -22,6 +22,8 @@ use std::{
 };
 
 const WORKER: &str = "__recording-worker";
+const ABILITY: &str = "__recording-h265";
+const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 /// Finishing a long video takes a moment, but never this long.
 const LONGEST_END: Duration = Duration::from_secs(60);
 static INSTALLED: AtomicBool = AtomicBool::new(false);
@@ -49,6 +51,38 @@ pub fn install_recording_process() {
     INSTALLED.store(true, Ordering::Relaxed);
 }
 
+/// Whether a video can be H.265 here. Asks a short process, so that the app does not keep the
+/// video libraries of Windows and of the graphics card. Call on a worker.
+pub fn can_record_h265() -> bool {
+    if !INSTALLED.load(Ordering::Relaxed) {
+        return false;
+    }
+    let ask = || -> Result<bool> {
+        let mut child = Running(
+            Command::new(std::env::current_exe()?)
+                .arg(ABILITY)
+                .stdin(Stdio::null())
+                .stdout(Stdio::piped())
+                .stderr(Stdio::null())
+                .creation_flags(CREATE_NO_WINDOW)
+                .spawn()?,
+        );
+        let output = child.0.stdout.take().context("no pipe")?;
+        let (send, answer) = channel();
+        std::thread::Builder::new().name("recording-h265".into()).spawn(move || {
+            let mut text = String::new();
+            let _ = output.take(16).read_to_string(&mut text);
+            let _ = send.send(text);
+        })?;
+        // A hanging driver counts as a no; its process ends here.
+        Ok(answer.recv_timeout(Duration::from_secs(10))?.trim() == "yes")
+    };
+    ask().unwrap_or_else(|error| {
+        tracing::warn!(%error, "it is unknown whether this computer writes H.265");
+        false
+    })
+}
+
 struct Running(Child);
 
 impl Drop for Running {
@@ -60,7 +94,6 @@ impl Drop for Running {
 }
 
 fn start(job: &Job) -> Result<Running> {
-    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
     let mut child = Running(
         Command::new(std::env::current_exe()?)
             .arg(WORKER)
@@ -161,6 +194,11 @@ fn say(report: &Report) {
 
 /// The other side. Returns `false` when this process was started for something else.
 pub fn try_recording_child(arguments: &[OsString]) -> Result<bool> {
+    if matches!(arguments, [only] if only == ABILITY) {
+        let _media = Media::start()?;
+        println!("{}", if has_h265() { "yes" } else { "no" });
+        return Ok(true);
+    }
     if !matches!(arguments, [only] if only == WORKER) {
         return Ok(false);
     }
@@ -221,6 +259,7 @@ mod tests {
     #[test]
     fn only_the_own_argument_starts_a_recording_and_nothing_is_started_uninstalled() {
         assert!(!try_recording_child(&[]).unwrap());
+        assert!(!can_record_h265());
         assert!(!try_recording_child(&["--open".into()]).unwrap());
         assert!(!try_recording_child(&[WORKER.into(), "x".into()]).unwrap());
         let area = ScreenArea { x: 0, y: 0, width: 64, height: 64 };

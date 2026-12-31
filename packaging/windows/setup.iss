@@ -78,10 +78,11 @@ Name: "{autodesktop}\Shotlet"; Filename: "{app}\shotlet.exe"; Parameters: "--sho
 [Run]
 Filename: "{app}\shotlet.exe"; Parameters: "--show"; Description: "{cm:LaunchProgram,Shotlet}"; Flags: nowait postinstall skipifsilent
 
-; Both commands remove only entries that belong to this copy. Settings, history and images stay.
+; These commands remove only entries that belong to this copy. Settings, history and images stay.
 [UninstallRun]
 Filename: "{app}\shotlet.exe"; Parameters: "autostart disable"; Flags: runhidden; RunOnceId: "autostart"
 Filename: "{app}\shotlet.exe"; Parameters: "desktop associations disable"; Flags: runhidden; RunOnceId: "associations"
+Filename: "{app}\shotlet.exe"; Parameters: "desktop upload-menu disable"; Flags: runhidden; RunOnceId: "uploadmenu"
 
 [UninstallDelete]
 Type: files; Name: "{app}\shotlet.previous.exe"

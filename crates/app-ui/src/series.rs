@@ -56,6 +56,7 @@ impl CaptureWorkspace {
             wait: None,
             bar: None,
         });
+        self.follow_fullscreen(cx);
         self.capture_status = "Series is running…".into();
         self.open_series_bar(&source, region, cx);
         // The frozen display is not needed any more.
@@ -160,6 +161,7 @@ impl CaptureWorkspace {
 
     fn close_series(&mut self, cx: &mut Context<Self>) -> Option<Series> {
         let series = self.series.take()?;
+        self.follow_fullscreen(cx);
         if let Some(window) = series.bar {
             cx.defer(move |cx| {
                 window

@@ -14,7 +14,7 @@ pub(crate) enum StyleSource {
 }
 
 impl StyleSource {
-    fn load(self) -> Result<Arc<image::RgbaImage>, String> {
+    pub(super) fn load(self) -> Result<Arc<image::RgbaImage>, String> {
         match self {
             Self::File(path) => app_core::load_saved_image(&path, || false)
                 .map(Arc::new)
@@ -92,7 +92,7 @@ impl Render for StyleDialog {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let colors = cx.theme().colors;
         let controls = self.owner.update(cx, |app, cx| {
-            let controls = app.style_controls(cx);
+            let controls = app.style_controls(StyleOf::Screenshots, cx);
             (controls, app.image_input_busy())
         });
         let Ok((controls, busy)) = controls else {
@@ -157,9 +157,54 @@ impl Render for StyleDialog {
     }
 }
 
+/// Whose background and effects the controls change.
+#[derive(Clone, Copy, PartialEq)]
+pub(super) enum StyleOf {
+    Screenshots,
+    /// The extra shortcut at this place.
+    #[cfg(target_os = "windows")]
+    Shortcut(usize),
+}
+
 impl CaptureWorkspace {
+    fn style_of(&self, of: StyleOf) -> ImageStyle {
+        match of {
+            StyleOf::Screenshots => self.preferences.style,
+            #[cfg(target_os = "windows")]
+            StyleOf::Shortcut(index) => self
+                .preferences
+                .shortcuts
+                .get(index)
+                .and_then(|shortcut| shortcut.style)
+                .unwrap_or(self.preferences.style),
+        }
+    }
+
+    fn change_style(
+        &mut self,
+        of: StyleOf,
+        change: impl FnOnce(&mut ImageStyle),
+        cx: &mut Context<Self>,
+    ) {
+        let mut style = self.style_of(of);
+        change(&mut style);
+        self.change_preferences(
+            |preferences| match of {
+                StyleOf::Screenshots => preferences.style = style,
+                #[cfg(target_os = "windows")]
+                StyleOf::Shortcut(index) => {
+                    if let Some(shortcut) = preferences.shortcuts.get_mut(index) {
+                        shortcut.style = Some(style);
+                    }
+                }
+            },
+            cx,
+        );
+    }
+
     fn style_menu<T: Copy + PartialEq + 'static, const N: usize>(
         &self,
+        of: StyleOf,
         index: usize,
         name: &'static str,
         all: [T; N],
@@ -182,20 +227,21 @@ impl CaptureWorkspace {
                 self.settings_loading || self.settings_saving,
                 move |this, index, cx| {
                     if let Some(choice) = all.get(index).copied() {
-                        this.change_preferences(|preferences| set(&mut preferences.style, choice), cx);
+                        this.change_style(of, |style| set(style, choice), cx);
                     }
                 },
             ))
     }
 
-    pub(super) fn style_controls(&self, cx: &mut Context<Self>) -> gpui::Div {
-        let style = self.preferences.style;
+    pub(super) fn style_controls(&self, of: StyleOf, cx: &mut Context<Self>) -> gpui::Div {
+        let style = self.style_of(of);
         let (amounts, amount) = (StyleAmount::ALL, StyleAmount::label as fn(_) -> _);
         div()
             .flex()
             .flex_wrap()
             .gap_3()
             .child(self.style_menu(
+                of,
                 0,
                 "Background",
                 StyleBackground::ALL,
@@ -204,11 +250,12 @@ impl CaptureWorkspace {
                 |style, choice| style.background = choice,
                 cx,
             ))
-            .child(self.style_menu(1, "Space", amounts, amount, style.space, |style, choice| style.space = choice, cx))
-            .child(self.style_menu(2, "Round corners", amounts, amount, style.corners, |style, choice| style.corners = choice, cx))
-            .child(self.style_menu(3, "Shadow", amounts, amount, style.shadow, |style, choice| style.shadow = choice, cx))
-            .child(self.style_menu(4, "Border", amounts, amount, style.border, |style, choice| style.border = choice, cx))
+            .child(self.style_menu(of, 1, "Space", amounts, amount, style.space, |style, choice| style.space = choice, cx))
+            .child(self.style_menu(of, 2, "Round corners", amounts, amount, style.corners, |style, choice| style.corners = choice, cx))
+            .child(self.style_menu(of, 3, "Shadow", amounts, amount, style.shadow, |style, choice| style.shadow = choice, cx))
+            .child(self.style_menu(of, 4, "Border", amounts, amount, style.border, |style, choice| style.border = choice, cx))
             .child(self.style_menu(
+                of,
                 5,
                 "Border color",
                 StyleBorder::ALL,
@@ -218,6 +265,7 @@ impl CaptureWorkspace {
                 cx,
             ))
             .child(self.style_menu(
+                of,
                 6,
                 "Look",
                 StyleLook::ALL,
@@ -304,18 +352,8 @@ impl CaptureWorkspace {
             let result = cx
                 .background_spawn(async move {
                     let pixels = work()?;
-                    let shot = CapturedImage {
-                        display_id: String::new(),
-                        window_id: None,
-                        width: pixels.width(),
-                        height: pixels.height(),
-                        png_path: folder.join(format!("{prefix}-{}.png", app_core::cuid2(24))),
-                        pixels,
-                        elapsed_ms: 0,
-                        source_format: app_core::PixelFormat::Rgba8UnormSrgb,
-                        display_geometry: None,
-                        desktop_layout: None,
-                    };
+                    let name = format!("{prefix}-{}.png", app_core::cuid2(24));
+                    let shot = image_change::made_image(pixels, folder.join(name));
                     let render = render_thumbnail(&shot);
                     Ok::<_, String>((shot, render))
                 })

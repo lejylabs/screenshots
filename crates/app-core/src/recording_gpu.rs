@@ -6,7 +6,7 @@ use crate::{
     recording_camera::Camera,
     recording_pointer::{Mark, Part, Pointer},
     screen_area::ScreenArea,
-    screen_recording::{RecordingOptions, VideoFile},
+    screen_recording::{Detail, RecordingOptions, VideoFile, has_h265},
 };
 use anyhow::{Context, Result, ensure};
 use std::{
@@ -294,8 +294,9 @@ impl GraphicsVideo {
             let picture = picture.context("Not enough graphics memory for the picture")?;
             let converter = Converter::new(&device, &context, &picture, (width, height), rate)?;
             let with_sound = options.computer_sound || options.microphone;
-            let (file, samples) =
-                VideoFile::on_device(path, width, height, rate, with_sound, |kind| {
+            let detail = Detail { quality: options.quality, h265: options.h265 && has_h265() };
+            let open = |detail| {
+                VideoFile::on_device(path, (width, height), rate, with_sound, detail, |kind| {
                     let (mut token, mut manager) = (0, None);
                     MFCreateDXGIDeviceManager(&mut token, &mut manager)?;
                     let manager = manager.context("The graphics card cannot be shared")?;
@@ -313,7 +314,16 @@ impl GraphicsVideo {
                     )?;
                     samples.InitializeSampleAllocatorEx(2, MOST_PICTURES, &attributes, kind)?;
                     Ok((manager, samples))
-                })?;
+                })
+            };
+            let (file, samples) = match open(detail) {
+                Err(error) if detail.h265 => {
+                    tracing::warn!(error = %format!("{error:#}"), "the video uses H.264");
+                    let _ = std::fs::remove_file(path);
+                    open(Detail { h265: false, ..detail })?
+                }
+                opened => opened?,
+            };
             Ok((
                 device,
                 Self {
@@ -422,14 +432,91 @@ fn texture(
     texture.context("Not enough graphics memory for the mouse pointer")
 }
 
+/// Reads a small part of a picture back from the graphics card.
+struct SmallPart {
+    small: ID3D11Texture2D,
+    pixels: Vec<u8>,
+}
+
+impl SmallPart {
+    fn new(device: &ID3D11Device, size: (u32, u32)) -> Result<Self> {
+        let access = D3D11_CPU_ACCESS_READ.0 as u32;
+        Ok(Self {
+            small: texture(device, size, D3D11_USAGE_STAGING, access)?,
+            pixels: Vec::new(),
+        })
+    }
+
+    /// `part` has to fit into both textures.
+    fn read(
+        &mut self,
+        context: &ID3D11DeviceContext,
+        source: &ID3D11Texture2D,
+        part: Part,
+    ) -> Result<()> {
+        // SAFETY: the part fits into the small texture, and each row read lies in the mapping.
+        unsafe {
+            let from = part_box(part);
+            context.CopySubresourceRegion(&self.small, 0, 0, 0, 0, source, 0, Some(&from));
+            let mut mapped = D3D11_MAPPED_SUBRESOURCE::default();
+            context.Map(&self.small, 0, D3D11_MAP_READ, 0, Some(&mut mapped))?;
+            self.pixels.clear();
+            for y in 0..part.height {
+                let start = mapped.pData.cast::<u8>().add(y * mapped.RowPitch as usize);
+                self.pixels.extend_from_slice(std::slice::from_raw_parts(start, part.width * 4));
+            }
+            context.Unmap(&self.small, 0);
+        }
+        Ok(())
+    }
+}
+
+/// The display behind a camera that is not a full rectangle.
+struct Behind {
+    device: ID3D11Device,
+    /// The part and its pixels without mark and camera.
+    read: Option<(Part, SmallPart)>,
+    mixed: Vec<u8>,
+}
+
+impl Behind {
+    /// Runs once per step after the mark was drawn. `fresh`: the display changed.
+    fn draw(
+        &mut self,
+        video: &mut GraphicsVideo,
+        highlight: Option<&Highlight>,
+        fresh: bool,
+        camera: &Camera,
+        (part, pixels): (Part, &[u8]),
+    ) -> Result<()> {
+        if fresh || self.read.as_ref().is_none_or(|(read, _)| *read != part) {
+            let mut small = match self.read.take() {
+                Some((read, small)) if read == part => small,
+                _ => SmallPart::new(&self.device, (part.width as u32, part.height as u32))?,
+            };
+            let source = highlight.map_or(&video.picture, |highlight| &highlight.clean);
+            small.read(&video.context, source, part)?;
+            self.read = Some((part, small));
+        }
+        if let Some((_, small)) = &self.read {
+            self.mixed.clone_from(&small.pixels);
+            if let Some(mark) = highlight.and_then(|highlight| highlight.shown) {
+                mark.paint(&mut self.mixed, part.width, (part.left, part.top));
+            }
+            camera.blend(&mut self.mixed, pixels);
+            video.draw((part.left, part.top), part.width, &self.mixed);
+        }
+        Ok(())
+    }
+}
+
 /// The mark around the mouse pointer. It moves without a new picture of the display, so the
 /// display is kept without it.
 struct Highlight {
     pointer: Pointer,
     clean: ID3D11Texture2D,
     /// Only the part around the pointer comes back from the graphics card.
-    small: ID3D11Texture2D,
-    pixels: Vec<u8>,
+    small: SmallPart,
     shown: Option<Mark>,
 }
 
@@ -439,14 +526,8 @@ impl Highlight {
         let side = pointer.side();
         Ok(Self {
             clean: texture(device, size, D3D11_USAGE_DEFAULT, 0)?,
-            small: texture(
-                device,
-                (side, side),
-                D3D11_USAGE_STAGING,
-                D3D11_CPU_ACCESS_READ.0 as u32,
-            )?,
+            small: SmallPart::new(device, (side, side))?,
             pointer,
-            pixels: Vec::new(),
             shown: None,
         })
     }
@@ -493,23 +574,9 @@ impl Highlight {
         let Some((mark, part)) = mark.and_then(|mark| Some((mark, mark.part(size)?))) else {
             return Ok(());
         };
-        let row = part.width * 4;
-        // SAFETY: the part fits into the small texture, and each row read lies in the mapping.
-        unsafe {
-            let context = &video.context;
-            let source = part_box(part);
-            context.CopySubresourceRegion(&self.small, 0, 0, 0, 0, &self.clean, 0, Some(&source));
-            let mut mapped = D3D11_MAPPED_SUBRESOURCE::default();
-            context.Map(&self.small, 0, D3D11_MAP_READ, 0, Some(&mut mapped))?;
-            self.pixels.clear();
-            for y in 0..part.height {
-                let start = mapped.pData.cast::<u8>().add(y * mapped.RowPitch as usize);
-                self.pixels.extend_from_slice(std::slice::from_raw_parts(start, row));
-            }
-            context.Unmap(&self.small, 0);
-        }
-        mark.paint(&mut self.pixels, part.width, (part.left, part.top));
-        video.draw((part.left, part.top), part.width, &self.pixels);
+        self.small.read(&video.context, &self.clean, part)?;
+        mark.paint(&mut self.small.pixels, part.width, (part.left, part.top));
+        video.draw((part.left, part.top), part.width, &self.small.pixels);
         Ok(())
     }
 }
@@ -531,6 +598,7 @@ pub(crate) struct ScreenVideo {
     source: D3D11_BOX,
     area: ScreenArea,
     highlight: Option<Highlight>,
+    behind: Behind,
     /// The display changed since the last step.
     fresh: bool,
     video: GraphicsVideo,
@@ -587,6 +655,7 @@ impl ScreenVideo {
             screen,
             area,
             highlight,
+            behind: Behind { device, read: None, mixed: Vec::new() },
             fresh: false,
             source: D3D11_BOX {
                 left,
@@ -650,9 +719,16 @@ impl ScreenVideo {
                 (self.source.right - self.source.left) as usize,
                 (self.source.bottom - self.source.top) as usize,
             );
-            camera.place(area, |left, top, width, pixels| {
-                self.video.draw((left, top), width, pixels);
+            let mut drawn = Ok(());
+            camera.place(area, |part, pixels| {
+                if camera.shows_behind() {
+                    let (video, highlight) = (&mut self.video, self.highlight.as_ref());
+                    drawn = self.behind.draw(video, highlight, fresh, camera, (part, pixels));
+                } else {
+                    self.video.draw((part.left, part.top), part.width, pixels);
+                }
             });
+            drawn?;
         }
         self.video.step(at)
     }
@@ -717,6 +793,88 @@ mod tests {
         assert!(at(40)[0] > 200 && at(40)[2] < 60, "top {:?}", at(40));
         assert!(at(360)[2] > 200 && at(360)[0] < 60, "bottom {:?}", at(360));
         assert!(length.as_millis().abs_diff(2000) < 80, "{length:?}");
+        Ok(())
+    }
+
+    /// Uses the graphics card, but no display, no window and no camera.
+    #[test]
+    fn a_round_camera_keeps_the_screen_around_it() -> Result<()> {
+        let path = std::env::temp_dir().join(format!("recording-{}.mp4", uuid::Uuid::new_v4()));
+        let _staging = Staging(path.clone());
+        let _media = Media::start()?;
+        let size = (640, 400);
+        let options = RecordingOptions::new(RecordingFormat::Video);
+        let opened =
+            adapter().and_then(|adapter| GraphicsVideo::create(&adapter, &path, size, &options));
+        let (device, mut video) = match opened {
+            Ok(opened) => opened,
+            Err(error) => {
+                eprintln!("skipped, no usable graphics card: {error:#}");
+                return Ok(());
+            }
+        };
+        let camera = Camera::still((120, 90), [0, 255, 0], crate::CameraShape::Circle);
+        let mut behind = Behind { device, read: None, mixed: Vec::new() };
+        // The display turns from red and blue to gray while the camera stays.
+        for (step, display) in
+            [picture(640, 400), vec![120; 640 * 400 * 4], Vec::new()].into_iter().enumerate()
+        {
+            let fresh = !display.is_empty();
+            if fresh {
+                video.draw((0, 0), 640, &display);
+            }
+            let mut drawn = Ok(());
+            camera.place((640, 400), |part, pixels| {
+                drawn = behind.draw(&mut video, None, fresh, &camera, (part, pixels));
+            });
+            drawn?;
+            video.step(Duration::from_millis(step as u64 * 300))?;
+        }
+        video.finish(Duration::from_secs(1))?;
+        for (at, corner) in [(0, [0, 0, 255]), (900, [120; 3])] {
+            let (shot, _) = video_picture(&path, size, Duration::from_millis(at))?;
+            let near = |x, y, wanted: [u8; 3]| {
+                let pixel = shot.get_pixel(x, y).0;
+                assert!((0..3).all(|index| pixel[index].abs_diff(wanted[index]) < 50), "{pixel:?}");
+            };
+            // The square in the bottom right corner is 90 wide with a margin of 12.
+            near(640 - 12 - 45, 400 - 12 - 45, [0, 255, 0]);
+            near(640 - 12 - 88, 400 - 12 - 88, corner);
+            near(640 - 12 - 2, 400 - 12 - 2, corner);
+        }
+        Ok(())
+    }
+
+    /// Uses the graphics card, but no display and no window.
+    #[test]
+    fn h265_is_written_where_it_is_offered_and_can_be_read() -> Result<()> {
+        let path = std::env::temp_dir().join(format!("recording-{}.mp4", uuid::Uuid::new_v4()));
+        let _staging = Staging(path.clone());
+        let _media = Media::start()?;
+        let size = (640, 400);
+        let mut options = RecordingOptions::new(RecordingFormat::Video);
+        options.h265 = true;
+        let opened =
+            adapter().and_then(|adapter| GraphicsVideo::create(&adapter, &path, size, &options));
+        let (_device, mut video) = match opened {
+            Ok(opened) => opened,
+            Err(error) => {
+                eprintln!("skipped, no usable graphics card: {error:#}");
+                return Ok(());
+            }
+        };
+        video.draw((0, 0), 640, &picture(640, 400));
+        video.step(Duration::ZERO)?;
+        video.finish(Duration::from_secs(1))?;
+        let bytes = std::fs::read(&path)?;
+        let holds = |name: &[u8]| bytes.windows(4).any(|part| part == name);
+        let h265 = holds(b"hvc1") || holds(b"hev1");
+        eprintln!("offered: {}, written: {h265}", has_h265());
+        // A card may refuse in the end; then it has to be H.264, and nothing else.
+        assert!(h265 || holds(b"avc1"));
+        assert!(has_h265() || !h265);
+        let (shot, _) = video_picture(&path, size, Duration::ZERO)?;
+        assert!(shot.get_pixel(320, 40).0[0] > 200 && shot.get_pixel(320, 360).0[2] > 200);
         Ok(())
     }
 
@@ -789,6 +947,7 @@ mod tests {
         let processor = std::env::var("SHOTLET_ENCODER").is_ok_and(|name| name == "processor");
         let mut options = RecordingOptions::new(RecordingFormat::Video);
         options.smooth = std::env::var_os("SHOTLET_SMOOTH").is_some();
+        options.h265 = std::env::var_os("SHOTLET_H265").is_some();
         let rate = options.frames_per_second();
         let path = std::env::temp_dir().join(format!("recording-{}.mp4", uuid::Uuid::new_v4()));
         let _staging = Staging(path.clone());
@@ -799,7 +958,7 @@ mod tests {
         let mut other = None;
         let mut video = None;
         if processor {
-            other = Some(VideoFile::new(&path, size.0, size.1, rate, false)?);
+            other = Some(VideoFile::new(&path, size, rate, false, options.quality)?);
         } else {
             video = Some(GraphicsVideo::create(&adapter()?, &path, size, &options)?.1);
         }

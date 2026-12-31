@@ -17,6 +17,7 @@ Exact new CLI grammar:
 
 ```
 desktop associations status|enable|disable
+desktop upload-menu status|enable|disable    # Windows, not the Store version
 desktop notify TITLE BODY
 ```
 

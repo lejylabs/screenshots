@@ -30,6 +30,8 @@ pub struct RecordingCut {
     pub start: Duration,
     pub end: Duration,
     pub format: RecordingFormat,
+    /// Of a video; a GIF ignores it.
+    pub quality: crate::VideoQuality,
 }
 
 /// One picture as blue, green, red and an unused byte without gaps, or sound as stereo samples.
@@ -46,7 +48,7 @@ struct VideoReader {
     reader: IMFSourceReader,
     length: Duration,
     size: (u32, u32),
-    /// Including the rows that H.264 adds to fill its blocks.
+    /// Including the rows that the encoder adds to fill its blocks.
     rows: u32,
     stride: i32,
     video: u32,
@@ -455,10 +457,10 @@ pub fn cut_recording(
     let output = match cut.format {
         RecordingFormat::Video => Output::Video(VideoFile::new(
             &staging.0,
-            width,
-            height,
+            output_size,
             cut.format.frames_per_second(),
             video.as_ref().is_some_and(|video| video.sound.is_some()),
+            cut.quality,
         )?),
         RecordingFormat::Gif => {
             let file = BufWriter::new(File::create_new(&staging.0)?);
@@ -528,7 +530,7 @@ mod tests {
         let size = (320, 200);
         // One second each of red, green and blue, given as blue, green, red.
         let colors = [[0u8, 0, 255, 0], [0, 255, 0, 0], [255, 0, 0, 0]];
-        let mut video = VideoFile::new(&source, size.0, size.1, 30, true)?;
+        let mut video = VideoFile::new(&source, size, 30, true, crate::VideoQuality::Normal)?;
         for frame in 0..90u64 {
             let picture = colors[frame as usize / 30].repeat((size.0 * size.1) as usize);
             video.push(&picture, Duration::from_millis(frame * 1000 / 30))?;
@@ -548,7 +550,8 @@ mod tests {
         );
         let control = RecordingControl::default();
         let cut = |source: &Path, start, end, format| {
-            let part = RecordingCut { start: millis(start), end: millis(end), format };
+            let quality = crate::VideoQuality::Normal;
+            let part = RecordingCut { start: millis(start), end: millis(end), format, quality };
             let name = cut_file_name(source, format);
             cut_recording(source, size, part, name, &control)
         };

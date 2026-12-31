@@ -197,6 +197,8 @@ fn image_tools() -> app_ui::ImageTools {
         qr_code: qr::generate_pixels,
         sha256: |path| Ok(hash_file::digest(path)?.0),
         autostart: autostart::state,
+        #[cfg(target_os = "windows")]
+        explorer_menu: desktop_integration::explorer_menu,
         notify: desktop_integration::submit_notification,
     }
 }

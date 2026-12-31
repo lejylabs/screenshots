@@ -16,6 +16,9 @@ pub struct ImageTools {
     pub sha256: fn(&Path) -> anyhow::Result<String>,
     /// Takes `status`, `enable` or `disable`; answers `enabled`, `disabled`, `conflict` or `blocked`.
     pub autostart: fn(&str) -> anyhow::Result<&'static str>,
+    /// Takes `status`, `enable` or `disable` and the text of the entry; answers like `autostart`.
+    #[cfg(target_os = "windows")]
+    pub explorer_menu: fn(&str, &str) -> anyhow::Result<&'static str>,
     /// Submits a system notification with title and text.
     pub notify: fn(&str, &str) -> anyhow::Result<()>,
 }
@@ -26,6 +29,22 @@ pub fn install_image_tools(tools: ImageTools) -> anyhow::Result<()> {
     TOOLS
         .set(tools)
         .map_err(|_| anyhow::anyhow!("Image tools are already installed"))
+}
+
+/// How a screenshot is saved in this format; the quality matters only for JPEG.
+pub(crate) fn format_policy(
+    format: app_core::ImageExportFormat,
+    quality: u8,
+) -> app_core::CaptureFormatPolicy {
+    use app_core::{CaptureFormatPolicy as Policy, ImageExportFormat as Format};
+    match format {
+        Format::Png => Policy::Png,
+        Format::Jpeg => Policy::Jpeg {
+            quality: app_core::CaptureImageQuality::new(quality.clamp(1, 100))
+                .expect("the quality was just limited"),
+        },
+        Format::WebP => Policy::WebpLossless,
+    }
 }
 
 pub(crate) fn installed() -> bool {
@@ -85,6 +104,7 @@ impl ScreenTool {
         self,
         source: Option<&CapturedImage>,
         at: Option<[f32; 2]>,
+        format: app_core::ColorFormat,
     ) -> gpui::SharedString {
         match self {
             Self::Text => "Drag over the text to copy · Esc cancels".into(),
@@ -108,20 +128,24 @@ impl ScreenTool {
             }
             Self::Color => source
                 .zip(at)
-                .and_then(|(source, at)| color_at(source, at))
+                .and_then(|(source, at)| color_at(source, at, format))
                 .map_or("Click to copy a color · Esc cancels".into(), |color| {
-                    format!("{color} · Click to copy · Esc cancels").into()
+                    format!("{color} · Click to copy · F changes the format · Esc cancels").into()
                 }),
         }
     }
 }
 
-fn color_at(source: &CapturedImage, [x, y]: [f32; 2]) -> Option<String> {
+fn color_at(
+    source: &CapturedImage,
+    [x, y]: [f32; 2],
+    format: app_core::ColorFormat,
+) -> Option<String> {
     if x < 0. || y < 0. {
         return None;
     }
     let [r, g, b, _] = source.pixels.get_pixel_checked(x as u32, y as u32)?.0;
-    Some(format!("#{r:02X}{g:02X}{b:02X}"))
+    Some(format.write([r, g, b]))
 }
 
 fn read(tool: ScreenTool, pixels: image::RgbaImage, language: &str) -> Result<String, String> {
@@ -181,6 +205,7 @@ impl CaptureWorkspace {
         source: CapturedImage,
         region: app_core::PixelRegion,
         at: [f32; 2],
+        format: app_core::ColorFormat,
         cx: &mut Context<Self>,
     ) {
         if self.capturing || self.output_blocks_capture() || self.quitting || self.tool_busy {
@@ -206,7 +231,8 @@ impl CaptureWorkspace {
         let language = self.preferences.text_language.clone();
         match tool {
             ScreenTool::Color => {
-                let color = color_at(&source, at).ok_or("No pixel at this position.".into());
+                let color = color_at(&source, at, format).ok_or("No pixel at this position.".into());
+                self.change_preferences(|preferences| preferences.color_format = format, cx);
                 self.finish_tool(tool.result_name(), color, cx);
             }
             ScreenTool::Measure => self.finish_tool(
@@ -317,6 +343,9 @@ impl CaptureWorkspace {
                 }
                 self.capture_status = format!("{name} copied");
                 self.clipboard_status = format!("{name} copied to clipboard");
+                if name == ScreenTool::Text.result_name() && self.preferences.correct_text {
+                    self.show_text(value.clone(), cx);
+                }
                 cx.write_to_clipboard(gpui::ClipboardItem::new_string(value));
                 Notification::success(preview).title(tr(self.capture_status.clone()))
             }
@@ -410,15 +439,7 @@ impl CaptureWorkspace {
             let result = cx
                 .background_spawn(async move {
                     let mut settings = catalog.load()?;
-                    settings.capture = match format {
-                        app_core::ImageExportFormat::Png => app_core::CaptureFormatPolicy::Png,
-                        app_core::ImageExportFormat::Jpeg => app_core::CaptureFormatPolicy::Jpeg {
-                            quality: app_core::CaptureImageQuality::new(quality)?,
-                        },
-                        app_core::ImageExportFormat::WebP => {
-                            app_core::CaptureFormatPolicy::WebpLossless
-                        }
-                    };
+                    settings.capture = format_policy(format, quality);
                     settings.save_at(&catalog.resolve()?)
                 })
                 .await;
@@ -448,6 +469,36 @@ impl CaptureWorkspace {
         {
             tracing::warn!(%error, "login entry could not be updated");
         }
+    }
+
+    /// Like [`Self::query_autostart`] for "Upload with Shotlet" in the Explorer.
+    #[cfg(target_os = "windows")]
+    pub(super) fn query_explorer_menu(&mut self, action: &'static str, cx: &mut Context<Self>) {
+        let Some(tools) = TOOLS.get().copied() else {
+            return;
+        };
+        if self.explorer_menu_busy || self.quitting {
+            return;
+        }
+        self.explorer_menu_busy = true;
+        let label = tr("Upload with Shotlet");
+        cx.spawn(async move |this, cx| {
+            let result =
+                cx.background_spawn(async move { (tools.explorer_menu)(action, &label) }).await;
+            this.update(cx, |this, cx| {
+                this.explorer_menu_busy = false;
+                match result {
+                    Ok(state) => this.explorer_menu = Some(state),
+                    Err(error) => {
+                        this.settings_status = format!("Explorer menu unchanged: {error:#}")
+                    }
+                }
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
+        cx.notify();
     }
 
     /// Reads or changes the login entry; the switch shows only what the system confirmed.
@@ -486,6 +537,7 @@ mod tests {
 
     #[test]
     fn picked_color_is_hex_and_stays_inside_the_image() {
+        use app_core::ColorFormat::{Hex, Rgb};
         let shot = CapturedImage {
             desktop_layout: None,
             display_id: "fixture".into(),
@@ -500,12 +552,13 @@ mod tests {
             source_format: app_core::PixelFormat::Rgba8UnormSrgb,
             display_geometry: None,
         };
-        assert_eq!(color_at(&shot, [1.7, 0.2]).as_deref(), Some("#FF0AAB"));
-        assert_eq!(color_at(&shot, [2., 0.]), None);
-        assert_eq!(color_at(&shot, [-0.1, 0.]), None);
+        assert_eq!(color_at(&shot, [1.7, 0.2], Hex).as_deref(), Some("#FF0AAB"));
+        assert_eq!(color_at(&shot, [1., 0.], Rgb).as_deref(), Some("rgb(255, 10, 171)"));
+        assert_eq!(color_at(&shot, [2., 0.], Hex), None);
+        assert_eq!(color_at(&shot, [-0.1, 0.], Hex), None);
         assert!(
             ScreenTool::Color
-                .instruction(Some(&shot), Some([0., 0.]))
+                .instruction(Some(&shot), Some([0., 0.]), Hex)
                 .starts_with("#000AAB")
         );
     }

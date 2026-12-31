@@ -549,17 +549,17 @@ fn gallery() {
                                 state.preferences.shortcuts = vec![
                                     app_core::CustomShortcut {
                                         keys: "Ctrl+Alt+U".into(),
-                                        action: app_core::ShortcutAction::Region,
                                         output: Some(CaptureOutputProfile::CopyOnly),
                                         upload: true,
-                                        preset: String::new(),
+                                        ..app_core::CustomShortcut::new(
+                                            app_core::ShortcutAction::Region,
+                                        )
                                     },
                                     app_core::CustomShortcut {
                                         keys: "Ctrl+Alt+T".into(),
-                                        action: app_core::ShortcutAction::ScreenText,
-                                        output: None,
-                                        upload: false,
-                                        preset: String::new(),
+                                        ..app_core::CustomShortcut::new(
+                                            app_core::ShortcutAction::ScreenText,
+                                        )
                                     },
                                 ];
                             })

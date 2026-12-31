@@ -1312,6 +1312,40 @@ Tasks:
 
 After the MVP, gradually expand the application. Every future feature inherits the performance contract, bounded-resource/cancellation rules and production gates. Add an explicit active-work budget for recording, OCR, plugins or synchronization before implementation; no feature may add a permanent idle cost by default.
 
+### 0.1.10 – Closing the gaps to ShareX (Windows)
+
+Decided on 2026-12-31 after a comparison with [ShareX-GPUI](https://github.com/ShareX/ShareX-GPUI). Built in this order:
+
+1. **Images in the library:** resize, convert, split into parts, compare two images, watermark as text or image. Resize, convert and watermark also for several chosen images. Originals always stay.
+2. **Sharing:** upload from the Explorer menu, upload a folder as one ZIP file with one link (at most 64 MiB), show a link as a QR code.
+3. **Shortcuts:** format, folder and effects of their own per shortcut. Automatic pause while a full-screen program is in front, without a polling timer.
+4. **Editor:** font, emoji, mouse pointer, clone, smart eraser. All of it in the frozen image too, not only in the editor window.
+5. **Tools:** a window to correct recognized text, opacity and border for pinned images, RGB, HSL and more color formats, a more exact ruler.
+6. **Recording:** H.265 only where the computer can do it, a choice of quality, the shape of the camera picture.
+
+### 0.2.0 – Linux and macOS
+
+- Text recognition first, then recording inside the app: macOS, Linux with X11, Linux with Wayland.
+- Released only after tests on real devices.
+
+### Alongside
+
+- More languages, one after the other.
+
+### Later
+
+- URL shortener, off by default: is.gd needs no account, but it learns every link, and its short links are permanent.
+- Browser extension.
+- JPEG XL as an export format, only after a measurement against lossless WebP.
+
+### On hold
+
+Google Drive, OneDrive, selecting on the live screen, Imgur (apparently gives out no new app keys).
+
+### Not planned
+
+Photo, video and audio editor, removing backgrounds, AI analysis, a browser for remote storage, a floating action bar, system utilities.
+
 ### V1.1 – Recording
 
 - Screen recording.

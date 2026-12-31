@@ -154,7 +154,8 @@ impl Render for QrDialog {
 }
 
 impl CaptureWorkspace {
-    pub(super) fn open_qr_dialog(&mut self, cx: &mut Context<Self>) {
+    /// `text` is already filled in, for the link of an upload.
+    pub(crate) fn open_qr_dialog(&mut self, text: Option<String>, cx: &mut Context<Self>) {
         let Some(control) = self.control else {
             return;
         };
@@ -191,6 +192,7 @@ impl CaptureWorkspace {
                         }
                     });
                     let input = content.read(cx).input.clone();
+                    let opened = content.clone();
                     window.open_dialog(cx, move |dialog, _, _| {
                         let shown = content.clone();
                         dialog
@@ -205,7 +207,13 @@ impl CaptureWorkspace {
                             })
                             .child(content.clone())
                     });
-                    input.update(cx, |input, cx| input.focus(window, cx));
+                    input.update(cx, |input, cx| {
+                        if let Some(text) = text {
+                            input.set_value(text, window, cx);
+                        }
+                        input.focus(window, cx);
+                    });
+                    opened.update(cx, |content, cx| content.refresh(window, cx));
                 })
                 .ok();
         });
@@ -221,15 +229,10 @@ impl CaptureWorkspace {
         if self.history_revision != revision || self.history_loading || !self.can_combine() {
             return;
         }
-        let paths: Vec<PathBuf> = self
-            .history_selected
-            .iter()
-            .filter_map(|id| self.history_entries.iter().find(|entry| entry.id == *id))
-            .map(|entry| entry.path.clone())
-            .collect();
-        if paths.len() != self.history_selected.len() {
+        let Some(entries) = self.chosen_images() else {
             return;
-        }
+        };
+        let paths: Vec<_> = entries.iter().map(|entry| entry.path.clone()).collect();
         self.output_made(
             "combined",
             "Combined image",
@@ -245,9 +248,6 @@ impl CaptureWorkspace {
 
     pub(super) fn can_combine(&self) -> bool {
         (2..=app_core::MAX_COMBINED_IMAGES).contains(&self.history_selected.len())
-            && self
-                .history_entries
-                .iter()
-                .all(|entry| !entry.is_recording() || !self.history_selected.contains(&entry.id))
+            && self.chosen_images().is_some()
     }
 }

@@ -25,6 +25,10 @@ struct Output {
     remember_window: bool,
     naming: app_core::CaptureNaming,
     folder: Option<PathBuf>,
+    /// The folder was chosen for a shortcut and may be gone by now.
+    own_folder: bool,
+    /// Chosen by a shortcut; replaces the general format.
+    policy: Option<app_core::CaptureFormatPolicy>,
     retry: bool,
     follow_up: Option<desktop_message::FollowUp>,
 }
@@ -149,6 +153,8 @@ impl CaptureWorkspace {
         } else {
             bytes(&saves)
         };
+        let mut follow_up = self.take_follow_up();
+        let place = follow_up.as_mut().map(|next| std::mem::take(&mut next.place)).unwrap_or_default();
         let output = Output {
             // One window cannot describe several displays.
             origin: if saves.len() == 1 {
@@ -158,8 +164,10 @@ impl CaptureWorkspace {
             },
             remember_window: self.preferences.remember_window,
             naming: self.naming(),
-            folder: self.output_directory.clone(),
-            follow_up: self.take_follow_up(),
+            own_folder: place.folder.is_some(),
+            folder: place.folder.or_else(|| self.output_directory.clone()),
+            policy: place.format.map(|format| tools::format_policy(format, self.jpeg_quality)),
+            follow_up,
             bytes: held,
             saves,
             copy,
@@ -192,6 +200,8 @@ impl CaptureWorkspace {
             remember_window,
             naming,
             folder,
+            own_folder,
+            policy,
             retry,
             follow_up,
             ..
@@ -255,6 +265,8 @@ impl CaptureWorkspace {
                     remember_window,
                     naming,
                     folder,
+                    own_folder,
+                    policy,
                     retry,
                 };
                 Some(cx.background_spawn(async move { work.run() }).await)
@@ -549,6 +561,8 @@ impl SeriesFiles {
             remember_window: self.remember_window,
             naming: self.naming,
             folder: self.folder,
+            own_folder: false,
+            policy: None,
             retry: false,
         };
         let saved = work.run().results.pop().ok_or("Nothing was saved")?;
@@ -580,6 +594,8 @@ struct SaveWork {
     remember_window: bool,
     naming: app_core::CaptureNaming,
     folder: Option<PathBuf>,
+    own_folder: bool,
+    policy: Option<app_core::CaptureFormatPolicy>,
     retry: bool,
 }
 
@@ -587,6 +603,8 @@ impl SaveWork {
     fn run(mut self) -> Saved {
         let policy = if self.retry {
             Ok(app_core::CaptureFormatPolicy::Png)
+        } else if let Some(policy) = self.policy {
+            Ok(policy)
         } else {
             self.format_catalog
                 .load()
@@ -653,12 +671,20 @@ impl SaveWork {
             let folder = self.folder.as_deref().or(shot.png_path.parent());
             let folder = folder.context("Save folder is missing")?;
             let path = self.naming.path(folder, details, &extension, Some(library.database()))?;
-            if !self.naming.folder.is_empty() {
+            if !self.naming.folder.is_empty() || self.own_folder {
                 app_core::CaptureSettings::ensure_output_directory(
                     path.parent().context("Save folder is missing")?,
                 )?;
             }
             shot.png_path = path;
+        }
+        // Only a shortcut of its own is known to want JPEG more than transparent corners.
+        // Another try is a PNG, which keeps them.
+        if !self.retry
+            && matches!(self.policy, Some(app_core::CaptureFormatPolicy::Jpeg { .. }))
+            && shot.pixels.pixels().any(|pixel| pixel[3] < 255)
+        {
+            app_core::flatten_on_white(Arc::make_mut(&mut shot.pixels));
         }
         let report = library.save_capture(shot, &shot.png_path, policy, || false)?;
         shot.png_path = report.path;

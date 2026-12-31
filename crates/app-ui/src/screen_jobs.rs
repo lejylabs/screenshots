@@ -12,6 +12,40 @@ pub(super) struct Recording {
     window: Option<WindowHandle<RecordingBar>>,
 }
 
+#[cfg(test)]
+impl Recording {
+    pub(super) fn for_test() -> Self {
+        Self { control: RecordingControl::default(), window: None }
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum H265 {
+    Unknown,
+    Asking,
+    Known(bool),
+}
+
+impl CaptureWorkspace {
+    /// Starts a short process at most once per start of the app.
+    pub(super) fn ask_for_h265(&mut self, cx: &mut Context<Self>) {
+        if self.h265 != H265::Unknown {
+            return;
+        }
+        self.h265 = H265::Asking;
+        let asked = cx.background_spawn(async { app_core::can_record_h265() });
+        cx.spawn(async move |this, cx| {
+            let known = asked.await;
+            this.update(cx, |this, cx| {
+                this.h265 = H265::Known(known);
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
+    }
+}
+
 /// The selected area in desktop pixels.
 pub(super) fn desktop_area(
     source: &CapturedImage,
@@ -90,6 +124,11 @@ impl CaptureWorkspace {
         let profile = self
             .shortcut_output()
             .unwrap_or_else(|| self.output_profile_for_task(Some(1)));
+        // A long page gets a frame only when its own shortcut asks for it.
+        let style = self.shortcut_style().unwrap_or(app_core::ImageStyle {
+            automatic: false,
+            ..Default::default()
+        });
         self.note_selection(&source, region);
         let ready = self.begin_screen_job(cx);
         self.capture_status = "Scrolling… Move the mouse to stop, Esc cancels".into();
@@ -120,10 +159,13 @@ impl CaptureWorkspace {
                     } else {
                         profile
                     };
-                    let render = if profile == CaptureOutputProfile::AnnotateFirst {
-                        render_frame(&shot)
+                    let (shot, render) = if profile == CaptureOutputProfile::AnnotateFirst {
+                        let render = render_frame(&shot);
+                        (shot, render)
                     } else {
-                        render_thumbnail(&shot)
+                        let shot = automatic_style(shot, style);
+                        let render = render_thumbnail(&shot);
+                        (shot, render)
                     };
                     Ok::<_, String>((shot, render, profile, end))
                 })
@@ -223,6 +265,7 @@ impl CaptureWorkspace {
             control: control.clone(),
             window: None,
         });
+        self.follow_fullscreen(cx);
         self.capture_status = "Recording…".into();
         let choice = self.preferences.recording;
         let options = RecordingOptions {
@@ -232,8 +275,11 @@ impl CaptureWorkspace {
             microphone: choice.microphone,
             camera: choice.camera,
             camera_corner: choice.camera_corner,
+            camera_shape: choice.camera_shape,
             highlight_pointer: choice.highlight_pointer,
             smooth: choice.smooth,
+            quality: choice.quality,
+            h265: choice.h265,
             countdown: std::time::Duration::from_secs(choice.countdown_seconds.into()),
             length: (choice.length_seconds > 0)
                 .then(|| std::time::Duration::from_secs(choice.length_seconds.into())),
@@ -327,8 +373,10 @@ impl CaptureWorkspace {
         cx.notify();
     }
 
-    fn close_recording_bar(&mut self, cx: &mut Context<Self>) {
-        if let Some(window) = self.recording.take().and_then(|recording| recording.window) {
+    pub(super) fn close_recording_bar(&mut self, cx: &mut Context<Self>) {
+        let recording = self.recording.take();
+        self.follow_fullscreen(cx);
+        if let Some(window) = recording.and_then(|recording| recording.window) {
             cx.defer(move |cx| {
                 window.update(cx, |_, window, _| window.remove_window()).ok();
             });
