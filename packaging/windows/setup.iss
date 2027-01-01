@@ -18,6 +18,8 @@ AppVersion={#Version}
 AppVerName=Shotlet {#Version}
 AppPublisher=lejylabs
 AppPublisherURL=https://shotlet.net
+AppSupportURL=https://github.com/lejylabs/shotlet/issues
+AppUpdatesURL=https://github.com/lejylabs/shotlet/releases
 VersionInfoVersion={#Copy(Version, 1, Pos("-", Version + "-") - 1)}
 ; `cargo xtask update-release` recognizes a setup of the wrong version by this text.
 VersionInfoDescription=Shotlet {#Version} Setup
