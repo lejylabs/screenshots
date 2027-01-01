@@ -1,5 +1,5 @@
 //! Shotlet Cloud in the upload settings: signing in through the browser, the account, signing out.
-use super::{settings::row, *};
+use super::{library::file_size, settings::row, *};
 use app_core::{CloudAccount, CloudSignIn, StorageTarget, UploadDestination};
 use std::sync::atomic::{AtomicBool, Ordering};
 
