@@ -679,12 +679,9 @@ Port	Порт
 User name	Имя пользователя
 Password	Пароль
 Server key fingerprint	Отпечаток ключа сервера
-Cloud address	Адрес облака
-Access token	Токен доступа
 Works with Amazon S3, Cloudflare R2, MinIO and others. Every file gets a random name.	Работает с Amazon S3, Cloudflare R2, MinIO и другими. Каждый файл получает случайное имя.
 FTP sends your password and files unencrypted. Use FTPS if the server offers it.	FTP передаёт пароль и файлы без шифрования. Если сервер поддерживает FTPS, используйте его.
 Every file gets a random name.	Каждый файл получает случайное имя.
-Links expire after the time your cloud allows. An expired token has to be entered again.	Ссылки действуют столько, сколько разрешает ваше облако. Истёкший токен нужно ввести заново.
 S3 storage	Хранилище S3
 FTP server	FTP-сервер
 Shotlet Cloud	Shotlet Cloud
@@ -1233,7 +1230,6 @@ The folder must start with /	Папка должна начинаться с /
 The public address must start with https:// and end with /	Публичный адрес должен начинаться с https:// и заканчиваться на /
 The cloud takes files of up to 64 MiB	Облако принимает файлы до 64 МиБ
 The cloud returned a link to another server	Облако вернуло ссылку на другой сервер
-The cloud login is missing or has expired. Add it again under Login.	Вход в облако не задан или истёк. Добавьте его снова в разделе «Вход».
 The cloud answer is too long	Ответ облака слишком длинный
 The proxy address is too long	Адрес прокси слишком длинный
 Enter an HTTP proxy like proxy.example:8080	Введите HTTP-прокси в виде proxy.example:8080
@@ -1651,3 +1647,20 @@ Checking what this PC can do…	Проверка возможностей это
 H.265	H.265
 H.264	H.264
 H.264, because H.265 did not work	H.264, так как H.265 не сработал
+Sign in and your uploads go to your own cloud storage. Everyone with the link can open an uploaded file.	Войдите, и загрузки будут попадать в ваше облачное хранилище. Загруженный файл может открыть любой, у кого есть ссылка.
+Signed in	Вход выполнен
+Loading account…	Чтение данных учётной записи…
+{} of {} used	занято {} из {}
+No active plan, so nothing can be uploaded	Нет действующего тарифа, поэтому загрузка невозможна
+Choose a plan…	Выбрать тариф…
+The cloud did not confirm it. End the session on its website too.	Облако это не подтвердило. Завершите сеанс и на его сайте.
+You are signed out of Shotlet Cloud. Sign in again in the upload settings.	Вы вышли из Shotlet Cloud. Войдите снова в настройках загрузки.
+Your Shotlet Cloud account has no active plan	У вашей учётной записи Shotlet Cloud нет действующего тарифа
+This file is larger than your Shotlet Cloud plan allows	Файл больше, чем разрешает ваш тариф Shotlet Cloud
+Shotlet Cloud does not take this kind of file	Shotlet Cloud не принимает файлы этого типа
+Too many requests to Shotlet Cloud. Try again in a moment.	Слишком много запросов к Shotlet Cloud. Повторите чуть позже.
+Your Shotlet Cloud storage is full	Хранилище Shotlet Cloud заполнено
+The sign-in took too long. Try again.	Вход занял слишком много времени. Повторите попытку.
+The sign-in has expired. Try again.	Срок входа истёк. Повторите попытку.
+Shotlet Cloud refused the sign-in (HTTP {})	Shotlet Cloud отклонил вход (HTTP {})
+Shotlet Cloud refused the request (HTTP {})	Shotlet Cloud отклонил запрос (HTTP {})

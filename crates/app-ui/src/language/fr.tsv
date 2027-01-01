@@ -679,12 +679,9 @@ Port	Port
 User name	Nom d'utilisateur
 Password	Mot de passe
 Server key fingerprint	Empreinte de la clé du serveur
-Cloud address	Adresse du cloud
-Access token	Jeton d'accès
 Works with Amazon S3, Cloudflare R2, MinIO and others. Every file gets a random name.	Fonctionne avec Amazon S3, Cloudflare R2, MinIO et d'autres. Chaque fichier reçoit un nom aléatoire.
 FTP sends your password and files unencrypted. Use FTPS if the server offers it.	FTP envoie votre mot de passe et vos fichiers en clair. Utilisez FTPS si le serveur le propose.
 Every file gets a random name.	Chaque fichier reçoit un nom aléatoire.
-Links expire after the time your cloud allows. An expired token has to be entered again.	Les liens expirent après la durée autorisée par votre cloud. Un jeton expiré doit être saisi à nouveau.
 S3 storage	Stockage S3
 FTP server	Serveur FTP
 Shotlet Cloud	Shotlet Cloud
@@ -1233,7 +1230,6 @@ The folder must start with /	Le dossier doit commencer par /
 The public address must start with https:// and end with /	L'adresse publique doit commencer par https:// et finir par /
 The cloud takes files of up to 64 MiB	Le cloud accepte les fichiers jusqu'à 64 Mio
 The cloud returned a link to another server	Le cloud a renvoyé un lien vers un autre serveur
-The cloud login is missing or has expired. Add it again under Login.	La connexion au cloud est absente ou expirée. Ajoutez-la à nouveau sous Connexion.
 The cloud answer is too long	La réponse du cloud est trop longue
 The proxy address is too long	L'adresse du proxy est trop longue
 Enter an HTTP proxy like proxy.example:8080	Saisissez un proxy HTTP tel que proxy.example:8080
@@ -1651,3 +1647,20 @@ Checking what this PC can do…	Vérification des capacités de ce PC…
 H.265	H.265
 H.264	H.264
 H.264, because H.265 did not work	H.264, car H.265 n'a pas fonctionné
+Sign in and your uploads go to your own cloud storage. Everyone with the link can open an uploaded file.	Connectez-vous et vos envois iront dans votre propre espace cloud. Toute personne disposant du lien peut ouvrir un fichier envoyé.
+Signed in	Connecté
+Loading account…	Chargement du compte…
+{} of {} used	{} sur {} utilisés
+No active plan, so nothing can be uploaded	Aucune offre active, les envois sont donc impossibles
+Choose a plan…	Choisir une offre…
+The cloud did not confirm it. End the session on its website too.	Le cloud ne l'a pas confirmé. Mettez aussi fin à la session sur son site.
+You are signed out of Shotlet Cloud. Sign in again in the upload settings.	Vous êtes déconnecté de Shotlet Cloud. Reconnectez-vous dans les réglages d'envoi.
+Your Shotlet Cloud account has no active plan	Votre compte Shotlet Cloud n'a pas d'offre active
+This file is larger than your Shotlet Cloud plan allows	Ce fichier dépasse la taille autorisée par votre offre Shotlet Cloud
+Shotlet Cloud does not take this kind of file	Shotlet Cloud n'accepte pas ce type de fichier
+Too many requests to Shotlet Cloud. Try again in a moment.	Trop de requêtes vers Shotlet Cloud. Réessayez dans un instant.
+Your Shotlet Cloud storage is full	Votre espace Shotlet Cloud est plein
+The sign-in took too long. Try again.	La connexion a pris trop de temps. Réessayez.
+The sign-in has expired. Try again.	La connexion a expiré. Réessayez.
+Shotlet Cloud refused the sign-in (HTTP {})	Shotlet Cloud a refusé la connexion (HTTP {})
+Shotlet Cloud refused the request (HTTP {})	Shotlet Cloud a refusé la requête (HTTP {})

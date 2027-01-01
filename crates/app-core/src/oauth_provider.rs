@@ -645,7 +645,7 @@ fn callback(
     parse_callback_from(&bytes, host, state, issuer)
 }
 #[derive(Debug)]
-struct CallbackDenied;
+pub(crate) struct CallbackDenied;
 impl std::fmt::Display for CallbackDenied {
     fn fmt(&self, out: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         out.write_str("OAuth authorization was denied")

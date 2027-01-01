@@ -679,12 +679,9 @@ Port	পোর্ট
 User name	ইউজারনেম
 Password	পাসওয়ার্ড
 Server key fingerprint	সার্ভার কী-এর ফিঙ্গারপ্রিন্ট
-Cloud address	ক্লাউডের ঠিকানা
-Access token	অ্যাক্সেস টোকেন
 Works with Amazon S3, Cloudflare R2, MinIO and others. Every file gets a random name.	Amazon S3, Cloudflare R2, MinIO ও অন্যগুলোর সঙ্গে কাজ করে। প্রতিটি ফাইল এলোমেলো নাম পায়।
 FTP sends your password and files unencrypted. Use FTPS if the server offers it.	FTP আপনার পাসওয়ার্ড ও ফাইল এনক্রিপশন ছাড়া পাঠায়। সার্ভারে থাকলে FTPS ব্যবহার করুন।
 Every file gets a random name.	প্রতিটি ফাইল এলোমেলো নাম পায়।
-Links expire after the time your cloud allows. An expired token has to be entered again.	আপনার ক্লাউডের নির্ধারিত সময় পরে লিংকের মেয়াদ শেষ হয়। মেয়াদোত্তীর্ণ টোকেন আবার দিতে হয়।
 S3 storage	S3 স্টোরেজ
 FTP server	FTP সার্ভার
 Shotlet Cloud	Shotlet Cloud
@@ -1233,7 +1230,6 @@ The folder must start with /	ফোল্ডার / দিয়ে শুর�
 The public address must start with https:// and end with /	পাবলিক ঠিকানা https:// দিয়ে শুরু ও / দিয়ে শেষ হতে হবে
 The cloud takes files of up to 64 MiB	ক্লাউড 64 MiB পর্যন্ত ফাইল নেয়
 The cloud returned a link to another server	ক্লাউড অন্য সার্ভারের লিংক দিয়েছে
-The cloud login is missing or has expired. Add it again under Login.	ক্লাউড লগইন নেই বা মেয়াদ শেষ। “লগইন”-এ আবার যোগ করুন।
 The cloud answer is too long	ক্লাউডের উত্তর বেশি লম্বা
 The proxy address is too long	প্রক্সির ঠিকানা বেশি লম্বা
 Enter an HTTP proxy like proxy.example:8080	HTTP প্রক্সি এভাবে লিখুন: proxy.example:8080
@@ -1651,3 +1647,20 @@ Checking what this PC can do…	এই PC কী পারে তা দেখ�
 H.265	H.265
 H.264	H.264
 H.264, because H.265 did not work	H.264, কারণ H.265 কাজ করেনি
+Sign in and your uploads go to your own cloud storage. Everyone with the link can open an uploaded file.	সাইন ইন করলে আপনার আপলোড আপনার নিজের ক্লাউড স্টোরেজে যাবে। লিংক থাকলে যে কেউ আপলোড করা ফাইল খুলতে পারে।
+Signed in	সাইন ইন করা আছে
+Loading account…	অ্যাকাউন্ট লোড হচ্ছে…
+{} of {} used	{2}-এর মধ্যে {1} ব্যবহৃত
+No active plan, so nothing can be uploaded	কোনো সক্রিয় প্ল্যান নেই, তাই কিছু আপলোড করা যাবে না
+Choose a plan…	প্ল্যান বেছে নিন…
+The cloud did not confirm it. End the session on its website too.	ক্লাউড এটি নিশ্চিত করেনি। এর ওয়েবসাইটেও সেশনটি শেষ করুন।
+You are signed out of Shotlet Cloud. Sign in again in the upload settings.	আপনি Shotlet Cloud থেকে সাইন আউট হয়ে আছেন। আপলোড সেটিংসে আবার সাইন ইন করুন।
+Your Shotlet Cloud account has no active plan	আপনার Shotlet Cloud অ্যাকাউন্টে কোনো সক্রিয় প্ল্যান নেই
+This file is larger than your Shotlet Cloud plan allows	এই ফাইলটি আপনার Shotlet Cloud প্ল্যানের সীমার চেয়ে বড়
+Shotlet Cloud does not take this kind of file	Shotlet Cloud এই ধরনের ফাইল নেয় না
+Too many requests to Shotlet Cloud. Try again in a moment.	Shotlet Cloud-এ অনেক বেশি অনুরোধ গেছে। একটু পরে আবার চেষ্টা করুন।
+Your Shotlet Cloud storage is full	আপনার Shotlet Cloud স্টোরেজ ভরে গেছে
+The sign-in took too long. Try again.	সাইন ইনে বেশি সময় লেগেছে। আবার চেষ্টা করুন।
+The sign-in has expired. Try again.	সাইন ইনের মেয়াদ শেষ। আবার চেষ্টা করুন।
+Shotlet Cloud refused the sign-in (HTTP {})	Shotlet Cloud সাইন ইন প্রত্যাখ্যান করেছে (HTTP {})
+Shotlet Cloud refused the request (HTTP {})	Shotlet Cloud অনুরোধ প্রত্যাখ্যান করেছে (HTTP {})

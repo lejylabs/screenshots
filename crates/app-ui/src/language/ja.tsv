@@ -679,12 +679,9 @@ Port	ポート
 User name	ユーザー名
 Password	パスワード
 Server key fingerprint	サーバーキーの指紋
-Cloud address	クラウドのアドレス
-Access token	アクセストークン
 Works with Amazon S3, Cloudflare R2, MinIO and others. Every file gets a random name.	Amazon S3、Cloudflare R2、MinIO などに対応しています。どのファイルもランダムな名前になります。
 FTP sends your password and files unencrypted. Use FTPS if the server offers it.	FTP はパスワードとファイルを暗号化せずに送信します。サーバーが対応していれば FTPS を使ってください。
 Every file gets a random name.	どのファイルもランダムな名前になります。
-Links expire after the time your cloud allows. An expired token has to be entered again.	リンクはクラウドが許す期間の後に切れます。期限切れのトークンは入力し直す必要があります。
 S3 storage	S3 ストレージ
 FTP server	FTP サーバー
 Shotlet Cloud	Shotlet Cloud
@@ -1233,7 +1230,6 @@ The folder must start with /	フォルダーは / で始めてください
 The public address must start with https:// and end with /	公開アドレスは https:// で始まり / で終わる必要があります
 The cloud takes files of up to 64 MiB	クラウドで扱えるファイルは 64 MiB までです
 The cloud returned a link to another server	クラウドが別のサーバーへのリンクを返しました
-The cloud login is missing or has expired. Add it again under Login.	クラウドのログインがないか、期限が切れています。「ログイン」で追加し直してください。
 The cloud answer is too long	クラウドの応答が長すぎます
 The proxy address is too long	プロキシのアドレスが長すぎます
 Enter an HTTP proxy like proxy.example:8080	HTTP プロキシを proxy.example:8080 のように入力してください
@@ -1651,3 +1647,20 @@ Checking what this PC can do…	このパソコンの対応状況を確認中…
 H.265	H.265
 H.264	H.264
 H.264, because H.265 did not work	H.264 (H.265 が動作しなかったため)
+Sign in and your uploads go to your own cloud storage. Everyone with the link can open an uploaded file.	サインインすると、アップロードは自分のクラウドストレージに保存されます。リンクを知っている人は誰でもアップロードしたファイルを開けます。
+Signed in	サインイン済み
+Loading account…	アカウントを読み込み中…
+{} of {} used	{2} 中 {1} 使用済み
+No active plan, so nothing can be uploaded	有効なプランがないため、アップロードできません
+Choose a plan…	プランを選ぶ…
+The cloud did not confirm it. End the session on its website too.	クラウドから確認が取れませんでした。ウェブサイトでもセッションを終了してください。
+You are signed out of Shotlet Cloud. Sign in again in the upload settings.	Shotlet Cloud からサインアウトしています。アップロード設定でもう一度サインインしてください。
+Your Shotlet Cloud account has no active plan	Shotlet Cloud のアカウントに有効なプランがありません
+This file is larger than your Shotlet Cloud plan allows	このファイルは Shotlet Cloud のプランで許可されたサイズを超えています
+Shotlet Cloud does not take this kind of file	Shotlet Cloud はこの種類のファイルに対応していません
+Too many requests to Shotlet Cloud. Try again in a moment.	Shotlet Cloud へのリクエストが多すぎます。少し待ってからやり直してください。
+Your Shotlet Cloud storage is full	Shotlet Cloud のストレージがいっぱいです
+The sign-in took too long. Try again.	サインインに時間がかかりすぎました。やり直してください。
+The sign-in has expired. Try again.	サインインの期限が切れました。やり直してください。
+Shotlet Cloud refused the sign-in (HTTP {})	Shotlet Cloud がサインインを拒否しました (HTTP {})
+Shotlet Cloud refused the request (HTTP {})	Shotlet Cloud がリクエストを拒否しました (HTTP {})

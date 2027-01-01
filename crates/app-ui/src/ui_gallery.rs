@@ -641,7 +641,6 @@ fn gallery() {
                                 workspace::StorageKind::Ftp(app_core::FtpProtocol::Ftps),
                                 "ftp",
                             ),
-                            (workspace::StorageKind::Cloud, "cloud"),
                         ] {
                             handle
                                 .update(cx, |state, window, cx| {

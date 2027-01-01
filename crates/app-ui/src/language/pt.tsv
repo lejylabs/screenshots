@@ -679,12 +679,9 @@ Port	Porta
 User name	Nome de usuário
 Password	Senha
 Server key fingerprint	Impressão digital da chave do servidor
-Cloud address	Endereço da nuvem
-Access token	Token de acesso
 Works with Amazon S3, Cloudflare R2, MinIO and others. Every file gets a random name.	Funciona com Amazon S3, Cloudflare R2, MinIO e outros. Cada arquivo recebe um nome aleatório.
 FTP sends your password and files unencrypted. Use FTPS if the server offers it.	FTP envia sua senha e arquivos sem criptografia. Use FTPS se o servidor oferecer.
 Every file gets a random name.	Cada arquivo recebe um nome aleatório.
-Links expire after the time your cloud allows. An expired token has to be entered again.	Os links expiram após o tempo permitido pela sua nuvem. Um token expirado precisa ser informado novamente.
 S3 storage	Armazenamento S3
 FTP server	Servidor FTP
 Shotlet Cloud	Shotlet Cloud
@@ -1233,7 +1230,6 @@ The folder must start with /	A pasta deve começar com /
 The public address must start with https:// and end with /	O endereço público deve começar com https:// e terminar com /
 The cloud takes files of up to 64 MiB	A nuvem aceita arquivos de até 64 MiB
 The cloud returned a link to another server	A nuvem retornou um link para outro servidor
-The cloud login is missing or has expired. Add it again under Login.	O login da nuvem está ausente ou expirou. Adicione-o novamente em Login.
 The cloud answer is too long	A resposta da nuvem é longa demais
 The proxy address is too long	O endereço do proxy é longo demais
 Enter an HTTP proxy like proxy.example:8080	Informe um proxy HTTP como proxy.example:8080
@@ -1651,3 +1647,20 @@ Checking what this PC can do…	Verificando o que este PC suporta…
 H.265	H.265
 H.264	H.264
 H.264, because H.265 did not work	H.264, porque H.265 não funcionou
+Sign in and your uploads go to your own cloud storage. Everyone with the link can open an uploaded file.	Entre e seus envios irão para o seu próprio armazenamento na nuvem. Qualquer pessoa com o link pode abrir um arquivo enviado.
+Signed in	Conectado
+Loading account…	Carregando conta…
+{} of {} used	{} de {} usados
+No active plan, so nothing can be uploaded	Nenhum plano ativo, portanto nada pode ser enviado
+Choose a plan…	Escolher um plano…
+The cloud did not confirm it. End the session on its website too.	A nuvem não confirmou. Encerre a sessão também no site dela.
+You are signed out of Shotlet Cloud. Sign in again in the upload settings.	Você saiu do Shotlet Cloud. Entre novamente nas configurações de envio.
+Your Shotlet Cloud account has no active plan	Sua conta do Shotlet Cloud não tem um plano ativo
+This file is larger than your Shotlet Cloud plan allows	Este arquivo é maior do que o seu plano do Shotlet Cloud permite
+Shotlet Cloud does not take this kind of file	O Shotlet Cloud não aceita este tipo de arquivo
+Too many requests to Shotlet Cloud. Try again in a moment.	Muitas solicitações ao Shotlet Cloud. Tente novamente em instantes.
+Your Shotlet Cloud storage is full	Seu armazenamento do Shotlet Cloud está cheio
+The sign-in took too long. Try again.	O login demorou demais. Tente novamente.
+The sign-in has expired. Try again.	O login expirou. Tente novamente.
+Shotlet Cloud refused the sign-in (HTTP {})	O Shotlet Cloud recusou o login (HTTP {})
+Shotlet Cloud refused the request (HTTP {})	O Shotlet Cloud recusou a solicitação (HTTP {})

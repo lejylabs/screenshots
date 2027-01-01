@@ -1818,6 +1818,11 @@ fn section_groups(
             group("Destinations")
                 .item(item(
                     owner,
+                    &["Shotlet Cloud", "account", "sign in", "sign out", "cloud", "Login"],
+                    |this, _, cx| this.render_cloud(cx),
+                ))
+                .item(item(
+                    owner,
                     &["Current destination", "destination", "server", "test", "Login", "token", "password", "api key", "credentials"],
                     |this, _, cx| this.render_destination(cx),
                 ))
@@ -1828,7 +1833,7 @@ fn section_groups(
                 ))
                 .item(item(
                     owner,
-                    &["Add a destination", "Set up", "server", "sharex", "s3", "ftp", "sftp", "cloud", "profile", "Import ShareX…"],
+                    &["Add a destination", "Set up", "server", "sharex", "s3", "ftp", "sftp", "profile", "Import ShareX…"],
                     |this, _, cx| this.render_new_destination(cx),
                 ))
                 .item(item(

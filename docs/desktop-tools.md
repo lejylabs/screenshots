@@ -114,8 +114,14 @@ Arch: `noto-fonts-cjk` and `noto-fonts`).
 
 S3 and FTP use the transfers of the command line. Logins go to the system's credential store, not into
 the settings file. FTP without encryption is offered with that warning. SFTP needs the SHA256
-fingerprint of the server key. The Shotlet Cloud destination needs a
-pasted token; there is no sign-in yet, and both the token and its links expire.
+fingerprint of the server key.
+
+Shotlet Cloud (`cloud_account.rs`) is signed in to from the upload settings: the browser opens the website,
+one click there connects the app, and the answer comes back to a listener on this computer that lives for at
+most ten minutes. The token is in the system's credential store and is valid for uploads and the account
+overview only, not for changing the account. Signing out ends it on the server too. The account is read when
+the upload settings open, never in the background. Uploads return a link that stays until it is revoked on
+the website. `SHOTLET_CLOUD_URL` replaces the server at build time; it has to use HTTPS.
 
 Dropbox (`cloud_drive.rs`) uses OAuth with PKCE in the browser and a listener on this computer that lives
 for at most three minutes. The refresh token is in the system's credential store, the access token only in

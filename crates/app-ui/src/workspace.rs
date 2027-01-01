@@ -3,8 +3,10 @@ mod after_capture;
 mod qr_code;
 pub(crate) use after_capture::ProgramFields;
 mod capture_bar;
+mod cloud;
 mod color_picker;
 pub(crate) use part::Parts;
+pub(crate) use cloud::Cloud;
 pub(crate) use color_picker::{ColorPicked, ColorPicker};
 mod commands;
 #[cfg(target_os = "windows")]

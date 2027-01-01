@@ -225,8 +225,15 @@ pub(crate) async fn upload_to_cloud(
         .context("The cloud stored the file but did not name it")?;
     let base = uploads
         .join("/v1/files/")
-        .and_then(|url| url.join(&format!("{id}/link")))?;
-    let link = answer(signed(client.post(base)), "link").await?;
+        .and_then(|url| url.join(&format!("{id}/shares")))?;
+    // A share stays until it is revoked on the website; a plain link ends after minutes.
+    let link = answer(
+        signed(client.post(base))
+            .header(reqwest::header::CONTENT_TYPE, "application/json")
+            .body(r#"{"lifetime":"never"}"#),
+        "link",
+    )
+    .await?;
     let link = link["url"]
         .as_str()
         .context("The cloud stored the file but returned no link")?;
@@ -245,10 +252,9 @@ async fn answer(request: reqwest::RequestBuilder, step: &str) -> Result<serde_js
         .map_err(|error| error.without_url())
         .context("The cloud did not answer; the file may already be there")?;
     let status = response.status().as_u16();
-    ensure!(
-        status != 401,
-        "The cloud login is missing or has expired. Add it again under Login."
-    );
+    if let Some(reason) = crate::cloud_account::refusal(status) {
+        anyhow::bail!(reason);
+    }
     ensure!(
         response.status().is_success(),
         "The cloud refused the {step} (HTTP {status})"
@@ -283,7 +289,7 @@ mod tests {
             let mut reader = None;
             for reply in [
                 format!(r#"{{"file_id":"{id}"}}"#),
-                format!(r#"{{"url":"/v1/links/{id}?exp=1&sig=a"}}"#),
+                format!(r#"{{"id":"{id}","url":"/v1/shares/{id}?sig=a"}}"#),
             ] {
                 let mut stream = reader.take().unwrap_or_else(|| {
                     std::io::BufReader::new(listener.accept().unwrap().0)
@@ -329,13 +335,14 @@ mod tests {
             "file.txt".into(),
         ))?;
         std::fs::remove_file(path)?;
-        assert_eq!(link, base.join(&format!("/v1/links/{id}?exp=1&sig=a"))?.as_str());
+        assert_eq!(link, base.join(&format!("/v1/shares/{id}?sig=a"))?.as_str());
         let requests = server.join().unwrap();
         assert!(requests[0].0.starts_with("post /v1/uploads "));
         assert!(requests[0].0.contains("idempotency-key: "));
         assert!(requests[0].0.contains("x-file-name: file.txt"));
         assert_eq!(requests[0].1, b"synthetic");
-        assert!(requests[1].0.starts_with(&format!("post /v1/files/{id}/link ")));
+        assert!(requests[1].0.starts_with(&format!("post /v1/files/{id}/shares ")));
+        assert_eq!(requests[1].1, br#"{"lifetime":"never"}"#);
         assert!(requests.iter().all(|(head, _)| head.contains("authorization: bearer synthetic")));
         Ok(())
     }

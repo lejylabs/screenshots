@@ -679,12 +679,9 @@ Port	Port
 User name	Benutzername
 Password	Passwort
 Server key fingerprint	Fingerabdruck des Serverschlüssels
-Cloud address	Adresse der Cloud
-Access token	Zugriffstoken
 Works with Amazon S3, Cloudflare R2, MinIO and others. Every file gets a random name.	Geht mit Amazon S3, Cloudflare R2, MinIO und anderen. Jede Datei bekommt einen zufälligen Namen.
 FTP sends your password and files unencrypted. Use FTPS if the server offers it.	FTP sendet Passwort und Dateien unverschlüsselt. Nimm FTPS, wenn der Server es anbietet.
 Every file gets a random name.	Jede Datei bekommt einen zufälligen Namen.
-Links expire after the time your cloud allows. An expired token has to be entered again.	Links laufen nach der Zeit ab, die deine Cloud erlaubt. Ein abgelaufenes Token musst du neu eingeben.
 S3 storage	S3-Speicher
 FTP server	FTP-Server
 Shotlet Cloud	Shotlet Cloud
@@ -1233,7 +1230,6 @@ The folder must start with /	Der Ordner muss mit / beginnen
 The public address must start with https:// and end with /	Die öffentliche Adresse muss mit https:// beginnen und mit / enden
 The cloud takes files of up to 64 MiB	Die Cloud nimmt Dateien bis 64 MiB
 The cloud returned a link to another server	Die Cloud hat einen Link zu einem anderen Server geliefert
-The cloud login is missing or has expired. Add it again under Login.	Die Anmeldung der Cloud fehlt oder ist abgelaufen. Füge sie unter „Anmeldung“ neu hinzu.
 The cloud answer is too long	Die Antwort der Cloud ist zu lang
 The proxy address is too long	Die Adresse des Proxys ist zu lang
 Enter an HTTP proxy like proxy.example:8080	Gib einen HTTP-Proxy wie proxy.example:8080 ein
@@ -1651,3 +1647,20 @@ Checking what this PC can do…	Es wird geprüft, was dieser PC kann…
 H.265	H.265
 H.264	H.264
 H.264, because H.265 did not work	H.264, weil H.265 nicht ging
+Sign in and your uploads go to your own cloud storage. Everyone with the link can open an uploaded file.	Melde dich an, dann gehen deine Uploads in deinen eigenen Cloud-Speicher. Jeder mit dem Link kann eine hochgeladene Datei öffnen.
+Signed in	Angemeldet
+Loading account…	Konto wird geladen…
+{} of {} used	{} von {} belegt
+No active plan, so nothing can be uploaded	Kein aktiver Tarif, daher sind keine Uploads möglich
+Choose a plan…	Tarif wählen…
+The cloud did not confirm it. End the session on its website too.	Die Cloud hat es nicht bestätigt. Beende die Sitzung auch auf ihrer Website.
+You are signed out of Shotlet Cloud. Sign in again in the upload settings.	Du bist bei Shotlet Cloud abgemeldet. Melde dich in den Upload-Einstellungen neu an.
+Your Shotlet Cloud account has no active plan	Dein Konto bei Shotlet Cloud hat keinen aktiven Tarif
+This file is larger than your Shotlet Cloud plan allows	Diese Datei ist größer, als dein Tarif bei Shotlet Cloud erlaubt
+Shotlet Cloud does not take this kind of file	Shotlet Cloud nimmt diese Art von Datei nicht an
+Too many requests to Shotlet Cloud. Try again in a moment.	Zu viele Anfragen an Shotlet Cloud. Versuche es gleich noch einmal.
+Your Shotlet Cloud storage is full	Dein Speicher bei Shotlet Cloud ist voll
+The sign-in took too long. Try again.	Die Anmeldung hat zu lange gedauert. Versuche es noch einmal.
+The sign-in has expired. Try again.	Die Anmeldung ist abgelaufen. Versuche es noch einmal.
+Shotlet Cloud refused the sign-in (HTTP {})	Shotlet Cloud hat die Anmeldung abgelehnt (HTTP {})
+Shotlet Cloud refused the request (HTTP {})	Shotlet Cloud hat die Anfrage abgelehnt (HTTP {})

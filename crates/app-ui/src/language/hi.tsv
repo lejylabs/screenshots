@@ -679,12 +679,9 @@ Port	पोर्ट
 User name	यूज़रनेम
 Password	पासवर्ड
 Server key fingerprint	सर्वर कुंजी फ़िंगरप्रिंट
-Cloud address	क्लाउड पता
-Access token	एक्सेस टोकन
 Works with Amazon S3, Cloudflare R2, MinIO and others. Every file gets a random name.	Amazon S3, Cloudflare R2, MinIO आदि के साथ काम करता है। हर फ़ाइल को यादृच्छिक नाम मिलता है।
 FTP sends your password and files unencrypted. Use FTPS if the server offers it.	FTP आपका पासवर्ड और फ़ाइलें बिना एन्क्रिप्शन के भेजता है। सर्वर पर उपलब्ध हो तो FTPS चुनें।
 Every file gets a random name.	हर फ़ाइल को यादृच्छिक नाम मिलता है।
-Links expire after the time your cloud allows. An expired token has to be entered again.	लिंक आपके क्लाउड द्वारा तय समय के बाद समाप्त हो जाते हैं। समाप्त टोकन फिर से डालना होगा।
 S3 storage	S3 स्टोरेज
 FTP server	FTP सर्वर
 Shotlet Cloud	Shotlet Cloud
@@ -1233,7 +1230,6 @@ The folder must start with /	फ़ोल्डर / से शुरू हो�
 The public address must start with https:// and end with /	सार्वजनिक पता https:// से शुरू और / पर समाप्त होना चाहिए
 The cloud takes files of up to 64 MiB	क्लाउड अधिकतम 64 MiB तक की फ़ाइलें लेता है
 The cloud returned a link to another server	क्लाउड ने किसी अन्य सर्वर का लिंक दिया
-The cloud login is missing or has expired. Add it again under Login.	क्लाउड लॉगिन गायब है या समाप्त हो गया है। इसे “लॉगिन” में फिर से जोड़ें।
 The cloud answer is too long	क्लाउड का उत्तर बहुत लंबा है
 The proxy address is too long	प्रॉक्सी का पता बहुत लंबा है
 Enter an HTTP proxy like proxy.example:8080	proxy.example:8080 जैसा HTTP प्रॉक्सी डालें
@@ -1651,3 +1647,20 @@ Checking what this PC can do…	जाँचा जा रहा है कि �
 H.265	H.265
 H.264	H.264
 H.264, because H.265 did not work	H.264, क्योंकि H.265 काम नहीं किया
+Sign in and your uploads go to your own cloud storage. Everyone with the link can open an uploaded file.	साइन इन करें और आपके अपलोड आपके अपने क्लाउड स्टोरेज में जाएँगे। लिंक वाला कोई भी व्यक्ति अपलोड की गई फ़ाइल खोल सकता है।
+Signed in	साइन इन है
+Loading account…	खाता लोड हो रहा है…
+{} of {} used	{2} में से {1} उपयोग हुआ
+No active plan, so nothing can be uploaded	कोई सक्रिय प्लान नहीं है, इसलिए अपलोड संभव नहीं है
+Choose a plan…	प्लान चुनें…
+The cloud did not confirm it. End the session on its website too.	क्लाउड ने इसकी पुष्टि नहीं की। उसकी वेबसाइट पर भी सत्र समाप्त करें।
+You are signed out of Shotlet Cloud. Sign in again in the upload settings.	आप Shotlet Cloud से साइन आउट हैं। अपलोड सेटिंग में फिर से साइन इन करें।
+Your Shotlet Cloud account has no active plan	आपके Shotlet Cloud खाते में कोई सक्रिय प्लान नहीं है
+This file is larger than your Shotlet Cloud plan allows	यह फ़ाइल आपके Shotlet Cloud प्लान की सीमा से बड़ी है
+Shotlet Cloud does not take this kind of file	Shotlet Cloud इस तरह की फ़ाइल नहीं लेता
+Too many requests to Shotlet Cloud. Try again in a moment.	Shotlet Cloud को बहुत अधिक अनुरोध भेजे गए। थोड़ी देर में फिर से कोशिश करें।
+Your Shotlet Cloud storage is full	आपका Shotlet Cloud स्टोरेज भर गया है
+The sign-in took too long. Try again.	साइन इन में बहुत समय लगा। फिर से कोशिश करें।
+The sign-in has expired. Try again.	साइन इन की समय सीमा समाप्त हो गई। फिर से कोशिश करें।
+Shotlet Cloud refused the sign-in (HTTP {})	Shotlet Cloud ने साइन इन अस्वीकार किया (HTTP {})
+Shotlet Cloud refused the request (HTTP {})	Shotlet Cloud ने अनुरोध अस्वीकार किया (HTTP {})

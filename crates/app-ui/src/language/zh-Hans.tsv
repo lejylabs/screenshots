@@ -679,12 +679,9 @@ Port	端口
 User name	用户名
 Password	密码
 Server key fingerprint	服务器密钥指纹
-Cloud address	云端地址
-Access token	访问令牌
 Works with Amazon S3, Cloudflare R2, MinIO and others. Every file gets a random name.	适用于 Amazon S3、Cloudflare R2、MinIO 等，每个文件都会使用随机名称。
 FTP sends your password and files unencrypted. Use FTPS if the server offers it.	FTP 会明文发送密码和文件，如服务器支持请使用 FTPS。
 Every file gets a random name.	每个文件都会使用随机名称。
-Links expire after the time your cloud allows. An expired token has to be entered again.	链接会在云端允许的时限后过期，过期的令牌需要重新输入。
 S3 storage	S3 存储
 FTP server	FTP 服务器
 Shotlet Cloud	Shotlet Cloud
@@ -1233,7 +1230,6 @@ The folder must start with /	文件夹路径必须以 / 开头
 The public address must start with https:// and end with /	公开地址必须以 https:// 开头并以 / 结尾
 The cloud takes files of up to 64 MiB	云端最大支持 64 MiB 文件
 The cloud returned a link to another server	云端返回了指向其他服务器的链接
-The cloud login is missing or has expired. Add it again under Login.	云端登录凭据缺失或已过期，请在“登录凭据”中重新添加。
 The cloud answer is too long	云端响应过长
 The proxy address is too long	代理地址过长
 Enter an HTTP proxy like proxy.example:8080	请输入 HTTP 代理，例如 proxy.example:8080
@@ -1651,3 +1647,20 @@ Checking what this PC can do…	正在检测此电脑支持的功能…
 H.265	H.265
 H.264	H.264
 H.264, because H.265 did not work	H.264（因为 H.265 不可用）
+Sign in and your uploads go to your own cloud storage. Everyone with the link can open an uploaded file.	登录后，上传内容会保存到你自己的云端空间。任何拥有链接的人都能打开已上传的文件。
+Signed in	已登录
+Loading account…	正在加载账户…
+{} of {} used	已用 {}，共 {}
+No active plan, so nothing can be uploaded	没有有效套餐，因此无法上传
+Choose a plan…	选择套餐…
+The cloud did not confirm it. End the session on its website too.	云端未确认，请同时在其网站上结束该会话。
+You are signed out of Shotlet Cloud. Sign in again in the upload settings.	你已退出 Shotlet Cloud，请在上传设置中重新登录。
+Your Shotlet Cloud account has no active plan	你的 Shotlet Cloud 账户没有有效套餐
+This file is larger than your Shotlet Cloud plan allows	此文件超过了你的 Shotlet Cloud 套餐允许的大小
+Shotlet Cloud does not take this kind of file	Shotlet Cloud 不支持此类文件
+Too many requests to Shotlet Cloud. Try again in a moment.	对 Shotlet Cloud 的请求过多，请稍后重试。
+Your Shotlet Cloud storage is full	你的 Shotlet Cloud 空间已满
+The sign-in took too long. Try again.	登录耗时过长，请重试。
+The sign-in has expired. Try again.	登录已过期，请重试。
+Shotlet Cloud refused the sign-in (HTTP {})	Shotlet Cloud 拒绝了登录（HTTP {}）
+Shotlet Cloud refused the request (HTTP {})	Shotlet Cloud 拒绝了请求（HTTP {}）

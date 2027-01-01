@@ -1,4 +1,4 @@
-//! Setup of destinations that are not a plain HTTP host: S3 storage, FTP servers and the cloud.
+//! Setup of destinations that are not a plain HTTP host: S3 storage, FTP servers and cloud drives.
 use super::*;
 use crate::ui::InputState;
 use app_core::{DriveService, DriveSignIn, FtpProtocol, StorageTarget, UploadDestination};
@@ -8,7 +8,6 @@ use std::sync::atomic::{AtomicBool, Ordering};
 pub(crate) enum StorageKind {
     S3,
     Ftp(FtpProtocol),
-    Cloud,
     Drive(DriveService),
 }
 
@@ -83,14 +82,6 @@ const FTP: [Field; 7] = [
     field("storage-host-key", "Server key fingerprint", "SHA256:…"),
 ];
 
-const CLOUD: [Field; 2] = [
-    field("storage-cloud", "Cloud address", "https://cloud.example.com"),
-    Field {
-        secret: true,
-        ..field("storage-secret", "Access token", "")
-    },
-];
-
 /// The app registration of a published build, so that its users need none of their own.
 const fn built_in(value: Option<&'static str>) -> &'static str {
     match value {
@@ -145,7 +136,6 @@ impl StorageKind {
             Self::S3 => &S3,
             Self::Ftp(FtpProtocol::Sftp) => &FTP,
             Self::Ftp(_) => &FTP[..6],
-            Self::Cloud => &CLOUD,
             Self::Drive(DriveService::GoogleDrive) => &GOOGLE,
             Self::Drive(DriveService::OneDrive) => &ONEDRIVE,
             Self::Drive(DriveService::Dropbox) => &DROPBOX,
@@ -166,14 +156,6 @@ fn folder_address(value: &str) -> String {
 fn build(kind: StorageKind, values: &[String]) -> anyhow::Result<UploadDestination> {
     use anyhow::Context as _;
     let value = |index: usize| values[index].trim();
-    if kind == StorageKind::Cloud {
-        return UploadDestination::cloud(value(0))?.attach_credential(
-            "cloud".into(),
-            app_core::UploadAuthentication::Bearer,
-            String::new(),
-            value(1).to_owned(),
-        );
-    }
     let (target, user, secret) = match kind {
         StorageKind::S3 => (
             StorageTarget::S3 {
@@ -205,7 +187,7 @@ fn build(kind: StorageKind, values: &[String]) -> anyhow::Result<UploadDestinati
             // Spaces may belong to a password.
             values[5].as_str(),
         ),
-        StorageKind::Cloud | StorageKind::Drive(_) => unreachable!("handled elsewhere"),
+        StorageKind::Drive(_) => unreachable!("handled elsewhere"),
     };
     let destination = UploadDestination::storage(target.clone())?;
     let backend = app_core::storage_backend().context("This storage is not available here")?;
@@ -254,7 +236,6 @@ impl CaptureWorkspace {
             StorageKind::Drive(_) => 0,
             StorageKind::S3 => 1,
             StorageKind::Ftp(_) => 2,
-            StorageKind::Cloud => 3,
         };
         let drive = match form.kind {
             StorageKind::Drive(service) => Some(service),
@@ -273,9 +254,6 @@ impl CaptureWorkspace {
                 "FTP sends your password and files unencrypted. Use FTPS if the server offers it."
             }
             StorageKind::Ftp(_) => "Every file gets a random name.",
-            StorageKind::Cloud => {
-                "Links expire after the time your cloud allows. An expired token has to be entered again."
-            }
             StorageKind::Drive(DriveService::GoogleDrive) => {
                 "Everyone with the link can open an uploaded file. Shotlet only sees files it uploaded itself. Every file gets a random name."
             }
@@ -293,7 +271,7 @@ impl CaptureWorkspace {
                     RadioGroup::new("storage-kind")
                         .layout(gpui::Axis::Horizontal)
                         .children(
-                            [drive_label, "S3 storage", "FTP server", "Shotlet Cloud"].map(tr),
+                            [drive_label, "S3 storage", "FTP server"].map(tr),
                         )
                         .selected_index(Some(place))
                         .disabled(disabled)
@@ -301,8 +279,7 @@ impl CaptureWorkspace {
                             let kind = match *index {
                                 0 => StorageKind::FIRST,
                                 1 => StorageKind::S3,
-                                2 => StorageKind::Ftp(FtpProtocol::Ftps),
-                                _ => StorageKind::Cloud,
+                                _ => StorageKind::Ftp(FtpProtocol::Ftps),
                             };
                             this.open_storage_form(Some(kind), window, cx);
                         })),
@@ -445,6 +422,7 @@ impl CaptureWorkspace {
         if let Some(stop) = self.storage_form.as_ref().and_then(|form| form.sign_in.as_ref()) {
             stop.store(true, Ordering::Relaxed);
         }
+        self.cloud.cancel_sign_in();
     }
 
     /// Opens the browser and waits in the background until it comes back.
@@ -542,7 +520,7 @@ impl CaptureWorkspace {
         self.store_destination(move || build(kind, &values), cx);
     }
 
-    fn store_destination(
+    pub(super) fn store_destination(
         &mut self,
         make: impl FnOnce() -> anyhow::Result<UploadDestination> + Send + 'static,
         cx: &mut Context<Self>,
@@ -562,6 +540,7 @@ impl CaptureWorkspace {
                 if let Some(form) = &mut this.storage_form {
                     form.sign_in = None;
                 }
+                this.cloud.sign_in_ended();
                 match result {
                     Ok(destination) => {
                         this.upload_status = format!(
@@ -571,6 +550,7 @@ impl CaptureWorkspace {
                         this.upload_destination = Some(destination);
                         this.clear_upload_links();
                         this.close_upload_forms();
+                        this.load_cloud_account(cx);
                     }
                     Err(error) => {
                         this.upload_status = format!("Destination not saved: {error:#}");

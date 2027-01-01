@@ -177,7 +177,8 @@ impl CaptureWorkspace {
             .when(!self.upload_status.is_empty(), |view| {
                 view.child(hint(cx, self.upload_status.clone()))
             })
-            .when(connected, |view| view.child(self.render_login(cx)))
+            // The cloud has its own row above.
+            .when(connected && !self.uses_cloud(), |view| view.child(self.render_login(cx)))
     }
 
     pub(super) fn render_new_destination(&self, cx: &mut Context<Self>) -> gpui::Div {
@@ -318,7 +319,7 @@ impl CaptureWorkspace {
                 cx.listener(|this, _, _, cx| this.sign_out_of_drive(cx)),
             ));
         }
-        if storage.is_some_and(|storage| !matches!(storage, app_core::StorageTarget::Cloud {})) {
+        if storage.is_some() {
             return row(
                 cx,
                 "Login",

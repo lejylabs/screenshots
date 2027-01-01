@@ -1672,8 +1672,10 @@ pub(crate) fn file_size(bytes: u64) -> String {
     let megabytes = bytes as f64 / (1024. * 1024.);
     if megabytes < 1. {
         format!("{} KB", bytes.div_ceil(1024))
-    } else {
+    } else if megabytes < 1024. {
         format!("{megabytes:.1} MB")
+    } else {
+        format!("{:.1} GB", megabytes / 1024.)
     }
 }
 

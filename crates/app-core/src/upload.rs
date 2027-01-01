@@ -2336,7 +2336,7 @@ pub fn upload_text(
 }
 
 /// On Linux and macOS the credential store runs in a worker that a canceled upload also ends.
-fn stored_credential(
+pub(crate) fn stored_credential(
     target: &str,
     authentication: UploadAuthentication,
     cancel: &UploadCancellation,

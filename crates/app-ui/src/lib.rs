@@ -445,6 +445,7 @@ pub struct CaptureWorkspace {
     upload_destination: Option<app_core::UploadDestination>,
     upload_form_open: bool,
     storage_form: Option<workspace::StorageForm>,
+    cloud: workspace::Cloud,
     /// The running or last upload is not the latest capture.
     upload_other: bool,
     card_uploads: upload_source::CardUploads,
@@ -1343,6 +1344,7 @@ impl CaptureWorkspace {
             upload_destination: None,
             upload_form_open: false,
             storage_form: None,
+            cloud: Default::default(),
             upload_other: false,
             card_uploads: Default::default(),
             upload_form_inputs: None,
@@ -2440,6 +2442,7 @@ impl CaptureWorkspace {
                 self.load_capture_format(cx);
                 self.load_capture_number(cx);
             }
+            workspace::SettingsSection::Uploads => self.load_cloud_account(cx),
             _ => {}
         }
     }
@@ -5873,6 +5876,11 @@ impl CaptureWorkspace {
                                 destination.origin()
                             );
                             this.upload_destination = Some(destination);
+                            if this.page == ControlPage::Settings
+                                && this.settings_section == workspace::SettingsSection::Uploads
+                            {
+                                this.load_cloud_account(cx);
+                            }
                             if let Some(error) = named_error {
                                 this.upload_status.push_str(&format!(
                                     " · Named destinations unavailable: {error}"
@@ -6635,6 +6643,7 @@ impl CaptureWorkspace {
         self.upload_form_open = false;
         self.upload_form_inputs = None;
         self.storage_form = None;
+        self.cloud.cancel_sign_in();
         self.upload_credential_open = false;
         self.upload_credential_inputs = None;
         self.upload_named_open = false;

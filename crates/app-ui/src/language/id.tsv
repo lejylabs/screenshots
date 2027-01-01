@@ -679,12 +679,9 @@ Port	Port
 User name	Nama pengguna
 Password	Kata sandi
 Server key fingerprint	Sidik jari kunci server
-Cloud address	Alamat cloud
-Access token	Token akses
 Works with Amazon S3, Cloudflare R2, MinIO and others. Every file gets a random name.	Berfungsi dengan Amazon S3, Cloudflare R2, MinIO, dan lainnya. Setiap file mendapat nama acak.
 FTP sends your password and files unencrypted. Use FTPS if the server offers it.	FTP mengirim kata sandi dan file tanpa enkripsi. Gunakan FTPS jika server menyediakannya.
 Every file gets a random name.	Setiap file mendapat nama acak.
-Links expire after the time your cloud allows. An expired token has to be entered again.	Tautan kedaluwarsa setelah waktu yang diizinkan cloud Anda. Token yang kedaluwarsa harus dimasukkan lagi.
 S3 storage	Penyimpanan S3
 FTP server	Server FTP
 Shotlet Cloud	Shotlet Cloud
@@ -1233,7 +1230,6 @@ The folder must start with /	Folder harus diawali dengan /
 The public address must start with https:// and end with /	Alamat publik harus diawali https:// dan diakhiri /
 The cloud takes files of up to 64 MiB	Cloud menerima file hingga 64 MiB
 The cloud returned a link to another server	Cloud mengembalikan tautan ke server lain
-The cloud login is missing or has expired. Add it again under Login.	Info masuk cloud tidak ada atau kedaluwarsa. Tambahkan lagi di Info masuk.
 The cloud answer is too long	Jawaban cloud terlalu panjang
 The proxy address is too long	Alamat proksi terlalu panjang
 Enter an HTTP proxy like proxy.example:8080	Masukkan proksi HTTP seperti proxy.example:8080
@@ -1651,3 +1647,20 @@ Checking what this PC can do…	Memeriksa kemampuan PC ini…
 H.265	H.265
 H.264	H.264
 H.264, because H.265 did not work	H.264, karena H.265 tidak berfungsi
+Sign in and your uploads go to your own cloud storage. Everyone with the link can open an uploaded file.	Masuk agar unggahan Anda tersimpan di penyimpanan cloud Anda sendiri. Siapa pun yang punya tautan bisa membuka file yang diunggah.
+Signed in	Sudah masuk
+Loading account…	Memuat akun…
+{} of {} used	{} dari {} terpakai
+No active plan, so nothing can be uploaded	Tidak ada paket aktif, jadi tidak ada yang bisa diunggah
+Choose a plan…	Pilih paket…
+The cloud did not confirm it. End the session on its website too.	Cloud tidak mengonfirmasinya. Akhiri juga sesinya di situs webnya.
+You are signed out of Shotlet Cloud. Sign in again in the upload settings.	Anda sudah keluar dari Shotlet Cloud. Masuk lagi di pengaturan unggahan.
+Your Shotlet Cloud account has no active plan	Akun Shotlet Cloud Anda tidak punya paket aktif
+This file is larger than your Shotlet Cloud plan allows	File ini lebih besar dari yang diizinkan paket Shotlet Cloud Anda
+Shotlet Cloud does not take this kind of file	Shotlet Cloud tidak menerima jenis file ini
+Too many requests to Shotlet Cloud. Try again in a moment.	Terlalu banyak permintaan ke Shotlet Cloud. Coba lagi sebentar lagi.
+Your Shotlet Cloud storage is full	Penyimpanan Shotlet Cloud Anda penuh
+The sign-in took too long. Try again.	Proses masuk terlalu lama. Coba lagi.
+The sign-in has expired. Try again.	Proses masuk sudah kedaluwarsa. Coba lagi.
+Shotlet Cloud refused the sign-in (HTTP {})	Shotlet Cloud menolak proses masuk (HTTP {})
+Shotlet Cloud refused the request (HTTP {})	Shotlet Cloud menolak permintaan (HTTP {})
