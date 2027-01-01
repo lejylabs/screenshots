@@ -96,17 +96,18 @@ exist without a watched folder. Up to 8 folders without their subfolders. At mos
 ## Language
 
 Texts are English inside the app and in its logs. `language.rs` translates them when they are shown, using
-`crates/app-ui/src/language/{de,es,fr,pt,zh-Hans,hi}.tsv` (English, tab, translation; `{}` or numbered `{1}`, `{2}`
-for changing parts). Only the chosen language is parsed (none for English), and switching languages releases
+`crates/app-ui/src/language/{de,es,fr,pt,zh-Hans,hi,ru,id,bn,ja,ko}.tsv` (English, tab, translation; `{}` or
+numbered `{1}`, `{2}` for changing parts). Only the chosen language is parsed (none for English), and switching languages releases
 the previous catalog immediately. **Like the system** detects the OS language on Windows, Linux and macOS;
 Traditional Chinese (`zh-TW`, `zh-HK`, `zh-MO`, `zh-Hant`) falls back to English. The tray menu follows the
 choice on every system.
 
-No font files are bundled; the system finds the fonts for each script. Only while Simplified Chinese is chosen
-the app names one itself (`Microsoft YaHei UI` on Windows, `PingFang SC` on macOS), so that Chinese and not
-Japanese signs appear. On Linux the text engine takes `Noto Sans CJK SC` and `Noto Sans Devanagari`. If their
-characters are missing there, install the Noto packages (Debian/Ubuntu: `fonts-noto-cjk` and `fonts-noto-core`;
-Fedora: `google-noto-sans-cjk-sc-fonts` and `google-noto-sans-devanagari-fonts`;
+No font files are bundled; the system finds the fonts for each script. Only while Simplified Chinese
+or Japanese is chosen the app names one itself (`Microsoft YaHei UI` or `Yu Gothic UI` on Windows, `PingFang SC`
+or `Hiragino Sans` on macOS), so that the signs have the shape of that language. On Linux the text engine takes
+`Noto Sans CJK SC` for Chinese, Japanese and Korean, so some Japanese signs have their Chinese shape there, and
+`Noto Sans Devanagari` and `Noto Sans Bengali`. If their characters are missing there, install the Noto packages (Debian/Ubuntu: `fonts-noto-cjk` and `fonts-noto-core`;
+Fedora: `google-noto-sans-cjk-sc-fonts`, `google-noto-sans-devanagari-fonts` and `google-noto-sans-bengali-fonts`;
 Arch: `noto-fonts-cjk` and `noto-fonts`).
 
 ## Upload destinations

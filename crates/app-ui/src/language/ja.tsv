@@ -1,0 +1,1653 @@
+Drag areas, also across displays, or click windows · Esc cancels	範囲をドラッグ(画面をまたいでも可)、またはウィンドウをクリック · Esc でキャンセル
+1 area · Enter takes it · Backspace removes it	1 個の範囲 · Enter で確定 · Backspace で削除
+{} areas · Enter takes them · Backspace removes the last	{} 個の範囲 · Enter で確定 · Backspace で最後の範囲を削除
+Done	完了
+Preparing selection…	選択を準備中…
+Selection {}×{}	選択範囲 {}×{}
+Selection failed: {}	選択に失敗しました: {}
+Use up to four lines and 512 UTF-8 bytes	4 行以内、UTF-8 で 512 バイト以内にしてください
+Text is too tall. Use fewer lines or a smaller size.	テキストの高さが大きすぎます。行数を減らすか、小さいサイズにしてください。
+Text is too wide/tall or has no visible glyphs; shorten it or choose a smaller size	テキストが大きすぎるか、表示できる文字がありません。短くするか、小さいサイズを選んでください
+Text has no visible glyphs	表示できる文字がありません
+Type a label; Shift+Enter adds a line	ラベルを入力。Shift+Enter で改行
+Annotation text	注釈のテキスト
+Copied and saved	コピーして保存しました
+Copied	コピーしました
+Saved	保存しました
+saved	保存済み
+Not uploaded	アップロードされていません
+Set up a destination first	先にアップロード先を設定してください
+Set up a destination first.	先にアップロード先を設定してください。
+Several images were captured at once	複数の画像を同時に撮影しました
+Upload	アップロード
+Screenshot ready	スクリーンショットの準備ができました
+Uploading…	アップロード中…
+Uploaded	アップロードしました
+Edit	編集
+Pin	ピン留め
+Cancel	キャンセル
+Copy link	リンクをコピー
+Link copied	リンクをコピーしました
+Folder	フォルダー
+Close	閉じる
+Close one of the {} pinned images first	先にピン留めした {} 枚の画像のうち 1 枚を閉じてください
+Close a pinned image first; together they are too large	先にピン留めした画像を閉じてください。合計サイズが大きすぎます
+Not pinned: {}	ピン留めできませんでした: {}
+Not pinned	ピン留めできませんでした
+no window available	利用できるウィンドウがありません
+the picture is incomplete	画像が不完全です
+Not copied	コピーされていません
+Copy	コピー
+Edit a copy	コピーを編集
+New screenshot	新しいスクリーンショット
+Edit a copy — Shotlet	コピーを編集 — Shotlet
+New screenshot — Shotlet	新しいスクリーンショット — Shotlet
+Image transformation canceled	画像の変形をキャンセルしました
+Select an existing mark to duplicate.	複製するマークを選択してください。
+The document already has 100 marks. Remove a mark before duplicating.	マークはすでに 100 個あります。複製する前に 1 つ削除してください。
+Pen point limit reached. Remove a stroke before duplicating.	ペンの点数が上限に達しました。複製する前に線を 1 本削除してください。
+Text export limit reached. Remove a label before duplicating.	テキストの上限に達しました。複製する前にラベルを 1 つ削除してください。
+The selected mark is outside the image.	選択したマークは画像の外にあります。
+Select (V)	選択 (V)
+Crop (C)	切り抜き (C)
+Rectangle (R)	長方形 (R)
+Ellipse (E)	楕円 (E)
+Line (L)	直線 (L)
+Arrow (A)	矢印 (A)
+Pen (D)	ペン (D)
+Text (T)	テキスト (T)
+Number (N)	番号 (N)
+Highlight (H)	蛍光ペン (H)
+Spotlight (S)	スポットライト (S)
+Cut out a strip (O)	帯状に切り取る (O)
+Drag along what to leave out; the rest moves together when you finish	省きたい部分に沿ってドラッグ。完了すると残りが詰められます
+The strips cover the whole image. Remove one.	帯が画像全体を覆っています。1 つ削除してください。
+Speech balloon (U)	吹き出し (U)
+Magnify (M)	拡大 (M)
+Insert image (I)	画像を挿入 (I)
+Drag from what you explain to where the text goes	説明する場所からテキストを置く場所までドラッグ
+Drag over the detail to enlarge	拡大する部分をドラッグ
+Choose an image to insert	挿入する画像を選択
+Enlarge 2 times	2 倍に拡大
+Enlarge 3 times	3 倍に拡大
+Enlarge 4 times	4 倍に拡大
+Preparing image…	画像を準備中…
+Copy an image first, then paste it here.	先に画像をコピーしてから、ここに貼り付けてください。
+Insert a PNG, JPEG or WebP image	PNG、JPEG、WebP 画像を挿入
+Image memory limit reached. Remove all changes to insert more.	画像メモリの上限に達しました。さらに挿入するには、すべての変更を取り消してください。
+Redact (X)	黒塗り (X)
+Pixelate (P)	モザイク (P)
+Blur (B)	ぼかし (B)
+The document already has 100 marks	マークはすでに 100 個あります
+Wait for the current preview preparation, then click again.	プレビューの準備が終わってから、もう一度クリックしてください。
+Number limit reached. Choose Restart at 1.	番号の上限に達しました。「1 から振り直す」を選んでください。
+Native text renderer is unavailable	システムのテキスト描画を利用できません
+Text memory limit reached. Use shorter labels or Reset to clear this document.	テキストメモリの上限に達しました。ラベルを短くするか、この文書をリセットしてください。
+Selected label changed. Cancel and select it again.	選択中のラベルが変わりました。キャンセルして選び直してください。
+Text does not fit this image. Choose a smaller size or shorter text.	テキストがこの画像に収まりません。小さいサイズか短いテキストにしてください。
+The document cannot accept another number	これ以上番号を追加できません
+The document mark or text export limit is reached. Remove a mark or use shorter text.	マークまたはテキストの上限に達しました。マークを削除するか、テキストを短くしてください。
+Continue on the other display · Esc cancels	もう一方の画面で続けてください · Esc でキャンセル
+Transforming image…	画像を変形中…
+The position of this display is unknown	この画面の位置がわかりません
+Not captured	撮影されませんでした
+Scrolling… Move the mouse to stop, Esc cancels	スクロール中… マウスを動かすと停止、Esc でキャンセル
+Scrolled to the end	最後までスクロールしました
+Stopped	停止しました
+Largest size reached	最大サイズに達しました
+Ended early, the content changed	内容が変わったため途中で終了しました
+Scrolling capture	スクロール撮影
+No folder is chosen	フォルダーが選択されていません
+Not recorded	録画されませんでした
+Recording…	録画中…
+History storage is unavailable	履歴の保存先を利用できません
+Video saved	動画を保存しました
+GIF saved	GIF を保存しました
+Not added to the library: {}	ライブラリに追加できませんでした: {}
+Recording discarded	録画を破棄しました
+Finishing…	仕上げ中…
+Finishing… {} %	仕上げ中… {} %
+Paused	一時停止中
+Paused {} / {}	一時停止中 {} / {}
+Starts in {}	{} 後に開始
+Starting…	開始中…
+Resume	再開
+Pause	一時停止
+Discard	破棄
+Stop	停止
+Text	テキスト
+QR code content	QR コードの内容
+Color	色
+Size	サイズ
+Pinned image	ピン留めした画像
+Selection	選択範囲
+Recording	録画
+Drag over the text to copy · Esc cancels	コピーするテキストをドラッグ · Esc でキャンセル
+Drag around the QR code · Esc cancels	QR コードを囲むようにドラッグ · Esc でキャンセル
+Drag to measure in pixels · Esc cancels	ドラッグしてピクセル単位で測定 · Esc でキャンセル
+Drag an area or click a window to pin it · Esc cancels	範囲をドラッグ、またはウィンドウをクリックしてピン留め · Esc でキャンセル
+Drag over the part that scrolls. Move the mouse later to stop · Esc cancels	スクロールする部分をドラッグ。停止するときはマウスを動かします · Esc でキャンセル
+Drag an area or click a window to record a video · Esc cancels	範囲をドラッグ、またはウィンドウをクリックして動画を録画 · Esc でキャンセル
+Drag an area or click a window to record a GIF · Esc cancels	範囲をドラッグ、またはウィンドウをクリックして GIF を録画 · Esc でキャンセル
+Click to copy a color · Esc cancels	クリックで色をコピー · Esc でキャンセル
+{} · Click to copy · F changes the format · Esc cancels	{} · クリックでコピー · F で形式を変更 · Esc でキャンセル
+Esc cancels	Esc でキャンセル
+This tool is not available here.	このツールはここでは使えません。
+No pixel at this position.	この位置にピクセルがありません。
+{}: reading…	{}: 読み取り中…
+{}: nothing found. Clipboard unchanged.	{}: 何も見つかりませんでした。クリップボードは変更されていません。
+{} copied	{}をコピーしました
+{} copied to clipboard	{}をクリップボードにコピーしました
+{} not copied	{}をコピーできませんでした
+Screenshot format not read: {}	スクリーンショットの形式を読み込めませんでした: {}
+New screenshots are saved as {}	新しいスクリーンショットは {} で保存されます
+Screenshot format unchanged: {}	スクリーンショットの形式は変更されていません: {}
+Start with the system unchanged: {}	システム起動時の開始は変更されていません: {}
+Global shortcuts unavailable: {}	グローバルショートカットを利用できません: {}
+Tray unavailable: {}; Close quits	トレイを利用できません: {}。ウィンドウを閉じると終了します
+Tray unavailable; Close quits	トレイを利用できません。ウィンドウを閉じると終了します
+Tray unavailable: {}	トレイを利用できません: {}
+Tray icon active	トレイアイコンは有効です
+Tray ready	トレイの準備ができました
+Saved shortcuts could not be applied: {}	保存済みのショートカットを適用できませんでした: {}
+Saved shortcuts could not be applied: {}. Active: {}	保存済みのショートカットを適用できませんでした: {}。有効: {}
+Finish or cancel editing before closing this window	このウィンドウを閉じる前に、編集を完了するかキャンセルしてください
+Quitting: waiting for active work to finish…	終了中: 実行中の作業の完了を待っています…
+Quitting: waiting for active work…	終了中: 実行中の作業を待っています…
+Shortcuts unchanged: {}	ショートカットは変更されていません: {}
+Reserving shortcuts…	ショートカットを確保中…
+Shortcut preferences saved; portal assignments are listed below	ショートカットの設定を保存しました。ポータルの割り当ては下に表示されています
+Shortcuts saved and active	ショートカットを保存し、有効にしました
+Shortcuts unchanged; settings were not saved: {}	ショートカットは変更されていません。設定を保存できませんでした: {}
+Shortcut cleanup failed: {}. Settings saved: {}. Active status is listed below; restart to retry cleanup.	古いショートカットを解除できませんでした: {}。設定を保存しました: {}。有効な状態は下に表示されています。再起動してやり直してください。
+Shortcut cleanup failed: {}. Settings saved: {}. Active bindings are listed below; restart to retry cleanup.	古いショートカットを解除できませんでした: {}。設定を保存しました: {}。有効なショートカットは下に表示されています。再起動してやり直してください。
+Rolling back shortcuts…	ショートカットを元に戻しています…
+Saving shortcuts…	ショートカットを保存中…
+Test image	テスト画像
+Clipboard	クリップボード
+File	ファイル
+file	ファイル
+file path	ファイルパス
+Copy one file at a time	ファイルは 1 つずつコピーしてください
+The clipboard has no file, picture or text	クリップボードにファイル、画像、テキストがありません
+Folders are not watched: {}	フォルダーを監視していません: {}
+{} is not watched: {}	{} を監視していません: {}
+Many new files at once	新しいファイルが一度に多数追加されました
+Some from a watched folder were left out	監視中のフォルダーの一部のファイルを省きました
+Too many new files	新しいファイルが多すぎます
+Some were not uploaded	一部はアップロードされませんでした
+Added {} from a watched folder	監視中のフォルダーから {} 件追加しました
+Added {} from a watched folder · Skipped {}: {}	監視中のフォルダーから {} 件追加しました · {} 件スキップ: {}
+New files were not added: {}	新しいファイルを追加できませんでした: {}
+Choose a folder to watch	監視するフォルダーを選択
+Your own screenshots are in the library already. Choose another folder.	自分のスクリーンショットはすでにライブラリにあります。別のフォルダーを選んでください。
+This folder name cannot be stored	このフォルダー名は保存できません
+Default	既定
+Copy only	コピーのみ
+Save only	保存のみ
+Save and copy	保存してコピー
+Save and copy (default)	保存してコピー (既定)
+Annotate first	先に注釈を付ける
+Enter X, Y, width and height as whole physical pixel values.	X、Y、幅、高さを物理ピクセルの整数で入力してください。
+A pixel value is too large.	ピクセル値が大きすぎます。
+The display or region exceeds the 256 MiB image limit.	画面または範囲が画像の上限 256 MiB を超えています。
+Display geometry is unavailable. Refresh displays.	画面の配置情報を利用できません。画面を更新してください。
+The region must have a positive size and fit inside this display. Refresh displays if their geometry changed.	範囲は正のサイズで、この画面に収まる必要があります。配置が変わった場合は画面を更新してください。
+username	ユーザー名
+token or password	トークンまたはパスワード
+Host	ホスト
+Default names	既定の名前
+Preset name	プリセット名
+Images	画像
+Exporting images…	画像を書き出し中…
+Cancel export	書き出しをキャンセル
+Saving the recording… {} %	録画を保存中… {} %
+Search commands	コマンドを検索
+Find any command by name	名前でコマンドを探す
+Report a bug	不具合を報告
+Report a bug on GitHub	GitHub で不具合を報告
+Loading save folder…	保存先フォルダーを読み込み中…
+Exact region	正確な範囲
+Upload history	アップロード履歴
+Settings	設定
+Red	赤
+Orange	オレンジ
+Yellow	黄
+Green	緑
+Blue	青
+White	白
+Black	黒
+Width {} px	太さ {} px
+Opacity {}%	不透明度 {}%
+Text size {} px	文字サイズ {} px
+Drawing limit reached. Remove marks to continue.	描画の上限に達しました。続けるにはマークを削除してください。
+Preparing text…	テキストを準備中…
+Pixelate	モザイク
+Blur	ぼかし
+pixelate	モザイク
+blur	ぼかし
+Preparing {}…	{}を準備中…
+{} failed. Choose {} again to retry.	{}に失敗しました。もう一度{}を選ぶとやり直せます。
+100 marks reached. Remove one to add another.	マークが 100 個に達しました。追加するには 1 つ削除してください。
+Drag to move, arrow keys nudge	ドラッグで移動、矢印キーで微調整
+Click a mark to change it	マークをクリックして変更
+Drag or click a window to save · Ctrl keeps it open	ドラッグ、またはウィンドウをクリックして保存 · Ctrl で開いたままにする
+Drag or click a window to copy and save · Ctrl keeps it open	ドラッグ、またはウィンドウをクリックしてコピーと保存 · Ctrl で開いたままにする
+Drag or click a window to copy · Ctrl keeps it open	ドラッグ、またはウィンドウをクリックしてコピー · Ctrl で開いたままにする
+Drag an area or click a window	範囲をドラッグ、またはウィンドウをクリック
+Drag the edges to adjust	端をドラッグして調整
+Drag the area to keep · Shift for a square	残す範囲をドラッグ · Shift で正方形
+Drag a rectangle · Shift for a square	長方形をドラッグ · Shift で正方形
+Drag an ellipse · Shift for a circle	楕円をドラッグ · Shift で正円
+Drag from start to end · Shift snaps to 45°	始点から終点までドラッグ · Shift で 45° 単位
+Draw freehand	自由に描く
+Click where the text should go	テキストを置く場所をクリック
+Click to place the next step	クリックして次の番号を置く
+Drag over what matters	重要な部分をドラッグ
+Drag an area to keep bright	明るく残す範囲をドラッグ
+Drag to cover with solid black	ドラッグして黒で塗りつぶす
+Drag to pixelate · use Redact for secrets	ドラッグしてモザイクをかける · 秘密の情報には「黒塗り」を使ってください
+Drag to blur · use Redact for secrets	ドラッグしてぼかす · 秘密の情報には「黒塗り」を使ってください
+Select area (C)	範囲を選択 (C)
+Undo (Ctrl+Z)	元に戻す (Ctrl+Z)
+Redo (Ctrl+Y)	やり直す (Ctrl+Y)
+Remove all changes	すべての変更を取り消す
+Move toolbar	ツールバーを移動
+Cancel (Esc)	キャンセル (Esc)
+Outline	枠線
+Outline only	枠線のみ
+Filled	塗りつぶし
+Filled shape	塗りつぶした図形
+Bold	太字
+Italic	斜体
+Limit reached	上限に達しました
+Next: {}	次: {}
+Restart at 1	1 から振り直す
+Edit text	テキストを編集
+Duplicate (Ctrl+D)	複製 (Ctrl+D)
+Bring forward	前面へ移動
+Send backward	背面へ移動
+Delete (Del)	削除 (Del)
+Select again	選び直す
+Full image	画像全体
+{} (before cropping or marking)	{} (切り抜き・マーク前)
+Rotate	回転
+Flip horizontally	左右に反転
+Flip vertically	上下に反転
+Zoom out	縮小表示
+Show actual size	実際のサイズで表示
+Actual size	実際のサイズ
+Zoom in	拡大表示
+Fit to window	ウィンドウに合わせる
+Enter	Enter
+Copy without saving (Ctrl+C)	保存せずにコピー (Ctrl+C)
+Save without copying (Ctrl+S)	コピーせずに保存 (Ctrl+S)
+Save	保存
+Upload (set up a destination first)	アップロード (先にアップロード先を設定)
+Apply	適用
+Region	範囲
+Window…	ウィンドウ…
+Display…	画面…
+Primary display	メイン画面
+All displays	すべての画面
+Last region again	前回の範囲をもう一度
+Exact region and presets…	正確な範囲とプリセット…
+Several areas…	複数の範囲…
+Region in {} s	{} 秒後に範囲
+Active window in {} s	{} 秒後にアクティブウィンドウ
+Active display in {} s	{} 秒後にアクティブな画面
+Cancel countdown	カウントダウンをキャンセル
+Copy text from screen	画面のテキストをコピー
+Read QR code from screen	画面の QR コードを読み取る
+Pick a color	色を取得
+Measure in pixels	ピクセル単位で測定
+Pin a region to the screen	範囲を画面にピン留め
+Record video	動画を録画
+Record GIF	GIF を録画
+Open image in editor…	画像をエディターで開く…
+Edit image from clipboard	クリップボードの画像を編集
+Add images to library…	ライブラリに画像を追加…
+Upload latest screenshot	最新のスクリーンショットをアップロード
+Upload file…	ファイルをアップロード…
+Upload clipboard	クリップボードをアップロード
+Add destination…	アップロード先を追加…
+Import ShareX uploader…	ShareX アップローダーを読み込む…
+Open screenshots folder	スクリーンショットのフォルダーを開く
+Check for updates	更新を確認
+Quit Shotlet	Shotlet を終了
+Capture	撮影
+Tools	ツール
+App	アプリ
+Primary · 	メイン · 
+Displays	画面
+Windows	ウィンドウ
+No matching command	一致するコマンドがありません
+Looking for windows and displays…	ウィンドウと画面を検索中…
+No window to show	表示できるウィンドウがありません
+No display to show	表示できる画面がありません
+Search commands…	コマンドを検索…
+Which window?	どのウィンドウ?
+Which display?	どの画面?
+No preview: {}	プレビューなし: {}
+Choose a longer part	もっと長い部分を選んでください
+A GIF can be at most {} seconds long	GIF は最長 {} 秒です
+{} – {} · {} long	{} – {} · 長さ {}
+Reading…	読み取り中…
+Start and end of the part to keep	残す部分の開始と終了
+Video (MP4)	動画 (MP4)
+Saved as a new file; the original stays unchanged	新しいファイルとして保存します。元のファイルは変わりません
+This recording is not read yet. Try again in a moment.	この録画はまだ読み込まれていません。少し待ってからやり直してください。
+Trim or convert	カットまたは変換
+Not saved: {}	保存できませんでした: {}
+Saved {} · {}	{} を保存しました · {}
+Canceled	キャンセルしました
+Nothing was saved	何も保存されていません
+Open in default app	既定のアプリで開く
+Trim or convert…	カットまたは変換…
+Upload file	ファイルをアップロード
+Copy SHA-256	SHA-256 をコピー
+Show in folder	フォルダーで表示
+Copy file	ファイルをコピー
+Copy file path	ファイルパスをコピー
+Remove from library	ライブラリから外す
+Copy image	画像をコピー
+Background and effects…	背景と効果…
+Upload image	画像をアップロード
+Pin to the screen	画面にピン留め
+Copy text from image	画像のテキストをコピー
+Read QR code	QR コードを読み取る
+Export a copy…	コピーを書き出す…
+Relink image…	画像をリンクし直す…
+Tags saved	タグを保存しました
+Tags not saved: {}	タグを保存できませんでした: {}
+Tags	タグ
+Everything	すべて
+Captures	スクリーンショット
+Added images	追加した画像
+Recordings	録画
+Search library	ライブラリを検索
+Show	表示
+Add	追加
+No matching images	一致する画像がありません
+No screenshots yet	スクリーンショットはまだありません
+Try another word or show all images.	別の言葉で探すか、すべての画像を表示してください。
+Latest screenshot	最新のスクリーンショット
+Not saved	未保存
+not saved	未保存
+No preview · click to retry	プレビューなし · クリックでやり直す
+Select {}	{} を選択
+More actions	その他の操作
+Upload failed	アップロードに失敗しました
+Select all	すべて選択
+Newest	新しい順
+Older	以前
+{} selected	{} 件選択中
+Export…	書き出し…
+Clear	選択を解除
+Set up upload	アップロードを設定
+Open	開く
+Background and effects	背景と効果
+Save as…	名前を付けて保存…
+Size for Save as	「名前を付けて保存」のサイズ
+Original size	元のサイズ
+Set width	幅を指定
+Set height	高さを指定
+Exact size	正確なサイズ
+Export height in pixels	書き出す高さ (ピクセル)
+Export width in pixels	書き出す幅 (ピクセル)
+May change the proportions, never enlarges	縦横比が変わることがあります。拡大はしません
+Keeps proportions, never enlarges	縦横比を保ちます。拡大はしません
+Waiting for the server…	サーバーを待っています…
+Uploading {} %	アップロード中 {} %
+More actions for this image	この画像のその他の操作
+Text, QR code, file, export, remove…	テキスト、QR コード、ファイル、書き出し、削除…
+Just now	たった今
+{} min ago	{} 分前
+{} h ago	{} 時間前
+1 day ago	1 日前
+{} days ago	{} 日前
+1 week ago	1 週間前
+{} weeks ago	{} 週間前
+1 month ago	1 か月前
+{} months ago	{} か月前
+1 year ago	1 年前
+{} years ago	{} 年前
+Copy and save	コピーして保存
+Upload to	アップロード先
+Freeze the screen, pick an area or window, then annotate, copy or save	画面を固定して範囲やウィンドウを選び、注釈、コピー、保存
+Show the screenshots folder	スクリーンショットのフォルダーを表示
+After capture	撮影後
+Copy to clipboard	クリップボードにコピー
+Save to folder	フォルダーに保存
+Open the editor first	先にエディターを開く
+Not set up	未設定
+With delay	遅延あり
+Wait for	待ち時間
+{} seconds	{} 秒
+Record	録画
+General	全般
+Files	ファイル
+Shortcuts	ショートカット
+Upload destinations	アップロード先
+Dark	ダーク
+Oldschool	オールドスクール
+Classic (default)	クラシック (既定)
+Language	言語
+Error details from the system may stay in English.	システムのエラー詳細は英語のままの場合があります。
+Waits in the tray so the shortcuts work right away.	ショートカットがすぐ使えるよう、トレイで待機します。
+Switched off in Windows. Allow it there under Settings → Apps → Startup.	Windows でオフになっています。「設定 → アプリ → スタートアップ」で許可してください。
+Installed: {}. The Microsoft Store updates this copy.	インストール済み: {}。このアプリは Microsoft Store が更新します。
+Another entry with the same name exists. It was left untouched.	同じ名前の項目がすでにあります。その項目は変更していません。
+Checking…	確認中…
+Not available in this build.	このビルドでは利用できません。
+Start with the system	システムの起動時に開始
+Settings file	設定ファイル
+Without images, history, upload destinations or secrets.	画像、履歴、アップロード先、秘密の情報は含みません。
+Import…	読み込む…
+Shortcuts stop working until the next start.	次に起動するまでショートカットは使えません。
+Quit	終了
+Delay	遅延
+1–60 seconds for delayed captures, currently {}	遅延撮影は 1–60 秒、現在 {}
+Capture delay in seconds, 1 to 60	撮影の遅延 (秒)、1 から 60
+Save folder	保存先フォルダー
+Change…	変更…
+File names	ファイル名
+One folder per month	月ごとにフォルダーを分ける
+Normal names	通常の名前
+For screenshots, videos and GIFs. A taken name gets a number: (2).	スクリーンショット、動画、GIF 用。同じ名前があると番号が付きます: (2)。
+Names with a program	プログラム名入りの名前
+Used instead when the program in the picture is known.	画像のプログラムがわかるときに使います。
+Same as above	上と同じ
+Subfolder	サブフォルダー
+No subfolder	サブフォルダーなし
+Sorts new files, for example {year}/{month}.	新しいファイルを整理します。例: {year}/{month}。
+Insert	挿入
+Example	例
+Counter	カウンター
+The next file with {counter} gets number {}.	{counter} を使う次のファイルの番号は {} です。
+Start again at 1	1 からやり直す
+The counter starts at 1 again.	カウンターは 1 からやり直します。
+Counter unchanged: {}	カウンターは変更されていません: {}
+Date	日付
+Time	時刻
+Year	年
+Month	月
+Day	日
+Hour	時
+Minute	分
+Second	秒
+Millisecond	ミリ秒
+Program	プログラム
+Window title	ウィンドウのタイトル
+Width in pixels	幅 (ピクセル)
+Height in pixels	高さ (ピクセル)
+Random characters	ランダムな文字
+Random ID (cuid2)	ランダムな ID (cuid2)
+Name on the server	サーバー上の名前
+“Like the file” may reveal a window title. Cloud storage, S3 and FTP always get a random name.	「ファイルと同じ」ではウィンドウのタイトルが知られることがあります。クラウド、S3、FTP では常にランダムな名前になります。
+Always the same	常に同じ
+Like the file	ファイルと同じ
+Random	ランダム
+File names unchanged: {}	ファイル名は変更されていません: {}
+These file names are already in use.	このファイル名はすでに使われています。
+Saving the file names…	ファイル名を保存中…
+File names saved.	ファイル名を保存しました。
+Write a length as a number, for example {counter:4}	長さは数字で書いてください。例: {counter:4}
+{} can be {} to {} characters long	{} の長さは {} から {} 文字です
+Unknown placeholder {}	不明なプレースホルダー {}
+{} has no length	{} に長さはありません
+These characters cannot be used in a name: < > : " / \ | ? *	名前に使えない文字: < > : " / \ | ? *
+Placeholders are written as {date}	プレースホルダーは {date} のように書きます
+A name pattern can have at most {} characters	名前のパターンは {} 文字以内です
+Leave out the file extension; it follows the chosen format	拡張子は書かないでください。選んだ形式に従います
+Use at most {} folders inside each other	フォルダーの階層は {} 段までです
+Write folders like {year}/{month}, without a / at the start or end	フォルダーは {year}/{month} のように書き、先頭と末尾に / を付けないでください
+Counter and random characters only work in file names	カウンターとランダムな文字はファイル名でのみ使えます
+“Save as” format	「名前を付けて保存」の形式
+Suggested format. Typing another extension overrides it.	提案する形式です。別の拡張子を入力するとそちらが優先されます。
+JPEG quality	JPEG の品質
+1–100, currently {}	1–100、現在 {}
+JPEG quality (1–100)	JPEG の品質 (1–100)
+Upload right away	すぐにアップロード
+Sends every new capture to your destination. Set up a destination first.	新しく撮影するたびにアップロード先へ送信します。先にアップロード先を設定してください。
+Sends every new capture to your destination without asking.	新しく撮影するたびに、確認なしでアップロード先へ送信します。
+Copy the link	リンクをコピー
+A finished upload puts its link in the clipboard.	アップロードが終わるとリンクをクリップボードに入れます。
+Show a message on the desktop	デスクトップにメッセージを表示
+After a capture or upload, unless this window is in front.	撮影やアップロードの後、このウィンドウが手前にないときに表示します。
+Preview	プレビュー
+The picture in the message. Click it to edit.	メッセージ内の画像です。クリックすると編集できます。
+Show for	表示時間
+Waits while the mouse is on the message or an upload is running.	マウスがメッセージ上にある間やアップロード中は待ちます。
+Until closed	閉じるまで
+Position	位置
+Corner of the primary display.	メイン画面の隅。
+Include the mouse pointer	マウスポインターを含める
+Computer sound	パソコンの音
+Records what you hear. Videos only, a GIF has no sound.	聞こえている音を録音します。動画のみ。GIF に音はありません。
+Microphone	マイク
+Records your default microphone. Videos only.	既定のマイクを録音します。動画のみ。
+Camera	カメラ
+Mouse pointer	マウスポインター
+Smooth recording	なめらかな録画
+Records 60 instead of 30 pictures per second, or 50 in a GIF. The file gets larger.	毎秒 30 枚ではなく 60 枚、GIF では 50 枚で録画します。ファイルは大きくなります。
+Not captured · Earlier screenshots are still being saved	撮影されませんでした · 前のスクリーンショットを保存中です
+Not uploaded · Too many uploads are waiting	アップロードされていません · 待機中のアップロードが多すぎます
+The video could not be finished	動画を完成できませんでした
+Until stopped	停止するまで
+1 minute	1 分
+{} minutes	{} 分
+Start and length	開始と長さ
+A video ends after 60 minutes, a GIF after 60 seconds at the latest.	動画は最長 60 分、GIF は最長 60 秒で終了します。
+Start	開始
+Start at once	すぐに開始
+Start after {} s	{} 秒後に開始
+Length	長さ
+Folders	フォルダー
+New PNG, JPEG and WebP files appear in the library.	新しい PNG、JPEG、WebP ファイルがライブラリに表示されます。
+Add folder…	フォルダーを追加…
+Not watched: {}	監視していません: {}
+Remove	削除
+Stop watching {}	{} の監視をやめる
+Upload new files	新しいファイルをアップロード
+Sends every new picture, GIF and MP4 of these folders to the chosen destination.	これらのフォルダーの新しい画像、GIF、MP4 をすべて選んだアップロード先へ送信します。
+Frame every new screenshot	新しいスクリーンショットを毎回飾る
+Uses the background and effects below, also when you finish the tools.	下の背景と効果を使います。ツールでの作業を終えたときも同じです。
+Remember window and program	ウィンドウとプログラムを記録
+Lets you search for them in the library. Stays on this computer.	ライブラリで検索できるようになります。このパソコンの外には出ません。
+Screenshot format	スクリーンショットの形式
+For screenshots saved automatically. JPEG uses the quality below.	自動で保存するスクリーンショット用。JPEG は下の品質を使います。
+Automatic	自動
+Text language	テキストの言語
+Uses the languages of your system.	システムの言語を使います。
+For copying text from the screen. Add languages in Windows Settings.	画面のテキストをコピーするための設定です。言語は Windows の設定で追加します。
+Remove metadata	メタデータを削除
+Saved images are sent as PNG without metadata. The file on disk stays unchanged.	保存した画像をメタデータなしの PNG として送信します。ディスク上のファイルは変わりません。
+Saved images are sent as they are, including embedded metadata.	保存した画像を、埋め込まれたメタデータも含めてそのまま送信します。
+Proxy	プロキシ
+For HTTP uploads, S3 and updates. FTP and SFTP always connect directly.	HTTP アップロード、S3、更新用。FTP と SFTP は常に直接接続します。
+Like the system	システムに合わせる
+None	なし
+Own address	アドレスを指定
+Address of your proxy	プロキシのアドレス
+Use address	アドレスを使う
+Enter the address of your proxy first	先にプロキシのアドレスを入力してください
+Click a shortcut and press the new keys. They work while the app is in the background.	ショートカットをクリックして新しいキーを押してください。アプリが背後にあっても使えます。
+After {}	{}の後
+Restore defaults	既定に戻す
+Hide diagnostics	診断を隠す
+Show diagnostics	診断を表示
+{} overlay window(s)	オーバーレイウィンドウ {} 個
+Open test overlay	テスト用オーバーレイを開く
+Close overlays	オーバーレイを閉じる
+Appearance	外観
+Updates	更新
+After a capture	撮影後
+Used for every screenshot, and by Enter in the tools. Hold Ctrl while releasing the mouse to annotate one.	すべてのスクリーンショットと、ツールでの Enter に使います。1 枚だけ注釈を付けるには、Ctrl を押しながらマウスを離します。
+Countdown	カウントダウン
+Desktop message	デスクトップのメッセージ
+Picture	画像
+For one image: More actions in the library, Background and effects.	1 枚だけの場合: ライブラリの「その他の操作」から「背景と効果」。
+Screenshots	スクリーンショット
+Watched folders	監視中のフォルダー
+Videos and GIFs	動画と GIF
+Uploads	アップロード
+System	システム
+Time to get ready after choosing the area.	範囲を選んだ後の準備時間です。
+Taking a screenshot	スクリーンショットの撮影
+Sound	音
+Formats	形式
+Library	ライブラリ
+Add a destination	アップロード先を追加
+Every upload	すべてのアップロード
+For a host that asks for a token, an API key or a password.	トークン、API キー、パスワードを求めるホスト用。
+Diagnostics	診断
+State of the tray icon and the capture windows, and a test of them.	トレイアイコンと撮影ウィンドウの状態、およびそのテスト。
+metadata	メタデータ
+language	言語
+nightly builds	ナイトリービルド
+Shortcuts and results	ショートカットと結果
+Current destination	現在のアップロード先
+Saved destinations	保存済みのアップロード先
+Login	ログイン
+Privacy	プライバシー
+Import and export	読み込みと書き出し
+Exported files never contain passwords or tokens.	書き出したファイルにパスワードやトークンが含まれることはありません。
+this shortcut	このショートカット
+Use a letter, digit, F1–F24 or Print Screen	文字、数字、F1–F24、Print Screen を使ってください
+Use a letter, digit, F1–F24 or PrintScreen	文字、数字、F1–F24、PrintScreen を使ってください
+{} already belongs to {}	{} はすでに「{}」に使われています
+Press keys…	キーを押してください…
+Off	オフ
+Shortcut for {}: {}	「{}」のショートカット: {}
+Turn off the shortcut for {}	「{}」のショートカットをオフにする
+Turn this shortcut off	このショートカットをオフにする
+What this shortcut does	このショートカットの動作
+Remove the extra shortcut for {}	「{}」の追加ショートカットを削除
+Add shortcut	ショートカットを追加
+Escape cancels, Backspace turns it off. If nothing happens, the system or another app already uses these keys.	Esc でキャンセル、Backspace でオフ。反応がない場合は、システムか別のアプリがこのキーを使っています。
+Active window	アクティブウィンドウ
+Active display	アクティブな画面
+Two commands cannot use the same shortcut	2 つのコマンドに同じショートカットは使えません
+Shortcut is too long	ショートカットが長すぎます
+Use Ctrl, Alt, Shift or Super before the key	キーの前に Ctrl、Alt、Shift、Super を使ってください
+Repeated shortcut modifier	修飾キーが重複しています
+Letters and digits need Ctrl, Alt or Super	文字と数字には Ctrl、Alt、Super が必要です
+Read a QR code	QR コードを読み取る
+Measure	測定
+Pin a region	範囲をピン留め
+Several areas	複数の範囲
+Record video (again to stop)	動画を録画 (もう一度で停止)
+Record GIF (again to stop)	GIF を録画 (もう一度で停止)
+Open the app	アプリを開く
+Too many shortcuts	ショートカットが多すぎます
+Small	小
+Medium	中
+Large	大
+Bottom right	右下
+Bottom left	左下
+Top right	右上
+Top left	左上
+Choose at most 8 folders to watch	監視するフォルダーは 8 個までです
+Pixels from the top-left corner of the display. Save up to 16 presets.	画面の左上隅からのピクセル数です。プリセットは 16 個まで保存できます。
+Width	幅
+Height	高さ
+Region X	範囲の X
+Region Y	範囲の Y
+Region width	範囲の幅
+Region height	範囲の高さ
+Region preset name	範囲プリセットの名前
+Capture exact region on {}	{} の正確な範囲を撮影
+Save preset	プリセットを保存
+Save region preset for {}	{} の範囲プリセットを保存
+{} · {} × {} at {}, {}	{} · {} × {}、位置 {}, {}
+Use	使う
+Use region preset {}	範囲プリセット {} を使う
+Remove region preset {}	範囲プリセット {} を削除
+Use a preset name of 1–64 bytes without control characters	プリセット名は制御文字を含まない 1–64 バイトにしてください
+At most 16 region presets can be saved	範囲プリセットは 16 個まで保存できます
+Preset names must be unique	プリセット名は重複できません
+Public address of the files	ファイルの公開アドレス
+Endpoint	エンドポイント
+Bucket	バケット
+Folder (optional)	フォルダー (任意)
+Server region	サーバーのリージョン
+Access key ID	アクセスキー ID
+Secret access key	シークレットアクセスキー
+Server	サーバー
+Port	ポート
+User name	ユーザー名
+Password	パスワード
+Server key fingerprint	サーバーキーの指紋
+Cloud address	クラウドのアドレス
+Access token	アクセストークン
+Works with Amazon S3, Cloudflare R2, MinIO and others. Every file gets a random name.	Amazon S3、Cloudflare R2、MinIO などに対応しています。どのファイルもランダムな名前になります。
+FTP sends your password and files unencrypted. Use FTPS if the server offers it.	FTP はパスワードとファイルを暗号化せずに送信します。サーバーが対応していれば FTPS を使ってください。
+Every file gets a random name.	どのファイルもランダムな名前になります。
+Links expire after the time your cloud allows. An expired token has to be entered again.	リンクはクラウドが許す期間の後に切れます。期限切れのトークンは入力し直す必要があります。
+S3 storage	S3 ストレージ
+FTP server	FTP サーバー
+Shotlet Cloud	Shotlet Cloud
+Connection	接続
+FTPS (encrypted)	FTPS (暗号化あり)
+SFTP (SSH)	SFTP (SSH)
+FTP (not encrypted)	FTP (暗号化なし)
+Save destination	アップロード先を保存
+Saving destination…	アップロード先を保存中…
+{} destination saved	アップロード先 {} を保存しました
+Not tested yet	まだテストしていません
+Destination not saved: {}	アップロード先を保存できませんでした: {}
+The original stays unchanged. Your choices are remembered.	元の画像は変わりません。選んだ内容は記憶されます。
+Save as new image	新しい画像として保存
+Background	背景
+Space	余白
+Round corners	角を丸くする
+Shadow	影
+Border	枠線
+Border color	枠線の色
+Look	スタイル
+The image has no name	画像に名前がありません
+Image is kept in memory	画像はメモリに保持されています
+Clipboard unchanged (Save only)	クリップボードは変更されていません (保存のみ)
+Clipboard unchanged (Upload)	クリップボードは変更されていません (アップロード)
+Transparent	透明
+Ocean	オーシャン
+Sunset	サンセット
+Forest	フォレスト
+Violet	バイオレット
+Rose	ローズ
+Gray	グレー
+Original	元のまま
+Grayscale	グレースケール
+Sepia	セピア
+Inverted	反転
+Brighter	明るく
+Darker	暗く
+More contrast	コントラストを強く
+Stronger colors	色を鮮やかに
+Sharper	シャープに
+Version {} is available	バージョン {} を利用できます
+This release has no description.	このリリースには説明がありません。
+Update settings were not saved: {}	更新の設定を保存できませんでした: {}
+Looking for updates…	更新を探しています…
+You have the newest version	最新バージョンを使用しています
+Downloading version {}… {} %	バージョン {} をダウンロード中… {} %
+Version {} is ready. Finish your current work first.	バージョン {} の準備ができました。先に現在の作業を終えてください。
+Version {} is ready	バージョン {} の準備ができました
+Restarting…	再起動中…
+Update failed: {}	更新に失敗しました: {}
+Open download page	ダウンロードページを開く
+Try again	やり直す
+Update now	今すぐ更新
+Later	後で
+Continue in the background	バックグラウンドで続ける
+Restart now	今すぐ再起動
+Updated	更新しました
+Updated to version {}. Click to hide.	バージョン {} に更新しました。クリックで非表示。
+Update to {} undone	{} への更新を取り消しました
+Version {} did not work here, so the previous version was kept. Click to hide.	バージョン {} はここで動作しなかったため、前のバージョンを残しました。クリックで非表示。
+Update to {} postponed	{} への更新を延期しました
+Version {} could not be installed because its file was blocked or changed. The previous version was kept, please try again. Click to hide.	ファイルがブロックされたか変更されたため、バージョン {} をインストールできませんでした。前のバージョンを残しました。もう一度お試しください。クリックで非表示。
+Update available	更新があります
+Downloading update… {} %	更新をダウンロード中… {} %
+Restart to update	再起動して更新
+Update failed	更新に失敗しました
+Installed: {}. {}	インストール済み: {}。{}
+Installed: {}	インストール済み: {}
+Show update	更新を表示
+Check now	今すぐ確認
+Check automatically	自動で確認
+Asks GitHub when the window first opens or after a capture, then at most once a day. Nothing is downloaded or installed without you.	ウィンドウを初めて開いたときか撮影後に GitHub に問い合わせ、その後は 1 日 1 回までです。勝手にダウンロードやインストールをすることはありません。
+Check for updates automatically	更新を自動で確認
+Nightly builds	ナイトリービルド
+Also offer the newest state of development, up to once a day. Nobody has tried these builds before you. After switching this off, you stay on the installed build until a newer regular version appears.	開発中の最新状態も 1 日 1 回まで提案します。このビルドはまだ誰も試していません。オフにした後は、より新しい通常版が出るまでインストール済みのビルドのままです。
+Offer nightly builds	ナイトリービルドを提案する
+Release page	リリースページ
+{} link copied	{}リンクをコピーしました
+{} link copied to clipboard	{}リンクをクリップボードにコピーしました
+Copy thumbnail link	サムネイルのリンクをコピー
+Thumbnail	サムネイル
+Copy deletion link	削除用リンクをコピー
+Deletion	削除用
+Cancel test	テストをキャンセル
+Cancel upload	アップロードをキャンセル
+Dismiss	非表示
+Not set up. Enter the address of your image host, or import a ShareX uploader (.sxcu).	未設定です。画像ホストのアドレスを入力するか、ShareX アップローダー (.sxcu) を読み込んでください。
+Cancel setup	設定をキャンセル
+Set up another	別のものを設定
+Set up	設定する
+Import ShareX…	ShareX を読み込む…
+Open profile…	プロファイルを開く…
+Send test image	テスト画像を送信
+Remember	記憶する
+Forget	忘れる
+Give the current destination a name to switch between several.	現在のアップロード先に名前を付けると、複数を切り替えられます。
+Cancel name	名前の入力をキャンセル
+Save with a name…	名前を付けて保存…
+This destination already has its login. Set it up again to change it.	このアップロード先にはすでにログインがあります。変更するには設定し直してください。
+Logins are only available on Windows.	ログインは Windows でのみ利用できます。
+Cancel login	ログインをキャンセル
+Add login…	ログインを追加…
+Remove login	ログインを削除
+Windows Credential Manager entry: {}	Windows 資格情報マネージャーの項目: {}
+Copy entry name	項目名をコピー
+Credential target copied (no token)	資格情報の名前をコピーしました (トークンは含みません)
+Export destinations…	アップロード先を書き出す…
+Import destinations…	アップロード先を読み込む…
+Export as ShareX…	ShareX 形式で書き出す…
+Upload address	アップロードアドレス
+Upload endpoint URL	アップロード用エンドポイント URL
+Send as	送信形式
+Form file (POST)	フォームのファイル (POST)
+Raw image (PUT)	画像そのもの (PUT)
+Form field name	フォームのフィールド名
+Multipart file field	マルチパートのファイルフィールド
+The server answers with	サーバーの応答
+The link as text	リンクのテキスト
+JSON containing the link	リンクを含む JSON
+JSON pointer to link, for example /url	リンクへの JSON ポインター。例: /url
+Allow unencrypted HTTP for this destination	このアップロード先で暗号化されていない HTTP を許可
+Use for this session	このセッションで使う
+Use named destination {}	アップロード先 {} を使う
+Remove named destination {}	アップロード先 {} を削除
+Named destination name	アップロード先の名前
+An existing name is replaced.	同じ名前があれば置き換えます。
+Stored in Windows Credential Manager, never in the destination file. Requires HTTPS.	Windows 資格情報マネージャーに保存し、アップロード先のファイルには保存しません。HTTPS が必要です。
+Entry name	項目名
+Credential reference name	資格情報の参照名
+Bearer token	Bearer トークン
+API key	API キー
+User name and password	ユーザー名とパスワード
+Basic username	Basic ユーザー名
+Token	トークン
+Upload credential secret	アップロード用資格情報のシークレット
+Save login	ログインを保存
+Destination for {}	「{}」のアップロード先
+Upload history link copied	アップロード履歴のリンクをコピーしました
+Active window, delayed	アクティブウィンドウ (遅延)
+Active display, delayed	アクティブな画面 (遅延)
+Copy a color	色をコピー
+Stop recording	録画を停止
+Open screenshot folder	スクリーンショットのフォルダーを開く
+More captures	その他の撮影
+Screen tools	画面ツール
+Open Shotlet	Shotlet を開く
+{}: disabled	{}: 無効
+{}: {} unavailable: {}	{}: {} を利用できません: {}
+All global shortcuts disabled	すべてのグローバルショートカットが無効です
+Waiting for settings; no global shortcuts active	設定を待っています。有効なグローバルショートカットはありません
+No global shortcuts active	有効なグローバルショートカットはありません
+Global hotkeys unavailable: {}	グローバルショートカットを利用できません: {}
+Shortcut change or cleanup is pending; restart to retry	ショートカットの変更または解除が保留中です。再起動してやり直してください
+theme	テーマ
+appearance	外観
+dark	ダーク
+startup	スタートアップ
+updates	更新
+backup	バックアップ
+diagnostics	診断
+delay	遅延
+timer	タイマー
+after capture	撮影後
+save	保存
+copy	コピー
+recording	録画
+sound	音
+microphone	マイク
+folder	フォルダー
+names	名前
+quality	品質
+hotkeys	ホットキー
+keyboard	キーボード
+keys	キー
+login	ログイン
+password	パスワード
+credentials	資格情報
+start with the system	システムの起動時に開始
+tray	トレイ
+exit	終了
+quit	終わる
+update	アップデート
+automatic updates	自動更新
+network	ネットワーク
+company	会社
+export settings	設定の書き出し
+import settings	設定の読み込み
+annotate	注釈
+automatic upload	自動アップロード
+share	共有
+copy link	リンクをコピー
+clipboard	クリップボード
+upload	アップロード
+desktop message	デスクトップのメッセージ
+notification	通知
+preview	プレビュー
+duration	長さ
+seconds	秒
+corner	隅
+mouse pointer	マウスポインター
+beautify	飾る
+frame	フレーム
+automatic effects	自動の効果
+watermark	透かし
+background	背景
+shadow	影
+border	枠線
+corners	角
+grayscale	グレースケール
+audio	オーディオ
+voice	声
+camera	カメラ
+mouse	マウス
+save folder	保存先フォルダー
+directory	ディレクトリ
+path	パス
+file names	ファイル名
+template	テンプレート
+date	日付
+month folders	月別フォルダー
+subfolder	サブフォルダー
+window title	ウィンドウのタイトル
+program	プログラム
+library	ライブラリ
+privacy	プライバシー
+watch folder	フォルダーの監視
+import	読み込み
+compression	圧縮
+destination	アップロード先
+remove metadata	メタデータの削除
+import destinations	アップロード先の読み込み
+export destinations	アップロード先の書き出し
+edit	編集
+capture	撮影
+quick	クイック
+area	範囲
+crop	切り抜き
+select	選択
+screen	画面
+fullscreen	全画面
+repeat	繰り返し
+multiple	複数
+across	またがる
+preset	プリセット
+coordinates	座標
+recognize	認識
+scan	スキャン
+picker	カラーピッカー
+pipette	スポイト
+ruler	ものさし
+distance	距離
+stick	貼り付ける
+always on top	常に手前に表示
+long	長い
+page	ページ
+whole	全体
+screen recording	画面録画
+movie	ムービー
+animation	アニメーション
+close	閉じる
+upgrade	アップグレード
+UI unavailable: {}	画面を表示できません: {}
+Could not close UI: {}	画面を閉じられませんでした: {}
+Uploads disabled	アップロードは無効です
+Load a destination to enable manual uploads	手動でアップロードするには、アップロード先を読み込んでください
+Ready	準備完了
+No capture yet	まだ撮影していません
+Could not load settings: {}. Please choose a folder.	設定を読み込めませんでした: {}。フォルダーを選んでください。
+Choose screenshot folder	スクリーンショットのフォルダーを選択
+Folder selection failed: {}	フォルダーを選択できませんでした: {}
+Save folder updated	保存先フォルダーを変更しました
+Save folder unchanged: {}	保存先フォルダーは変更されていません: {}
+Choose a settings backup file…	設定のバックアップファイルを選択…
+Settings unchanged	設定は変更されていません
+Settings unchanged: {}	設定は変更されていません: {}
+Export dialog failed: {}	書き出し画面を開けませんでした: {}
+Export canceled	書き出しをキャンセルしました
+Import canceled	読み込みをキャンセルしました
+Import failed: {}	読み込みに失敗しました: {}
+Settings exported	設定を書き出しました
+upload destinations, history, images and secrets were not written	アップロード先、履歴、画像、秘密の情報は書き出していません
+upload destinations, history, images and secrets were not in this file	アップロード先、履歴、画像、秘密の情報はこのファイルにありませんでした
+Choose a settings backup (JSON, no secrets)…	設定のバックアップを選択 (JSON、秘密の情報なし)…
+Import settings backup (JSON, no secrets)	設定のバックアップを読み込む (JSON、秘密の情報なし)
+Settings imported	設定を読み込みました
+save folder kept because the backup folder is missing	バックアップのフォルダーがないため、保存先フォルダーはそのままです
+save folder applied	保存先フォルダーを適用しました
+Main settings applied	主な設定を適用しました
+Saving appearance…	外観を保存中…
+Appearance saved	外観を保存しました
+Appearance unchanged: {}	外観は変更されていません: {}
+Saving capture output…	撮影後の動作を保存中…
+Capture output saved	撮影後の動作を保存しました
+Capture output unchanged: {}	撮影後の動作は変更されていません: {}
+JPEG quality unchanged: enter a whole number from 1 to 100.	JPEG の品質は変更されていません。1 から 100 の整数を入力してください。
+JPEG quality already active: {}	JPEG の品質はすでに有効です: {}
+Saving JPEG quality…	JPEG の品質を保存中…
+JPEG quality saved: {}	JPEG の品質を保存しました: {}
+JPEG quality unchanged: {}	JPEG の品質は変更されていません: {}
+Saving default export format…	既定の書き出し形式を保存中…
+Default export format saved: {}	既定の書き出し形式を保存しました: {}
+Default export format unchanged: {}	既定の書き出し形式は変更されていません: {}
+Search by name, date, window, program or tag…	名前、日付、ウィンドウ、プログラム、タグで検索…
+Loading history…	履歴を読み込み中…
+No matching history entries	一致する履歴がありません
+Newest first	新しい順
+No saved captures yet	保存した撮影はまだありません
+No app captures in history	履歴にアプリの撮影はありません
+No imported images in history	履歴に読み込んだ画像はありません
+No recordings in history	履歴に録画はありません
+History could not be loaded: {}	履歴を読み込めませんでした: {}
+Loading displays and windows…	画面とウィンドウを読み込み中…
+Source refresh canceled	一覧の更新をキャンセルしました
+Displays: {}	画面: {}
+Windows: {}	ウィンドウ: {}
+{} display(s), {} window(s) loaded	画面 {} 個、ウィンドウ {} 個を読み込みました
+Delay unchanged: enter whole seconds from 1 to 60.	遅延は変更されていません。1 から 60 の整数で秒数を入力してください。
+Saving capture delay…	撮影の遅延を保存中…
+Capture delay saved: {} s.	撮影の遅延を保存しました: {} 秒。
+Capture delay unchanged: {}	撮影の遅延は変更されていません: {}
+Press Escape to cancel.	Esc でキャンセルします。
+Focus the target window. Escape in this app cancels.	目的のウィンドウに切り替えてください。このアプリで Esc を押すとキャンセルします。
+{} capture in {} s… {}	{}を {} 秒後に撮影… {}
+Delayed capture canceled	遅延撮影をキャンセルしました
+Could not hide the previous overlay	前のオーバーレイを隠せませんでした
+Active window not captured: {}	アクティブウィンドウを撮影できませんでした: {}
+Active display not captured: {}	アクティブな画面を撮影できませんでした: {}
+Preset loaded. Choose a display and capture explicitly.	プリセットを読み込みました。画面を選んで撮影してください。
+Saving region presets…	範囲プリセットを保存中…
+Region presets saved.	範囲プリセットを保存しました。
+Region presets unchanged: {}	範囲プリセットは変更されていません: {}
+An image is already waiting to open.	すでに開くのを待っている画像があります。
+Choosing an image…	画像を選択中…
+Open a PNG, JPEG or WebP image to edit a copy	PNG、JPEG、WebP 画像を開いてコピーを編集
+Image selection canceled.	画像の選択をキャンセルしました。
+Choose exactly one PNG, JPEG or WebP image.	PNG、JPEG、WebP 画像を 1 枚だけ選んでください。
+Could not select an image.	画像を選択できませんでした。
+Drop exactly one PNG, JPEG or WebP image to edit a copy.	PNG、JPEG、WebP 画像を 1 枚だけドロップするとコピーを編集できます。
+Drop one supported HTTP(S) image URL.	対応している HTTP(S) 画像 URL を 1 つドロップしてください。
+Opening image editor…	画像エディターを開いています…
+Image opening canceled.	画像を開くのをキャンセルしました。
+Could not load image: {}	画像を読み込めませんでした: {}
+Image editor open. Original remains unchanged.	画像エディターを開いています。元の画像は変わりません。
+Editor open. The capture is not saved yet.	エディターを開いています。撮影した画像はまだ保存されていません。
+Could not open editor: {}	エディターを開けませんでした: {}
+Editor closed. Original remains unchanged.	エディターを閉じました。元の画像は変わっていません。
+Could not close editor: {}	エディターを閉じられませんでした: {}
+Applying image edits…	画像の編集を適用中…
+Edited copy prepared. Original file is kept.	編集したコピーができました。元のファイルは残っています。
+Edited image is kept in memory	編集した画像はメモリに保持されています
+Image editing failed: {}	画像を編集できませんでした: {}
+Selection canceled: display geometry changed. Try again.	選択をキャンセルしました。画面の配置が変わりました。やり直してください。
+Selection canceled	選択をキャンセルしました
+Capture canceled	撮影をキャンセルしました
+Image was released from memory	画像をメモリから解放しました
+Preview only	プレビューのみ
+Image and clipboard unchanged	画像とクリップボードは変更されていません
+Loading preview…	プレビューを読み込み中…
+Preview unavailable: {}	プレビューを利用できません: {}
+File path copied to clipboard	ファイルパスをクリップボードにコピーしました
+File copied to clipboard	ファイルをクリップボードにコピーしました
+Copying {}…	{}をコピー中…
+Could not copy {}: {}	{}をコピーできませんでした: {}
+Copying image…	画像をコピー中…
+Copied {} × {} to clipboard	{} × {} をクリップボードにコピーしました
+Could not copy image: {}	画像をコピーできませんでした: {}
+Removing history entries…	履歴の項目を削除中…
+Removed {} history entries. Image files kept.	履歴から {} 件削除しました。画像ファイルは残っています。
+Could not remove entries: {}	項目を削除できませんでした: {}
+Add PNG, JPEG or WebP images to history (up to 100)	PNG、JPEG、WebP 画像を履歴に追加 (100 枚まで)
+Image selection failed: {}	画像を選択できませんでした: {}
+Adding images…	画像を追加中…
+Added {} · Already listed {} · Skipped {}	{} 件追加 · {} 件は登録済み · {} 件スキップ
+Only the first three errors are shown.	最初の 3 件のエラーだけを表示しています。
+Choose a PNG, JPEG or WebP for this history entry. Image files stay unchanged.	この履歴項目の PNG、JPEG、WebP を選んでください。画像ファイルは変わりません。
+Relink history entry to a PNG, JPEG or WebP image	履歴項目を PNG、JPEG、WebP 画像にリンクし直す
+Relinking image…	画像をリンクし直しています…
+Relink canceled. History unchanged.	リンクのやり直しをキャンセルしました。履歴は変更されていません。
+Select exactly one PNG, JPEG or WebP image. History unchanged.	PNG、JPEG、WebP 画像を 1 枚だけ選んでください。履歴は変更されていません。
+Image relinked. Image files unchanged.	画像をリンクし直しました。画像ファイルは変更されていません。
+Could not relink image: {}	画像をリンクし直せませんでした: {}
+Stopping export… Completed copies are kept.	書き出しを停止中… 完了したコピーは残ります。
+Exporting {} selected images…	選択した {} 枚の画像を書き出し中…
+Exported {} · Failed {} · Not exported {}. Originals kept.	書き出し {} 件 · 失敗 {} 件 · 未処理 {} 件。元の画像は残っています。
+Could not export selected images: {}	選択した画像を書き出せませんでした: {}
+Export selected images to a folder (existing files are kept)	選択した画像をフォルダーに書き出す (既存のファイルは残ります)
+Export canceled before copying. No files exported.	コピーの前に書き出しをキャンセルしました。書き出したファイルはありません。
+Export canceled. No files exported.	書き出しをキャンセルしました。書き出したファイルはありません。
+Choose one export folder. No files exported.	書き出すフォルダーを 1 つ選んでください。書き出したファイルはありません。
+Export folder selection failed: {}	書き出すフォルダーを選択できませんでした: {}
+Destination: {}	アップロード先: {}
+Remembered	記憶済み
+Manual upload	手動アップロード
+Session only	このセッションのみ
+Remember to persist as current	「記憶する」を選ぶと、現在のアップロード先として残ります
+Remember to persist	「記憶する」を選ぶと残ります
+Named {}	名前: {}
+Applied for {}	「{}」に適用しました
+Named destinations unavailable: {}	保存済みのアップロード先を利用できません: {}
+Could not restore destination: {}	アップロード先を復元できませんでした: {}
+Remembered destination removed	記憶したアップロード先を削除しました
+Uploads disabled for this session	このセッションではアップロードは無効です
+Could not remove remembered destination: {}	記憶したアップロード先を削除できませんでした: {}
+Destination remains session only	アップロード先はこのセッションでのみ有効です
+Could not remember it: {}	記憶できませんでした: {}
+Saving named destination…	アップロード先を保存中…
+Named destination saved	アップロード先を保存しました
+{} saved names	保存済みの名前 {} 個
+current destination unchanged	現在のアップロード先は変更されていません
+current destination cleared	現在のアップロード先を解除しました
+current destination {}	現在のアップロード先 {}
+session destination unchanged	セッションのアップロード先は変更されていません
+Named destinations unchanged: {}	保存済みのアップロード先は変更されていません: {}
+Saving per-task destination…	コマンドごとのアップロード先を保存中…
+Per-task destination saved	コマンドごとのアップロード先を保存しました
+Capture applies it to this session and never starts an upload	撮影時にこのセッションへ適用されます。アップロードが自動で始まることはありません
+Per-task destination unchanged: {}	コマンドごとのアップロード先は変更されていません: {}
+Saving per-task output…	コマンドごとの結果を保存中…
+Per-task output saved	コマンドごとの結果を保存しました
+Capture uses it without changing Capture output	撮影時に使われ、全体の撮影後の動作は変わりません
+Per-task output unchanged: {}	コマンドごとの結果は変更されていません: {}
+Setting not saved: {}	設定を保存できませんでした: {}
+Setting saved	設定を保存しました
+Saving metadata policy…	メタデータの扱いを保存中…
+Uploads decode saved images to metadata-free PNG. Original files stay unchanged.	保存した画像はメタデータなしの PNG に変換してアップロードします。元のファイルは変わりません。
+Uploads send stored image bytes with their actual format, including existing metadata.	保存した画像は、既存のメタデータも含めて元の形式のままアップロードします。
+Metadata policy unchanged: {}	メタデータの扱いは変更されていません: {}
+Removing named destination {}…	アップロード先 {} を削除中…
+Named destination {} removed	アップロード先 {} を削除しました
+Choose a destination backup file…	アップロード先のバックアップファイルを選択…
+Destinations unchanged	アップロード先は変更されていません
+Destinations unchanged: {}	アップロード先は変更されていません: {}
+Configuration export canceled	構成の書き出しをキャンセルしました
+Configuration import canceled	構成の読み込みをキャンセルしました
+Configuration import failed: {}	構成を読み込めませんでした: {}
+Configuration exported	構成を書き出しました
+Configuration imported	構成を読み込みました
+secrets were not written	秘密の情報は書き出していません
+secrets were not imported	秘密の情報は読み込んでいません
+Choose a destination backup (JSON, no secrets)	アップロード先のバックアップを選択 (JSON、秘密の情報なし)
+Import destination backup (JSON, no secrets)	アップロード先のバックアップを読み込む (JSON、秘密の情報なし)
+Could not import destinations: {}	アップロード先を読み込めませんでした: {}
+Checking destination settings…	アップロード先の設定を確認中…
+Destination unchanged	アップロード先は変更されていません
+Destination unchanged: {}	アップロード先は変更されていません: {}
+Saving Windows credential…	Windows の資格情報を保存中…
+Credential saved for {}	{} の資格情報を保存しました
+Session destination updated	セッションのアップロード先を更新しました
+secret stays in Credential Manager	シークレットは資格情報マネージャーに残ります
+Credential unchanged: {}	資格情報は変更されていません: {}
+Removing Windows credential…	Windows の資格情報を削除中…
+Credential removed for {}	{} の資格情報を削除しました
+Session destination is anonymous	セッションのアップロード先はログインなしです
+Choose an upload destination configuration (JSON)	アップロード先の構成を選択 (JSON)
+Load HTTP upload destination (JSON, no credentials)	HTTP アップロード先を読み込む (JSON、資格情報なし)
+Destination selection canceled	アップロード先の選択をキャンセルしました
+Destination selection failed: {}	アップロード先を選択できませんでした: {}
+Uploads disabled: {}	アップロードは無効です: {}
+Choose a ShareX custom uploader (.sxcu, no secrets)	ShareX カスタムアップローダーを選択 (.sxcu、秘密の情報なし)
+Import ShareX custom uploader (.sxcu, no secrets)	ShareX カスタムアップローダーを読み込む (.sxcu、秘密の情報なし)
+ShareX import canceled	ShareX の読み込みをキャンセルしました
+ShareX import failed: {}	ShareX を読み込めませんでした: {}
+ShareX profile	ShareX プロファイル
+Choose a ShareX custom uploader file…	ShareX カスタムアップローダーのファイルを選択…
+ShareX export dialog failed: {}	ShareX の書き出し画面を開けませんでした: {}
+ShareX export canceled	ShareX の書き出しをキャンセルしました
+ShareX export needs a destination	ShareX の書き出しにはアップロード先が必要です
+ShareX profile exported	ShareX プロファイルを書き出しました
+credential reference omitted	資格情報の参照は省きました
+Upload history storage unavailable	アップロード履歴の保存先を利用できません
+Loading upload history…	アップロード履歴を読み込み中…
+No successful uploads yet	成功したアップロードはまだありません
+Successful uploads	成功したアップロード
+Removing entries does not delete remote files	項目を削除してもサーバー上のファイルは消えません
+Could not load upload history: {}	アップロード履歴を読み込めませんでした: {}
+Could not remove entry: {}	項目を削除できませんでした: {}
+No screenshot since the app started	アプリの起動後、スクリーンショットはまだありません
+Uploading {} via {} to {}…	{1} を {2} で {3} にアップロード中…
+Uploading {} without metadata via {} to {}…	メタデータなしの {1} を {2} で {3} にアップロード中…
+PNG data prepared	PNG データの準備ができました
+Data prepared	データの準備ができました
+Awaiting server response	サーバーの応答を待っています
+Upload request: {} / {} PNG bytes	アップロード要求: {} / {} バイト (PNG)
+Upload request: {} / {} bytes	アップロード要求: {} / {} バイト
+Uploaded {} · {}	{} をアップロードしました · {}
+Uploaded {}	{} をアップロードしました
+History not saved: {}	履歴を保存できませんでした: {}
+No upload link: {}	アップロードのリンクがありません: {}
+Upload one file to the current destination	ファイルを 1 つ現在のアップロード先にアップロード
+No file chosen. Nothing uploaded.	ファイルが選択されていません。何もアップロードしていません。
+Testing destination via {} to {}…	{} で {} へのアップロード先をテスト中…
+Destination responded	アップロード先が応答しました
+the server may keep this 1×1 test image	サーバーにこの 1×1 のテスト画像が残ることがあります
+Clipboard unchanged	クリップボードは変更されていません
+Canceling test… The server may already have received the file.	テストをキャンセル中… サーバーがすでにファイルを受け取っている可能性があります。
+Canceling upload… The server may already have received the file.	アップロードをキャンセル中… サーバーがすでにファイルを受け取っている可能性があります。
+Image not saved: enter positive whole-pixel export width and height.	画像は保存されていません。書き出す幅と高さを正の整数ピクセルで入力してください。
+Image not saved: enter a positive whole-pixel export {}.	画像は保存されていません。正の整数ピクセルを入力してください ({})。
+width	幅
+height	高さ
+Image not saved: {}	画像を保存できませんでした: {}
+{} unsaved screenshot(s): PNG at Original size retries all in the chosen folder; other formats export the latest only.	未保存のスクリーンショット {} 件: 元のサイズの PNG なら、選んだフォルダーにすべて保存し直します。他の形式では最新の 1 枚だけを書き出します。
+Save dialog failed: {}	保存画面を開けませんでした: {}
+The file already exists. Choose a new name; existing files are never overwritten.	ファイルはすでに存在します。新しい名前を選んでください。既存のファイルを上書きすることはありません。
+{} saved: {}	{}を保存しました: {}
+Exported a copy; current image and library unchanged	コピーを書き出しました。現在の画像とライブラリは変わりません
+Size {}	サイズ {}
+PNG saved, but history was not updated: {}	PNG を保存しましたが、履歴を更新できませんでした: {}
+History update failed	履歴を更新できませんでした
+Choose one display or window for Copy only or Annotate first.	「コピーのみ」または「先に注釈を付ける」には、画面かウィンドウを 1 つ選んでください。
+Save rejected: capture group exceeds the 32-image or 256 MiB source limit.	保存できません。まとめて撮影した画像が上限の 32 枚または 256 MiB を超えています。
+Save: pending clipboard completion	保存: クリップボードの完了を待っています
+Saving image…	画像を保存中…
+Clipboard: copying…	クリップボード: コピー中…
+Clipboard: {}×{} copied	クリップボード: {}×{} をコピーしました
+Clipboard failed: {}	クリップボードのエラー: {}
+History storage is unavailable; image was not saved	履歴の保存先を利用できません。画像は保存されていません
+Save: {} image(s) saved	保存: 画像 {} 枚を保存しました
+Save failed: {} · {}/{} image(s) saved; {} unsaved screenshot(s) kept in memory. Save as PNG at Original size retries all.	保存に失敗しました: {} · 画像 {}/{} 枚を保存。未保存のスクリーンショット {} 件をメモリに保持しています。元のサイズの PNG で保存すると、すべてやり直せます。
+Image saved, but history was not updated: {}	画像を保存しましたが、履歴を更新できませんでした: {}
+selection prepared	選択の準備ができました
+no capture produced	撮影結果がありません
+capture failed: {}	撮影に失敗しました: {}
+Capture stopped: could not hide the previous overlay	撮影を中止しました。前のオーバーレイを隠せませんでした
+capturing {} job(s)…	{} 件を撮影中…
+could not hide control window: {}	操作ウィンドウを隠せませんでした: {}
+Link ready	リンクの準備ができました
+Link ready but not copied: {}	リンクはできましたが、コピーできませんでした: {}
+selection canceled: overlay geometry changed	選択をキャンセルしました。オーバーレイの配置が変わりました
+Choose an area of at least 64 × 64 pixels	64 × 64 ピクセル以上の範囲を選んでください
+Choose an area of at most 4096 × 2304 pixels	4096 × 2304 ピクセル以下の範囲を選んでください
+The recording ended unexpectedly	録画が予期せず終了しました
+A file with this name already exists	同じ名前のファイルがすでにあります
+The GIF ended unexpectedly	GIF が予期せず終了しました
+The GIF could not be written	GIF を書き込めませんでした
+Windows has no video support here. On N editions install the Media Feature Pack	この Windows は動画に対応していません。N エディションでは Media Feature Pack をインストールしてください
+The recorded area changed	録画中の範囲が変わりました
+The video has no length	動画の長さがありません
+The video picture is incomplete	動画の画像が不完全です
+The file has changed since it was recorded	録画後にファイルが変更されました
+This part has no picture	この部分には画像がありません
+Choose a part of at least 0.1 seconds	0.1 秒以上の部分を選んでください
+Enter only the server name, for example files.example.com	サーバー名だけを入力してください。例: files.example.com
+The folder must start with /	フォルダーは / で始めてください
+The public address must start with https:// and end with /	公開アドレスは https:// で始まり / で終わる必要があります
+The cloud takes files of up to 64 MiB	クラウドで扱えるファイルは 64 MiB までです
+The cloud returned a link to another server	クラウドが別のサーバーへのリンクを返しました
+The cloud login is missing or has expired. Add it again under Login.	クラウドのログインがないか、期限が切れています。「ログイン」で追加し直してください。
+The cloud answer is too long	クラウドの応答が長すぎます
+The proxy address is too long	プロキシのアドレスが長すぎます
+Enter an HTTP proxy like proxy.example:8080	HTTP プロキシを proxy.example:8080 のように入力してください
+A proxy with a password is not supported	パスワード付きのプロキシには対応していません
+Enter only the name and port of the proxy	プロキシの名前とポートだけを入力してください
+No microphone is available. Check it in the Windows sound and privacy settings	利用できるマイクがありません。Windows のサウンドとプライバシーの設定を確認してください
+The sound of this computer cannot be recorded	このパソコンの音は録音できません
+The camera did not start	カメラが起動しませんでした
+Windows has no camera support here	この Windows はカメラに対応していません
+The camera stopped	カメラが停止しました
+The update is not signed by this project	この更新には本プロジェクトの署名がありません
+This update needs a newer version of the app	この更新には、より新しいバージョンのアプリが必要です
+This release has no download for your system	このリリースにはお使いのシステム用のファイルがありません
+Please download the new version from the release page	リリースページから新しいバージョンをダウンロードしてください
+This copy was installed as a package and is updated there	このアプリはパッケージとしてインストールされており、そちらで更新されます
+GitHub did not answer in time	GitHub が時間内に応答しませんでした
+GitHub could not be reached	GitHub に接続できませんでした
+GitHub is limiting requests, please try again later	GitHub がリクエストを制限しています。後でもう一度お試しください
+GitHub answered with status {}	GitHub がステータス {} を返しました
+GitHub sent an unexpected answer	GitHub から予期しない応答がありました
+The update does not match its release	更新がリリースと一致しません
+Download canceled	ダウンロードをキャンセルしました
+The download is larger than announced	ダウンロードが予告されたサイズより大きくなっています
+The download is damaged; please try again	ダウンロードしたファイルが壊れています。もう一度お試しください
+The download changed; please download it again	ダウンロードしたファイルが変更されています。もう一度ダウンロードしてください
+The save folder must be an absolute path	保存先フォルダーは完全なパスで指定してください
+Capture delay must be between 1 and 60 seconds	撮影の遅延は 1 から 60 秒にしてください
+JPEG quality must be between 1 and 100	JPEG の品質は 1 から 100 にしてください
+The selected save folder does not exist	選択した保存先フォルダーが存在しません
+Dropped image is missing or exceeds 32 MiB.	ドロップした画像がないか、32 MiB を超えています。
+{} capture in {} second… {}	{}を {} 秒後に撮影… {}
+{} capture in {} seconds… {}	{}を {} 秒後に撮影… {}
+Exported {} · Failed {} · Not exported {}. Originals kept. Explicit lossy conversion applied.	書き出し {} 件 · 失敗 {} 件 · 未処理 {} 件。元の画像は残っています。選択した非可逆変換を適用しました。
+Exported {} · Failed {} · Not exported {}. Originals kept. Explicit lossless conversion applied.	書き出し {} 件 · 失敗 {} 件 · 未処理 {} 件。元の画像は残っています。選択した可逆変換を適用しました。
+Shortcut cleanup failed: {}; active status is listed below, restart to retry cleanup	古いショートカットを解除できませんでした: {}。有効な状態は下に表示されています。再起動してやり直してください
+shortcut cleanup failed: {}. Active bindings are listed below; restart to retry cleanup.	古いショートカットを解除できませんでした: {}。有効なショートカットは下に表示されています。再起動してやり直してください。
+Could not detach UI: {}	画面を切り離せませんでした: {}
+Editor cleanup failed: {}	エディターの後始末に失敗しました: {}
+Clipboard state is unavailable	クリップボードの状態を取得できません
+clipboard unavailable	クリップボードを利用できません
+The path cannot be represented as Unicode text	パスを Unicode テキストとして表せません
+Only local file URLs can open images	画像を開けるのはローカルファイルの URL だけです
+Working…	処理中…
+Recording paused	録画を一時停止しました
+Cut	切り取り
+Paste	貼り付け
+Clear text	テキストを消去
+Show password	パスワードを表示
+Hide password	パスワードを隠す
+Search…	検索…
+No matching settings	一致する設定がありません
+Try a different keyword.	別の言葉で試してください。
+Minimize	最小化
+Maximize	最大化
+Restore	元のサイズに戻す
+Theme	テーマ
+Own themes	自分のテーマ
+Start with the colors of the chosen theme and change them. A theme is a small JSON file you can share.	選んだテーマの色を元に変更できます。テーマは共有できる小さな JSON ファイルです。
+New…	新規…
+Edit…	編集…
+My theme	マイテーマ
+New theme	新しいテーマ
+Edit theme	テーマを編集
+Really delete?	本当に削除しますか?
+Panels	パネル
+Title bar	タイトルバー
+Lines	線
+Quiet text	控えめなテキスト
+Accent	アクセント
+Click a color, then choose it above or type a code like #1e1e2e. Text that would be hard to read is adjusted.	色をクリックし、上で選ぶか #1e1e2e のようなコードを入力してください。読みにくいテキストは調整されます。
+Choose a color	色を選択
+Choose: {}	選択: {}
+Hue	色相
+Saturation and brightness	彩度と明るさ
+Settings are being saved. Try again in a moment.	設定を保存中です。少し待ってからやり直してください。
+Import theme (JSON)	テーマを読み込む (JSON)
+Theme exported · {}	テーマを書き出しました · {}
+Theme not exported: {}	テーマを書き出せませんでした: {}
+Theme not imported: {}	テーマを読み込めませんでした: {}
+Give the theme a name of at most 40 characters	テーマの名前は 40 文字以内にしてください
+At most 32 own themes can be saved	自分のテーマは 32 個まで保存できます
+The theme file is too large	テーマファイルが大きすぎます
+The theme must be a regular file	テーマは通常のファイルである必要があります
+This is not a theme for Shotlet: {}	Shotlet のテーマではありません: {}
+This theme needs a newer version of Shotlet	このテーマには、より新しいバージョンの Shotlet が必要です
+Unknown color: {}	不明な色: {}
+The color {} is missing	{} の色がありません
+own themes	自分のテーマ
+color	色
+light	ライト
+Delete	削除
+Error	エラー
+Warning	警告
+Success	成功
+Name	名前
+Undo	元に戻す
+More	その他
+New tag	新しいタグ
++ Tag	+ タグ
+Remove tag {}	タグ {} を外す
+Screenshot	スクリーンショット
+Today	今日
+Yesterday	昨日
+Monday	月曜日
+Tuesday	火曜日
+Wednesday	水曜日
+Thursday	木曜日
+Friday	金曜日
+Saturday	土曜日
+Sunday	日曜日
+Unknown date	日付不明
+Select the newest 20	新しい 20 件を選択
+The newest {} are shown. Search finds older images.	新しい {} 件を表示しています。古い画像は検索で見つかります。
+Removed from the library. The file stays.	ライブラリから外しました。ファイルは残っています。
+Removed {} images from the library. The files stay.	ライブラリから画像 {} 件を外しました。ファイルは残っています。
+Restored {} history entries	履歴を {} 件復元しました
+Restored {} of {} history entries	履歴 {2} 件中 {1} 件を復元しました
+Could not restore entries: {}	項目を復元できませんでした: {}
+Own color	自分の色
+Open in browser	ブラウザーで開く
+The destination is selected when that command starts. This alone does not upload anything.	アップロード先はそのコマンドの開始時に選ばれます。これだけで何かがアップロードされることはありません。
+After this capture	この撮影の後
+Choose one of the ways to capture above. You can also drop an image here.	上から撮影方法を選んでください。ここに画像をドロップすることもできます。
+Copy text	テキストをコピー
+Delay, last region, exact pixels, GIF…	遅延、前回の範囲、正確なピクセル、GIF…
+Display	画面
+Edit first	先に編集
+Every new capture is uploaded	新しく撮影するたびにアップロードします
+More capture settings	その他の撮影設定
+More dark and light themes, and your own.	他のダークテーマとライトテーマ、自作のテーマ。
+More tools	その他のツール
+More ways to capture	その他の撮影方法
+Nothing uploads on its own	自動でアップロードされるものはありません
+Open the editor first. You copy or save from there.	先にエディターを開きます。コピーや保存はそこで行います。
+Pin to screen	画面にピン留め
+Right-click for more options	右クリックでその他の操作
+Save every screenshot from now on	今後のスクリーンショットをすべて保存
+Scrolling	スクロール
+Sharing	共有
+This image is only in memory. The next screenshot replaces it.	この画像はメモリにのみあります。次に撮影すると置き換わります。
+Video	動画
+Window	ウィンドウ
+Language and start	言語と起動
+Advanced	詳細設定
+Folder and names	フォルダーと名前
+Destinations	アップロード先
+Command	コマンド
+Shortcut	ショートカット
+Result	結果
+troubleshooting	トラブルシューティング
+Version	バージョン
+Could not release {}: {}	{} を解放できませんでした: {}
+Shortcuts are paused	ショートカットは一時停止中です
+Shortcuts are active again	ショートカットが再び有効になりました
+Shortcuts could not be changed: {}	ショートカットを変更できませんでした: {}
+Pause shortcuts	ショートカットを一時停止
+Resume shortcuts	ショートカットを再開
+Pause shortcuts (again to resume)	ショートカットを一時停止 (もう一度で再開)
+Saved region	保存済みの範囲
+Series of screenshots	連続スクリーンショット
+Series of screenshots…	連続スクリーンショット…
+Series of screenshots (again to stop)	連続スクリーンショット (もう一度で停止)
+A series takes 1–1000 screenshots, one every 1–3600 seconds	連続撮影は 1–1000 枚、間隔は 1–3600 秒です
+Drag an area or click a window for a series of screenshots · Esc cancels	連続撮影する範囲をドラッグ、またはウィンドウをクリック · Esc でキャンセル
+Not enough graphics memory for the mouse pointer	マウスポインター用のグラフィックメモリが足りません
+Select a region before repeating it. It is forgotten when the displays change.	繰り返すには先に範囲を選んでください。画面構成が変わると範囲は忘れられます。
+Smaller text · Shift changes it by one pixel	文字を小さく · Shift で 1 ピクセルずつ
+Larger text · Shift changes it by one pixel	文字を大きく · Shift で 1 ピクセルずつ
+The saved region of this shortcut no longer exists. Choose another one in the settings.	このショートカットの保存済み範囲はもうありません。設定で別の範囲を選んでください。
+“{}” does not fit on this display	「{}」はこの画面に収まりません
+Create QR code…	QR コードを作成…
+Combine side by side	横に並べて結合
+Combine one below the other	縦に並べて結合
+Ask what to do	動作を毎回選ぶ
+Opens a menu at the mouse pointer: edit, pin, upload, copy text, own programs and more.	マウスポインターの位置にメニューを開きます: 編集、ピン留め、アップロード、テキストのコピー、自分のプログラムなど。
+Keeps every new screenshot above the other windows until you close it.	新しいスクリーンショットを、閉じるまで他のウィンドウの手前に表示します。
+Opens the folder with the saved file selected.	保存したファイルを選択した状態でフォルダーを開きます。
+Play a sound	音を鳴らす
+After a capture and after an upload, even if sounds are off in Windows.	撮影後とアップロード後に鳴らします。Windows でサウンドがオフでも鳴ります。
+Windows without title bar	タイトルバーなしのウィンドウ
+Captures only the content of a window. For the active window and a window from the list.	ウィンドウの中身だけを撮影します。アクティブウィンドウと一覧から選んだウィンドウが対象です。
+Shadow around windows	ウィンドウの周りの影
+Adds a soft shadow on a transparent background to a captured window.	撮影したウィンドウに、透明な背景の上の柔らかい影を付けます。
+Time between two screenshots of the chosen area.	選んだ範囲を撮影する間隔です。
+1 second	1 秒
+Ends earlier when you stop it. All of them are saved.	停止すると早く終わります。撮影した分はすべて保存されます。
+{} screenshots	スクリーンショット {} 枚
+{} of {} screenshots	スクリーンショット {} / {} 枚
+1 screenshot saved	スクリーンショットを 1 枚保存しました
+{} screenshots saved	スクリーンショットを {} 枚保存しました
+Series not started	連続撮影を開始できませんでした
+Series is running…	連続撮影中…
+Series finished	連続撮影が終わりました
+Series ended early	連続撮影が途中で終わりました
+The displays changed	画面構成が変わりました
+Camera position	カメラの位置
+Corner of the recording that shows the camera.	録画でカメラを表示する隅。
+Shows your camera in a corner of the recording.	録画の隅にカメラの映像を表示します。
+Open the link	リンクを開く
+Shows every finished upload in your browser.	アップロードが終わるたびにブラウザーで表示します。
+Highlight the mouse	マウスを強調
+Marks the pointer with a yellow circle and every click with a red one. Needs the mouse pointer in the recording.	ポインターを黄色の円、クリックを赤い円で示します。録画にマウスポインターを含める必要があります。
+In the clipboard	クリップボードの内容
+What is copied in the end. Files and paths need a saved screenshot.	最後にコピーされるもの。ファイルとパスには保存済みのスクリーンショットが必要です。
+The picture	画像
+Text in the picture	画像内のテキスト
+The saved file	保存したファイル
+The file path	ファイルパス
+Own programs	自分のプログラム
+Get the saved screenshot. {file} in the arguments stands for it, otherwise it comes last.	保存したスクリーンショットを受け取ります。引数の {file} がその位置を示し、なければ末尾に付きます。
+Add program…	プログラムを追加…
+Choose a program	プログラムを選択
+Arguments for {}	{} の引数
+Start every time	毎回起動
+Remove {}	{} を削除
+Open with {}	{} で開く
+Choose the program file itself	プログラムのファイル自体を選んでください
+The arguments are too long	引数が長すぎます
+The file name cannot be passed on	ファイル名を渡せません
+This file name cannot be stored	このファイル名は保存できません
+The program could not be started	プログラムを起動できませんでした
+At most 8 programs can be added	プログラムは 8 個まで追加できます
+Program not started	プログラムは起動していません
+The screenshot was not saved	スクリーンショットは保存されませんでした
+Copy text from the picture	画像のテキストをコピー
+Copy the QR code content	QR コードの内容をコピー
+Copy the file	ファイルをコピー
+Copy the file path	ファイルパスをコピー
+Save a region under “Exact region and presets…” first.	先に「正確な範囲とプリセット…」で範囲を保存してください。
+Choose a saved region	保存済みの範囲を選択
+QR code	QR コード
+Text or link	テキストまたはリンク
+The code appears while you type.	入力するとコードが表示されます。
+Create QR code	QR コードを作成
+Combined image	結合した画像
+Choose 2–16 images	画像を 2–16 枚選んでください
+Preparing the new image…	新しい画像を準備中…
+New image prepared. Originals are kept.	新しい画像ができました。元の画像は残っています。
+{} failed: {}	{}に失敗しました: {}
+Cloud drive	クラウドドライブ
+Dropbox, S3 or FTP…	Dropbox、S3、FTP…
+Client ID of your app	アプリのクライアント ID
+Client secret (if Google shows one)	クライアントシークレット (Google に表示される場合)
+Create a client of the type “Desktop app” in the Google Cloud console and turn on the Google Drive API there.	Google Cloud コンソールで種類が「Desktop app」のクライアントを作成し、Google Drive API を有効にしてください。
+Register an app for personal and work accounts in Microsoft Entra, allow public client flows, and add this redirect address under “Mobile and desktop applications”:	Microsoft Entra で個人用と職場用のアカウント向けにアプリを登録し、パブリッククライアントフローを許可して、「Mobile and desktop applications」にこのリダイレクトアドレスを追加してください:
+Create an app in the Dropbox App Console, allow public clients, files.content.write and sharing.write, and add this redirect address:	Dropbox App Console でアプリを作成し、パブリッククライアント、files.content.write、sharing.write を許可して、このリダイレクトアドレスを追加してください:
+Everyone with the link can open an uploaded file. Shotlet only sees files it uploaded itself. Every file gets a random name.	リンクを知っている人は誰でもアップロードしたファイルを開けます。Shotlet が扱えるのは自分でアップロードしたファイルだけです。どのファイルもランダムな名前になります。
+Everyone with the link can open an uploaded file. Files go into the folder “Shotlet” and get a random name.	リンクを知っている人は誰でもアップロードしたファイルを開けます。ファイルは「Shotlet」フォルダーに入り、ランダムな名前になります。
+Sign in with the browser…	ブラウザーでサインイン…
+Cancel sign-in	サインインをキャンセル
+Open the registration page	登録ページを開く
+Waiting for the sign-in in your browser…	ブラウザーでのサインインを待っています…
+The sign-in was canceled	サインインをキャンセルしました
+Enter the client ID of your registered app	登録したアプリのクライアント ID を入力してください
+Invalid account of a cloud drive	クラウドドライブのアカウントが無効です
+This login is too long for the credential store	このログインは長すぎて資格情報ストアに保存できません
+The login is missing. Set up the destination again.	ログインがありません。アップロード先を設定し直してください。
+The stored login is not valid. Sign in again.	保存済みのログインが無効です。もう一度サインインしてください。
+The stored login is from another version. Sign in again.	保存済みのログインは別のバージョンのものです。もう一度サインインしてください。
+The answer to the sign-in is not valid	サインインの応答が無効です
+The client secret is not valid	クライアントシークレットが無効です
+The local address for the sign-in is in use	サインイン用のローカルアドレスは使用中です
+{} did not accept this app. Check its client ID, redirect address and permissions	{} がこのアプリを受け付けませんでした。クライアント ID、リダイレクトアドレス、権限を確認してください
+The sign-in returned no lasting login	サインインで継続的なログインを取得できませんでした
+{} did not renew the login. If this happens again, set up the destination again	{} がログインを更新しませんでした。再び起きる場合は、アップロード先を設定し直してください
+Cloud drives take files of up to 64 MiB here	ここでクラウドドライブに送れるファイルは 64 MiB までです
+Upload canceled. The file may already be in your drive.	アップロードをキャンセルしました。ファイルはすでにドライブにある可能性があります。
+Google Drive named no address for the file	Google Drive がファイルのアドレスを返しませんでした
+Google Drive named an address on another server	Google Drive が別のサーバーのアドレスを返しました
+The file is in {}, but there is no link to it	ファイルは {} にありますが、リンクがありません
+The answer does not name the file	応答にファイルの情報がありません
+The answer contains no link	応答にリンクがありません
+{} did not answer	{} が応答しませんでした
+{} no longer accepts the login. Try again or set up the destination again.	{} でこのログインは使えなくなりました。やり直すか、アップロード先を設定し直してください。
+{} refused the request (HTTP {}){}	{} が要求を拒否しました (HTTP {}){}
+The answer of {} is not valid	{} の応答が無効です
+The answer is too long	応答が長すぎます
+Every	間隔
+Number	枚数
+Upload source must be a file	アップロードできるのはファイルだけです
+This cloud drive is not available	このクラウドドライブは利用できません
+Sign out	サインアウト
+Signed out	サインアウトしました
+Could not sign out: {}	サインアウトできませんでした: {}
+Signing out removes the login from this computer. You can also withdraw the access on the website of the service.	サインアウトすると、このパソコンからログインが削除されます。サービスのウェブサイトでもアクセスを取り消せます。
+Resize…	サイズを変更…
+Convert…	変換…
+Split into parts…	分割…
+Watermark…	透かし…
+Resize	サイズを変更
+Convert	変換
+Split into parts	分割
+Watermark	透かし
+Change a copy	コピーを変更
+Change copies	コピーをまとめて変更
+Compare two images…	2 枚の画像を比較…
+Compare two images	2 枚の画像を比較
+Comparing…	比較中…
+Not compared: {}	比較できませんでした: {}
+First image	1 枚目の画像
+Second image	2 枚目の画像
+Differences	違い
+Differences failed: {}	違いを調べられませんでした: {}
+No visible difference	目に見える違いはありません
+Less than 0.01 % is different	違いは 0.01 % 未満です
+{} % is different	{} % が違います
+Different sizes: {} and {}	サイズが違います: {} と {}
+Red marks what is different. Tiny differences from compression are left out.	赤い部分が違う箇所です。圧縮によるごく小さな違いは無視します。
+Percent	パーセント
+Quality (1–100)	品質 (1–100)
+Quality must be 1–100.	品質は 1–100 にしてください。
+Columns	列
+Rows	行
+Choose 1–64 parts	分割数は 1–64 にしてください
+Choose at least two parts	2 つ以上に分割してください
+The image is too small for so many parts	この数に分割するには画像が小さすぎます
+{} new images	新しい画像 {} 枚
+{} images	画像 {} 枚
+Transparent parts become white.	透明な部分は白になります。
+Enter a size greater than zero.	0 より大きいサイズを入力してください。
+Enter the text of the watermark.	透かしのテキストを入力してください。
+Text of the watermark	透かしのテキスト
+Choose a picture for the watermark.	透かしの画像を選んでください。
+Choose picture…	画像を選択…
+Choose a PNG, JPEG or WebP image as watermark	透かしにする PNG、JPEG、WebP 画像を選択
+Place	位置
+Opacity	不透明度
+Everywhere	全体
+Top	上
+Left	左
+Center	中央
+Right	右
+Bottom	下
+No preview	プレビューなし
+Originals stay unchanged. New images go to the save folder.	元の画像は変わりません。新しい画像は保存先フォルダーに入ります。
+Save new images	新しい画像を保存
+Making new images…	新しい画像を作成中…
+No new image was made.	新しい画像は作成されませんでした。
+No new image was made. {}	新しい画像は作成されませんでした。{}
+1 new image saved. The original is kept.	新しい画像を 1 枚保存しました。元の画像は残っています。
+{} new images saved. Originals are kept.	新しい画像を {} 枚保存しました。元の画像は残っています。
+WebP (lossless)	WebP (可逆圧縮)
+Format	形式
+Upload with Shotlet	Shotlet でアップロード
+Explorer	エクスプローラー
+Explorer menu	エクスプローラーのメニュー
+Not possible with the version from the Microsoft Store.	Microsoft Store 版では利用できません。
+Adds “Upload with Shotlet” to the right-click menu of files and folders. Windows 11 shows it under “Show more options”.	ファイルとフォルダーの右クリックメニューに「Shotlet でアップロード」を追加します。Windows 11 では「その他のオプションを確認」の中に表示されます。
+Explorer menu unchanged: {}	エクスプローラーのメニューは変更されていません: {}
+Files from the Explorer not taken: {}	エクスプローラーのファイルを受け取れませんでした: {}
+Too many files at once · Some were not uploaded	一度に渡されたファイルが多すぎます · 一部はアップロードされませんでした
+Upload folder…	フォルダーをアップロード…
+Upload a folder as one ZIP file	フォルダーを 1 つの ZIP ファイルとしてアップロード
+No folder chosen. Nothing uploaded.	フォルダーが選択されていません。何もアップロードしていません。
+Packing {} for {}…	{2} 用に {1} をまとめています…
+The folder has no files	フォルダーにファイルがありません
+The folder has more than 10000 files	フォルダーのファイルが 10000 個を超えています
+The folder has more than 1 GiB	フォルダーが 1 GiB を超えています
+The folder is larger than {} MiB as a ZIP	フォルダーの ZIP が {} MiB を超えています
+The folder is nested too deeply	フォルダーの階層が深すぎます
+The folder has too many folders	フォルダー内のフォルダーが多すぎます
+Format, folder and effects…	形式、フォルダー、効果…
+Format, folder and effects: {}	形式、フォルダー、効果: {}
+Own effects	独自の効果
+No effects	効果なし
+Like every screenshot	すべてのスクリーンショットと同じ
+Effects	効果
+Choose…	選択…
+JPEG uses the quality from the settings.	JPEG は設定の品質を使います。
+Background, frame, shadow and look.	背景、フレーム、影、スタイル。
+Folder for this shortcut	このショートカットのフォルダー
+This folder is watched. Choose another one.	このフォルダーは監視中です。別のフォルダーを選んでください。
+Pause for full screen programs	全画面のプログラムでは一時停止
+Games and videos get the keys while they fill a display. The shortcut that pauses keeps working.	ゲームや動画が画面全体に表示されている間、キーはそちらに渡ります。一時停止のショートカットは引き続き使えます。
+Shortcuts are not paused by themselves: {}	ショートカットは自動で一時停止しません: {}
+Choose the complete path of a folder for a shortcut	ショートカット用フォルダーの完全なパスを選んでください
+Copy a part (K)	一部をコピー (K)
+Mouse pointer and emoji (G)	マウスポインターと絵文字 (G)
+Smart eraser (J)	スマート消しゴム (J)
+Drag over the part to copy, then move it	コピーする部分をドラッグしてから動かす
+Choose one, then click where it goes	選んでから、置く場所をクリック
+Paint over something in the color where you start · use Redact for secrets	始点の色で塗って隠す · 秘密の情報には「黒塗り」を使ってください
+Standard font	標準フォント
+Search fonts…	フォントを検索…
+No font has this name	この名前のフォントはありません
+Font	フォント
+Font: {}	フォント: {}
+Choose the font	フォントを選択
+Could not load image: This computer has no colored picture of this emoji	画像を読み込めませんでした: このパソコンにはこの絵文字のカラー画像がありません
+Drag the edges to adjust · Enter copies · Esc closes	端をドラッグして調整 · Enter でコピー · Esc で閉じる
+Recognized text	認識したテキスト
+It is copied already. Correct it here and copy it again.	すでにコピー済みです。ここで直して、もう一度コピーできます。
+Copy and close	コピーして閉じる
+Correct the text	テキストを直す
+Also opens the copied text in a small window where you can change it.	コピーしたテキストを小さなウィンドウでも開き、そこで変更できるようにします。
+Color format	色の形式
+F changes it while you pick a color.	色を取得中に F で変更できます。
+More transparent	透明度を上げる
+Less transparent	透明度を下げる
+Quality	品質
+Rectangle	長方形
+Circle	円
+Normal	標準
+High	高
+Small file	小さいファイル
+Rounded corners	丸い角
+Video format	動画の形式
+Video quality	動画の品質
+Camera shape	カメラの形
+A circle shows the middle of the camera picture.	円ではカメラ映像の中央部分が表示されます。
+High keeps more detail and makes larger files. Also used by Trim or convert.	「高」は細部をより多く残し、ファイルは大きくなります。「カットまたは変換」でも使われます。
+H.265 makes smaller files, but some programs and websites cannot play it.	H.265 はファイルが小さくなりますが、再生できないプログラムやウェブサイトもあります。
+This PC cannot record H.265.	このパソコンでは H.265 で録画できません。
+Checking what this PC can do…	このパソコンの対応状況を確認中…
+H.265	H.265
+H.264	H.264
+H.264, because H.265 did not work	H.264 (H.265 が動作しなかったため)

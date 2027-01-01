@@ -20,6 +20,11 @@ const FRENCH: &str = include_str!("language/fr.tsv");
 const PORTUGUESE: &str = include_str!("language/pt.tsv");
 const SIMPLIFIED_CHINESE: &str = include_str!("language/zh-Hans.tsv");
 const HINDI: &str = include_str!("language/hi.tsv");
+const RUSSIAN: &str = include_str!("language/ru.tsv");
+const INDONESIAN: &str = include_str!("language/id.tsv");
+const BENGALI: &str = include_str!("language/bn.tsv");
+const JAPANESE: &str = include_str!("language/ja.tsv");
+const KOREAN: &str = include_str!("language/ko.tsv");
 
 fn source(language: Language) -> &'static str {
     match language {
@@ -30,6 +35,11 @@ fn source(language: Language) -> &'static str {
         Language::Portuguese => PORTUGUESE,
         Language::SimplifiedChinese => SIMPLIFIED_CHINESE,
         Language::Hindi => HINDI,
+        Language::Russian => RUSSIAN,
+        Language::Indonesian => INDONESIAN,
+        Language::Bengali => BENGALI,
+        Language::Japanese => JAPANESE,
+        Language::Korean => KOREAN,
     }
 }
 
@@ -280,7 +290,9 @@ pub(crate) fn weekday_and_date(weekday: &'static str, day: shared::timestamp::Da
 
 fn joined_weekday(language: Language, weekday: &str, date: &str) -> String {
     match language {
-        Language::SimplifiedChinese => format!("{date} {weekday}"),
+        Language::SimplifiedChinese | Language::Japanese | Language::Korean => {
+            format!("{date} {weekday}")
+        }
         Language::French => format!("{weekday} {date}"),
         _ => format!("{weekday}, {date}"),
     }
@@ -299,6 +311,15 @@ fn written_date(language: Language, day: shared::timestamp::Date) -> String {
         "जनवरी", "फ़रवरी", "मार्च", "अप्रैल", "मई", "जून",
         "जुलाई", "अगस्त", "सितंबर", "अक्टूबर", "नवंबर", "दिसंबर",
     ];
+    const MONTHS_RU: [&str; 12] = [
+        "янв.", "февр.", "мар.", "апр.", "мая", "июн.", "июл.", "авг.", "сент.", "окт.", "нояб.", "дек.",
+    ];
+    const MONTHS_ID: [&str; 12] =
+        ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+    const MONTHS_BN: [&str; 12] = [
+        "জানুয়ারি", "ফেব্রুয়ারি", "মার্চ", "এপ্রিল", "মে", "জুন",
+        "জুলাই", "আগস্ট", "সেপ্টেম্বর", "অক্টোবর", "নভেম্বর", "ডিসেম্বর",
+    ];
     let (year, month, number) = (day.year(), day.month(), day.day());
     let index = usize::from(month.unsigned_abs()) - 1;
     match language {
@@ -307,8 +328,12 @@ fn written_date(language: Language, day: shared::timestamp::Date) -> String {
         Language::Spanish => format!("{number} {} {year}", MONTHS_ES[index]),
         Language::French => format!("{number} {} {year}", MONTHS_FR[index]),
         Language::Portuguese => format!("{number} {} {year}", MONTHS_PT[index]),
-        Language::SimplifiedChinese => format!("{year}年{month}月{number}日"),
+        Language::SimplifiedChinese | Language::Japanese => format!("{year}年{month}月{number}日"),
+        Language::Korean => format!("{year}년 {month}월 {number}일"),
         Language::Hindi => format!("{number} {} {year}", MONTHS_HI[index]),
+        Language::Russian => format!("{number} {} {year}", MONTHS_RU[index]),
+        Language::Indonesian => format!("{number} {} {year}", MONTHS_ID[index]),
+        Language::Bengali => format!("{number} {} {year}", MONTHS_BN[index]),
     }
 }
 
@@ -331,13 +356,18 @@ pub(crate) fn choose(language: Language) -> bool {
 mod tests {
     use super::*;
 
-    const ALL_TRANSLATIONS: [(&str, &str); 6] = [
+    const ALL_TRANSLATIONS: [(&str, &str); 11] = [
         ("de.tsv", GERMAN),
         ("es.tsv", SPANISH),
         ("fr.tsv", FRENCH),
         ("pt.tsv", PORTUGUESE),
         ("zh-Hans.tsv", SIMPLIFIED_CHINESE),
         ("hi.tsv", HINDI),
+        ("ru.tsv", RUSSIAN),
+        ("id.tsv", INDONESIAN),
+        ("bn.tsv", BENGALI),
+        ("ja.tsv", JAPANESE),
+        ("ko.tsv", KOREAN),
     ];
 
     #[test]
@@ -459,6 +489,11 @@ mod tests {
             (Language::Portuguese, "Nova captura"),
             (Language::SimplifiedChinese, "新建截图"),
             (Language::Hindi, "नया स्क्रीनशॉट"),
+            (Language::Russian, "Новый снимок"),
+            (Language::Indonesian, "Tangkapan baru"),
+            (Language::Bengali, "নতুন স্ক্রিনশট"),
+            (Language::Japanese, "新しいスクリーンショット"),
+            (Language::Korean, "새 스크린샷"),
             (Language::German, "Neuer Screenshot"),
         ] {
             assert!(shown.choose(language));
@@ -485,6 +520,11 @@ mod tests {
             (Language::Portuguese, "Quinta-feira", "Quinta-feira, 31 dez 2026"),
             (Language::SimplifiedChinese, "星期四", "2026年12月31日 星期四"),
             (Language::Hindi, "गुरुवार", "गुरुवार, 31 दिसंबर 2026"),
+            (Language::Russian, "Четверг", "Четверг, 31 дек. 2026"),
+            (Language::Indonesian, "Kamis", "Kamis, 31 Des 2026"),
+            (Language::Bengali, "বৃহস্পতিবার", "বৃহস্পতিবার, 31 ডিসেম্বর 2026"),
+            (Language::Japanese, "木曜日", "2026年12月31日 木曜日"),
+            (Language::Korean, "목요일", "2026년 12월 31일 목요일"),
         ] {
             assert_eq!(joined_weekday(language, weekday, &written_date(language, day)), expected);
         }

@@ -1,0 +1,1653 @@
+Drag areas, also across displays, or click windows · Esc cancels	Выделяйте области, в том числе на нескольких экранах, или щёлкайте окна · Esc — отмена
+1 area · Enter takes it · Backspace removes it	1 область · Enter — принять · Backspace — удалить
+{} areas · Enter takes them · Backspace removes the last	Областей: {} · Enter — принять · Backspace — удалить последнюю
+Done	Готово
+Preparing selection…	Подготовка выделения…
+Selection {}×{}	Выделение {}×{}
+Selection failed: {}	Не удалось выделить: {}
+Use up to four lines and 512 UTF-8 bytes	Не более четырёх строк и 512 байт UTF-8
+Text is too tall. Use fewer lines or a smaller size.	Текст слишком высокий. Уменьшите число строк или размер.
+Text is too wide/tall or has no visible glyphs; shorten it or choose a smaller size	Текст слишком широкий, слишком высокий или без видимых символов; сократите его или выберите меньший размер
+Text has no visible glyphs	В тексте нет видимых символов
+Type a label; Shift+Enter adds a line	Введите подпись; Shift+Enter — новая строка
+Annotation text	Текст пометки
+Copied and saved	Скопировано и сохранено
+Copied	Скопировано
+Saved	Сохранено
+saved	сохранено
+Not uploaded	Не загружено
+Set up a destination first	Сначала настройте место загрузки
+Set up a destination first.	Сначала настройте место загрузки.
+Several images were captured at once	Снято сразу несколько изображений
+Upload	Загрузить
+Screenshot ready	Снимок готов
+Uploading…	Загрузка…
+Uploaded	Загружено
+Edit	Изменить
+Pin	Закрепить
+Cancel	Отмена
+Copy link	Копировать ссылку
+Link copied	Ссылка скопирована
+Folder	Папка
+Close	Закрыть
+Close one of the {} pinned images first	Сначала закройте одно из закреплённых изображений ({})
+Close a pinned image first; together they are too large	Сначала закройте закреплённое изображение; вместе они слишком большие
+Not pinned: {}	Не закреплено: {}
+Not pinned	Не закреплено
+no window available	нет доступного окна
+the picture is incomplete	изображение неполное
+Not copied	Не скопировано
+Copy	Копировать
+Edit a copy	Изменить копию
+New screenshot	Новый снимок
+Edit a copy — Shotlet	Изменить копию — Shotlet
+New screenshot — Shotlet	Новый снимок — Shotlet
+Image transformation canceled	Преобразование изображения отменено
+Select an existing mark to duplicate.	Выберите существующую пометку для дублирования.
+The document already has 100 marks. Remove a mark before duplicating.	В документе уже 100 пометок. Удалите одну перед дублированием.
+Pen point limit reached. Remove a stroke before duplicating.	Достигнут предел точек пера. Удалите штрих перед дублированием.
+Text export limit reached. Remove a label before duplicating.	Достигнут предел текста. Удалите подпись перед дублированием.
+The selected mark is outside the image.	Выбранная пометка находится за пределами изображения.
+Select (V)	Выбрать (V)
+Crop (C)	Обрезать (C)
+Rectangle (R)	Прямоугольник (R)
+Ellipse (E)	Эллипс (E)
+Line (L)	Линия (L)
+Arrow (A)	Стрелка (A)
+Pen (D)	Перо (D)
+Text (T)	Текст (T)
+Number (N)	Номер (N)
+Highlight (H)	Маркер (H)
+Spotlight (S)	Прожектор (S)
+Cut out a strip (O)	Вырезать полосу (O)
+Drag along what to leave out; the rest moves together when you finish	Проведите вдоль лишней части; после этого остальное сдвинется вместе
+The strips cover the whole image. Remove one.	Полосы закрывают всё изображение. Удалите одну.
+Speech balloon (U)	Выноска (U)
+Magnify (M)	Увеличить (M)
+Insert image (I)	Вставить изображение (I)
+Drag from what you explain to where the text goes	Проведите от того, что поясняете, туда, где будет текст
+Drag over the detail to enlarge	Выделите деталь для увеличения
+Choose an image to insert	Выберите изображение для вставки
+Enlarge 2 times	Увеличить в 2 раза
+Enlarge 3 times	Увеличить в 3 раза
+Enlarge 4 times	Увеличить в 4 раза
+Preparing image…	Подготовка изображения…
+Copy an image first, then paste it here.	Сначала скопируйте изображение, затем вставьте его здесь.
+Insert a PNG, JPEG or WebP image	Вставить изображение PNG, JPEG или WebP
+Image memory limit reached. Remove all changes to insert more.	Достигнут предел памяти для изображений. Удалите все изменения, чтобы вставить ещё.
+Redact (X)	Закрасить (X)
+Pixelate (P)	Пикселизация (P)
+Blur (B)	Размытие (B)
+The document already has 100 marks	В документе уже 100 пометок
+Wait for the current preview preparation, then click again.	Дождитесь подготовки предпросмотра и щёлкните ещё раз.
+Number limit reached. Choose Restart at 1.	Достигнут предел нумерации. Выберите «Начать с 1».
+Native text renderer is unavailable	Системный вывод текста недоступен
+Text memory limit reached. Use shorter labels or Reset to clear this document.	Достигнут предел памяти для текста. Сократите подписи или сбросьте документ.
+Selected label changed. Cancel and select it again.	Выбранная подпись изменилась. Отмените и выберите её снова.
+Text does not fit this image. Choose a smaller size or shorter text.	Текст не помещается на изображении. Выберите меньший размер или сократите текст.
+The document cannot accept another number	Документ не может принять ещё один номер
+The document mark or text export limit is reached. Remove a mark or use shorter text.	Достигнут предел пометок или текста. Удалите пометку или сократите текст.
+Continue on the other display · Esc cancels	Продолжайте на другом экране · Esc — отмена
+Transforming image…	Преобразование изображения…
+The position of this display is unknown	Положение этого экрана неизвестно
+Not captured	Не снято
+Scrolling… Move the mouse to stop, Esc cancels	Прокрутка… Двиньте мышь, чтобы остановить, Esc — отмена
+Scrolled to the end	Прокручено до конца
+Stopped	Остановлено
+Largest size reached	Достигнут наибольший размер
+Ended early, the content changed	Закончено раньше, содержимое изменилось
+Scrolling capture	Снимок с прокруткой
+No folder is chosen	Папка не выбрана
+Not recorded	Не записано
+Recording…	Запись…
+History storage is unavailable	Хранилище истории недоступно
+Video saved	Видео сохранено
+GIF saved	GIF сохранён
+Not added to the library: {}	Не добавлено в библиотеку: {}
+Recording discarded	Запись удалена
+Finishing…	Завершение…
+Finishing… {} %	Завершение… {} %
+Paused	Пауза
+Paused {} / {}	Пауза {} / {}
+Starts in {}	Начало через {}
+Starting…	Запуск…
+Resume	Продолжить
+Pause	Пауза
+Discard	Удалить
+Stop	Остановить
+Text	Текст
+QR code content	Содержимое QR-кода
+Color	Цвет
+Size	Размер
+Pinned image	Закреплённое изображение
+Selection	Выделение
+Recording	Запись
+Drag over the text to copy · Esc cancels	Выделите текст для копирования · Esc — отмена
+Drag around the QR code · Esc cancels	Обведите QR-код · Esc — отмена
+Drag to measure in pixels · Esc cancels	Проведите, чтобы измерить в пикселях · Esc — отмена
+Drag an area or click a window to pin it · Esc cancels	Выделите область или щёлкните окно, чтобы закрепить · Esc — отмена
+Drag over the part that scrolls. Move the mouse later to stop · Esc cancels	Выделите прокручиваемую часть. Чтобы остановить, двиньте мышь · Esc — отмена
+Drag an area or click a window to record a video · Esc cancels	Выделите область или щёлкните окно, чтобы записать видео · Esc — отмена
+Drag an area or click a window to record a GIF · Esc cancels	Выделите область или щёлкните окно, чтобы записать GIF · Esc — отмена
+Click to copy a color · Esc cancels	Щёлкните, чтобы скопировать цвет · Esc — отмена
+{} · Click to copy · F changes the format · Esc cancels	{} · Щелчок — копировать · F — сменить формат · Esc — отмена
+Esc cancels	Esc — отмена
+This tool is not available here.	Этот инструмент здесь недоступен.
+No pixel at this position.	В этом месте нет пикселя.
+{}: reading…	{}: чтение…
+{}: nothing found. Clipboard unchanged.	{}: ничего не найдено. Буфер обмена не изменён.
+{} copied	Скопировано: {}
+{} copied to clipboard	Скопировано в буфер обмена: {}
+{} not copied	Не скопировано: {}
+Screenshot format not read: {}	Формат снимков не прочитан: {}
+New screenshots are saved as {}	Новые снимки сохраняются как {}
+Screenshot format unchanged: {}	Формат снимков не изменён: {}
+Start with the system unchanged: {}	Запуск вместе с системой не изменён: {}
+Global shortcuts unavailable: {}	Глобальные сочетания клавиш недоступны: {}
+Tray unavailable: {}; Close quits	Область уведомлений недоступна: {}; закрытие окна завершает программу
+Tray unavailable; Close quits	Область уведомлений недоступна; закрытие окна завершает программу
+Tray unavailable: {}	Область уведомлений недоступна: {}
+Tray icon active	Значок в области уведомлений активен
+Tray ready	Область уведомлений готова
+Saved shortcuts could not be applied: {}	Не удалось применить сохранённые сочетания: {}
+Saved shortcuts could not be applied: {}. Active: {}	Не удалось применить сохранённые сочетания: {}. Активны: {}
+Finish or cancel editing before closing this window	Завершите или отмените редактирование, прежде чем закрыть это окно
+Quitting: waiting for active work to finish…	Выход: ожидание завершения активных задач…
+Quitting: waiting for active work…	Выход: ожидание активных задач…
+Shortcuts unchanged: {}	Сочетания не изменены: {}
+Reserving shortcuts…	Резервирование сочетаний…
+Shortcut preferences saved; portal assignments are listed below	Настройки сочетаний сохранены; назначения портала указаны ниже
+Shortcuts saved and active	Сочетания сохранены и активны
+Shortcuts unchanged; settings were not saved: {}	Сочетания не изменены; настройки не сохранены: {}
+Shortcut cleanup failed: {}. Settings saved: {}. Active status is listed below; restart to retry cleanup.	Не удалось убрать старые сочетания: {}. Настройки сохранены: {}. Активное состояние указано ниже; для повтора перезапустите программу.
+Shortcut cleanup failed: {}. Settings saved: {}. Active bindings are listed below; restart to retry cleanup.	Не удалось убрать старые сочетания: {}. Настройки сохранены: {}. Активные сочетания указаны ниже; для повтора перезапустите программу.
+Rolling back shortcuts…	Возврат прежних сочетаний…
+Saving shortcuts…	Сохранение сочетаний…
+Test image	Тестовое изображение
+Clipboard	Буфер обмена
+File	Файл
+file	файл
+file path	путь к файлу
+Copy one file at a time	Копируйте по одному файлу
+The clipboard has no file, picture or text	В буфере обмена нет файла, изображения или текста
+Folders are not watched: {}	Папки не отслеживаются: {}
+{} is not watched: {}	Не отслеживается {}: {}
+Many new files at once	Сразу много новых файлов
+Some from a watched folder were left out	Часть файлов из отслеживаемой папки пропущена
+Too many new files	Слишком много новых файлов
+Some were not uploaded	Некоторые не загружены
+Added {} from a watched folder	Добавлено из отслеживаемой папки: {}
+Added {} from a watched folder · Skipped {}: {}	Добавлено из отслеживаемой папки: {} · Пропущено {}: {}
+New files were not added: {}	Новые файлы не добавлены: {}
+Choose a folder to watch	Выберите папку для отслеживания
+Your own screenshots are in the library already. Choose another folder.	Ваши собственные снимки уже есть в библиотеке. Выберите другую папку.
+This folder name cannot be stored	Такое имя папки нельзя сохранить
+Default	По умолчанию
+Copy only	Только копировать
+Save only	Только сохранить
+Save and copy	Сохранить и копировать
+Save and copy (default)	Сохранить и копировать (по умолчанию)
+Annotate first	Сначала пометки
+Enter X, Y, width and height as whole physical pixel values.	Введите X, Y, ширину и высоту целыми физическими пикселями.
+A pixel value is too large.	Значение в пикселях слишком велико.
+The display or region exceeds the 256 MiB image limit.	Экран или область превышает предел изображения 256 МиБ.
+Display geometry is unavailable. Refresh displays.	Геометрия экрана недоступна. Обновите список экранов.
+The region must have a positive size and fit inside this display. Refresh displays if their geometry changed.	Область должна иметь ненулевой размер и помещаться на этом экране. Обновите список экранов, если их геометрия изменилась.
+username	имя пользователя
+token or password	токен или пароль
+Host	Хост
+Default names	Имена по умолчанию
+Preset name	Имя набора
+Images	Изображения
+Exporting images…	Экспорт изображений…
+Cancel export	Отменить экспорт
+Saving the recording… {} %	Сохранение записи… {} %
+Search commands	Поиск команд
+Find any command by name	Найти любую команду по имени
+Report a bug	Сообщить об ошибке
+Report a bug on GitHub	Сообщить об ошибке на GitHub
+Loading save folder…	Чтение папки сохранения…
+Exact region	Точная область
+Upload history	История загрузок
+Settings	Настройки
+Red	Красный
+Orange	Оранжевый
+Yellow	Жёлтый
+Green	Зелёный
+Blue	Синий
+White	Белый
+Black	Чёрный
+Width {} px	Толщина {} пикс.
+Opacity {}%	Непрозрачность {}%
+Text size {} px	Размер текста {} пикс.
+Drawing limit reached. Remove marks to continue.	Достигнут предел рисования. Удалите пометки, чтобы продолжить.
+Preparing text…	Подготовка текста…
+Pixelate	Пикселизация
+Blur	Размытие
+pixelate	пикселизация
+blur	размытие
+Preparing {}…	Подготовка: {}…
+{} failed. Choose {} again to retry.	Ошибка: {}. Чтобы повторить, снова выберите «{}».
+100 marks reached. Remove one to add another.	Достигнуто 100 пометок. Удалите одну, чтобы добавить новую.
+Drag to move, arrow keys nudge	Перетащите, чтобы передвинуть; стрелки сдвигают понемногу
+Click a mark to change it	Щёлкните пометку, чтобы изменить её
+Drag or click a window to save · Ctrl keeps it open	Выделите область или щёлкните окно, чтобы сохранить · Ctrl оставляет открытым
+Drag or click a window to copy and save · Ctrl keeps it open	Выделите область или щёлкните окно, чтобы скопировать и сохранить · Ctrl оставляет открытым
+Drag or click a window to copy · Ctrl keeps it open	Выделите область или щёлкните окно, чтобы скопировать · Ctrl оставляет открытым
+Drag an area or click a window	Выделите область или щёлкните окно
+Drag the edges to adjust	Перетащите края, чтобы подправить
+Drag the area to keep · Shift for a square	Выделите область, которую оставить · Shift — квадрат
+Drag a rectangle · Shift for a square	Нарисуйте прямоугольник · Shift — квадрат
+Drag an ellipse · Shift for a circle	Нарисуйте эллипс · Shift — круг
+Drag from start to end · Shift snaps to 45°	Проведите от начала до конца · Shift — шаг 45°
+Draw freehand	Рисуйте от руки
+Click where the text should go	Щёлкните там, где нужен текст
+Click to place the next step	Щёлкните, чтобы поставить следующий номер
+Drag over what matters	Проведите по важному месту
+Drag an area to keep bright	Выделите область, которая останется яркой
+Drag to cover with solid black	Выделите, чтобы закрыть сплошным чёрным
+Drag to pixelate · use Redact for secrets	Выделите для пикселизации · для секретов используйте «Закрасить»
+Drag to blur · use Redact for secrets	Выделите для размытия · для секретов используйте «Закрасить»
+Select area (C)	Выбрать область (C)
+Undo (Ctrl+Z)	Отменить (Ctrl+Z)
+Redo (Ctrl+Y)	Повторить (Ctrl+Y)
+Remove all changes	Убрать все изменения
+Move toolbar	Переместить панель
+Cancel (Esc)	Отмена (Esc)
+Outline	Контур
+Outline only	Только контур
+Filled	Заливка
+Filled shape	Фигура с заливкой
+Bold	Полужирный
+Italic	Курсив
+Limit reached	Достигнут предел
+Next: {}	Следующий: {}
+Restart at 1	Начать с 1
+Edit text	Изменить текст
+Duplicate (Ctrl+D)	Дублировать (Ctrl+D)
+Bring forward	Переместить вперёд
+Send backward	Переместить назад
+Delete (Del)	Удалить (Del)
+Select again	Выбрать заново
+Full image	Всё изображение
+{} (before cropping or marking)	{} (до обрезки и пометок)
+Rotate	Повернуть
+Flip horizontally	Отразить по горизонтали
+Flip vertically	Отразить по вертикали
+Zoom out	Уменьшить
+Show actual size	Показать в реальном размере
+Actual size	Реальный размер
+Zoom in	Увеличить
+Fit to window	По размеру окна
+Enter	Enter
+Copy without saving (Ctrl+C)	Копировать без сохранения (Ctrl+C)
+Save without copying (Ctrl+S)	Сохранить без копирования (Ctrl+S)
+Save	Сохранить
+Upload (set up a destination first)	Загрузить (сначала настройте место загрузки)
+Apply	Применить
+Region	Область
+Window…	Окно…
+Display…	Экран…
+Primary display	Основной экран
+All displays	Все экраны
+Last region again	Последняя область ещё раз
+Exact region and presets…	Точная область и наборы…
+Several areas…	Несколько областей…
+Region in {} s	Область через {} с
+Active window in {} s	Активное окно через {} с
+Active display in {} s	Активный экран через {} с
+Cancel countdown	Отменить отсчёт
+Copy text from screen	Копировать текст с экрана
+Read QR code from screen	Считать QR-код с экрана
+Pick a color	Взять цвет
+Measure in pixels	Измерить в пикселях
+Pin a region to the screen	Закрепить область на экране
+Record video	Записать видео
+Record GIF	Записать GIF
+Open image in editor…	Открыть изображение в редакторе…
+Edit image from clipboard	Изменить изображение из буфера обмена
+Add images to library…	Добавить изображения в библиотеку…
+Upload latest screenshot	Загрузить последний снимок
+Upload file…	Загрузить файл…
+Upload clipboard	Загрузить буфер обмена
+Add destination…	Добавить место загрузки…
+Import ShareX uploader…	Импорт загрузчика ShareX…
+Open screenshots folder	Открыть папку снимков
+Check for updates	Проверить обновления
+Quit Shotlet	Выйти из Shotlet
+Capture	Съёмка
+Tools	Инструменты
+App	Приложение
+Primary · 	Основной · 
+Displays	Экраны
+Windows	Окна
+No matching command	Нет подходящей команды
+Looking for windows and displays…	Поиск окон и экранов…
+No window to show	Нет окон для показа
+No display to show	Нет экранов для показа
+Search commands…	Поиск команд…
+Which window?	Какое окно?
+Which display?	Какой экран?
+No preview: {}	Нет предпросмотра: {}
+Choose a longer part	Выберите более длинный фрагмент
+A GIF can be at most {} seconds long	GIF может длиться не более {} с
+{} – {} · {} long	{} – {} · длительность {}
+Reading…	Чтение…
+Start and end of the part to keep	Начало и конец нужного фрагмента
+Video (MP4)	Видео (MP4)
+Saved as a new file; the original stays unchanged	Сохраняется как новый файл; оригинал не меняется
+This recording is not read yet. Try again in a moment.	Эта запись ещё не прочитана. Повторите чуть позже.
+Trim or convert	Обрезать или преобразовать
+Not saved: {}	Не сохранено: {}
+Saved {} · {}	Сохранено: {} · {}
+Canceled	Отменено
+Nothing was saved	Ничего не сохранено
+Open in default app	Открыть в программе по умолчанию
+Trim or convert…	Обрезать или преобразовать…
+Upload file	Загрузить файл
+Copy SHA-256	Копировать SHA-256
+Show in folder	Показать в папке
+Copy file	Копировать файл
+Copy file path	Копировать путь к файлу
+Remove from library	Убрать из библиотеки
+Copy image	Копировать изображение
+Background and effects…	Фон и эффекты…
+Upload image	Загрузить изображение
+Pin to the screen	Закрепить на экране
+Copy text from image	Копировать текст с изображения
+Read QR code	Считать QR-код
+Export a copy…	Экспортировать копию…
+Relink image…	Указать файл изображения заново…
+Tags saved	Метки сохранены
+Tags not saved: {}	Метки не сохранены: {}
+Tags	Метки
+Everything	Всё
+Captures	Снимки
+Added images	Добавленные изображения
+Recordings	Записи
+Search library	Поиск в библиотеке
+Show	Показать
+Add	Добавить
+No matching images	Нет подходящих изображений
+No screenshots yet	Снимков пока нет
+Try another word or show all images.	Попробуйте другое слово или покажите все изображения.
+Latest screenshot	Последний снимок
+Not saved	Не сохранено
+not saved	не сохранено
+No preview · click to retry	Нет предпросмотра · щёлкните, чтобы повторить
+Select {}	Выбрать {}
+More actions	Другие действия
+Upload failed	Загрузка не удалась
+Select all	Выбрать все
+Newest	Самые новые
+Older	Раньше
+{} selected	Выбрано: {}
+Export…	Экспорт…
+Clear	Снять выбор
+Set up upload	Куда загружать
+Open	Открыть
+Background and effects	Фон и эффекты
+Save as…	Сохранить как…
+Size for Save as	Размер для «Сохранить как»
+Original size	Исходный размер
+Set width	Задать ширину
+Set height	Задать высоту
+Exact size	Точный размер
+Export height in pixels	Высота экспорта в пикселях
+Export width in pixels	Ширина экспорта в пикселях
+May change the proportions, never enlarges	Может изменить пропорции, но не увеличивает
+Keeps proportions, never enlarges	Сохраняет пропорции, не увеличивает
+Waiting for the server…	Ожидание сервера…
+Uploading {} %	Загрузка {} %
+More actions for this image	Другие действия с изображением
+Text, QR code, file, export, remove…	Текст, QR-код, файл, экспорт, удаление…
+Just now	Только что
+{} min ago	{} мин назад
+{} h ago	{} ч назад
+1 day ago	1 день назад
+{} days ago	{} дн. назад
+1 week ago	1 неделю назад
+{} weeks ago	{} нед. назад
+1 month ago	1 месяц назад
+{} months ago	{} мес. назад
+1 year ago	1 год назад
+{} years ago	{} г. назад
+Copy and save	Копировать и сохранить
+Upload to	Загрузить в
+Freeze the screen, pick an area or window, then annotate, copy or save	Заморозить экран, выбрать область или окно, затем добавить пометки, скопировать или сохранить
+Show the screenshots folder	Показать папку снимков
+After capture	После съёмки
+Copy to clipboard	Копировать в буфер обмена
+Save to folder	Сохранить в папку
+Open the editor first	Сначала открыть редактор
+Not set up	Не настроено
+With delay	С задержкой
+Wait for	Ждать
+{} seconds	{} с
+Record	Записать
+General	Общие
+Files	Файлы
+Shortcuts	Сочетания клавиш
+Upload destinations	Места загрузки
+Dark	Тёмная
+Oldschool	Олдскул
+Classic (default)	Классическая (по умолчанию)
+Language	Язык
+Error details from the system may stay in English.	Подробности ошибок системы могут остаться на английском.
+Waits in the tray so the shortcuts work right away.	Ждёт в области уведомлений, чтобы сочетания клавиш работали сразу.
+Switched off in Windows. Allow it there under Settings → Apps → Startup.	Отключено в Windows. Разрешите в разделе «Параметры → Приложения → Автозагрузка».
+Installed: {}. The Microsoft Store updates this copy.	Установлено: {}. Эту копию обновляет Microsoft Store.
+Another entry with the same name exists. It was left untouched.	Уже есть другая запись с таким именем. Она не изменена.
+Checking…	Проверка…
+Not available in this build.	Недоступно в этой сборке.
+Start with the system	Запускать вместе с системой
+Settings file	Файл настроек
+Without images, history, upload destinations or secrets.	Без изображений, истории, мест загрузки и секретов.
+Import…	Импорт…
+Shortcuts stop working until the next start.	Сочетания клавиш не будут работать до следующего запуска.
+Quit	Выйти
+Delay	Задержка
+1–60 seconds for delayed captures, currently {}	1–60 секунд для съёмки с задержкой, сейчас {}
+Capture delay in seconds, 1 to 60	Задержка съёмки в секундах, от 1 до 60
+Save folder	Папка сохранения
+Change…	Изменить…
+File names	Имена файлов
+One folder per month	Отдельная папка на каждый месяц
+Normal names	Обычные имена
+For screenshots, videos and GIFs. A taken name gets a number: (2).	Для снимков, видео и GIF. Если имя занято, добавляется номер: (2).
+Names with a program	Имена с программой
+Used instead when the program in the picture is known.	Используются, когда программа на изображении известна.
+Same as above	Как выше
+Subfolder	Подпапка
+No subfolder	Без подпапки
+Sorts new files, for example {year}/{month}.	Раскладывает новые файлы, например {year}/{month}.
+Insert	Вставить
+Example	Пример
+Counter	Счётчик
+The next file with {counter} gets number {}.	Следующий файл с {counter} получит номер {}.
+Start again at 1	Начать снова с 1
+The counter starts at 1 again.	Счётчик снова начинается с 1.
+Counter unchanged: {}	Счётчик не изменён: {}
+Date	Дата
+Time	Время
+Year	Год
+Month	Месяц
+Day	День
+Hour	Час
+Minute	Минута
+Second	Секунда
+Millisecond	Миллисекунда
+Program	Программа
+Window title	Заголовок окна
+Width in pixels	Ширина в пикселях
+Height in pixels	Высота в пикселях
+Random characters	Случайные символы
+Random ID (cuid2)	Случайный ID (cuid2)
+Name on the server	Имя на сервере
+“Like the file” may reveal a window title. Cloud storage, S3 and FTP always get a random name.	«Как у файла» может раскрыть заголовок окна. Облако, S3 и FTP всегда получают случайное имя.
+Always the same	Всегда одинаковое
+Like the file	Как у файла
+Random	Случайное
+File names unchanged: {}	Имена файлов не изменены: {}
+These file names are already in use.	Эти имена файлов уже используются.
+Saving the file names…	Сохранение имён файлов…
+File names saved.	Имена файлов сохранены.
+Write a length as a number, for example {counter:4}	Укажите длину числом, например {counter:4}
+{} can be {} to {} characters long	{}: допустимая длина от {} до {} символов
+Unknown placeholder {}	Неизвестная подстановка {}
+{} has no length	У {} нет длины
+These characters cannot be used in a name: < > : " / \ | ? *	Эти символы нельзя использовать в имени: < > : " / \ | ? *
+Placeholders are written as {date}	Подстановки пишутся так: {date}
+A name pattern can have at most {} characters	Шаблон имени может содержать не более {} символов
+Leave out the file extension; it follows the chosen format	Не указывайте расширение файла: оно зависит от выбранного формата
+Use at most {} folders inside each other	Не более {} вложенных папок
+Write folders like {year}/{month}, without a / at the start or end	Пишите папки как {year}/{month}, без / в начале и в конце
+Counter and random characters only work in file names	Счётчик и случайные символы работают только в именах файлов
+“Save as” format	Формат «Сохранить как»
+Suggested format. Typing another extension overrides it.	Предлагаемый формат. Если ввести другое расширение, будет использовано оно.
+JPEG quality	Качество JPEG
+1–100, currently {}	1–100, сейчас {}
+JPEG quality (1–100)	Качество JPEG (1–100)
+Upload right away	Загружать сразу
+Sends every new capture to your destination. Set up a destination first.	Отправляет каждый новый снимок в место загрузки. Сначала настройте его.
+Sends every new capture to your destination without asking.	Отправляет каждый новый снимок в место загрузки без вопросов.
+Copy the link	Копировать ссылку
+A finished upload puts its link in the clipboard.	После загрузки ссылка попадает в буфер обмена.
+Show a message on the desktop	Показывать сообщение на рабочем столе
+After a capture or upload, unless this window is in front.	После съёмки или загрузки, если это окно не на переднем плане.
+Preview	Предпросмотр
+The picture in the message. Click it to edit.	Изображение в сообщении. Щёлкните его, чтобы изменить.
+Show for	Показывать
+Waits while the mouse is on the message or an upload is running.	Ждёт, пока мышь на сообщении или идёт загрузка.
+Until closed	До закрытия
+Position	Положение
+Corner of the primary display.	Угол основного экрана.
+Include the mouse pointer	Включать указатель мыши
+Computer sound	Звук компьютера
+Records what you hear. Videos only, a GIF has no sound.	Записывает то, что вы слышите. Только для видео, в GIF нет звука.
+Microphone	Микрофон
+Records your default microphone. Videos only.	Записывает микрофон по умолчанию. Только для видео.
+Camera	Камера
+Mouse pointer	Указатель мыши
+Smooth recording	Плавная запись
+Records 60 instead of 30 pictures per second, or 50 in a GIF. The file gets larger.	Записывает 60 вместо 30 кадров в секунду, в GIF — 50. Файл становится больше.
+Not captured · Earlier screenshots are still being saved	Не снято · Предыдущие снимки ещё сохраняются
+Not uploaded · Too many uploads are waiting	Не загружено · Слишком много загрузок в очереди
+The video could not be finished	Не удалось завершить видео
+Until stopped	До остановки
+1 minute	1 минута
+{} minutes	{} мин
+Start and length	Начало и длительность
+A video ends after 60 minutes, a GIF after 60 seconds at the latest.	Видео заканчивается не позднее чем через 60 минут, GIF — через 60 секунд.
+Start	Начало
+Start at once	Начать сразу
+Start after {} s	Начать через {} с
+Length	Длительность
+Folders	Папки
+New PNG, JPEG and WebP files appear in the library.	Новые файлы PNG, JPEG и WebP появляются в библиотеке.
+Add folder…	Добавить папку…
+Not watched: {}	Не отслеживается: {}
+Remove	Убрать
+Stop watching {}	Не отслеживать {}
+Upload new files	Загружать новые файлы
+Sends every new picture, GIF and MP4 of these folders to the chosen destination.	Отправляет каждое новое изображение, GIF и MP4 из этих папок в выбранное место.
+Frame every new screenshot	Оформлять каждый новый снимок
+Uses the background and effects below, also when you finish the tools.	Использует фон и эффекты ниже, в том числе при завершении работы с инструментами.
+Remember window and program	Запоминать окно и программу
+Lets you search for them in the library. Stays on this computer.	Позволяет искать по ним в библиотеке. Остаётся на этом компьютере.
+Screenshot format	Формат снимков
+For screenshots saved automatically. JPEG uses the quality below.	Для автоматически сохраняемых снимков. JPEG использует качество ниже.
+Automatic	Автоматически
+Text language	Язык текста
+Uses the languages of your system.	Использует языки вашей системы.
+For copying text from the screen. Add languages in Windows Settings.	Для копирования текста с экрана. Языки добавляются в параметрах Windows.
+Remove metadata	Удалять метаданные
+Saved images are sent as PNG without metadata. The file on disk stays unchanged.	Сохранённые изображения отправляются как PNG без метаданных. Файл на диске не меняется.
+Saved images are sent as they are, including embedded metadata.	Сохранённые изображения отправляются как есть, вместе с метаданными.
+Proxy	Прокси
+For HTTP uploads, S3 and updates. FTP and SFTP always connect directly.	Для загрузок по HTTP, S3 и обновлений. FTP и SFTP всегда подключаются напрямую.
+Like the system	Как в системе
+None	Нет
+Own address	Свой адрес
+Address of your proxy	Адрес вашего прокси
+Use address	Использовать адрес
+Enter the address of your proxy first	Сначала введите адрес прокси
+Click a shortcut and press the new keys. They work while the app is in the background.	Щёлкните сочетание и нажмите новые клавиши. Они работают, когда приложение в фоне.
+After {}	После «{}»
+Restore defaults	Восстановить по умолчанию
+Hide diagnostics	Скрыть диагностику
+Show diagnostics	Показать диагностику
+{} overlay window(s)	Окон наложения: {}
+Open test overlay	Открыть пробное наложение
+Close overlays	Закрыть наложения
+Appearance	Внешний вид
+Updates	Обновления
+After a capture	После съёмки
+Used for every screenshot, and by Enter in the tools. Hold Ctrl while releasing the mouse to annotate one.	Действует для каждого снимка и для Enter в инструментах. Чтобы добавить пометки к одному снимку, удерживайте Ctrl, отпуская мышь.
+Countdown	Обратный отсчёт
+Desktop message	Сообщение на рабочем столе
+Picture	Изображение
+For one image: More actions in the library, Background and effects.	Для одного изображения: «Другие действия» в библиотеке, затем «Фон и эффекты».
+Screenshots	Снимки
+Watched folders	Отслеживаемые папки
+Videos and GIFs	Видео и GIF
+Uploads	Загрузки
+System	Система
+Time to get ready after choosing the area.	Время на подготовку после выбора области.
+Taking a screenshot	Съёмка экрана
+Sound	Звук
+Formats	Форматы
+Library	Библиотека
+Add a destination	Добавить место загрузки
+Every upload	Каждая загрузка
+For a host that asks for a token, an API key or a password.	Для хоста, который требует токен, ключ API или пароль.
+Diagnostics	Диагностика
+State of the tray icon and the capture windows, and a test of them.	Состояние значка в области уведомлений и окон съёмки, а также их проверка.
+metadata	метаданные
+language	язык
+nightly builds	ночные сборки
+Shortcuts and results	Сочетания и результаты
+Current destination	Текущее место
+Saved destinations	Сохранённые места загрузки
+Login	Вход
+Privacy	Конфиденциальность
+Import and export	Импорт и экспорт
+Exported files never contain passwords or tokens.	Экспортированные файлы никогда не содержат паролей и токенов.
+this shortcut	это сочетание
+Use a letter, digit, F1–F24 or Print Screen	Используйте букву, цифру, F1–F24 или Print Screen
+Use a letter, digit, F1–F24 or PrintScreen	Используйте букву, цифру, F1–F24 или PrintScreen
+{} already belongs to {}	{} уже занято: {}
+Press keys…	Нажмите клавиши…
+Off	Выкл.
+Shortcut for {}: {}	Сочетание для «{}»: {}
+Turn off the shortcut for {}	Отключить сочетание для «{}»
+Turn this shortcut off	Отключить это сочетание
+What this shortcut does	Что делает это сочетание
+Remove the extra shortcut for {}	Убрать дополнительное сочетание для «{}»
+Add shortcut	Добавить сочетание
+Escape cancels, Backspace turns it off. If nothing happens, the system or another app already uses these keys.	Esc отменяет, Backspace отключает. Если ничего не происходит, эти клавиши уже использует система или другое приложение.
+Active window	Активное окно
+Active display	Активный экран
+Two commands cannot use the same shortcut	Две команды не могут использовать одно сочетание
+Shortcut is too long	Сочетание слишком длинное
+Use Ctrl, Alt, Shift or Super before the key	Перед клавишей нажмите Ctrl, Alt, Shift или Super
+Repeated shortcut modifier	Модификатор в сочетании повторяется
+Letters and digits need Ctrl, Alt or Super	Для букв и цифр нужны Ctrl, Alt или Super
+Read a QR code	Считать QR-код
+Measure	Измерить
+Pin a region	Закрепить область
+Several areas	Несколько областей
+Record video (again to stop)	Записать видео (повторно — остановить)
+Record GIF (again to stop)	Записать GIF (повторно — остановить)
+Open the app	Открыть приложение
+Too many shortcuts	Слишком много сочетаний
+Small	Маленький
+Medium	Средний
+Large	Большой
+Bottom right	Внизу справа
+Bottom left	Внизу слева
+Top right	Вверху справа
+Top left	Вверху слева
+Choose at most 8 folders to watch	Выберите не более 8 папок для отслеживания
+Pixels from the top-left corner of the display. Save up to 16 presets.	Пиксели от левого верхнего угла экрана. Можно сохранить до 16 наборов.
+Width	Ширина
+Height	Высота
+Region X	Область X
+Region Y	Область Y
+Region width	Ширина области
+Region height	Высота области
+Region preset name	Имя набора области
+Capture exact region on {}	Снять точную область на {}
+Save preset	Сохранить набор
+Save region preset for {}	Сохранить набор области для {}
+{} · {} × {} at {}, {}	{} · {} × {} в точке {}, {}
+Use	Использовать
+Use region preset {}	Использовать набор области {}
+Remove region preset {}	Удалить набор области {}
+Use a preset name of 1–64 bytes without control characters	Имя набора: 1–64 байта без управляющих символов
+At most 16 region presets can be saved	Можно сохранить не более 16 наборов областей
+Preset names must be unique	Имена наборов не должны повторяться
+Public address of the files	Публичный адрес файлов
+Endpoint	Конечная точка
+Bucket	Бакет
+Folder (optional)	Папка (необязательно)
+Server region	Регион сервера
+Access key ID	ID ключа доступа
+Secret access key	Секретный ключ доступа
+Server	Сервер
+Port	Порт
+User name	Имя пользователя
+Password	Пароль
+Server key fingerprint	Отпечаток ключа сервера
+Cloud address	Адрес облака
+Access token	Токен доступа
+Works with Amazon S3, Cloudflare R2, MinIO and others. Every file gets a random name.	Работает с Amazon S3, Cloudflare R2, MinIO и другими. Каждый файл получает случайное имя.
+FTP sends your password and files unencrypted. Use FTPS if the server offers it.	FTP передаёт пароль и файлы без шифрования. Если сервер поддерживает FTPS, используйте его.
+Every file gets a random name.	Каждый файл получает случайное имя.
+Links expire after the time your cloud allows. An expired token has to be entered again.	Ссылки действуют столько, сколько разрешает ваше облако. Истёкший токен нужно ввести заново.
+S3 storage	Хранилище S3
+FTP server	FTP-сервер
+Shotlet Cloud	Shotlet Cloud
+Connection	Подключение
+FTPS (encrypted)	FTPS (с шифрованием)
+SFTP (SSH)	SFTP (SSH)
+FTP (not encrypted)	FTP (без шифрования)
+Save destination	Сохранить место загрузки
+Saving destination…	Сохранение места загрузки…
+{} destination saved	Место загрузки {} сохранено
+Not tested yet	Ещё не проверено
+Destination not saved: {}	Место загрузки не сохранено: {}
+The original stays unchanged. Your choices are remembered.	Оригинал не меняется. Ваш выбор запоминается.
+Save as new image	Сохранить как новое изображение
+Background	Фон
+Space	Отступ
+Round corners	Скруглить углы
+Shadow	Тень
+Border	Рамка
+Border color	Цвет рамки
+Look	Стиль
+The image has no name	У изображения нет имени
+Image is kept in memory	Изображение хранится в памяти
+Clipboard unchanged (Save only)	Буфер обмена не изменён (только сохранение)
+Clipboard unchanged (Upload)	Буфер обмена не изменён (загрузка)
+Transparent	Прозрачный
+Ocean	Океан
+Sunset	Закат
+Forest	Лес
+Violet	Фиолетовый
+Rose	Розовый
+Gray	Серый
+Original	Оригинал
+Grayscale	Оттенки серого
+Sepia	Сепия
+Inverted	Инверсия
+Brighter	Ярче
+Darker	Темнее
+More contrast	Больше контраста
+Stronger colors	Насыщеннее
+Sharper	Резче
+Version {} is available	Доступна версия {}
+This release has no description.	У этого выпуска нет описания.
+Update settings were not saved: {}	Настройки обновлений не сохранены: {}
+Looking for updates…	Поиск обновлений…
+You have the newest version	У вас новейшая версия
+Downloading version {}… {} %	Скачивание версии {}… {} %
+Version {} is ready. Finish your current work first.	Версия {} готова. Сначала завершите текущую работу.
+Version {} is ready	Версия {} готова
+Restarting…	Перезапуск…
+Update failed: {}	Не удалось обновить: {}
+Open download page	Открыть страницу загрузки
+Try again	Повторить
+Update now	Обновить сейчас
+Later	Позже
+Continue in the background	Продолжить в фоне
+Restart now	Перезапустить сейчас
+Updated	Обновлено
+Updated to version {}. Click to hide.	Обновлено до версии {}. Щёлкните, чтобы скрыть.
+Update to {} undone	Обновление до {} отменено
+Version {} did not work here, so the previous version was kept. Click to hide.	Версия {} здесь не заработала, поэтому оставлена прежняя. Щёлкните, чтобы скрыть.
+Update to {} postponed	Обновление до {} отложено
+Version {} could not be installed because its file was blocked or changed. The previous version was kept, please try again. Click to hide.	Версию {} не удалось установить: её файл был заблокирован или изменён. Оставлена прежняя версия, повторите попытку. Щёлкните, чтобы скрыть.
+Update available	Доступно обновление
+Downloading update… {} %	Скачивание обновления… {} %
+Restart to update	Перезапустить для обновления
+Update failed	Ошибка обновления
+Installed: {}. {}	Установлено: {}. {}
+Installed: {}	Установлено: {}
+Show update	Показать обновление
+Check now	Проверить сейчас
+Check automatically	Проверять автоматически
+Asks GitHub when the window first opens or after a capture, then at most once a day. Nothing is downloaded or installed without you.	Обращается к GitHub при первом открытии окна или после съёмки, затем не чаще раза в день. Без вас ничего не скачивается и не устанавливается.
+Check for updates automatically	Автоматически проверять обновления
+Nightly builds	Ночные сборки
+Also offer the newest state of development, up to once a day. Nobody has tried these builds before you. After switching this off, you stay on the installed build until a newer regular version appears.	Предлагать и самое свежее состояние разработки, не чаще раза в день. До вас эти сборки никто не проверял. После отключения установленная сборка остаётся, пока не выйдет более новая обычная версия.
+Offer nightly builds	Предлагать ночные сборки
+Release page	Страница выпуска
+{} link copied	Ссылка скопирована: {}
+{} link copied to clipboard	Ссылка скопирована в буфер обмена: {}
+Copy thumbnail link	Копировать ссылку на миниатюру
+Thumbnail	Миниатюра
+Copy deletion link	Копировать ссылку для удаления
+Deletion	Удаление
+Cancel test	Отменить проверку
+Cancel upload	Отменить загрузку
+Dismiss	Скрыть
+Not set up. Enter the address of your image host, or import a ShareX uploader (.sxcu).	Не настроено. Введите адрес хостинга изображений или импортируйте загрузчик ShareX (.sxcu).
+Cancel setup	Отменить настройку
+Set up another	Настроить ещё одно
+Set up	Настроить
+Import ShareX…	Импорт ShareX…
+Open profile…	Открыть профиль…
+Send test image	Отправить тестовое изображение
+Remember	Запомнить
+Forget	Забыть
+Give the current destination a name to switch between several.	Дайте текущему месту загрузки имя, чтобы переключаться между несколькими.
+Cancel name	Отменить ввод имени
+Save with a name…	Сохранить под именем…
+This destination already has its login. Set it up again to change it.	Для этого места загрузки вход уже задан. Чтобы изменить его, настройте место заново.
+Logins are only available on Windows.	Вход доступен только в Windows.
+Cancel login	Отменить вход
+Add login…	Добавить вход…
+Remove login	Удалить вход
+Windows Credential Manager entry: {}	Запись диспетчера учётных данных Windows: {}
+Copy entry name	Копировать имя записи
+Credential target copied (no token)	Имя учётной записи скопировано (без токена)
+Export destinations…	Экспорт мест загрузки…
+Import destinations…	Импорт мест загрузки…
+Export as ShareX…	Экспорт для ShareX…
+Upload address	Адрес загрузки
+Upload endpoint URL	URL для загрузки
+Send as	Отправлять как
+Form file (POST)	Файл формы (POST)
+Raw image (PUT)	Само изображение (PUT)
+Form field name	Имя поля формы
+Multipart file field	Поле файла multipart
+The server answers with	Сервер отвечает
+The link as text	Ссылкой в виде текста
+JSON containing the link	JSON со ссылкой
+JSON pointer to link, for example /url	Указатель JSON на ссылку, например /url
+Allow unencrypted HTTP for this destination	Разрешить HTTP без шифрования для этого места
+Use for this session	Использовать в этом сеансе
+Use named destination {}	Использовать место загрузки {}
+Remove named destination {}	Удалить место загрузки {}
+Named destination name	Имя места загрузки
+An existing name is replaced.	Существующее имя будет заменено.
+Stored in Windows Credential Manager, never in the destination file. Requires HTTPS.	Хранится в диспетчере учётных данных Windows, но не в файле места загрузки. Требуется HTTPS.
+Entry name	Имя записи
+Credential reference name	Имя ссылки на учётные данные
+Bearer token	Bearer-токен
+API key	Ключ API
+User name and password	Имя пользователя и пароль
+Basic username	Имя пользователя Basic
+Token	Токен
+Upload credential secret	Секрет для загрузки
+Save login	Сохранить вход
+Destination for {}	Место загрузки для «{}»
+Upload history link copied	Ссылка из истории загрузок скопирована
+Active window, delayed	Активное окно, с задержкой
+Active display, delayed	Активный экран, с задержкой
+Copy a color	Копировать цвет
+Stop recording	Остановить запись
+Open screenshot folder	Открыть папку снимков
+More captures	Другие виды съёмки
+Screen tools	Инструменты экрана
+Open Shotlet	Открыть Shotlet
+{}: disabled	{}: отключено
+{}: {} unavailable: {}	{}: {} недоступно: {}
+All global shortcuts disabled	Все глобальные сочетания отключены
+Waiting for settings; no global shortcuts active	Ожидание настроек; глобальные сочетания не активны
+No global shortcuts active	Нет активных глобальных сочетаний
+Global hotkeys unavailable: {}	Глобальные сочетания недоступны: {}
+Shortcut change or cleanup is pending; restart to retry	Изменение или очистка сочетаний не завершены; для повтора перезапустите программу
+theme	тема
+appearance	внешний вид
+dark	тёмная
+startup	автозапуск
+updates	обновления
+backup	резервная копия
+diagnostics	диагностика
+delay	задержка
+timer	таймер
+after capture	после съёмки
+save	сохранить
+copy	копировать
+recording	запись
+sound	звук
+microphone	микрофон
+folder	папка
+names	имена
+quality	качество
+hotkeys	горячие клавиши
+keyboard	клавиатура
+keys	клавиши
+login	вход
+password	пароль
+credentials	учётные данные
+start with the system	запускать вместе с системой
+tray	область уведомлений
+exit	выход
+quit	закрыть программу
+update	обновить
+automatic updates	автоматические обновления
+network	сеть
+company	компания
+export settings	экспорт настроек
+import settings	импорт настроек
+annotate	пометки
+automatic upload	автоматическая загрузка
+share	поделиться
+copy link	копировать ссылку
+clipboard	буфер обмена
+upload	загрузить
+desktop message	сообщение на рабочем столе
+notification	уведомление
+preview	предпросмотр
+duration	длительность
+seconds	секунды
+corner	угол
+mouse pointer	указатель мыши
+beautify	украсить
+frame	обрамление
+automatic effects	автоматические эффекты
+watermark	водяной знак
+background	фон
+shadow	тень
+border	рамка
+corners	углы
+grayscale	оттенки серого
+audio	аудио
+voice	голос
+camera	камера
+mouse	мышь
+save folder	папка сохранения
+directory	каталог
+path	путь
+file names	имена файлов
+template	шаблон
+date	дата
+month folders	папки по месяцам
+subfolder	подпапка
+window title	заголовок окна
+program	программа
+library	библиотека
+privacy	конфиденциальность
+watch folder	отслеживать папку
+import	импорт
+compression	сжатие
+destination	место загрузки
+remove metadata	удалить метаданные
+import destinations	импорт мест загрузки
+export destinations	экспорт мест загрузки
+edit	изменить
+capture	съёмка
+quick	быстро
+area	область
+crop	обрезать
+select	выделить
+screen	экран
+fullscreen	полный экран
+repeat	повторить
+multiple	несколько
+across	через экраны
+preset	набор
+coordinates	координаты
+recognize	распознать
+scan	сканировать
+picker	выбор цвета
+pipette	пипетка
+ruler	линейка
+distance	расстояние
+stick	закрепить
+always on top	поверх всех окон
+long	длинный
+page	страница
+whole	целиком
+screen recording	запись экрана
+movie	фильм
+animation	анимация
+close	закрыть
+upgrade	обновление версии
+UI unavailable: {}	Интерфейс недоступен: {}
+Could not close UI: {}	Не удалось закрыть интерфейс: {}
+Uploads disabled	Загрузка отключена
+Load a destination to enable manual uploads	Выберите место загрузки, чтобы загружать вручную
+Ready	Готово
+No capture yet	Снимков пока нет
+Could not load settings: {}. Please choose a folder.	Не удалось прочитать настройки: {}. Выберите папку.
+Choose screenshot folder	Выбор папки снимков
+Folder selection failed: {}	Не удалось выбрать папку: {}
+Save folder updated	Папка сохранения изменена
+Save folder unchanged: {}	Папка сохранения не изменена: {}
+Choose a settings backup file…	Выберите файл резервной копии настроек…
+Settings unchanged	Настройки не изменены
+Settings unchanged: {}	Настройки не изменены: {}
+Export dialog failed: {}	Не удалось открыть окно экспорта: {}
+Export canceled	Экспорт отменён
+Import canceled	Импорт отменён
+Import failed: {}	Не удалось импортировать: {}
+Settings exported	Настройки экспортированы
+upload destinations, history, images and secrets were not written	места загрузки, история, изображения и секреты не записаны
+upload destinations, history, images and secrets were not in this file	мест загрузки, истории, изображений и секретов в этом файле не было
+Choose a settings backup (JSON, no secrets)…	Выберите резервную копию настроек (JSON, без секретов)…
+Import settings backup (JSON, no secrets)	Импорт резервной копии настроек (JSON, без секретов)
+Settings imported	Настройки импортированы
+save folder kept because the backup folder is missing	папка сохранения оставлена, так как папки из резервной копии нет
+save folder applied	папка сохранения применена
+Main settings applied	Основные настройки применены
+Saving appearance…	Сохранение внешнего вида…
+Appearance saved	Внешний вид сохранён
+Appearance unchanged: {}	Внешний вид не изменён: {}
+Saving capture output…	Сохранение результата съёмки…
+Capture output saved	Результат съёмки сохранён
+Capture output unchanged: {}	Результат съёмки не изменён: {}
+JPEG quality unchanged: enter a whole number from 1 to 100.	Качество JPEG не изменено: введите целое число от 1 до 100.
+JPEG quality already active: {}	Качество JPEG уже установлено: {}
+Saving JPEG quality…	Сохранение качества JPEG…
+JPEG quality saved: {}	Качество JPEG сохранено: {}
+JPEG quality unchanged: {}	Качество JPEG не изменено: {}
+Saving default export format…	Сохранение формата экспорта по умолчанию…
+Default export format saved: {}	Формат экспорта по умолчанию сохранён: {}
+Default export format unchanged: {}	Формат экспорта по умолчанию не изменён: {}
+Search by name, date, window, program or tag…	Поиск по имени, дате, окну, программе или метке…
+Loading history…	Чтение истории…
+No matching history entries	Нет подходящих записей истории
+Newest first	Сначала новые
+No saved captures yet	Сохранённых снимков пока нет
+No app captures in history	В истории нет снимков приложения
+No imported images in history	В истории нет импортированных изображений
+No recordings in history	В истории нет записей видео
+History could not be loaded: {}	Не удалось прочитать историю: {}
+Loading displays and windows…	Чтение списка экранов и окон…
+Source refresh canceled	Обновление списка отменено
+Displays: {}	Экраны: {}
+Windows: {}	Окна: {}
+{} display(s), {} window(s) loaded	Экранов: {}, окон: {}
+Delay unchanged: enter whole seconds from 1 to 60.	Задержка не изменена: введите целое число секунд от 1 до 60.
+Saving capture delay…	Сохранение задержки съёмки…
+Capture delay saved: {} s.	Задержка съёмки сохранена: {} с.
+Capture delay unchanged: {}	Задержка съёмки не изменена: {}
+Press Escape to cancel.	Нажмите Esc для отмены.
+Focus the target window. Escape in this app cancels.	Переключитесь на нужное окно. Esc в этом приложении — отмена.
+{} capture in {} s… {}	{} через {} с… {}
+Delayed capture canceled	Съёмка с задержкой отменена
+Could not hide the previous overlay	Не удалось скрыть предыдущее наложение
+Active window not captured: {}	Активное окно не снято: {}
+Active display not captured: {}	Активный экран не снят: {}
+Preset loaded. Choose a display and capture explicitly.	Набор загружен. Выберите экран и запустите съёмку сами.
+Saving region presets…	Сохранение наборов областей…
+Region presets saved.	Наборы областей сохранены.
+Region presets unchanged: {}	Наборы областей не изменены: {}
+An image is already waiting to open.	Одно изображение уже ожидает открытия.
+Choosing an image…	Выбор изображения…
+Open a PNG, JPEG or WebP image to edit a copy	Открыть изображение PNG, JPEG или WebP, чтобы изменить копию
+Image selection canceled.	Выбор изображения отменён.
+Choose exactly one PNG, JPEG or WebP image.	Выберите ровно одно изображение PNG, JPEG или WebP.
+Could not select an image.	Не удалось выбрать изображение.
+Drop exactly one PNG, JPEG or WebP image to edit a copy.	Перетащите ровно одно изображение PNG, JPEG или WebP, чтобы изменить копию.
+Drop one supported HTTP(S) image URL.	Перетащите один поддерживаемый адрес изображения HTTP(S).
+Opening image editor…	Открытие редактора…
+Image opening canceled.	Открытие изображения отменено.
+Could not load image: {}	Не удалось прочитать изображение: {}
+Image editor open. Original remains unchanged.	Редактор открыт. Оригинал не меняется.
+Editor open. The capture is not saved yet.	Редактор открыт. Снимок ещё не сохранён.
+Could not open editor: {}	Не удалось открыть редактор: {}
+Editor closed. Original remains unchanged.	Редактор закрыт. Оригинал не изменён.
+Could not close editor: {}	Не удалось закрыть редактор: {}
+Applying image edits…	Применение изменений…
+Edited copy prepared. Original file is kept.	Изменённая копия готова. Оригинал сохранён.
+Edited image is kept in memory	Изменённое изображение хранится в памяти
+Image editing failed: {}	Не удалось изменить изображение: {}
+Selection canceled: display geometry changed. Try again.	Выделение отменено: расположение экранов изменилось. Повторите попытку.
+Selection canceled	Выделение отменено
+Capture canceled	Съёмка отменена
+Image was released from memory	Изображение удалено из памяти
+Preview only	Только предпросмотр
+Image and clipboard unchanged	Изображение и буфер обмена не изменены
+Loading preview…	Чтение предпросмотра…
+Preview unavailable: {}	Предпросмотр недоступен: {}
+File path copied to clipboard	Путь к файлу скопирован в буфер обмена
+File copied to clipboard	Файл скопирован в буфер обмена
+Copying {}…	Копирование: {}…
+Could not copy {}: {}	Не удалось скопировать {}: {}
+Copying image…	Копирование изображения…
+Copied {} × {} to clipboard	{} × {} скопировано в буфер обмена
+Could not copy image: {}	Не удалось скопировать изображение: {}
+Removing history entries…	Удаление записей истории…
+Removed {} history entries. Image files kept.	Удалено записей истории: {}. Файлы изображений сохранены.
+Could not remove entries: {}	Не удалось удалить записи: {}
+Add PNG, JPEG or WebP images to history (up to 100)	Добавить изображения PNG, JPEG или WebP в историю (до 100)
+Image selection failed: {}	Не удалось выбрать изображения: {}
+Adding images…	Добавление изображений…
+Added {} · Already listed {} · Skipped {}	Добавлено {} · Уже в списке {} · Пропущено {}
+Only the first three errors are shown.	Показаны только первые три ошибки.
+Choose a PNG, JPEG or WebP for this history entry. Image files stay unchanged.	Выберите PNG, JPEG или WebP для этой записи истории. Файлы изображений не меняются.
+Relink history entry to a PNG, JPEG or WebP image	Связать запись истории с изображением PNG, JPEG или WebP
+Relinking image…	Связывание изображения…
+Relink canceled. History unchanged.	Связывание отменено. История не изменена.
+Select exactly one PNG, JPEG or WebP image. History unchanged.	Выберите ровно одно изображение PNG, JPEG или WebP. История не изменена.
+Image relinked. Image files unchanged.	Изображение связано. Файлы изображений не изменены.
+Could not relink image: {}	Не удалось связать изображение: {}
+Stopping export… Completed copies are kept.	Остановка экспорта… Готовые копии сохраняются.
+Exporting {} selected images…	Экспорт выбранных изображений: {}…
+Exported {} · Failed {} · Not exported {}. Originals kept.	Экспортировано {} · С ошибкой {} · Не экспортировано {}. Оригиналы сохранены.
+Could not export selected images: {}	Не удалось экспортировать выбранные изображения: {}
+Export selected images to a folder (existing files are kept)	Экспорт выбранных изображений в папку (существующие файлы сохраняются)
+Export canceled before copying. No files exported.	Экспорт отменён до копирования. Файлы не экспортированы.
+Export canceled. No files exported.	Экспорт отменён. Файлы не экспортированы.
+Choose one export folder. No files exported.	Выберите одну папку для экспорта. Файлы не экспортированы.
+Export folder selection failed: {}	Не удалось выбрать папку для экспорта: {}
+Destination: {}	Место загрузки: {}
+Remembered	Запомнено
+Manual upload	Загрузка вручную
+Session only	Только этот сеанс
+Remember to persist as current	Нажмите «Запомнить», чтобы сохранить как текущее
+Remember to persist	Нажмите «Запомнить», чтобы сохранить
+Named {}	Имя: {}
+Applied for {}	Применено для «{}»
+Named destinations unavailable: {}	Сохранённые места загрузки недоступны: {}
+Could not restore destination: {}	Не удалось восстановить место загрузки: {}
+Remembered destination removed	Запомненное место загрузки удалено
+Uploads disabled for this session	Загрузка отключена на этот сеанс
+Could not remove remembered destination: {}	Не удалось удалить запомненное место загрузки: {}
+Destination remains session only	Место загрузки действует только в этом сеансе
+Could not remember it: {}	Не удалось запомнить: {}
+Saving named destination…	Сохранение места загрузки…
+Named destination saved	Место загрузки сохранено
+{} saved names	Сохранённых имён: {}
+current destination unchanged	текущее место загрузки не изменено
+current destination cleared	текущее место загрузки сброшено
+current destination {}	текущее место загрузки: {}
+session destination unchanged	место загрузки сеанса не изменено
+Named destinations unchanged: {}	Сохранённые места загрузки не изменены: {}
+Saving per-task destination…	Сохранение места загрузки для команды…
+Per-task destination saved	Место загрузки для команды сохранено
+Capture applies it to this session and never starts an upload	Съёмка применяет его к этому сеансу и никогда сама не начинает загрузку
+Per-task destination unchanged: {}	Место загрузки для команды не изменено: {}
+Saving per-task output…	Сохранение результата для команды…
+Per-task output saved	Результат для команды сохранён
+Capture uses it without changing Capture output	Съёмка использует его, не меняя общий результат съёмки
+Per-task output unchanged: {}	Результат для команды не изменён: {}
+Setting not saved: {}	Настройка не сохранена: {}
+Setting saved	Настройка сохранена
+Saving metadata policy…	Сохранение правила для метаданных…
+Uploads decode saved images to metadata-free PNG. Original files stay unchanged.	При загрузке сохранённые изображения преобразуются в PNG без метаданных. Исходные файлы не меняются.
+Uploads send stored image bytes with their actual format, including existing metadata.	При загрузке сохранённые изображения отправляются в своём формате вместе с метаданными.
+Metadata policy unchanged: {}	Правило для метаданных не изменено: {}
+Removing named destination {}…	Удаление места загрузки {}…
+Named destination {} removed	Место загрузки {} удалено
+Choose a destination backup file…	Выберите файл резервной копии мест загрузки…
+Destinations unchanged	Места загрузки не изменены
+Destinations unchanged: {}	Места загрузки не изменены: {}
+Configuration export canceled	Экспорт конфигурации отменён
+Configuration import canceled	Импорт конфигурации отменён
+Configuration import failed: {}	Не удалось импортировать конфигурацию: {}
+Configuration exported	Конфигурация экспортирована
+Configuration imported	Конфигурация импортирована
+secrets were not written	секреты не записаны
+secrets were not imported	секреты не импортированы
+Choose a destination backup (JSON, no secrets)	Выберите резервную копию мест загрузки (JSON, без секретов)
+Import destination backup (JSON, no secrets)	Импорт резервной копии мест загрузки (JSON, без секретов)
+Could not import destinations: {}	Не удалось импортировать места загрузки: {}
+Checking destination settings…	Проверка настроек места загрузки…
+Destination unchanged	Место загрузки не изменено
+Destination unchanged: {}	Место загрузки не изменено: {}
+Saving Windows credential…	Сохранение учётных данных Windows…
+Credential saved for {}	Учётные данные для {} сохранены
+Session destination updated	Место загрузки сеанса обновлено
+secret stays in Credential Manager	секрет остаётся в диспетчере учётных данных
+Credential unchanged: {}	Учётные данные не изменены: {}
+Removing Windows credential…	Удаление учётных данных Windows…
+Credential removed for {}	Учётные данные для {} удалены
+Session destination is anonymous	Место загрузки сеанса без входа
+Choose an upload destination configuration (JSON)	Выберите конфигурацию места загрузки (JSON)
+Load HTTP upload destination (JSON, no credentials)	Прочитать место загрузки HTTP (JSON, без учётных данных)
+Destination selection canceled	Выбор места загрузки отменён
+Destination selection failed: {}	Не удалось выбрать место загрузки: {}
+Uploads disabled: {}	Загрузка отключена: {}
+Choose a ShareX custom uploader (.sxcu, no secrets)	Выберите загрузчик ShareX (.sxcu, без секретов)
+Import ShareX custom uploader (.sxcu, no secrets)	Импорт загрузчика ShareX (.sxcu, без секретов)
+ShareX import canceled	Импорт ShareX отменён
+ShareX import failed: {}	Не удалось импортировать из ShareX: {}
+ShareX profile	Профиль ShareX
+Choose a ShareX custom uploader file…	Выберите файл загрузчика ShareX…
+ShareX export dialog failed: {}	Не удалось открыть окно экспорта ShareX: {}
+ShareX export canceled	Экспорт ShareX отменён
+ShareX export needs a destination	Для экспорта ShareX нужно место загрузки
+ShareX profile exported	Профиль ShareX экспортирован
+credential reference omitted	ссылка на учётные данные опущена
+Upload history storage unavailable	Хранилище истории загрузок недоступно
+Loading upload history…	Чтение истории загрузок…
+No successful uploads yet	Успешных загрузок пока нет
+Successful uploads	Успешные загрузки
+Removing entries does not delete remote files	Удаление записей не удаляет файлы на сервере
+Could not load upload history: {}	Не удалось прочитать историю загрузок: {}
+Could not remove entry: {}	Не удалось удалить запись: {}
+No screenshot since the app started	С запуска приложения снимков не было
+Uploading {} via {} to {}…	Загрузка {} через {} на {}…
+Uploading {} without metadata via {} to {}…	Загрузка {} без метаданных через {} на {}…
+PNG data prepared	Данные PNG подготовлены
+Data prepared	Данные подготовлены
+Awaiting server response	Ожидание ответа сервера
+Upload request: {} / {} PNG bytes	Запрос загрузки: {} / {} байт PNG
+Upload request: {} / {} bytes	Запрос загрузки: {} / {} байт
+Uploaded {} · {}	Загружено: {} · {}
+Uploaded {}	Загружено: {}
+History not saved: {}	История не сохранена: {}
+No upload link: {}	Нет ссылки на загрузку: {}
+Upload one file to the current destination	Загрузить один файл в текущее место
+No file chosen. Nothing uploaded.	Файл не выбран. Ничего не загружено.
+Testing destination via {} to {}…	Проверка места загрузки через {} на {}…
+Destination responded	Место загрузки ответило
+the server may keep this 1×1 test image	сервер может сохранить это тестовое изображение 1×1
+Clipboard unchanged	Буфер обмена не изменён
+Canceling test… The server may already have received the file.	Отмена проверки… Сервер уже мог получить файл.
+Canceling upload… The server may already have received the file.	Отмена загрузки… Сервер уже мог получить файл.
+Image not saved: enter positive whole-pixel export width and height.	Изображение не сохранено: введите ширину и высоту экспорта целыми положительными пикселями.
+Image not saved: enter a positive whole-pixel export {}.	Изображение не сохранено: введите целое положительное значение в пикселях ({}).
+width	ширина
+height	высота
+Image not saved: {}	Изображение не сохранено: {}
+{} unsaved screenshot(s): PNG at Original size retries all in the chosen folder; other formats export the latest only.	Несохранённых снимков: {}. PNG в исходном размере повторит сохранение всех в выбранную папку; другие форматы экспортируют только последний.
+Save dialog failed: {}	Не удалось открыть окно сохранения: {}
+The file already exists. Choose a new name; existing files are never overwritten.	Файл уже существует. Выберите новое имя; существующие файлы никогда не перезаписываются.
+{} saved: {}	{} сохранено: {}
+Exported a copy; current image and library unchanged	Копия экспортирована; текущее изображение и библиотека не изменены
+Size {}	Размер {}
+PNG saved, but history was not updated: {}	PNG сохранён, но история не обновлена: {}
+History update failed	Не удалось обновить историю
+Choose one display or window for Copy only or Annotate first.	Для «Только копировать» или «Сначала пометки» выберите один экран или одно окно.
+Save rejected: capture group exceeds the 32-image or 256 MiB source limit.	Сохранение отклонено: группа снимков превышает предел в 32 изображения или 256 МиБ.
+Save: pending clipboard completion	Сохранение: ожидание буфера обмена
+Saving image…	Сохранение изображения…
+Clipboard: copying…	Буфер обмена: копирование…
+Clipboard: {}×{} copied	Буфер обмена: {}×{} скопировано
+Clipboard failed: {}	Ошибка буфера обмена: {}
+History storage is unavailable; image was not saved	Хранилище истории недоступно; изображение не сохранено
+Save: {} image(s) saved	Сохранение: сохранено изображений: {}
+Save failed: {} · {}/{} image(s) saved; {} unsaved screenshot(s) kept in memory. Save as PNG at Original size retries all.	Ошибка сохранения: {} · сохранено изображений {}/{}; несохранённых снимков в памяти: {}. Сохраните как PNG в исходном размере, чтобы повторить для всех.
+Image saved, but history was not updated: {}	Изображение сохранено, но история не обновлена: {}
+selection prepared	выделение подготовлено
+no capture produced	снимок не получен
+capture failed: {}	не удалось снять: {}
+Capture stopped: could not hide the previous overlay	Съёмка остановлена: не удалось скрыть предыдущее наложение
+capturing {} job(s)…	выполняется съёмка, заданий: {}…
+could not hide control window: {}	не удалось скрыть окно управления: {}
+Link ready	Ссылка готова
+Link ready but not copied: {}	Ссылка готова, но не скопирована: {}
+selection canceled: overlay geometry changed	выделение отменено: геометрия наложения изменилась
+Choose an area of at least 64 × 64 pixels	Выберите область не менее 64 × 64 пикселей
+Choose an area of at most 4096 × 2304 pixels	Выберите область не более 4096 × 2304 пикселей
+The recording ended unexpectedly	Запись неожиданно прервалась
+A file with this name already exists	Файл с таким именем уже существует
+The GIF ended unexpectedly	Запись GIF неожиданно прервалась
+The GIF could not be written	Не удалось записать GIF
+Windows has no video support here. On N editions install the Media Feature Pack	Здесь в Windows нет поддержки видео. В редакциях N установите Media Feature Pack
+The recorded area changed	Записываемая область изменилась
+The video has no length	У видео нет длительности
+The video picture is incomplete	Кадр видео неполный
+The file has changed since it was recorded	Файл изменился после записи
+This part has no picture	В этом фрагменте нет изображения
+Choose a part of at least 0.1 seconds	Выберите фрагмент не короче 0,1 секунды
+Enter only the server name, for example files.example.com	Введите только имя сервера, например files.example.com
+The folder must start with /	Папка должна начинаться с /
+The public address must start with https:// and end with /	Публичный адрес должен начинаться с https:// и заканчиваться на /
+The cloud takes files of up to 64 MiB	Облако принимает файлы до 64 МиБ
+The cloud returned a link to another server	Облако вернуло ссылку на другой сервер
+The cloud login is missing or has expired. Add it again under Login.	Вход в облако не задан или истёк. Добавьте его снова в разделе «Вход».
+The cloud answer is too long	Ответ облака слишком длинный
+The proxy address is too long	Адрес прокси слишком длинный
+Enter an HTTP proxy like proxy.example:8080	Введите HTTP-прокси в виде proxy.example:8080
+A proxy with a password is not supported	Прокси с паролем не поддерживается
+Enter only the name and port of the proxy	Введите только имя и порт прокси
+No microphone is available. Check it in the Windows sound and privacy settings	Микрофон недоступен. Проверьте параметры звука и конфиденциальности Windows
+The sound of this computer cannot be recorded	Звук этого компьютера нельзя записать
+The camera did not start	Камера не запустилась
+Windows has no camera support here	Здесь в Windows нет поддержки камеры
+The camera stopped	Камера остановилась
+The update is not signed by this project	Обновление не подписано этим проектом
+This update needs a newer version of the app	Для этого обновления нужна более новая версия приложения
+This release has no download for your system	В этом выпуске нет файла для вашей системы
+Please download the new version from the release page	Скачайте новую версию со страницы выпуска
+This copy was installed as a package and is updated there	Эта копия установлена как пакет и обновляется через него
+GitHub did not answer in time	GitHub не ответил вовремя
+GitHub could not be reached	Не удалось связаться с GitHub
+GitHub is limiting requests, please try again later	GitHub ограничивает запросы, повторите попытку позже
+GitHub answered with status {}	GitHub ответил кодом {}
+GitHub sent an unexpected answer	GitHub прислал неожиданный ответ
+The update does not match its release	Обновление не соответствует своему выпуску
+Download canceled	Скачивание отменено
+The download is larger than announced	Скачиваемый файл больше заявленного
+The download is damaged; please try again	Скачанный файл повреждён; повторите попытку
+The download changed; please download it again	Скачанный файл изменился; скачайте его ещё раз
+The save folder must be an absolute path	Путь к папке сохранения должен быть полным
+Capture delay must be between 1 and 60 seconds	Задержка съёмки должна быть от 1 до 60 секунд
+JPEG quality must be between 1 and 100	Качество JPEG должно быть от 1 до 100
+The selected save folder does not exist	Выбранная папка сохранения не существует
+Dropped image is missing or exceeds 32 MiB.	Перетащенное изображение не найдено или больше 32 МиБ.
+{} capture in {} second… {}	{} через {} с… {}
+{} capture in {} seconds… {}	{} через {} с… {}
+Exported {} · Failed {} · Not exported {}. Originals kept. Explicit lossy conversion applied.	Экспортировано {} · С ошибкой {} · Не экспортировано {}. Оригиналы сохранены. Выполнено выбранное преобразование с потерями.
+Exported {} · Failed {} · Not exported {}. Originals kept. Explicit lossless conversion applied.	Экспортировано {} · С ошибкой {} · Не экспортировано {}. Оригиналы сохранены. Выполнено выбранное преобразование без потерь.
+Shortcut cleanup failed: {}; active status is listed below, restart to retry cleanup	Не удалось убрать старые сочетания: {}; активное состояние указано ниже, для повтора перезапустите программу
+shortcut cleanup failed: {}. Active bindings are listed below; restart to retry cleanup.	не удалось убрать старые сочетания: {}. Активные сочетания указаны ниже; для повтора перезапустите программу.
+Could not detach UI: {}	Не удалось отсоединить интерфейс: {}
+Editor cleanup failed: {}	Не удалось очистить редактор: {}
+Clipboard state is unavailable	Состояние буфера обмена недоступно
+clipboard unavailable	буфер обмена недоступен
+The path cannot be represented as Unicode text	Путь нельзя представить текстом Unicode
+Only local file URLs can open images	Открывать изображения можно только по локальным адресам файлов
+Working…	Выполняется…
+Recording paused	Запись приостановлена
+Cut	Вырезать
+Paste	Вставить
+Clear text	Очистить текст
+Show password	Показать пароль
+Hide password	Скрыть пароль
+Search…	Поиск…
+No matching settings	Нет подходящих настроек
+Try a different keyword.	Попробуйте другое слово.
+Minimize	Свернуть
+Maximize	Развернуть
+Restore	Восстановить
+Theme	Тема
+Own themes	Свои темы
+Start with the colors of the chosen theme and change them. A theme is a small JSON file you can share.	Начните с цветов выбранной темы и измените их. Тема — это маленький файл JSON, которым можно поделиться.
+New…	Создать…
+Edit…	Изменить…
+My theme	Моя тема
+New theme	Новая тема
+Edit theme	Изменить тему
+Really delete?	Точно удалить?
+Panels	Панели
+Title bar	Заголовок окна
+Lines	Линии
+Quiet text	Приглушённый текст
+Accent	Акцент
+Click a color, then choose it above or type a code like #1e1e2e. Text that would be hard to read is adjusted.	Щёлкните цвет, затем выберите его выше или введите код вида #1e1e2e. Плохо читаемый текст подправляется.
+Choose a color	Выбрать цвет
+Choose: {}	Выбрать: {}
+Hue	Оттенок
+Saturation and brightness	Насыщенность и яркость
+Settings are being saved. Try again in a moment.	Настройки сохраняются. Повторите чуть позже.
+Import theme (JSON)	Импорт темы (JSON)
+Theme exported · {}	Тема экспортирована · {}
+Theme not exported: {}	Тема не экспортирована: {}
+Theme not imported: {}	Тема не импортирована: {}
+Give the theme a name of at most 40 characters	Дайте теме имя не длиннее 40 символов
+At most 32 own themes can be saved	Можно сохранить не более 32 своих тем
+The theme file is too large	Файл темы слишком большой
+The theme must be a regular file	Тема должна быть обычным файлом
+This is not a theme for Shotlet: {}	Это не тема для Shotlet: {}
+This theme needs a newer version of Shotlet	Для этой темы нужна более новая версия Shotlet
+Unknown color: {}	Неизвестный цвет: {}
+The color {} is missing	Нет цвета {}
+own themes	свои темы
+color	цвет
+light	светлая
+Delete	Удалить
+Error	Ошибка
+Warning	Предупреждение
+Success	Успех
+Name	Имя
+Undo	Отменить
+More	Ещё
+New tag	Новая метка
++ Tag	+ Метка
+Remove tag {}	Убрать метку {}
+Screenshot	Снимок
+Today	Сегодня
+Yesterday	Вчера
+Monday	Понедельник
+Tuesday	Вторник
+Wednesday	Среда
+Thursday	Четверг
+Friday	Пятница
+Saturday	Суббота
+Sunday	Воскресенье
+Unknown date	Неизвестная дата
+Select the newest 20	Выбрать 20 новейших
+The newest {} are shown. Search finds older images.	Показано новейших: {}. Старые изображения можно найти поиском.
+Removed from the library. The file stays.	Убрано из библиотеки. Файл остаётся.
+Removed {} images from the library. The files stay.	Убрано из библиотеки изображений: {}. Файлы остаются.
+Restored {} history entries	Восстановлено записей истории: {}
+Restored {} of {} history entries	Восстановлено записей истории: {} из {}
+Could not restore entries: {}	Не удалось восстановить записи: {}
+Own color	Свой цвет
+Open in browser	Открыть в браузере
+The destination is selected when that command starts. This alone does not upload anything.	Место загрузки выбирается при запуске этой команды. Само по себе это ничего не загружает.
+After this capture	После этого снимка
+Choose one of the ways to capture above. You can also drop an image here.	Выберите выше один из способов съёмки. Можно также перетащить изображение сюда.
+Copy text	Копировать текст
+Delay, last region, exact pixels, GIF…	Задержка, последняя область, точные пиксели, GIF…
+Display	Экран
+Edit first	Сначала изменить
+Every new capture is uploaded	Каждый новый снимок загружается
+More capture settings	Другие настройки съёмки
+More dark and light themes, and your own.	Другие тёмные и светлые темы, а также ваши собственные.
+More tools	Ещё инструменты
+More ways to capture	Другие способы съёмки
+Nothing uploads on its own	Само ничего не загружается
+Open the editor first. You copy or save from there.	Сначала открывать редактор. Копировать или сохранить можно оттуда.
+Pin to screen	Закрепить на экране
+Right-click for more options	Щёлкните правой кнопкой, чтобы увидеть больше
+Save every screenshot from now on	Сохранять с этого момента каждый снимок
+Scrolling	Прокрутка
+Sharing	Обмен
+This image is only in memory. The next screenshot replaces it.	Это изображение только в памяти. Следующий снимок заменит его.
+Video	Видео
+Window	Окно
+Language and start	Язык и запуск
+Advanced	Дополнительно
+Folder and names	Папка и имена
+Destinations	Места загрузки
+Command	Команда
+Shortcut	Сочетание
+Result	Результат
+troubleshooting	устранение неполадок
+Version	Версия
+Could not release {}: {}	Не удалось освободить {}: {}
+Shortcuts are paused	Сочетания клавиш приостановлены
+Shortcuts are active again	Сочетания клавиш снова активны
+Shortcuts could not be changed: {}	Не удалось изменить сочетания клавиш: {}
+Pause shortcuts	Приостановить сочетания клавиш
+Resume shortcuts	Возобновить сочетания клавиш
+Pause shortcuts (again to resume)	Приостановить сочетания (повторно — возобновить)
+Saved region	Сохранённая область
+Series of screenshots	Серия снимков
+Series of screenshots…	Серия снимков…
+Series of screenshots (again to stop)	Серия снимков (повторно — остановить)
+A series takes 1–1000 screenshots, one every 1–3600 seconds	Серия — это 1–1000 снимков, по одному каждые 1–3600 секунд
+Drag an area or click a window for a series of screenshots · Esc cancels	Выделите область или щёлкните окно для серии снимков · Esc — отмена
+Not enough graphics memory for the mouse pointer	Недостаточно графической памяти для указателя мыши
+Select a region before repeating it. It is forgotten when the displays change.	Сначала выберите область, чтобы повторить её. При смене экранов она забывается.
+Smaller text · Shift changes it by one pixel	Уменьшить текст · Shift — на один пиксель
+Larger text · Shift changes it by one pixel	Увеличить текст · Shift — на один пиксель
+The saved region of this shortcut no longer exists. Choose another one in the settings.	Сохранённой области этого сочетания больше нет. Выберите другую в настройках.
+“{}” does not fit on this display	«{}» не помещается на этом экране
+Create QR code…	Создать QR-код…
+Combine side by side	Объединить рядом
+Combine one below the other	Объединить друг под другом
+Ask what to do	Спрашивать, что делать
+Opens a menu at the mouse pointer: edit, pin, upload, copy text, own programs and more.	Открывает меню у указателя мыши: изменить, закрепить, загрузить, копировать текст, свои программы и другое.
+Keeps every new screenshot above the other windows until you close it.	Держит каждый новый снимок поверх других окон, пока вы его не закроете.
+Opens the folder with the saved file selected.	Открывает папку и выделяет сохранённый файл.
+Play a sound	Воспроизводить звук
+After a capture and after an upload, even if sounds are off in Windows.	После съёмки и после загрузки, даже если звуки в Windows отключены.
+Windows without title bar	Окна без заголовка
+Captures only the content of a window. For the active window and a window from the list.	Снимает только содержимое окна. Для активного окна и окна из списка.
+Shadow around windows	Тень вокруг окон
+Adds a soft shadow on a transparent background to a captured window.	Добавляет к снятому окну мягкую тень на прозрачном фоне.
+Time between two screenshots of the chosen area.	Время между двумя снимками выбранной области.
+1 second	1 секунда
+Ends earlier when you stop it. All of them are saved.	Заканчивается раньше, если вы её остановите. Все снимки сохраняются.
+{} screenshots	Снимков: {}
+{} of {} screenshots	Снимков: {} из {}
+1 screenshot saved	Сохранён 1 снимок
+{} screenshots saved	Сохранено снимков: {}
+Series not started	Серия не запущена
+Series is running…	Идёт серия…
+Series finished	Серия завершена
+Series ended early	Серия закончилась раньше
+The displays changed	Экраны изменились
+Camera position	Положение камеры
+Corner of the recording that shows the camera.	Угол записи, в котором видна камера.
+Shows your camera in a corner of the recording.	Показывает вашу камеру в углу записи.
+Open the link	Открывать ссылку
+Shows every finished upload in your browser.	Показывает каждую завершённую загрузку в браузере.
+Highlight the mouse	Выделять мышь
+Marks the pointer with a yellow circle and every click with a red one. Needs the mouse pointer in the recording.	Отмечает указатель жёлтым кругом, а каждый щелчок — красным. Нужен указатель мыши в записи.
+In the clipboard	В буфере обмена
+What is copied in the end. Files and paths need a saved screenshot.	Что копируется в итоге. Для файла и пути нужен сохранённый снимок.
+The picture	Изображение
+Text in the picture	Текст с изображения
+The saved file	Сохранённый файл
+The file path	Путь к файлу
+Own programs	Свои программы
+Get the saved screenshot. {file} in the arguments stands for it, otherwise it comes last.	Получают сохранённый снимок. В аргументах его обозначает {file}, иначе он добавляется в конец.
+Add program…	Добавить программу…
+Choose a program	Выбор программы
+Arguments for {}	Аргументы для {}
+Start every time	Запускать каждый раз
+Remove {}	Убрать {}
+Open with {}	Открыть в {}
+Choose the program file itself	Выберите сам файл программы
+The arguments are too long	Аргументы слишком длинные
+The file name cannot be passed on	Имя файла нельзя передать
+This file name cannot be stored	Такое имя файла нельзя сохранить
+The program could not be started	Не удалось запустить программу
+At most 8 programs can be added	Можно добавить не более 8 программ
+Program not started	Программа не запущена
+The screenshot was not saved	Снимок не был сохранён
+Copy text from the picture	Копировать текст с изображения
+Copy the QR code content	Копировать содержимое QR-кода
+Copy the file	Копировать файл
+Copy the file path	Копировать путь к файлу
+Save a region under “Exact region and presets…” first.	Сначала сохраните область в «Точная область и наборы…».
+Choose a saved region	Выберите сохранённую область
+QR code	QR-код
+Text or link	Текст или ссылка
+The code appears while you type.	Код появляется во время ввода.
+Create QR code	Создать QR-код
+Combined image	Объединённое изображение
+Choose 2–16 images	Выберите от 2 до 16 изображений (2–16)
+Preparing the new image…	Подготовка нового изображения…
+New image prepared. Originals are kept.	Новое изображение готово. Оригиналы сохранены.
+{} failed: {}	{}: ошибка: {}
+Cloud drive	Облачный диск
+Dropbox, S3 or FTP…	Dropbox, S3 или FTP…
+Client ID of your app	ID клиента вашего приложения
+Client secret (if Google shows one)	Секрет клиента (если Google его показывает)
+Create a client of the type “Desktop app” in the Google Cloud console and turn on the Google Drive API there.	Создайте в консоли Google Cloud клиент типа «Desktop app» и включите там Google Drive API.
+Register an app for personal and work accounts in Microsoft Entra, allow public client flows, and add this redirect address under “Mobile and desktop applications”:	Зарегистрируйте в Microsoft Entra приложение для личных и рабочих учётных записей, разрешите потоки общедоступных клиентов и добавьте этот адрес перенаправления в «Mobile and desktop applications»:
+Create an app in the Dropbox App Console, allow public clients, files.content.write and sharing.write, and add this redirect address:	Создайте приложение в Dropbox App Console, разрешите общедоступные клиенты, files.content.write и sharing.write и добавьте этот адрес перенаправления:
+Everyone with the link can open an uploaded file. Shotlet only sees files it uploaded itself. Every file gets a random name.	Загруженный файл может открыть любой, у кого есть ссылка. Shotlet видит только те файлы, которые загрузил сам. Каждый файл получает случайное имя.
+Everyone with the link can open an uploaded file. Files go into the folder “Shotlet” and get a random name.	Загруженный файл может открыть любой, у кого есть ссылка. Файлы попадают в папку «Shotlet» и получают случайное имя.
+Sign in with the browser…	Войти через браузер…
+Cancel sign-in	Отменить вход
+Open the registration page	Открыть страницу регистрации
+Waiting for the sign-in in your browser…	Ожидание входа в браузере…
+The sign-in was canceled	Вход отменён
+Enter the client ID of your registered app	Введите ID клиента зарегистрированного приложения
+Invalid account of a cloud drive	Недопустимая учётная запись облачного диска
+This login is too long for the credential store	Эти данные входа слишком длинные для хранилища учётных данных
+The login is missing. Set up the destination again.	Данных входа нет. Настройте место загрузки заново.
+The stored login is not valid. Sign in again.	Сохранённый вход недействителен. Войдите снова.
+The stored login is from another version. Sign in again.	Сохранённый вход создан другой версией. Войдите снова.
+The answer to the sign-in is not valid	Ответ на вход недействителен
+The client secret is not valid	Секрет клиента недействителен
+The local address for the sign-in is in use	Локальный адрес для входа уже занят
+{} did not accept this app. Check its client ID, redirect address and permissions	{} не принимает это приложение. Проверьте ID клиента, адрес перенаправления и разрешения
+The sign-in returned no lasting login	Вход не дал постоянного доступа
+{} did not renew the login. If this happens again, set up the destination again	{} не продлевает вход. Если это повторится, настройте место загрузки заново
+Cloud drives take files of up to 64 MiB here	Облачные диски принимают здесь файлы до 64 МиБ
+Upload canceled. The file may already be in your drive.	Загрузка отменена. Файл уже может быть на вашем диске.
+Google Drive named no address for the file	Google Drive не указал адрес для файла
+Google Drive named an address on another server	Google Drive указал адрес на другом сервере
+The file is in {}, but there is no link to it	Файл находится в {}, но ссылки на него нет
+The answer does not name the file	В ответе не указан файл
+The answer contains no link	В ответе нет ссылки
+{} did not answer	{} не отвечает
+{} no longer accepts the login. Try again or set up the destination again.	{} больше не принимает вход. Повторите попытку или настройте место загрузки заново.
+{} refused the request (HTTP {}){}	{} отклоняет запрос (HTTP {}){}
+The answer of {} is not valid	Недопустимый ответ от {}
+The answer is too long	Ответ слишком длинный
+Every	Интервал
+Number	Количество
+Upload source must be a file	Источником загрузки должен быть файл
+This cloud drive is not available	Этот облачный диск недоступен
+Sign out	Выйти из учётной записи
+Signed out	Выход выполнен
+Could not sign out: {}	Не удалось выйти: {}
+Signing out removes the login from this computer. You can also withdraw the access on the website of the service.	Выход удаляет данные входа с этого компьютера. Доступ можно также отозвать на сайте сервиса.
+Resize…	Изменить размер…
+Convert…	Преобразовать…
+Split into parts…	Разделить на части…
+Watermark…	Водяной знак…
+Resize	Изменить размер
+Convert	Преобразовать
+Split into parts	Разделить на части
+Watermark	Водяной знак
+Change a copy	Изменить копию
+Change copies	Изменить копии
+Compare two images…	Сравнить два изображения…
+Compare two images	Сравнить два изображения
+Comparing…	Сравнение…
+Not compared: {}	Не сравнено: {}
+First image	Первое изображение
+Second image	Второе изображение
+Differences	Различия
+Differences failed: {}	Не удалось найти различия: {}
+No visible difference	Видимых различий нет
+Less than 0.01 % is different	Отличается менее 0.01 %
+{} % is different	Отличается {} %
+Different sizes: {} and {}	Разные размеры: {} и {}
+Red marks what is different. Tiny differences from compression are left out.	Красным отмечены различия. Мелкие отличия из-за сжатия не учитываются.
+Percent	Проценты
+Quality (1–100)	Качество (1–100)
+Quality must be 1–100.	Качество должно быть 1–100.
+Columns	Столбцы
+Rows	Строки
+Choose 1–64 parts	Выберите 1–64 частей
+Choose at least two parts	Выберите не менее двух частей
+The image is too small for so many parts	Изображение слишком маленькое для стольких частей
+{} new images	Новых изображений: {}
+{} images	Изображений: {}
+Transparent parts become white.	Прозрачные части станут белыми.
+Enter a size greater than zero.	Введите размер больше нуля.
+Enter the text of the watermark.	Введите текст водяного знака.
+Text of the watermark	Текст водяного знака
+Choose a picture for the watermark.	Выберите изображение для водяного знака.
+Choose picture…	Выбрать изображение…
+Choose a PNG, JPEG or WebP image as watermark	Выберите изображение PNG, JPEG или WebP как водяной знак
+Place	Место
+Opacity	Непрозрачность
+Everywhere	Везде
+Top	Вверху
+Left	Слева
+Center	По центру
+Right	Справа
+Bottom	Внизу
+No preview	Нет предпросмотра
+Originals stay unchanged. New images go to the save folder.	Оригиналы не меняются. Новые изображения попадают в папку сохранения.
+Save new images	Сохранить новые изображения
+Making new images…	Создание новых изображений…
+No new image was made.	Новое изображение не создано.
+No new image was made. {}	Новое изображение не создано. {}
+1 new image saved. The original is kept.	Сохранено 1 новое изображение. Оригинал сохранён.
+{} new images saved. Originals are kept.	Сохранено новых изображений: {}. Оригиналы сохранены.
+WebP (lossless)	WebP (без потерь)
+Format	Формат
+Upload with Shotlet	Загрузить с помощью Shotlet
+Explorer	Проводник
+Explorer menu	Меню Проводника
+Not possible with the version from the Microsoft Store.	Невозможно в версии из Microsoft Store.
+Adds “Upload with Shotlet” to the right-click menu of files and folders. Windows 11 shows it under “Show more options”.	Добавляет «Загрузить с помощью Shotlet» в контекстное меню файлов и папок. В Windows 11 команда находится в «Показать дополнительные параметры».
+Explorer menu unchanged: {}	Меню Проводника не изменено: {}
+Files from the Explorer not taken: {}	Файлы из Проводника не приняты: {}
+Too many files at once · Some were not uploaded	Слишком много файлов сразу · Некоторые не загружены
+Upload folder…	Загрузить папку…
+Upload a folder as one ZIP file	Загрузить папку одним ZIP-файлом
+No folder chosen. Nothing uploaded.	Папка не выбрана. Ничего не загружено.
+Packing {} for {}…	Упаковка {} для {}…
+The folder has no files	В папке нет файлов
+The folder has more than 10000 files	В папке больше 10000 файлов
+The folder has more than 1 GiB	В папке больше 1 ГиБ
+The folder is larger than {} MiB as a ZIP	Папка в виде ZIP больше {} МиБ
+The folder is nested too deeply	Слишком глубокая вложенность папок
+The folder has too many folders	В папке слишком много папок
+Format, folder and effects…	Формат, папка и эффекты…
+Format, folder and effects: {}	Формат, папка и эффекты: {}
+Own effects	Свои эффекты
+No effects	Без эффектов
+Like every screenshot	Как у всех снимков
+Effects	Эффекты
+Choose…	Выбрать…
+JPEG uses the quality from the settings.	JPEG использует качество из настроек.
+Background, frame, shadow and look.	Фон, обрамление, тень и стиль.
+Folder for this shortcut	Папка для этого сочетания
+This folder is watched. Choose another one.	Эта папка отслеживается. Выберите другую.
+Pause for full screen programs	Приостанавливать в полноэкранных программах
+Games and videos get the keys while they fill a display. The shortcut that pauses keeps working.	Игры и видео получают клавиши, пока занимают весь экран. Сочетание для приостановки продолжает работать.
+Shortcuts are not paused by themselves: {}	Сочетания не приостанавливаются сами: {}
+Choose the complete path of a folder for a shortcut	Выберите полный путь папки для сочетания
+Copy a part (K)	Копировать часть (K)
+Mouse pointer and emoji (G)	Указатель мыши и эмодзи (G)
+Smart eraser (J)	Умный ластик (J)
+Drag over the part to copy, then move it	Выделите часть для копирования, затем передвиньте её
+Choose one, then click where it goes	Выберите и щёлкните, куда поместить
+Paint over something in the color where you start · use Redact for secrets	Закрасьте лишнее цветом начальной точки · для секретов используйте «Закрасить»
+Standard font	Стандартный шрифт
+Search fonts…	Поиск шрифтов…
+No font has this name	Нет шрифта с таким именем
+Font	Шрифт
+Font: {}	Шрифт: {}
+Choose the font	Выбор шрифта
+Could not load image: This computer has no colored picture of this emoji	Не удалось прочитать изображение: на этом компьютере нет цветного изображения этого эмодзи
+Drag the edges to adjust · Enter copies · Esc closes	Перетащите края, чтобы подправить · Enter — копировать · Esc — закрыть
+Recognized text	Распознанный текст
+It is copied already. Correct it here and copy it again.	Он уже скопирован. Исправьте его здесь и скопируйте снова.
+Copy and close	Копировать и закрыть
+Correct the text	Исправлять текст
+Also opens the copied text in a small window where you can change it.	Также открывает скопированный текст в маленьком окне, где его можно изменить.
+Color format	Формат цвета
+F changes it while you pick a color.	F меняет его во время выбора цвета.
+More transparent	Прозрачнее
+Less transparent	Менее прозрачно
+Quality	Качество
+Rectangle	Прямоугольник
+Circle	Круг
+Normal	Обычное
+High	Высокое
+Small file	Маленький файл
+Rounded corners	Скруглённые углы
+Video format	Формат видео
+Video quality	Качество видео
+Camera shape	Форма камеры
+A circle shows the middle of the camera picture.	В круге видна середина изображения камеры.
+High keeps more detail and makes larger files. Also used by Trim or convert.	«Высокое» сохраняет больше деталей и создаёт файлы большего размера. Действует и для «Обрезать или преобразовать».
+H.265 makes smaller files, but some programs and websites cannot play it.	H.265 создаёт файлы меньшего размера, но некоторые программы и сайты не могут их воспроизвести.
+This PC cannot record H.265.	Этот ПК не может записывать в H.265.
+Checking what this PC can do…	Проверка возможностей этого ПК…
+H.265	H.265
+H.264	H.264
+H.264, because H.265 did not work	H.264, так как H.265 не сработал

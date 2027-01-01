@@ -53,6 +53,9 @@ Name: "de"; MessagesFile: "compiler:Languages\German.isl"
 Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"
 Name: "fr"; MessagesFile: "compiler:Languages\French.isl"
 Name: "pt"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
+Name: "ru"; MessagesFile: "compiler:Languages\Russian.isl"
+Name: "ja"; MessagesFile: "compiler:Languages\Japanese.isl"
+Name: "ko"; MessagesFile: "compiler:Languages\Korean.isl"
 
 [CustomMessages]
 en.AddToPath=Add to PATH, to use "shotlet" in a terminal
@@ -60,6 +63,9 @@ de.AddToPath=In PATH aufnehmen (Befehl "shotlet" im Terminal)
 es.AddToPath=Añadir a PATH para usar "shotlet" en una terminal
 fr.AddToPath=Ajouter à PATH pour utiliser "shotlet" dans un terminal
 pt.AddToPath=Adicionar ao PATH para usar "shotlet" no terminal
+ru.AddToPath=Добавить в PATH, чтобы использовать "shotlet" в терминале
+ja.AddToPath=PATH に追加して、ターミナルで "shotlet" を使えるようにする
+ko.AddToPath=터미널에서 "shotlet"을 쓸 수 있도록 PATH에 추가
 
 [Tasks]
 Name: "addtopath"; Description: "{cm:AddToPath}"

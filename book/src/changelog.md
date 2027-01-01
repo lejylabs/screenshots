@@ -4,7 +4,7 @@ Downloads for every version are on the [releases page](https://github.com/lejyla
 
 ## Unreleased
 
-- The interface is now also available in **Spanish** (Español), **French** (Français), **Portuguese** (Português), **Simplified Chinese** (简体中文) and **Hindi** (हिन्दी), selectable under **Settings → General → Language and start** or via **Like the system**.
+- The interface is now also available in **Spanish** (Español), **French** (Français), **Portuguese** (Português), **Simplified Chinese** (简体中文), **Hindi** (हिन्दी), **Russian** (Русский), **Indonesian** (Bahasa Indonesia), **Bengali** (বাংলা), **Japanese** (日本語) and **Korean** (한국어), selectable under **Settings → General → Language and start** or via **Like the system**.
 
 ## 0.1.10
 

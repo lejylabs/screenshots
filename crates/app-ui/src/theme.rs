@@ -77,17 +77,21 @@ pub fn icon_color(cx: &App, id: &str) -> gpui::Hsla {
 }
 
 /// Chinese signs look different in Chinese and Japanese; without a choice the system may take the
-/// Japanese ones. All other scripts are found by the system, so nothing is loaded for them.
+/// wrong ones. All other scripts are found by the system, so nothing is loaded for them.
 pub fn font_fallbacks() -> Option<gpui::FontFallbacks> {
-    if crate::language::active() != app_core::Language::SimplifiedChinese {
-        return None;
-    }
+    let [windows, macos, other] = match crate::language::active() {
+        app_core::Language::SimplifiedChinese => {
+            ["Microsoft YaHei UI", "PingFang SC", "Noto Sans CJK SC"]
+        }
+        app_core::Language::Japanese => ["Yu Gothic UI", "Hiragino Sans", "Noto Sans CJK JP"],
+        _ => return None,
+    };
     let font = if cfg!(target_os = "windows") {
-        "Microsoft YaHei UI"
+        windows
     } else if cfg!(target_os = "macos") {
-        "PingFang SC"
+        macos
     } else {
-        "Noto Sans CJK SC"
+        other
     };
     Some(gpui::FontFallbacks::from_fonts(vec![font.to_owned()]))
 }

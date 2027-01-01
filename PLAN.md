@@ -8,7 +8,7 @@
 
 - Independent native workbench with a compact command column and a separate workspace. Classic is the default appearance; Dark and Oldschool remain available.
 - Keep all appearances consistent through main window, editor and text input. UI colors live in `crates/app-ui/src/ui/tokens.rs`; annotation colors are document data.
-- App-owned UI is written in English and translated where it is shown; German, Spanish, French, Portuguese, Simplified Chinese and Hindi can be chosen. Native dialogs follow the operating system.
+- App-owned UI is written in English and translated where it is shown; German, Spanish, French, Portuguese, Simplified Chinese, Hindi, Russian, Indonesian, Bengali, Japanese and Korean can be chosen. Native dialogs follow the operating system.
 - Every editing tool is available before final output in the frozen overlay as well as in the standalone editor. Never save, copy or upload an unedited source implicitly.
 - Raw performance is mandatory; see `AGENTS.md` and the performance contract.
 - Prefer complete, practical progress with focused checks over repeated broad benchmarks.

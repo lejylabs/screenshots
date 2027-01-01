@@ -1602,6 +1602,11 @@ fn section_groups(
                         "portuguese", "português", "língua",
                         "chinese", "中文", "简体中文", "语言",
                         "hindi", "हिन्दी", "भाषा",
+                        "russian", "русский", "язык",
+                        "indonesian", "bahasa indonesia",
+                        "bengali", "বাংলা", "ভাষা",
+                        "japanese", "日本語", "言語",
+                        "korean", "한국어", "언어",
                     ],
                     |this, _, cx| this.render_language(cx),
                 ))

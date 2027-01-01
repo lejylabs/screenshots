@@ -295,6 +295,11 @@ fn gallery() {
         Ok("portuguese" | "pt") => Some(app_core::Language::Portuguese),
         Ok("chinese" | "zh-Hans" | "zh") => Some(app_core::Language::SimplifiedChinese),
         Ok("hindi" | "hi") => Some(app_core::Language::Hindi),
+        Ok("russian" | "ru") => Some(app_core::Language::Russian),
+        Ok("indonesian" | "id") => Some(app_core::Language::Indonesian),
+        Ok("bengali" | "bn") => Some(app_core::Language::Bengali),
+        Ok("japanese" | "ja") => Some(app_core::Language::Japanese),
+        Ok("korean" | "ko") => Some(app_core::Language::Korean),
         _ => None,
     };
     let result = Arc::new(Mutex::new(None));
@@ -394,6 +399,11 @@ fn gallery() {
                             Some(app_core::Language::Portuguese) => "pt-",
                             Some(app_core::Language::SimplifiedChinese) => "zh-Hans-",
                             Some(app_core::Language::Hindi) => "hi-",
+                            Some(app_core::Language::Russian) => "ru-",
+                            Some(app_core::Language::Indonesian) => "id-",
+                            Some(app_core::Language::Bengali) => "bn-",
+                            Some(app_core::Language::Japanese) => "ja-",
+                            Some(app_core::Language::Korean) => "ko-",
                             _ => "",
                         };
                         let prefix = format!(

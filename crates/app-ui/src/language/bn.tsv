@@ -1,0 +1,1653 @@
+Drag areas, also across displays, or click windows · Esc cancels	এলাকা টেনে বাছুন, একাধিক স্ক্রিনেও, অথবা উইন্ডোতে ক্লিক করুন · Esc বাতিল করে
+1 area · Enter takes it · Backspace removes it	1টি এলাকা · Enter গ্রহণ করে · Backspace সরিয়ে দেয়
+{} areas · Enter takes them · Backspace removes the last	{}টি এলাকা · Enter গ্রহণ করে · Backspace শেষেরটি সরায়
+Done	সম্পন্ন
+Preparing selection…	নির্বাচন প্রস্তুত হচ্ছে…
+Selection {}×{}	নির্বাচন {}×{}
+Selection failed: {}	নির্বাচন ব্যর্থ: {}
+Use up to four lines and 512 UTF-8 bytes	সর্বোচ্চ চার লাইন ও 512 UTF-8 বাইট ব্যবহার করুন
+Text is too tall. Use fewer lines or a smaller size.	টেক্সট বেশি উঁচু। লাইন কমান বা ছোট আকার নিন।
+Text is too wide/tall or has no visible glyphs; shorten it or choose a smaller size	টেক্সট বেশি চওড়া/উঁচু অথবা কোনো দৃশ্যমান অক্ষর নেই; ছোট করুন বা ছোট আকার বাছুন
+Text has no visible glyphs	টেক্সটে কোনো দৃশ্যমান অক্ষর নেই
+Type a label; Shift+Enter adds a line	লেবেল লিখুন; Shift+Enter নতুন লাইন যোগ করে
+Annotation text	টীকার টেক্সট
+Copied and saved	কপি ও সেভ হয়েছে
+Copied	কপি হয়েছে
+Saved	সেভ হয়েছে
+saved	সেভ হয়েছে
+Not uploaded	আপলোড হয়নি
+Set up a destination first	আগে আপলোডের গন্তব্য সেট করুন
+Set up a destination first.	আগে আপলোডের গন্তব্য সেট করুন।
+Several images were captured at once	একসঙ্গে কয়েকটি ছবি তোলা হয়েছে
+Upload	আপলোড
+Screenshot ready	স্ক্রিনশট প্রস্তুত
+Uploading…	আপলোড হচ্ছে…
+Uploaded	আপলোড হয়েছে
+Edit	এডিট
+Pin	পিন করুন
+Cancel	বাতিল
+Copy link	লিংক কপি করুন
+Link copied	লিংক কপি হয়েছে
+Folder	ফোল্ডার
+Close	বন্ধ করুন
+Close one of the {} pinned images first	আগে পিন করা {}টি ছবির একটি বন্ধ করুন
+Close a pinned image first; together they are too large	আগে একটি পিন করা ছবি বন্ধ করুন; সব মিলিয়ে বেশি বড়
+Not pinned: {}	পিন হয়নি: {}
+Not pinned	পিন হয়নি
+no window available	কোনো উইন্ডো পাওয়া যায়নি
+the picture is incomplete	ছবিটি অসম্পূর্ণ
+Not copied	কপি হয়নি
+Copy	কপি
+Edit a copy	কপি এডিট করুন
+New screenshot	নতুন স্ক্রিনশট
+Edit a copy — Shotlet	কপি এডিট করুন — Shotlet
+New screenshot — Shotlet	নতুন স্ক্রিনশট — Shotlet
+Image transformation canceled	ছবির রূপান্তর বাতিল হয়েছে
+Select an existing mark to duplicate.	ডুপ্লিকেট করতে একটি চিহ্ন বাছুন।
+The document already has 100 marks. Remove a mark before duplicating.	ডকুমেন্টে ইতিমধ্যে 100টি চিহ্ন আছে। ডুপ্লিকেট করার আগে একটি সরান।
+Pen point limit reached. Remove a stroke before duplicating.	কলমের বিন্দুর সীমা শেষ। ডুপ্লিকেট করার আগে একটি দাগ সরান।
+Text export limit reached. Remove a label before duplicating.	টেক্সটের সীমা শেষ। ডুপ্লিকেট করার আগে একটি লেবেল সরান।
+The selected mark is outside the image.	নির্বাচিত চিহ্নটি ছবির বাইরে।
+Select (V)	নির্বাচন (V)
+Crop (C)	ক্রপ (C)
+Rectangle (R)	আয়তক্ষেত্র (R)
+Ellipse (E)	উপবৃত্ত (E)
+Line (L)	রেখা (L)
+Arrow (A)	তীর (A)
+Pen (D)	কলম (D)
+Text (T)	টেক্সট (T)
+Number (N)	নম্বর (N)
+Highlight (H)	হাইলাইট (H)
+Spotlight (S)	স্পটলাইট (S)
+Cut out a strip (O)	একটি ফালি কেটে বাদ দিন (O)
+Drag along what to leave out; the rest moves together when you finish	যা বাদ যাবে তার ওপর টানুন; শেষ করলে বাকিটা জুড়ে যাবে
+The strips cover the whole image. Remove one.	ফালিগুলো পুরো ছবি ঢেকে ফেলেছে। একটি সরান।
+Speech balloon (U)	কথার বুদ্বুদ (U)
+Magnify (M)	বড় করুন (M)
+Insert image (I)	ছবি বসান (I)
+Drag from what you explain to where the text goes	যা বোঝাচ্ছেন সেখান থেকে টেক্সটের জায়গা পর্যন্ত টানুন
+Drag over the detail to enlarge	বড় করতে অংশটির ওপর টানুন
+Choose an image to insert	বসানোর জন্য ছবি বাছুন
+Enlarge 2 times	2 গুণ বড় করুন
+Enlarge 3 times	3 গুণ বড় করুন
+Enlarge 4 times	4 গুণ বড় করুন
+Preparing image…	ছবি প্রস্তুত হচ্ছে…
+Copy an image first, then paste it here.	আগে একটি ছবি কপি করুন, তারপর এখানে পেস্ট করুন।
+Insert a PNG, JPEG or WebP image	PNG, JPEG বা WebP ছবি বসান
+Image memory limit reached. Remove all changes to insert more.	ছবির মেমোরির সীমা শেষ। আরও বসাতে সব পরিবর্তন সরান।
+Redact (X)	কালো করুন (X)
+Pixelate (P)	পিক্সেলেট (P)
+Blur (B)	ঝাপসা (B)
+The document already has 100 marks	ডকুমেন্টে ইতিমধ্যে 100টি চিহ্ন আছে
+Wait for the current preview preparation, then click again.	প্রিভিউ প্রস্তুত হওয়া পর্যন্ত অপেক্ষা করুন, তারপর আবার ক্লিক করুন।
+Number limit reached. Choose Restart at 1.	নম্বরের সীমা শেষ। “1 থেকে আবার শুরু” বাছুন।
+Native text renderer is unavailable	সিস্টেমের টেক্সট রেন্ডারার পাওয়া যাচ্ছে না
+Text memory limit reached. Use shorter labels or Reset to clear this document.	টেক্সটের মেমোরির সীমা শেষ। ছোট লেবেল দিন বা ডকুমেন্টটি রিসেট করুন।
+Selected label changed. Cancel and select it again.	নির্বাচিত লেবেল বদলে গেছে। বাতিল করে আবার বাছুন।
+Text does not fit this image. Choose a smaller size or shorter text.	টেক্সট এই ছবিতে ধরে না। ছোট আকার বা ছোট টেক্সট নিন।
+The document cannot accept another number	ডকুমেন্টে আর নম্বর যোগ করা যাবে না
+The document mark or text export limit is reached. Remove a mark or use shorter text.	চিহ্ন বা টেক্সটের সীমা শেষ। একটি চিহ্ন সরান বা ছোট টেক্সট দিন।
+Continue on the other display · Esc cancels	অন্য স্ক্রিনে চালিয়ে যান · Esc বাতিল করে
+Transforming image…	ছবি রূপান্তর হচ্ছে…
+The position of this display is unknown	এই স্ক্রিনের অবস্থান অজানা
+Not captured	তোলা হয়নি
+Scrolling… Move the mouse to stop, Esc cancels	স্ক্রল হচ্ছে… থামাতে মাউস নাড়ান, Esc বাতিল করে
+Scrolled to the end	শেষ পর্যন্ত স্ক্রল হয়েছে
+Stopped	থামানো হয়েছে
+Largest size reached	সবচেয়ে বড় আকারে পৌঁছেছে
+Ended early, the content changed	আগেই শেষ হয়েছে, বিষয়বস্তু বদলে গেছে
+Scrolling capture	স্ক্রলিং স্ক্রিনশট
+No folder is chosen	কোনো ফোল্ডার বাছা হয়নি
+Not recorded	রেকর্ড হয়নি
+Recording…	রেকর্ড হচ্ছে…
+History storage is unavailable	ইতিহাসের স্টোরেজ পাওয়া যাচ্ছে না
+Video saved	ভিডিও সেভ হয়েছে
+GIF saved	GIF সেভ হয়েছে
+Not added to the library: {}	লাইব্রেরিতে যোগ হয়নি: {}
+Recording discarded	রেকর্ডিং ফেলে দেওয়া হয়েছে
+Finishing…	শেষ করা হচ্ছে…
+Finishing… {} %	শেষ করা হচ্ছে… {} %
+Paused	থেমে আছে
+Paused {} / {}	থেমে আছে {} / {}
+Starts in {}	{} পরে শুরু
+Starting…	শুরু হচ্ছে…
+Resume	আবার চালু করুন
+Pause	বিরতি
+Discard	ফেলে দিন
+Stop	থামান
+Text	টেক্সট
+QR code content	QR কোডের বিষয়বস্তু
+Color	রং
+Size	আকার
+Pinned image	পিন করা ছবি
+Selection	নির্বাচন
+Recording	রেকর্ডিং
+Drag over the text to copy · Esc cancels	কপি করতে টেক্সটের ওপর টানুন · Esc বাতিল করে
+Drag around the QR code · Esc cancels	QR কোডের চারপাশে টানুন · Esc বাতিল করে
+Drag to measure in pixels · Esc cancels	পিক্সেলে মাপতে টানুন · Esc বাতিল করে
+Drag an area or click a window to pin it · Esc cancels	পিন করতে এলাকা টানুন বা উইন্ডোতে ক্লিক করুন · Esc বাতিল করে
+Drag over the part that scrolls. Move the mouse later to stop · Esc cancels	যে অংশ স্ক্রল হয় তার ওপর টানুন। পরে থামাতে মাউস নাড়ান · Esc বাতিল করে
+Drag an area or click a window to record a video · Esc cancels	ভিডিও রেকর্ড করতে এলাকা টানুন বা উইন্ডোতে ক্লিক করুন · Esc বাতিল করে
+Drag an area or click a window to record a GIF · Esc cancels	GIF রেকর্ড করতে এলাকা টানুন বা উইন্ডোতে ক্লিক করুন · Esc বাতিল করে
+Click to copy a color · Esc cancels	রং কপি করতে ক্লিক করুন · Esc বাতিল করে
+{} · Click to copy · F changes the format · Esc cancels	{} · কপি করতে ক্লিক করুন · F ফরম্যাট বদলায় · Esc বাতিল করে
+Esc cancels	Esc বাতিল করে
+This tool is not available here.	এই টুলটি এখানে পাওয়া যায় না।
+No pixel at this position.	এই জায়গায় কোনো পিক্সেল নেই।
+{}: reading…	{}: পড়া হচ্ছে…
+{}: nothing found. Clipboard unchanged.	{}: কিছু পাওয়া যায়নি। ক্লিপবোর্ড বদলায়নি।
+{} copied	{} কপি হয়েছে
+{} copied to clipboard	{} ক্লিপবোর্ডে কপি হয়েছে
+{} not copied	{} কপি হয়নি
+Screenshot format not read: {}	স্ক্রিনশটের ফরম্যাট পড়া যায়নি: {}
+New screenshots are saved as {}	নতুন স্ক্রিনশট {} হিসেবে সেভ হয়
+Screenshot format unchanged: {}	স্ক্রিনশটের ফরম্যাট বদলায়নি: {}
+Start with the system unchanged: {}	সিস্টেমের সঙ্গে চালু হওয়া বদলায়নি: {}
+Global shortcuts unavailable: {}	গ্লোবাল শর্টকাট পাওয়া যাচ্ছে না: {}
+Tray unavailable: {}; Close quits	ট্রে পাওয়া যাচ্ছে না: {}; উইন্ডো বন্ধ করলে অ্যাপ বন্ধ হবে
+Tray unavailable; Close quits	ট্রে পাওয়া যাচ্ছে না; উইন্ডো বন্ধ করলে অ্যাপ বন্ধ হবে
+Tray unavailable: {}	ট্রে পাওয়া যাচ্ছে না: {}
+Tray icon active	ট্রে আইকন সক্রিয়
+Tray ready	ট্রে প্রস্তুত
+Saved shortcuts could not be applied: {}	সেভ করা শর্টকাট প্রয়োগ করা যায়নি: {}
+Saved shortcuts could not be applied: {}. Active: {}	সেভ করা শর্টকাট প্রয়োগ করা যায়নি: {}। সক্রিয়: {}
+Finish or cancel editing before closing this window	এই উইন্ডো বন্ধ করার আগে এডিট শেষ বা বাতিল করুন
+Quitting: waiting for active work to finish…	বন্ধ হচ্ছে: চলমান কাজ শেষ হওয়ার অপেক্ষা…
+Quitting: waiting for active work…	বন্ধ হচ্ছে: চলমান কাজের অপেক্ষা…
+Shortcuts unchanged: {}	শর্টকাট বদলায়নি: {}
+Reserving shortcuts…	শর্টকাট সংরক্ষিত হচ্ছে…
+Shortcut preferences saved; portal assignments are listed below	শর্টকাটের পছন্দ সেভ হয়েছে; পোর্টালের বরাদ্দ নিচে দেওয়া আছে
+Shortcuts saved and active	শর্টকাট সেভ হয়েছে ও সক্রিয়
+Shortcuts unchanged; settings were not saved: {}	শর্টকাট বদলায়নি; সেটিংস সেভ হয়নি: {}
+Shortcut cleanup failed: {}. Settings saved: {}. Active status is listed below; restart to retry cleanup.	পুরোনো শর্টকাট সরানো যায়নি: {}। সেটিংস সেভ হয়েছে: {}। সক্রিয় অবস্থা নিচে দেওয়া আছে; আবার চেষ্টা করতে রিস্টার্ট করুন।
+Shortcut cleanup failed: {}. Settings saved: {}. Active bindings are listed below; restart to retry cleanup.	পুরোনো শর্টকাট সরানো যায়নি: {}। সেটিংস সেভ হয়েছে: {}। সক্রিয় শর্টকাট নিচে দেওয়া আছে; আবার চেষ্টা করতে রিস্টার্ট করুন।
+Rolling back shortcuts…	শর্টকাট আগের অবস্থায় ফেরানো হচ্ছে…
+Saving shortcuts…	শর্টকাট সেভ হচ্ছে…
+Test image	পরীক্ষার ছবি
+Clipboard	ক্লিপবোর্ড
+File	ফাইল
+file	ফাইল
+file path	ফাইলের পাথ
+Copy one file at a time	একবারে একটি ফাইল কপি করুন
+The clipboard has no file, picture or text	ক্লিপবোর্ডে কোনো ফাইল, ছবি বা টেক্সট নেই
+Folders are not watched: {}	ফোল্ডারে নজর রাখা হচ্ছে না: {}
+{} is not watched: {}	{}-এ নজর রাখা হচ্ছে না: {}
+Many new files at once	একসঙ্গে অনেক নতুন ফাইল
+Some from a watched folder were left out	নজরে রাখা ফোল্ডারের কিছু ফাইল বাদ পড়েছে
+Too many new files	নতুন ফাইল খুব বেশি
+Some were not uploaded	কিছু আপলোড হয়নি
+Added {} from a watched folder	নজরে রাখা ফোল্ডার থেকে {}টি যোগ হয়েছে
+Added {} from a watched folder · Skipped {}: {}	নজরে রাখা ফোল্ডার থেকে {}টি যোগ হয়েছে · {}টি বাদ: {}
+New files were not added: {}	নতুন ফাইল যোগ হয়নি: {}
+Choose a folder to watch	নজর রাখার জন্য ফোল্ডার বাছুন
+Your own screenshots are in the library already. Choose another folder.	আপনার নিজের স্ক্রিনশট আগে থেকেই লাইব্রেরিতে আছে। অন্য ফোল্ডার বাছুন।
+This folder name cannot be stored	এই ফোল্ডারের নাম সেভ করা যায় না
+Default	ডিফল্ট
+Copy only	শুধু কপি
+Save only	শুধু সেভ
+Save and copy	সেভ ও কপি
+Save and copy (default)	সেভ ও কপি (ডিফল্ট)
+Annotate first	আগে টীকা দিন
+Enter X, Y, width and height as whole physical pixel values.	X, Y, প্রস্থ ও উচ্চতা পূর্ণ ফিজিক্যাল পিক্সেলে লিখুন।
+A pixel value is too large.	পিক্সেলের মান বেশি বড়।
+The display or region exceeds the 256 MiB image limit.	স্ক্রিন বা এলাকা ছবির 256 MiB সীমা ছাড়িয়েছে।
+Display geometry is unavailable. Refresh displays.	স্ক্রিনের জ্যামিতি পাওয়া যাচ্ছে না। স্ক্রিনের তালিকা রিফ্রেশ করুন।
+The region must have a positive size and fit inside this display. Refresh displays if their geometry changed.	এলাকার আকার শূন্যের বেশি হতে হবে এবং এই স্ক্রিনে ধরতে হবে। জ্যামিতি বদলে থাকলে স্ক্রিনের তালিকা রিফ্রেশ করুন।
+username	ইউজারনেম
+token or password	টোকেন বা পাসওয়ার্ড
+Host	হোস্ট
+Default names	ডিফল্ট নাম
+Preset name	প্রিসেটের নাম
+Images	ছবি
+Exporting images…	ছবি এক্সপোর্ট হচ্ছে…
+Cancel export	এক্সপোর্ট বাতিল করুন
+Saving the recording… {} %	রেকর্ডিং সেভ হচ্ছে… {} %
+Search commands	কমান্ড খুঁজুন
+Find any command by name	নাম দিয়ে যেকোনো কমান্ড খুঁজুন
+Report a bug	সমস্যা জানান
+Report a bug on GitHub	GitHub-এ সমস্যা জানান
+Loading save folder…	সেভের ফোল্ডার লোড হচ্ছে…
+Exact region	সুনির্দিষ্ট এলাকা
+Upload history	আপলোডের ইতিহাস
+Settings	সেটিংস
+Red	লাল
+Orange	কমলা
+Yellow	হলুদ
+Green	সবুজ
+Blue	নীল
+White	সাদা
+Black	কালো
+Width {} px	পুরুত্ব {} px
+Opacity {}%	অস্বচ্ছতা {}%
+Text size {} px	টেক্সটের আকার {} px
+Drawing limit reached. Remove marks to continue.	আঁকার সীমা শেষ। চালিয়ে যেতে কিছু চিহ্ন সরান।
+Preparing text…	টেক্সট প্রস্তুত হচ্ছে…
+Pixelate	পিক্সেলেট
+Blur	ঝাপসা
+pixelate	পিক্সেলেট
+blur	ঝাপসা
+Preparing {}…	{} প্রস্তুত হচ্ছে…
+{} failed. Choose {} again to retry.	{} ব্যর্থ। আবার চেষ্টা করতে {} আবার বাছুন।
+100 marks reached. Remove one to add another.	100টি চিহ্ন হয়ে গেছে। আরেকটি যোগ করতে একটি সরান।
+Drag to move, arrow keys nudge	সরাতে টানুন, তীর কী অল্প করে সরায়
+Click a mark to change it	চিহ্ন বদলাতে তাতে ক্লিক করুন
+Drag or click a window to save · Ctrl keeps it open	সেভ করতে টানুন বা উইন্ডোতে ক্লিক করুন · Ctrl খোলা রাখে
+Drag or click a window to copy and save · Ctrl keeps it open	কপি ও সেভ করতে টানুন বা উইন্ডোতে ক্লিক করুন · Ctrl খোলা রাখে
+Drag or click a window to copy · Ctrl keeps it open	কপি করতে টানুন বা উইন্ডোতে ক্লিক করুন · Ctrl খোলা রাখে
+Drag an area or click a window	এলাকা টানুন বা উইন্ডোতে ক্লিক করুন
+Drag the edges to adjust	ঠিক করতে কিনারা টানুন
+Drag the area to keep · Shift for a square	যে এলাকা রাখবেন তা টানুন · Shift দিলে বর্গ
+Drag a rectangle · Shift for a square	আয়তক্ষেত্র টানুন · Shift দিলে বর্গ
+Drag an ellipse · Shift for a circle	উপবৃত্ত টানুন · Shift দিলে বৃত্ত
+Drag from start to end · Shift snaps to 45°	শুরু থেকে শেষ পর্যন্ত টানুন · Shift 45° ধাপে রাখে
+Draw freehand	মুক্তহস্তে আঁকুন
+Click where the text should go	যেখানে টেক্সট বসবে সেখানে ক্লিক করুন
+Click to place the next step	পরের ধাপ বসাতে ক্লিক করুন
+Drag over what matters	গুরুত্বপূর্ণ অংশের ওপর টানুন
+Drag an area to keep bright	যে এলাকা উজ্জ্বল থাকবে তা টানুন
+Drag to cover with solid black	পুরো কালো দিয়ে ঢাকতে টানুন
+Drag to pixelate · use Redact for secrets	পিক্সেলেট করতে টানুন · গোপন তথ্যের জন্য “কালো করুন” ব্যবহার করুন
+Drag to blur · use Redact for secrets	ঝাপসা করতে টানুন · গোপন তথ্যের জন্য “কালো করুন” ব্যবহার করুন
+Select area (C)	এলাকা বাছুন (C)
+Undo (Ctrl+Z)	আগের অবস্থা (Ctrl+Z)
+Redo (Ctrl+Y)	আবার করুন (Ctrl+Y)
+Remove all changes	সব পরিবর্তন সরান
+Move toolbar	টুলবার সরান
+Cancel (Esc)	বাতিল (Esc)
+Outline	রূপরেখা
+Outline only	শুধু রূপরেখা
+Filled	ভরাট
+Filled shape	ভরাট আকৃতি
+Bold	মোটা
+Italic	বাঁকা
+Limit reached	সীমা শেষ
+Next: {}	পরেরটি: {}
+Restart at 1	1 থেকে আবার শুরু
+Edit text	টেক্সট এডিট করুন
+Duplicate (Ctrl+D)	ডুপ্লিকেট (Ctrl+D)
+Bring forward	সামনে আনুন
+Send backward	পেছনে পাঠান
+Delete (Del)	মুছুন (Del)
+Select again	আবার বাছুন
+Full image	পুরো ছবি
+{} (before cropping or marking)	{} (ক্রপ বা চিহ্ন দেওয়ার আগে)
+Rotate	ঘোরান
+Flip horizontally	অনুভূমিকভাবে উল্টান
+Flip vertically	উল্লম্বভাবে উল্টান
+Zoom out	জুম আউট
+Show actual size	আসল আকার দেখান
+Actual size	আসল আকার
+Zoom in	জুম ইন
+Fit to window	উইন্ডোতে মানিয়ে নিন
+Enter	Enter
+Copy without saving (Ctrl+C)	সেভ না করে কপি করুন (Ctrl+C)
+Save without copying (Ctrl+S)	কপি না করে সেভ করুন (Ctrl+S)
+Save	সেভ
+Upload (set up a destination first)	আপলোড (আগে গন্তব্য সেট করুন)
+Apply	প্রয়োগ করুন
+Region	এলাকা
+Window…	উইন্ডো…
+Display…	স্ক্রিন…
+Primary display	প্রধান স্ক্রিন
+All displays	সব স্ক্রিন
+Last region again	শেষ এলাকা আবার
+Exact region and presets…	সুনির্দিষ্ট এলাকা ও প্রিসেট…
+Several areas…	কয়েকটি এলাকা…
+Region in {} s	{} সে. পরে এলাকা
+Active window in {} s	{} সে. পরে সক্রিয় উইন্ডো
+Active display in {} s	{} সে. পরে সক্রিয় স্ক্রিন
+Cancel countdown	কাউন্টডাউন বাতিল করুন
+Copy text from screen	স্ক্রিনের টেক্সট কপি
+Read QR code from screen	স্ক্রিন থেকে QR কোড পড়ুন
+Pick a color	রং তুলুন
+Measure in pixels	পিক্সেলে মাপুন
+Pin a region to the screen	এলাকা স্ক্রিনে পিন করুন
+Record video	ভিডিও রেকর্ড করুন
+Record GIF	GIF রেকর্ড করুন
+Open image in editor…	এডিটরে ছবি খুলুন…
+Edit image from clipboard	ক্লিপবোর্ডের ছবি এডিট করুন
+Add images to library…	লাইব্রেরিতে ছবি যোগ করুন…
+Upload latest screenshot	সর্বশেষ স্ক্রিনশট আপলোড করুন
+Upload file…	ফাইল আপলোড করুন…
+Upload clipboard	ক্লিপবোর্ড আপলোড করুন
+Add destination…	গন্তব্য যোগ করুন…
+Import ShareX uploader…	ShareX আপলোডার ইমপোর্ট করুন…
+Open screenshots folder	স্ক্রিনশটের ফোল্ডার খুলুন
+Check for updates	আপডেট দেখুন
+Quit Shotlet	Shotlet বন্ধ করুন
+Capture	স্ক্রিনশট নিন
+Tools	টুল
+App	অ্যাপ
+Primary · 	প্রধান · 
+Displays	স্ক্রিন
+Windows	উইন্ডো
+No matching command	মিলে যায় এমন কমান্ড নেই
+Looking for windows and displays…	উইন্ডো ও স্ক্রিন খোঁজা হচ্ছে…
+No window to show	দেখানোর মতো উইন্ডো নেই
+No display to show	দেখানোর মতো স্ক্রিন নেই
+Search commands…	কমান্ড খুঁজুন…
+Which window?	কোন উইন্ডো?
+Which display?	কোন স্ক্রিন?
+No preview: {}	প্রিভিউ নেই: {}
+Choose a longer part	আরও লম্বা অংশ বাছুন
+A GIF can be at most {} seconds long	GIF সর্বোচ্চ {} সেকেন্ডের হতে পারে
+{} – {} · {} long	{} – {} · দৈর্ঘ্য {}
+Reading…	পড়া হচ্ছে…
+Start and end of the part to keep	যে অংশ থাকবে তার শুরু ও শেষ
+Video (MP4)	ভিডিও (MP4)
+Saved as a new file; the original stays unchanged	নতুন ফাইল হিসেবে সেভ হয়; আসলটি বদলায় না
+This recording is not read yet. Try again in a moment.	এই রেকর্ডিং এখনো পড়া হয়নি। একটু পরে আবার চেষ্টা করুন।
+Trim or convert	ছাঁটুন বা রূপান্তর করুন
+Not saved: {}	সেভ হয়নি: {}
+Saved {} · {}	{} সেভ হয়েছে · {}
+Canceled	বাতিল হয়েছে
+Nothing was saved	কিছু সেভ হয়নি
+Open in default app	ডিফল্ট অ্যাপে খুলুন
+Trim or convert…	ছাঁটুন বা রূপান্তর করুন…
+Upload file	ফাইল আপলোড করুন
+Copy SHA-256	SHA-256 কপি করুন
+Show in folder	ফোল্ডারে দেখান
+Copy file	ফাইল কপি করুন
+Copy file path	ফাইলের পাথ কপি করুন
+Remove from library	লাইব্রেরি থেকে সরান
+Copy image	ছবি কপি করুন
+Background and effects…	পটভূমি ও ইফেক্ট…
+Upload image	ছবি আপলোড করুন
+Pin to the screen	স্ক্রিনে পিন করুন
+Copy text from image	ছবি থেকে টেক্সট কপি করুন
+Read QR code	QR কোড পড়ুন
+Export a copy…	কপি এক্সপোর্ট করুন…
+Relink image…	ছবি আবার যুক্ত করুন…
+Tags saved	ট্যাগ সেভ হয়েছে
+Tags not saved: {}	ট্যাগ সেভ হয়নি: {}
+Tags	ট্যাগ
+Everything	সবকিছু
+Captures	স্ক্রিনশট
+Added images	যোগ করা ছবি
+Recordings	রেকর্ডিং
+Search library	লাইব্রেরিতে খুঁজুন
+Show	দেখান
+Add	যোগ করুন
+No matching images	মিলে যায় এমন ছবি নেই
+No screenshots yet	এখনো কোনো স্ক্রিনশট নেই
+Try another word or show all images.	অন্য শব্দ দিয়ে দেখুন বা সব ছবি দেখান।
+Latest screenshot	সর্বশেষ স্ক্রিনশট
+Not saved	সেভ হয়নি
+not saved	সেভ হয়নি
+No preview · click to retry	প্রিভিউ নেই · আবার চেষ্টা করতে ক্লিক করুন
+Select {}	{} বাছুন
+More actions	আরও বিকল্প
+Upload failed	আপলোড ব্যর্থ
+Select all	সব বাছুন
+Newest	সবচেয়ে নতুন
+Older	পুরোনো
+{} selected	{}টি নির্বাচিত
+Export…	এক্সপোর্ট…
+Clear	নির্বাচন সরান
+Set up upload	গন্তব্য দিন
+Open	খুলুন
+Background and effects	পটভূমি ও ইফেক্ট
+Save as…	এই নামে সেভ…
+Size for Save as	“এই নামে সেভ”-এর আকার
+Original size	আসল আকার
+Set width	প্রস্থ দিন
+Set height	উচ্চতা দিন
+Exact size	সুনির্দিষ্ট আকার
+Export height in pixels	এক্সপোর্টের উচ্চতা (পিক্সেল)
+Export width in pixels	এক্সপোর্টের প্রস্থ (পিক্সেল)
+May change the proportions, never enlarges	অনুপাত বদলাতে পারে, কখনো বড় করে না
+Keeps proportions, never enlarges	অনুপাত রাখে, কখনো বড় করে না
+Waiting for the server…	সার্ভারের অপেক্ষা…
+Uploading {} %	আপলোড হচ্ছে {} %
+More actions for this image	এই ছবির আরও বিকল্প
+Text, QR code, file, export, remove…	টেক্সট, QR কোড, ফাইল, এক্সপোর্ট, সরানো…
+Just now	এইমাত্র
+{} min ago	{} মিনিট আগে
+{} h ago	{} ঘণ্টা আগে
+1 day ago	1 দিন আগে
+{} days ago	{} দিন আগে
+1 week ago	1 সপ্তাহ আগে
+{} weeks ago	{} সপ্তাহ আগে
+1 month ago	1 মাস আগে
+{} months ago	{} মাস আগে
+1 year ago	1 বছর আগে
+{} years ago	{} বছর আগে
+Copy and save	কপি ও সেভ
+Upload to	আপলোড গন্তব্য
+Freeze the screen, pick an area or window, then annotate, copy or save	স্ক্রিন স্থির করুন, এলাকা বা উইন্ডো বাছুন, তারপর টীকা দিন, কপি বা সেভ করুন
+Show the screenshots folder	স্ক্রিনশটের ফোল্ডার দেখান
+After capture	স্ক্রিনশটের পরে
+Copy to clipboard	ক্লিপবোর্ডে কপি করুন
+Save to folder	ফোল্ডারে সেভ করুন
+Open the editor first	আগে এডিটর খুলুন
+Not set up	সেট করা নেই
+With delay	দেরি করে
+Wait for	অপেক্ষা
+{} seconds	{} সেকেন্ড
+Record	রেকর্ড
+General	সাধারণ
+Files	ফাইল
+Shortcuts	শর্টকাট
+Upload destinations	আপলোডের গন্তব্য
+Dark	গাঢ়
+Oldschool	পুরোনো ধাঁচ
+Classic (default)	ক্লাসিক (ডিফল্ট)
+Language	ভাষা
+Error details from the system may stay in English.	সিস্টেমের ত্রুটির বিবরণ ইংরেজিতে থাকতে পারে।
+Waits in the tray so the shortcuts work right away.	ট্রেতে অপেক্ষা করে, যাতে শর্টকাট সঙ্গে সঙ্গে কাজ করে।
+Switched off in Windows. Allow it there under Settings → Apps → Startup.	Windows-এ বন্ধ করা আছে। সেটিংস → অ্যাপ → স্টার্টআপ থেকে অনুমতি দিন।
+Installed: {}. The Microsoft Store updates this copy.	ইনস্টল করা: {}। এই কপি Microsoft Store আপডেট করে।
+Another entry with the same name exists. It was left untouched.	একই নামে আরেকটি এন্ট্রি আছে। সেটি বদলানো হয়নি।
+Checking…	দেখা হচ্ছে…
+Not available in this build.	এই বিল্ডে পাওয়া যায় না।
+Start with the system	সিস্টেমের সঙ্গে চালু করুন
+Settings file	সেটিংস ফাইল
+Without images, history, upload destinations or secrets.	ছবি, ইতিহাস, আপলোডের গন্তব্য বা গোপন তথ্য ছাড়া।
+Import…	ইমপোর্ট…
+Shortcuts stop working until the next start.	পরের বার চালু না করা পর্যন্ত শর্টকাট কাজ করবে না।
+Quit	বন্ধ করুন
+Delay	দেরি
+1–60 seconds for delayed captures, currently {}	দেরি করে স্ক্রিনশটের জন্য 1–60 সেকেন্ড, এখন {}
+Capture delay in seconds, 1 to 60	স্ক্রিনশটের দেরি সেকেন্ডে, 1 থেকে 60
+Save folder	সেভের ফোল্ডার
+Change…	বদলান…
+File names	ফাইলের নাম
+One folder per month	প্রতি মাসে একটি ফোল্ডার
+Normal names	সাধারণ নাম
+For screenshots, videos and GIFs. A taken name gets a number: (2).	স্ক্রিনশট, ভিডিও ও GIF-এর জন্য। নাম আগে থেকে থাকলে নম্বর যোগ হয়: (2)।
+Names with a program	প্রোগ্রামসহ নাম
+Used instead when the program in the picture is known.	ছবির প্রোগ্রাম জানা থাকলে এটি ব্যবহার হয়।
+Same as above	ওপরের মতোই
+Subfolder	সাবফোল্ডার
+No subfolder	সাবফোল্ডার নেই
+Sorts new files, for example {year}/{month}.	নতুন ফাইল সাজায়, যেমন {year}/{month}।
+Insert	বসান
+Example	উদাহরণ
+Counter	কাউন্টার
+The next file with {counter} gets number {}.	{counter} থাকা পরের ফাইলটি {} নম্বর পাবে।
+Start again at 1	আবার 1 থেকে শুরু
+The counter starts at 1 again.	কাউন্টার আবার 1 থেকে শুরু হবে।
+Counter unchanged: {}	কাউন্টার বদলায়নি: {}
+Date	তারিখ
+Time	সময়
+Year	বছর
+Month	মাস
+Day	দিন
+Hour	ঘণ্টা
+Minute	মিনিট
+Second	সেকেন্ড
+Millisecond	মিলিসেকেন্ড
+Program	প্রোগ্রাম
+Window title	উইন্ডোর শিরোনাম
+Width in pixels	প্রস্থ (পিক্সেল)
+Height in pixels	উচ্চতা (পিক্সেল)
+Random characters	এলোমেলো অক্ষর
+Random ID (cuid2)	এলোমেলো ID (cuid2)
+Name on the server	সার্ভারে নাম
+“Like the file” may reveal a window title. Cloud storage, S3 and FTP always get a random name.	“ফাইলের মতো” বাছলে উইন্ডোর শিরোনাম প্রকাশ পেতে পারে। ক্লাউড, S3 ও FTP সবসময় এলোমেলো নাম পায়।
+Always the same	সবসময় একই
+Like the file	ফাইলের মতো
+Random	এলোমেলো
+File names unchanged: {}	ফাইলের নাম বদলায়নি: {}
+These file names are already in use.	এই ফাইলের নামগুলো ইতিমধ্যে ব্যবহার হচ্ছে।
+Saving the file names…	ফাইলের নাম সেভ হচ্ছে…
+File names saved.	ফাইলের নাম সেভ হয়েছে।
+Write a length as a number, for example {counter:4}	দৈর্ঘ্য সংখ্যায় লিখুন, যেমন {counter:4}
+{} can be {} to {} characters long	{} হতে পারে {} থেকে {} অক্ষরের
+Unknown placeholder {}	অজানা প্লেসহোল্ডার {}
+{} has no length	{}-এর কোনো দৈর্ঘ্য নেই
+These characters cannot be used in a name: < > : " / \ | ? *	নামে এই অক্ষরগুলো ব্যবহার করা যায় না: < > : " / \ | ? *
+Placeholders are written as {date}	প্লেসহোল্ডার লেখা হয় এভাবে: {date}
+A name pattern can have at most {} characters	নামের ছকে সর্বোচ্চ {}টি অক্ষর থাকতে পারে
+Leave out the file extension; it follows the chosen format	ফাইলের এক্সটেনশন লিখবেন না; তা বাছা ফরম্যাট অনুযায়ী হয়
+Use at most {} folders inside each other	একটির ভেতরে আরেকটি করে সর্বোচ্চ {}টি ফোল্ডার ব্যবহার করুন
+Write folders like {year}/{month}, without a / at the start or end	ফোল্ডার লিখুন {year}/{month}-এর মতো, শুরুতে বা শেষে / ছাড়া
+Counter and random characters only work in file names	কাউন্টার ও এলোমেলো অক্ষর শুধু ফাইলের নামে কাজ করে
+“Save as” format	“এই নামে সেভ”-এর ফরম্যাট
+Suggested format. Typing another extension overrides it.	প্রস্তাবিত ফরম্যাট। অন্য এক্সটেনশন লিখলে সেটিই ব্যবহার হবে।
+JPEG quality	JPEG-এর মান
+1–100, currently {}	1–100, এখন {}
+JPEG quality (1–100)	JPEG-এর মান (1–100)
+Upload right away	সঙ্গে সঙ্গে আপলোড
+Sends every new capture to your destination. Set up a destination first.	প্রতিটি নতুন স্ক্রিনশট আপনার গন্তব্যে পাঠায়। আগে গন্তব্য সেট করুন।
+Sends every new capture to your destination without asking.	প্রতিটি নতুন স্ক্রিনশট না জিজ্ঞেস করেই আপনার গন্তব্যে পাঠায়।
+Copy the link	লিংক কপি করুন
+A finished upload puts its link in the clipboard.	আপলোড শেষ হলে লিংক ক্লিপবোর্ডে রাখা হয়।
+Show a message on the desktop	ডেস্কটপে বার্তা দেখান
+After a capture or upload, unless this window is in front.	স্ক্রিনশট বা আপলোডের পরে, যদি এই উইন্ডো সামনে না থাকে।
+Preview	প্রিভিউ
+The picture in the message. Click it to edit.	বার্তার ছবি। এডিট করতে এতে ক্লিক করুন।
+Show for	যতক্ষণ দেখাবে
+Waits while the mouse is on the message or an upload is running.	মাউস বার্তার ওপর থাকলে বা আপলোড চললে অপেক্ষা করে।
+Until closed	বন্ধ না করা পর্যন্ত
+Position	অবস্থান
+Corner of the primary display.	প্রধান স্ক্রিনের কোণ।
+Include the mouse pointer	মাউস পয়েন্টারসহ
+Computer sound	কম্পিউটারের শব্দ
+Records what you hear. Videos only, a GIF has no sound.	আপনি যা শোনেন তা রেকর্ড করে। শুধু ভিডিওতে, GIF-এ শব্দ থাকে না।
+Microphone	মাইক্রোফোন
+Records your default microphone. Videos only.	আপনার ডিফল্ট মাইক্রোফোন রেকর্ড করে। শুধু ভিডিওতে।
+Camera	ক্যামেরা
+Mouse pointer	মাউস পয়েন্টার
+Smooth recording	মসৃণ রেকর্ডিং
+Records 60 instead of 30 pictures per second, or 50 in a GIF. The file gets larger.	সেকেন্ডে 30-এর বদলে 60টি ছবি রেকর্ড করে, GIF-এ 50টি। ফাইল বড় হয়।
+Not captured · Earlier screenshots are still being saved	তোলা হয়নি · আগের স্ক্রিনশট এখনো সেভ হচ্ছে
+Not uploaded · Too many uploads are waiting	আপলোড হয়নি · অনেক বেশি আপলোড অপেক্ষায় আছে
+The video could not be finished	ভিডিও শেষ করা যায়নি
+Until stopped	না থামানো পর্যন্ত
+1 minute	1 মিনিট
+{} minutes	{} মিনিট
+Start and length	শুরু ও দৈর্ঘ্য
+A video ends after 60 minutes, a GIF after 60 seconds at the latest.	ভিডিও সর্বোচ্চ 60 মিনিটে, GIF সর্বোচ্চ 60 সেকেন্ডে শেষ হয়।
+Start	শুরু
+Start at once	সঙ্গে সঙ্গে শুরু
+Start after {} s	{} সে. পরে শুরু
+Length	দৈর্ঘ্য
+Folders	ফোল্ডার
+New PNG, JPEG and WebP files appear in the library.	নতুন PNG, JPEG ও WebP ফাইল লাইব্রেরিতে দেখা যায়।
+Add folder…	ফোল্ডার যোগ করুন…
+Not watched: {}	নজর রাখা হচ্ছে না: {}
+Remove	সরান
+Stop watching {}	{}-এ নজর রাখা বন্ধ করুন
+Upload new files	নতুন ফাইল আপলোড করুন
+Sends every new picture, GIF and MP4 of these folders to the chosen destination.	এসব ফোল্ডারের প্রতিটি নতুন ছবি, GIF ও MP4 বাছা গন্তব্যে পাঠায়।
+Frame every new screenshot	প্রতিটি নতুন স্ক্রিনশট সাজান
+Uses the background and effects below, also when you finish the tools.	নিচের পটভূমি ও ইফেক্ট ব্যবহার করে, টুলের কাজ শেষ করার সময়ও।
+Remember window and program	উইন্ডো ও প্রোগ্রাম মনে রাখুন
+Lets you search for them in the library. Stays on this computer.	লাইব্রেরিতে এগুলো দিয়ে খোঁজা যায়। এই কম্পিউটারেই থাকে।
+Screenshot format	স্ক্রিনশটের ফরম্যাট
+For screenshots saved automatically. JPEG uses the quality below.	নিজে থেকে সেভ হওয়া স্ক্রিনশটের জন্য। JPEG নিচের মান ব্যবহার করে।
+Automatic	স্বয়ংক্রিয়
+Text language	টেক্সটের ভাষা
+Uses the languages of your system.	আপনার সিস্টেমের ভাষা ব্যবহার করে।
+For copying text from the screen. Add languages in Windows Settings.	স্ক্রিন থেকে টেক্সট কপি করার জন্য। Windows সেটিংসে ভাষা যোগ করুন।
+Remove metadata	মেটাডেটা সরান
+Saved images are sent as PNG without metadata. The file on disk stays unchanged.	সেভ করা ছবি মেটাডেটা ছাড়া PNG হিসেবে পাঠানো হয়। ডিস্কের ফাইল বদলায় না।
+Saved images are sent as they are, including embedded metadata.	সেভ করা ছবি যেমন আছে তেমনই পাঠানো হয়, মেটাডেটাসহ।
+Proxy	প্রক্সি
+For HTTP uploads, S3 and updates. FTP and SFTP always connect directly.	HTTP আপলোড, S3 ও আপডেটের জন্য। FTP ও SFTP সবসময় সরাসরি যুক্ত হয়।
+Like the system	সিস্টেমের মতো
+None	নেই
+Own address	নিজের ঠিকানা
+Address of your proxy	আপনার প্রক্সির ঠিকানা
+Use address	ঠিকানা ব্যবহার করুন
+Enter the address of your proxy first	আগে আপনার প্রক্সির ঠিকানা লিখুন
+Click a shortcut and press the new keys. They work while the app is in the background.	একটি শর্টকাটে ক্লিক করে নতুন কী চাপুন। অ্যাপ পেছনে থাকলেও এগুলো কাজ করে।
+After {}	{}-এর পরে
+Restore defaults	ডিফল্ট ফিরিয়ে আনুন
+Hide diagnostics	ডায়াগনস্টিকস লুকান
+Show diagnostics	ডায়াগনস্টিকস দেখান
+{} overlay window(s)	{}টি ওভারলে উইন্ডো
+Open test overlay	পরীক্ষার ওভারলে খুলুন
+Close overlays	ওভারলে বন্ধ করুন
+Appearance	চেহারা
+Updates	আপডেট
+After a capture	স্ক্রিনশটের পরে
+Used for every screenshot, and by Enter in the tools. Hold Ctrl while releasing the mouse to annotate one.	প্রতিটি স্ক্রিনশটে এবং টুলে Enter চাপলে ব্যবহার হয়। একটিতে টীকা দিতে মাউস ছাড়ার সময় Ctrl চেপে রাখুন।
+Countdown	কাউন্টডাউন
+Desktop message	ডেস্কটপ বার্তা
+Picture	ছবি
+For one image: More actions in the library, Background and effects.	একটি ছবির জন্য: লাইব্রেরিতে “আরও বিকল্প”, তারপর “পটভূমি ও ইফেক্ট”।
+Screenshots	স্ক্রিনশট
+Watched folders	নজরে রাখা ফোল্ডার
+Videos and GIFs	ভিডিও ও GIF
+Uploads	আপলোড
+System	সিস্টেম
+Time to get ready after choosing the area.	এলাকা বাছার পরে প্রস্তুত হওয়ার সময়।
+Taking a screenshot	স্ক্রিনশট নেওয়া
+Sound	শব্দ
+Formats	ফরম্যাট
+Library	লাইব্রেরি
+Add a destination	গন্তব্য যোগ করুন
+Every upload	প্রতিটি আপলোড
+For a host that asks for a token, an API key or a password.	যে হোস্ট টোকেন, API কী বা পাসওয়ার্ড চায় তার জন্য।
+Diagnostics	ডায়াগনস্টিকস
+State of the tray icon and the capture windows, and a test of them.	ট্রে আইকন ও স্ক্রিনশট উইন্ডোর অবস্থা এবং সেগুলোর পরীক্ষা।
+metadata	মেটাডেটা
+language	ভাষা
+nightly builds	নাইটলি বিল্ড
+Shortcuts and results	শর্টকাট ও ফলাফল
+Current destination	বর্তমান গন্তব্য
+Saved destinations	সেভ করা গন্তব্য
+Login	লগইন
+Privacy	গোপনীয়তা
+Import and export	ইমপোর্ট ও এক্সপোর্ট
+Exported files never contain passwords or tokens.	এক্সপোর্ট করা ফাইলে কখনো পাসওয়ার্ড বা টোকেন থাকে না।
+this shortcut	এই শর্টকাট
+Use a letter, digit, F1–F24 or Print Screen	একটি অক্ষর, সংখ্যা, F1–F24 বা Print Screen ব্যবহার করুন
+Use a letter, digit, F1–F24 or PrintScreen	একটি অক্ষর, সংখ্যা, F1–F24 বা PrintScreen ব্যবহার করুন
+{} already belongs to {}	{} ইতিমধ্যে {}-এর জন্য ব্যবহৃত
+Press keys…	কী চাপুন…
+Off	বন্ধ
+Shortcut for {}: {}	{}-এর শর্টকাট: {}
+Turn off the shortcut for {}	{}-এর শর্টকাট বন্ধ করুন
+Turn this shortcut off	এই শর্টকাট বন্ধ করুন
+What this shortcut does	এই শর্টকাট যা করে
+Remove the extra shortcut for {}	{}-এর বাড়তি শর্টকাট সরান
+Add shortcut	শর্টকাট যোগ করুন
+Escape cancels, Backspace turns it off. If nothing happens, the system or another app already uses these keys.	Esc বাতিল করে, Backspace বন্ধ করে। কিছু না ঘটলে সিস্টেম বা অন্য কোনো অ্যাপ এই কীগুলো ব্যবহার করছে।
+Active window	সক্রিয় উইন্ডো
+Active display	সক্রিয় স্ক্রিন
+Two commands cannot use the same shortcut	দুটি কমান্ড একই শর্টকাট ব্যবহার করতে পারে না
+Shortcut is too long	শর্টকাট বেশি লম্বা
+Use Ctrl, Alt, Shift or Super before the key	কী-এর আগে Ctrl, Alt, Shift বা Super ব্যবহার করুন
+Repeated shortcut modifier	শর্টকাটের মডিফায়ার দুবার আছে
+Letters and digits need Ctrl, Alt or Super	অক্ষর ও সংখ্যার সঙ্গে Ctrl, Alt বা Super লাগে
+Read a QR code	QR কোড পড়ুন
+Measure	মাপুন
+Pin a region	এলাকা পিন করুন
+Several areas	কয়েকটি এলাকা
+Record video (again to stop)	ভিডিও রেকর্ড করুন (আবার চাপলে থামে)
+Record GIF (again to stop)	GIF রেকর্ড করুন (আবার চাপলে থামে)
+Open the app	অ্যাপ খুলুন
+Too many shortcuts	শর্টকাট খুব বেশি
+Small	ছোট
+Medium	মাঝারি
+Large	বড়
+Bottom right	নিচে ডানে
+Bottom left	নিচে বাঁয়ে
+Top right	ওপরে ডানে
+Top left	ওপরে বাঁয়ে
+Choose at most 8 folders to watch	নজর রাখতে সর্বোচ্চ 8টি ফোল্ডার বাছুন
+Pixels from the top-left corner of the display. Save up to 16 presets.	স্ক্রিনের ওপরের বাঁ কোণ থেকে পিক্সেল। সর্বোচ্চ 16টি প্রিসেট সেভ করুন।
+Width	প্রস্থ
+Height	উচ্চতা
+Region X	এলাকা X
+Region Y	এলাকা Y
+Region width	এলাকার প্রস্থ
+Region height	এলাকার উচ্চতা
+Region preset name	এলাকার প্রিসেটের নাম
+Capture exact region on {}	{}-এ সুনির্দিষ্ট এলাকা তুলুন
+Save preset	প্রিসেট সেভ করুন
+Save region preset for {}	{}-এর জন্য এলাকার প্রিসেট সেভ করুন
+{} · {} × {} at {}, {}	{} · {} × {}, অবস্থান {}, {}
+Use	ব্যবহার করুন
+Use region preset {}	এলাকার প্রিসেট {} ব্যবহার করুন
+Remove region preset {}	এলাকার প্রিসেট {} সরান
+Use a preset name of 1–64 bytes without control characters	কন্ট্রোল অক্ষর ছাড়া 1–64 বাইটের প্রিসেট নাম দিন
+At most 16 region presets can be saved	সর্বোচ্চ 16টি এলাকার প্রিসেট সেভ করা যায়
+Preset names must be unique	প্রিসেটের নাম আলাদা হতে হবে
+Public address of the files	ফাইলের পাবলিক ঠিকানা
+Endpoint	এন্ডপয়েন্ট
+Bucket	বাকেট
+Folder (optional)	ফোল্ডার (ঐচ্ছিক)
+Server region	সার্ভার অঞ্চল
+Access key ID	অ্যাক্সেস কী ID
+Secret access key	গোপন অ্যাক্সেস কী
+Server	সার্ভার
+Port	পোর্ট
+User name	ইউজারনেম
+Password	পাসওয়ার্ড
+Server key fingerprint	সার্ভার কী-এর ফিঙ্গারপ্রিন্ট
+Cloud address	ক্লাউডের ঠিকানা
+Access token	অ্যাক্সেস টোকেন
+Works with Amazon S3, Cloudflare R2, MinIO and others. Every file gets a random name.	Amazon S3, Cloudflare R2, MinIO ও অন্যগুলোর সঙ্গে কাজ করে। প্রতিটি ফাইল এলোমেলো নাম পায়।
+FTP sends your password and files unencrypted. Use FTPS if the server offers it.	FTP আপনার পাসওয়ার্ড ও ফাইল এনক্রিপশন ছাড়া পাঠায়। সার্ভারে থাকলে FTPS ব্যবহার করুন।
+Every file gets a random name.	প্রতিটি ফাইল এলোমেলো নাম পায়।
+Links expire after the time your cloud allows. An expired token has to be entered again.	আপনার ক্লাউডের নির্ধারিত সময় পরে লিংকের মেয়াদ শেষ হয়। মেয়াদোত্তীর্ণ টোকেন আবার দিতে হয়।
+S3 storage	S3 স্টোরেজ
+FTP server	FTP সার্ভার
+Shotlet Cloud	Shotlet Cloud
+Connection	সংযোগ
+FTPS (encrypted)	FTPS (এনক্রিপ্ট করা)
+SFTP (SSH)	SFTP (SSH)
+FTP (not encrypted)	FTP (এনক্রিপ্ট করা নয়)
+Save destination	গন্তব্য সেভ করুন
+Saving destination…	গন্তব্য সেভ হচ্ছে…
+{} destination saved	{} গন্তব্য সেভ হয়েছে
+Not tested yet	এখনো পরীক্ষা করা হয়নি
+Destination not saved: {}	গন্তব্য সেভ হয়নি: {}
+The original stays unchanged. Your choices are remembered.	আসলটি বদলায় না। আপনার পছন্দ মনে রাখা হয়।
+Save as new image	নতুন ছবি হিসেবে সেভ করুন
+Background	পটভূমি
+Space	ফাঁকা জায়গা
+Round corners	গোল কোণ
+Shadow	ছায়া
+Border	বর্ডার
+Border color	বর্ডারের রং
+Look	স্টাইল
+The image has no name	ছবিটির কোনো নাম নেই
+Image is kept in memory	ছবি মেমোরিতে রাখা আছে
+Clipboard unchanged (Save only)	ক্লিপবোর্ড বদলায়নি (শুধু সেভ)
+Clipboard unchanged (Upload)	ক্লিপবোর্ড বদলায়নি (আপলোড)
+Transparent	স্বচ্ছ
+Ocean	মহাসাগর
+Sunset	সূর্যাস্ত
+Forest	বন
+Violet	বেগুনি
+Rose	গোলাপি
+Gray	ধূসর
+Original	আসল
+Grayscale	গ্রেস্কেল
+Sepia	সেপিয়া
+Inverted	উল্টো রং
+Brighter	আরও উজ্জ্বল
+Darker	আরও গাঢ়
+More contrast	বেশি কনট্রাস্ট
+Stronger colors	আরও জোরালো রং
+Sharper	আরও তীক্ষ্ণ
+Version {} is available	সংস্করণ {} পাওয়া যাচ্ছে
+This release has no description.	এই রিলিজের কোনো বিবরণ নেই।
+Update settings were not saved: {}	আপডেটের সেটিংস সেভ হয়নি: {}
+Looking for updates…	আপডেট খোঁজা হচ্ছে…
+You have the newest version	আপনার কাছে সবচেয়ে নতুন সংস্করণ আছে
+Downloading version {}… {} %	সংস্করণ {} ডাউনলোড হচ্ছে… {} %
+Version {} is ready. Finish your current work first.	সংস্করণ {} প্রস্তুত। আগে চলমান কাজ শেষ করুন।
+Version {} is ready	সংস্করণ {} প্রস্তুত
+Restarting…	রিস্টার্ট হচ্ছে…
+Update failed: {}	আপডেট ব্যর্থ: {}
+Open download page	ডাউনলোড পেজ খুলুন
+Try again	আবার চেষ্টা করুন
+Update now	এখনই আপডেট করুন
+Later	পরে
+Continue in the background	পেছনে চালিয়ে যান
+Restart now	এখনই রিস্টার্ট করুন
+Updated	আপডেট হয়েছে
+Updated to version {}. Click to hide.	সংস্করণ {}-এ আপডেট হয়েছে। লুকাতে ক্লিক করুন।
+Update to {} undone	{}-এ আপডেট ফিরিয়ে নেওয়া হয়েছে
+Version {} did not work here, so the previous version was kept. Click to hide.	সংস্করণ {} এখানে কাজ করেনি, তাই আগেরটি রাখা হয়েছে। লুকাতে ক্লিক করুন।
+Update to {} postponed	{}-এ আপডেট পিছিয়ে দেওয়া হয়েছে
+Version {} could not be installed because its file was blocked or changed. The previous version was kept, please try again. Click to hide.	সংস্করণ {} ইনস্টল করা যায়নি, কারণ ফাইলটি আটকানো বা বদলানো ছিল। আগেরটি রাখা হয়েছে, আবার চেষ্টা করুন। লুকাতে ক্লিক করুন।
+Update available	আপডেট পাওয়া যাচ্ছে
+Downloading update… {} %	আপডেট ডাউনলোড হচ্ছে… {} %
+Restart to update	আপডেট করতে রিস্টার্ট করুন
+Update failed	আপডেট ব্যর্থ
+Installed: {}. {}	ইনস্টল করা: {}। {}
+Installed: {}	ইনস্টল করা: {}
+Show update	আপডেট দেখান
+Check now	এখন দেখুন
+Check automatically	নিজে থেকে দেখুন
+Asks GitHub when the window first opens or after a capture, then at most once a day. Nothing is downloaded or installed without you.	উইন্ডো প্রথম খুললে বা স্ক্রিনশটের পরে GitHub-এ দেখে, তারপর দিনে সর্বোচ্চ একবার। আপনাকে ছাড়া কিছু ডাউনলোড বা ইনস্টল হয় না।
+Check for updates automatically	নিজে থেকে আপডেট দেখুন
+Nightly builds	নাইটলি বিল্ড
+Also offer the newest state of development, up to once a day. Nobody has tried these builds before you. After switching this off, you stay on the installed build until a newer regular version appears.	ডেভেলপমেন্টের সবচেয়ে নতুন অবস্থাও দেখান, দিনে সর্বোচ্চ একবার। আপনার আগে কেউ এই বিল্ড চালিয়ে দেখেনি। এটি বন্ধ করলে নতুন সাধারণ সংস্করণ না আসা পর্যন্ত ইনস্টল করা বিল্ডেই থাকবেন।
+Offer nightly builds	নাইটলি বিল্ড দেখান
+Release page	রিলিজ পেজ
+{} link copied	{} লিংক কপি হয়েছে
+{} link copied to clipboard	{} লিংক ক্লিপবোর্ডে কপি হয়েছে
+Copy thumbnail link	থাম্বনেইলের লিংক কপি করুন
+Thumbnail	থাম্বনেইল
+Copy deletion link	মোছার লিংক কপি করুন
+Deletion	মোছার
+Cancel test	পরীক্ষা বাতিল করুন
+Cancel upload	আপলোড বাতিল করুন
+Dismiss	লুকান
+Not set up. Enter the address of your image host, or import a ShareX uploader (.sxcu).	সেট করা নেই। আপনার ইমেজ হোস্টের ঠিকানা লিখুন বা একটি ShareX আপলোডার (.sxcu) ইমপোর্ট করুন।
+Cancel setup	সেটআপ বাতিল করুন
+Set up another	আরেকটি সেট করুন
+Set up	সেট করুন
+Import ShareX…	ShareX ইমপোর্ট…
+Open profile…	প্রোফাইল খুলুন…
+Send test image	পরীক্ষার ছবি পাঠান
+Remember	মনে রাখুন
+Forget	ভুলে যান
+Give the current destination a name to switch between several.	কয়েকটির মধ্যে বদলাতে বর্তমান গন্তব্যের একটি নাম দিন।
+Cancel name	নাম বাতিল করুন
+Save with a name…	নাম দিয়ে সেভ করুন…
+This destination already has its login. Set it up again to change it.	এই গন্তব্যের লগইন আগে থেকেই আছে। বদলাতে আবার সেট করুন।
+Logins are only available on Windows.	লগইন শুধু Windows-এ পাওয়া যায়।
+Cancel login	লগইন বাতিল করুন
+Add login…	লগইন যোগ করুন…
+Remove login	লগইন সরান
+Windows Credential Manager entry: {}	Windows Credential Manager এন্ট্রি: {}
+Copy entry name	এন্ট্রির নাম কপি করুন
+Credential target copied (no token)	ক্রেডেনশিয়ালের নাম কপি হয়েছে (টোকেন নয়)
+Export destinations…	গন্তব্য এক্সপোর্ট করুন…
+Import destinations…	গন্তব্য ইমপোর্ট করুন…
+Export as ShareX…	ShareX হিসেবে এক্সপোর্ট…
+Upload address	আপলোডের ঠিকানা
+Upload endpoint URL	আপলোড এন্ডপয়েন্ট URL
+Send as	যেভাবে পাঠাবে
+Form file (POST)	ফর্ম ফাইল (POST)
+Raw image (PUT)	শুধু ছবি (PUT)
+Form field name	ফর্ম ফিল্ডের নাম
+Multipart file field	মাল্টিপার্ট ফাইল ফিল্ড
+The server answers with	সার্ভার উত্তর দেয়
+The link as text	টেক্সট হিসেবে লিংক
+JSON containing the link	লিংকসহ JSON
+JSON pointer to link, for example /url	লিংকের JSON পয়েন্টার, যেমন /url
+Allow unencrypted HTTP for this destination	এই গন্তব্যে এনক্রিপশন ছাড়া HTTP অনুমতি দিন
+Use for this session	এই সেশনে ব্যবহার করুন
+Use named destination {}	গন্তব্য {} ব্যবহার করুন
+Remove named destination {}	গন্তব্য {} সরান
+Named destination name	গন্তব্যের নাম
+An existing name is replaced.	আগে থেকে থাকা নাম বদলে যাবে।
+Stored in Windows Credential Manager, never in the destination file. Requires HTTPS.	Windows Credential Manager-এ রাখা হয়, গন্তব্যের ফাইলে কখনো নয়। HTTPS প্রয়োজন।
+Entry name	এন্ট্রির নাম
+Credential reference name	ক্রেডেনশিয়াল রেফারেন্সের নাম
+Bearer token	বেয়ারার টোকেন
+API key	API কী
+User name and password	ইউজারনেম ও পাসওয়ার্ড
+Basic username	Basic ইউজারনেম
+Token	টোকেন
+Upload credential secret	আপলোড ক্রেডেনশিয়ালের গোপন তথ্য
+Save login	লগইন সেভ করুন
+Destination for {}	{}-এর গন্তব্য
+Upload history link copied	আপলোড ইতিহাসের লিংক কপি হয়েছে
+Active window, delayed	সক্রিয় উইন্ডো, দেরি করে
+Active display, delayed	সক্রিয় স্ক্রিন, দেরি করে
+Copy a color	রং কপি করুন
+Stop recording	রেকর্ডিং থামান
+Open screenshot folder	স্ক্রিনশটের ফোল্ডার খুলুন
+More captures	আরও স্ক্রিনশট
+Screen tools	স্ক্রিন টুল
+Open Shotlet	Shotlet খুলুন
+{}: disabled	{}: বন্ধ
+{}: {} unavailable: {}	{}: {} পাওয়া যাচ্ছে না: {}
+All global shortcuts disabled	সব গ্লোবাল শর্টকাট বন্ধ
+Waiting for settings; no global shortcuts active	সেটিংসের অপেক্ষা; কোনো গ্লোবাল শর্টকাট সক্রিয় নয়
+No global shortcuts active	কোনো গ্লোবাল শর্টকাট সক্রিয় নয়
+Global hotkeys unavailable: {}	গ্লোবাল শর্টকাট পাওয়া যাচ্ছে না: {}
+Shortcut change or cleanup is pending; restart to retry	শর্টকাট বদল বা পরিষ্কার বাকি আছে; আবার চেষ্টা করতে রিস্টার্ট করুন
+theme	থিম
+appearance	চেহারা
+dark	গাঢ়
+startup	স্টার্টআপ
+updates	আপডেট
+backup	ব্যাকআপ
+diagnostics	ডায়াগনস্টিকস
+delay	দেরি
+timer	টাইমার
+after capture	স্ক্রিনশটের পরে
+save	সেভ
+copy	কপি
+recording	রেকর্ডিং
+sound	শব্দ
+microphone	মাইক্রোফোন
+folder	ফোল্ডার
+names	নাম
+quality	মান
+hotkeys	হটকি
+keyboard	কীবোর্ড
+keys	কী
+login	লগইন
+password	পাসওয়ার্ড
+credentials	ক্রেডেনশিয়াল
+start with the system	সিস্টেমের সঙ্গে চালু
+tray	ট্রে
+exit	বের হন
+quit	বন্ধ
+update	আপডেট করুন
+automatic updates	স্বয়ংক্রিয় আপডেট
+network	নেটওয়ার্ক
+company	কোম্পানি
+export settings	সেটিংস এক্সপোর্ট
+import settings	সেটিংস ইমপোর্ট
+annotate	টীকা
+automatic upload	স্বয়ংক্রিয় আপলোড
+share	শেয়ার
+copy link	লিংক কপি
+clipboard	ক্লিপবোর্ড
+upload	আপলোড
+desktop message	ডেস্কটপ বার্তা
+notification	নোটিফিকেশন
+preview	প্রিভিউ
+duration	স্থায়িত্ব
+seconds	সেকেন্ড
+corner	কোণ
+mouse pointer	মাউস পয়েন্টার
+beautify	সুন্দর করুন
+frame	ফ্রেম
+automatic effects	স্বয়ংক্রিয় ইফেক্ট
+watermark	ওয়াটারমার্ক
+background	পটভূমি
+shadow	ছায়া
+border	বর্ডার
+corners	কোণগুলো
+grayscale	গ্রেস্কেল
+audio	অডিও
+voice	কণ্ঠ
+camera	ক্যামেরা
+mouse	মাউস
+save folder	সেভের ফোল্ডার
+directory	ডিরেক্টরি
+path	পাথ
+file names	ফাইলের নাম
+template	টেমপ্লেট
+date	তারিখ
+month folders	মাসের ফোল্ডার
+subfolder	সাবফোল্ডার
+window title	উইন্ডোর শিরোনাম
+program	প্রোগ্রাম
+library	লাইব্রেরি
+privacy	গোপনীয়তা
+watch folder	ফোল্ডারে নজর
+import	ইমপোর্ট
+compression	কম্প্রেশন
+destination	গন্তব্য
+remove metadata	মেটাডেটা সরান
+import destinations	গন্তব্য ইমপোর্ট
+export destinations	গন্তব্য এক্সপোর্ট
+edit	এডিট
+capture	স্ক্রিনশট নিন
+quick	দ্রুত
+area	এলাকা
+crop	ক্রপ
+select	বাছুন
+screen	স্ক্রিন
+fullscreen	ফুলস্ক্রিন
+repeat	আবার
+multiple	একাধিক
+across	স্ক্রিন জুড়ে
+preset	প্রিসেট
+coordinates	স্থানাঙ্ক
+recognize	শনাক্ত
+scan	স্ক্যান
+picker	রং বাছাই
+pipette	পিপেট
+ruler	রুলার
+distance	দূরত্ব
+stick	আটকে রাখুন
+always on top	সবসময় ওপরে
+long	লম্বা
+page	পেজ
+whole	সম্পূর্ণ
+screen recording	স্ক্রিন রেকর্ডিং
+movie	সিনেমা
+animation	অ্যানিমেশন
+close	বন্ধ করুন
+upgrade	আপগ্রেড
+UI unavailable: {}	ইন্টারফেস পাওয়া যাচ্ছে না: {}
+Could not close UI: {}	ইন্টারফেস বন্ধ করা যায়নি: {}
+Uploads disabled	আপলোড বন্ধ আছে
+Load a destination to enable manual uploads	নিজে আপলোড করতে একটি গন্তব্য লোড করুন
+Ready	প্রস্তুত
+No capture yet	এখনো কোনো স্ক্রিনশট নেই
+Could not load settings: {}. Please choose a folder.	সেটিংস লোড করা যায়নি: {}। একটি ফোল্ডার বাছুন।
+Choose screenshot folder	স্ক্রিনশটের ফোল্ডার বাছুন
+Folder selection failed: {}	ফোল্ডার বাছা যায়নি: {}
+Save folder updated	সেভের ফোল্ডার আপডেট হয়েছে
+Save folder unchanged: {}	সেভের ফোল্ডার বদলায়নি: {}
+Choose a settings backup file…	সেটিংসের ব্যাকআপ ফাইল বাছুন…
+Settings unchanged	সেটিংস বদলায়নি
+Settings unchanged: {}	সেটিংস বদলায়নি: {}
+Export dialog failed: {}	এক্সপোর্টের ডায়ালগ খোলা যায়নি: {}
+Export canceled	এক্সপোর্ট বাতিল হয়েছে
+Import canceled	ইমপোর্ট বাতিল হয়েছে
+Import failed: {}	ইমপোর্ট ব্যর্থ: {}
+Settings exported	সেটিংস এক্সপোর্ট হয়েছে
+upload destinations, history, images and secrets were not written	আপলোডের গন্তব্য, ইতিহাস, ছবি ও গোপন তথ্য লেখা হয়নি
+upload destinations, history, images and secrets were not in this file	এই ফাইলে আপলোডের গন্তব্য, ইতিহাস, ছবি ও গোপন তথ্য ছিল না
+Choose a settings backup (JSON, no secrets)…	সেটিংসের ব্যাকআপ বাছুন (JSON, গোপন তথ্য ছাড়া)…
+Import settings backup (JSON, no secrets)	সেটিংসের ব্যাকআপ ইমপোর্ট করুন (JSON, গোপন তথ্য ছাড়া)
+Settings imported	সেটিংস ইমপোর্ট হয়েছে
+save folder kept because the backup folder is missing	ব্যাকআপের ফোল্ডার না থাকায় সেভের ফোল্ডার আগেরটাই আছে
+save folder applied	সেভের ফোল্ডার প্রয়োগ হয়েছে
+Main settings applied	প্রধান সেটিংস প্রয়োগ হয়েছে
+Saving appearance…	চেহারা সেভ হচ্ছে…
+Appearance saved	চেহারা সেভ হয়েছে
+Appearance unchanged: {}	চেহারা বদলায়নি: {}
+Saving capture output…	স্ক্রিনশটের ফলাফল সেভ হচ্ছে…
+Capture output saved	স্ক্রিনশটের ফলাফল সেভ হয়েছে
+Capture output unchanged: {}	স্ক্রিনশটের ফলাফল বদলায়নি: {}
+JPEG quality unchanged: enter a whole number from 1 to 100.	JPEG-এর মান বদলায়নি: 1 থেকে 100-এর মধ্যে পূর্ণ সংখ্যা লিখুন।
+JPEG quality already active: {}	JPEG-এর মান আগে থেকেই সক্রিয়: {}
+Saving JPEG quality…	JPEG-এর মান সেভ হচ্ছে…
+JPEG quality saved: {}	JPEG-এর মান সেভ হয়েছে: {}
+JPEG quality unchanged: {}	JPEG-এর মান বদলায়নি: {}
+Saving default export format…	ডিফল্ট এক্সপোর্ট ফরম্যাট সেভ হচ্ছে…
+Default export format saved: {}	ডিফল্ট এক্সপোর্ট ফরম্যাট সেভ হয়েছে: {}
+Default export format unchanged: {}	ডিফল্ট এক্সপোর্ট ফরম্যাট বদলায়নি: {}
+Search by name, date, window, program or tag…	নাম, তারিখ, উইন্ডো, প্রোগ্রাম বা ট্যাগ দিয়ে খুঁজুন…
+Loading history…	ইতিহাস লোড হচ্ছে…
+No matching history entries	মিলে যায় এমন ইতিহাসের এন্ট্রি নেই
+Newest first	নতুনগুলো আগে
+No saved captures yet	এখনো কোনো সেভ করা স্ক্রিনশট নেই
+No app captures in history	ইতিহাসে অ্যাপের কোনো স্ক্রিনশট নেই
+No imported images in history	ইতিহাসে ইমপোর্ট করা ছবি নেই
+No recordings in history	ইতিহাসে কোনো রেকর্ডিং নেই
+History could not be loaded: {}	ইতিহাস লোড করা যায়নি: {}
+Loading displays and windows…	স্ক্রিন ও উইন্ডো লোড হচ্ছে…
+Source refresh canceled	তালিকার রিফ্রেশ বাতিল হয়েছে
+Displays: {}	স্ক্রিন: {}
+Windows: {}	উইন্ডো: {}
+{} display(s), {} window(s) loaded	{}টি স্ক্রিন, {}টি উইন্ডো লোড হয়েছে
+Delay unchanged: enter whole seconds from 1 to 60.	দেরি বদলায়নি: 1 থেকে 60-এর মধ্যে পূর্ণ সেকেন্ড লিখুন।
+Saving capture delay…	স্ক্রিনশটের দেরি সেভ হচ্ছে…
+Capture delay saved: {} s.	স্ক্রিনশটের দেরি সেভ হয়েছে: {} সে.
+Capture delay unchanged: {}	স্ক্রিনশটের দেরি বদলায়নি: {}
+Press Escape to cancel.	বাতিল করতে Esc চাপুন।
+Focus the target window. Escape in this app cancels.	লক্ষ্য উইন্ডোতে যান। এই অ্যাপে Esc বাতিল করে।
+{} capture in {} s… {}	{} তোলা হবে {} সে. পরে… {}
+Delayed capture canceled	দেরি করে স্ক্রিনশট বাতিল হয়েছে
+Could not hide the previous overlay	আগের ওভারলে লুকানো যায়নি
+Active window not captured: {}	সক্রিয় উইন্ডো তোলা হয়নি: {}
+Active display not captured: {}	সক্রিয় স্ক্রিন তোলা হয়নি: {}
+Preset loaded. Choose a display and capture explicitly.	প্রিসেট লোড হয়েছে। স্ক্রিন বেছে নিজে স্ক্রিনশট নিন।
+Saving region presets…	এলাকার প্রিসেট সেভ হচ্ছে…
+Region presets saved.	এলাকার প্রিসেট সেভ হয়েছে।
+Region presets unchanged: {}	এলাকার প্রিসেট বদলায়নি: {}
+An image is already waiting to open.	একটি ছবি ইতিমধ্যে খোলার অপেক্ষায় আছে।
+Choosing an image…	ছবি বাছা হচ্ছে…
+Open a PNG, JPEG or WebP image to edit a copy	কপি এডিট করতে PNG, JPEG বা WebP ছবি খুলুন
+Image selection canceled.	ছবি বাছা বাতিল হয়েছে।
+Choose exactly one PNG, JPEG or WebP image.	ঠিক একটি PNG, JPEG বা WebP ছবি বাছুন।
+Could not select an image.	ছবি বাছা যায়নি।
+Drop exactly one PNG, JPEG or WebP image to edit a copy.	কপি এডিট করতে ঠিক একটি PNG, JPEG বা WebP ছবি এখানে ছাড়ুন।
+Drop one supported HTTP(S) image URL.	একটি সমর্থিত HTTP(S) ছবির URL ছাড়ুন।
+Opening image editor…	ছবির এডিটর খুলছে…
+Image opening canceled.	ছবি খোলা বাতিল হয়েছে।
+Could not load image: {}	ছবি লোড করা যায়নি: {}
+Image editor open. Original remains unchanged.	এডিটর খোলা আছে। আসলটি বদলায় না।
+Editor open. The capture is not saved yet.	এডিটর খোলা আছে। স্ক্রিনশট এখনো সেভ হয়নি।
+Could not open editor: {}	এডিটর খোলা যায়নি: {}
+Editor closed. Original remains unchanged.	এডিটর বন্ধ হয়েছে। আসলটি বদলায়নি।
+Could not close editor: {}	এডিটর বন্ধ করা যায়নি: {}
+Applying image edits…	ছবির পরিবর্তন প্রয়োগ হচ্ছে…
+Edited copy prepared. Original file is kept.	এডিট করা কপি প্রস্তুত। আসল ফাইল রাখা হয়েছে।
+Edited image is kept in memory	এডিট করা ছবি মেমোরিতে রাখা আছে
+Image editing failed: {}	ছবি এডিট করা যায়নি: {}
+Selection canceled: display geometry changed. Try again.	নির্বাচন বাতিল: স্ক্রিনের বিন্যাস বদলে গেছে। আবার চেষ্টা করুন।
+Selection canceled	নির্বাচন বাতিল হয়েছে
+Capture canceled	স্ক্রিনশট বাতিল হয়েছে
+Image was released from memory	ছবি মেমোরি থেকে সরানো হয়েছে
+Preview only	শুধু প্রিভিউ
+Image and clipboard unchanged	ছবি ও ক্লিপবোর্ড বদলায়নি
+Loading preview…	প্রিভিউ লোড হচ্ছে…
+Preview unavailable: {}	প্রিভিউ পাওয়া যাচ্ছে না: {}
+File path copied to clipboard	ফাইলের পাথ ক্লিপবোর্ডে কপি হয়েছে
+File copied to clipboard	ফাইল ক্লিপবোর্ডে কপি হয়েছে
+Copying {}…	{} কপি হচ্ছে…
+Could not copy {}: {}	{} কপি করা যায়নি: {}
+Copying image…	ছবি কপি হচ্ছে…
+Copied {} × {} to clipboard	{} × {} ক্লিপবোর্ডে কপি হয়েছে
+Could not copy image: {}	ছবি কপি করা যায়নি: {}
+Removing history entries…	ইতিহাসের এন্ট্রি সরানো হচ্ছে…
+Removed {} history entries. Image files kept.	ইতিহাসের {}টি এন্ট্রি সরানো হয়েছে। ছবির ফাইল রাখা হয়েছে।
+Could not remove entries: {}	এন্ট্রি সরানো যায়নি: {}
+Add PNG, JPEG or WebP images to history (up to 100)	ইতিহাসে PNG, JPEG বা WebP ছবি যোগ করুন (সর্বোচ্চ 100)
+Image selection failed: {}	ছবি বাছা যায়নি: {}
+Adding images…	ছবি যোগ হচ্ছে…
+Added {} · Already listed {} · Skipped {}	{}টি যোগ হয়েছে · {}টি আগে থেকেই আছে · {}টি বাদ
+Only the first three errors are shown.	শুধু প্রথম তিনটি ত্রুটি দেখানো হচ্ছে।
+Choose a PNG, JPEG or WebP for this history entry. Image files stay unchanged.	ইতিহাসের এই এন্ট্রির জন্য PNG, JPEG বা WebP বাছুন। ছবির ফাইল বদলায় না।
+Relink history entry to a PNG, JPEG or WebP image	ইতিহাসের এন্ট্রি PNG, JPEG বা WebP ছবির সঙ্গে আবার যুক্ত করুন
+Relinking image…	ছবি আবার যুক্ত হচ্ছে…
+Relink canceled. History unchanged.	আবার যুক্ত করা বাতিল হয়েছে। ইতিহাস বদলায়নি।
+Select exactly one PNG, JPEG or WebP image. History unchanged.	ঠিক একটি PNG, JPEG বা WebP ছবি বাছুন। ইতিহাস বদলায়নি।
+Image relinked. Image files unchanged.	ছবি আবার যুক্ত হয়েছে। ছবির ফাইল বদলায়নি।
+Could not relink image: {}	ছবি আবার যুক্ত করা যায়নি: {}
+Stopping export… Completed copies are kept.	এক্সপোর্ট থামানো হচ্ছে… সম্পূর্ণ হওয়া কপি রাখা হবে।
+Exporting {} selected images…	বাছা {}টি ছবি এক্সপোর্ট হচ্ছে…
+Exported {} · Failed {} · Not exported {}. Originals kept.	{}টি এক্সপোর্ট হয়েছে · {}টি ব্যর্থ · {}টি এক্সপোর্ট হয়নি। আসলগুলো রাখা হয়েছে।
+Could not export selected images: {}	বাছা ছবি এক্সপোর্ট করা যায়নি: {}
+Export selected images to a folder (existing files are kept)	বাছা ছবি ফোল্ডারে এক্সপোর্ট করুন (আগের ফাইল রাখা হয়)
+Export canceled before copying. No files exported.	কপি করার আগেই এক্সপোর্ট বাতিল হয়েছে। কোনো ফাইল এক্সপোর্ট হয়নি।
+Export canceled. No files exported.	এক্সপোর্ট বাতিল হয়েছে। কোনো ফাইল এক্সপোর্ট হয়নি।
+Choose one export folder. No files exported.	একটি এক্সপোর্ট ফোল্ডার বাছুন। কোনো ফাইল এক্সপোর্ট হয়নি।
+Export folder selection failed: {}	এক্সপোর্টের ফোল্ডার বাছা যায়নি: {}
+Destination: {}	গন্তব্য: {}
+Remembered	মনে রাখা হয়েছে
+Manual upload	নিজে আপলোড
+Session only	শুধু এই সেশন
+Remember to persist as current	বর্তমান হিসেবে রাখতে “মনে রাখুন” বাছুন
+Remember to persist	সংরক্ষণ করতে “মনে রাখুন” বাছুন
+Named {}	নাম: {}
+Applied for {}	{}-এর জন্য প্রয়োগ হয়েছে
+Named destinations unavailable: {}	সেভ করা গন্তব্য পাওয়া যাচ্ছে না: {}
+Could not restore destination: {}	গন্তব্য ফিরিয়ে আনা যায়নি: {}
+Remembered destination removed	মনে রাখা গন্তব্য সরানো হয়েছে
+Uploads disabled for this session	এই সেশনে আপলোড বন্ধ আছে
+Could not remove remembered destination: {}	মনে রাখা গন্তব্য সরানো যায়নি: {}
+Destination remains session only	গন্তব্যটি শুধু এই সেশনে থাকবে
+Could not remember it: {}	মনে রাখা যায়নি: {}
+Saving named destination…	গন্তব্য সেভ হচ্ছে…
+Named destination saved	গন্তব্য সেভ হয়েছে
+{} saved names	{}টি সেভ করা নাম
+current destination unchanged	বর্তমান গন্তব্য বদলায়নি
+current destination cleared	বর্তমান গন্তব্য খালি করা হয়েছে
+current destination {}	বর্তমান গন্তব্য {}
+session destination unchanged	সেশনের গন্তব্য বদলায়নি
+Named destinations unchanged: {}	সেভ করা গন্তব্য বদলায়নি: {}
+Saving per-task destination…	কমান্ডের গন্তব্য সেভ হচ্ছে…
+Per-task destination saved	কমান্ডের গন্তব্য সেভ হয়েছে
+Capture applies it to this session and never starts an upload	স্ক্রিনশট এটি এই সেশনে প্রয়োগ করে এবং কখনো নিজে আপলোড শুরু করে না
+Per-task destination unchanged: {}	কমান্ডের গন্তব্য বদলায়নি: {}
+Saving per-task output…	কমান্ডের ফলাফল সেভ হচ্ছে…
+Per-task output saved	কমান্ডের ফলাফল সেভ হয়েছে
+Capture uses it without changing Capture output	স্ক্রিনশটের সাধারণ ফলাফল না বদলে এটি ব্যবহার হয়
+Per-task output unchanged: {}	কমান্ডের ফলাফল বদলায়নি: {}
+Setting not saved: {}	সেটিং সেভ হয়নি: {}
+Setting saved	সেটিং সেভ হয়েছে
+Saving metadata policy…	মেটাডেটার নিয়ম সেভ হচ্ছে…
+Uploads decode saved images to metadata-free PNG. Original files stay unchanged.	আপলোডে সেভ করা ছবি মেটাডেটা ছাড়া PNG-তে বদলে পাঠানো হয়। আসল ফাইল বদলায় না।
+Uploads send stored image bytes with their actual format, including existing metadata.	আপলোডে সেভ করা ছবি আসল ফরম্যাটে পাঠানো হয়, থাকা মেটাডেটাসহ।
+Metadata policy unchanged: {}	মেটাডেটার নিয়ম বদলায়নি: {}
+Removing named destination {}…	গন্তব্য {} সরানো হচ্ছে…
+Named destination {} removed	গন্তব্য {} সরানো হয়েছে
+Choose a destination backup file…	গন্তব্যের ব্যাকআপ ফাইল বাছুন…
+Destinations unchanged	গন্তব্য বদলায়নি
+Destinations unchanged: {}	গন্তব্য বদলায়নি: {}
+Configuration export canceled	কনফিগারেশন এক্সপোর্ট বাতিল হয়েছে
+Configuration import canceled	কনফিগারেশন ইমপোর্ট বাতিল হয়েছে
+Configuration import failed: {}	কনফিগারেশন ইমপোর্ট ব্যর্থ: {}
+Configuration exported	কনফিগারেশন এক্সপোর্ট হয়েছে
+Configuration imported	কনফিগারেশন ইমপোর্ট হয়েছে
+secrets were not written	গোপন তথ্য লেখা হয়নি
+secrets were not imported	গোপন তথ্য ইমপোর্ট হয়নি
+Choose a destination backup (JSON, no secrets)	গন্তব্যের ব্যাকআপ বাছুন (JSON, গোপন তথ্য ছাড়া)
+Import destination backup (JSON, no secrets)	গন্তব্যের ব্যাকআপ ইমপোর্ট করুন (JSON, গোপন তথ্য ছাড়া)
+Could not import destinations: {}	গন্তব্য ইমপোর্ট করা যায়নি: {}
+Checking destination settings…	গন্তব্যের সেটিংস দেখা হচ্ছে…
+Destination unchanged	গন্তব্য বদলায়নি
+Destination unchanged: {}	গন্তব্য বদলায়নি: {}
+Saving Windows credential…	Windows ক্রেডেনশিয়াল সেভ হচ্ছে…
+Credential saved for {}	{}-এর ক্রেডেনশিয়াল সেভ হয়েছে
+Session destination updated	সেশনের গন্তব্য আপডেট হয়েছে
+secret stays in Credential Manager	গোপন তথ্য Credential Manager-এ থাকে
+Credential unchanged: {}	ক্রেডেনশিয়াল বদলায়নি: {}
+Removing Windows credential…	Windows ক্রেডেনশিয়াল সরানো হচ্ছে…
+Credential removed for {}	{}-এর ক্রেডেনশিয়াল সরানো হয়েছে
+Session destination is anonymous	সেশনের গন্তব্যে কোনো লগইন নেই
+Choose an upload destination configuration (JSON)	আপলোড গন্তব্যের কনফিগারেশন বাছুন (JSON)
+Load HTTP upload destination (JSON, no credentials)	HTTP আপলোড গন্তব্য লোড করুন (JSON, ক্রেডেনশিয়াল ছাড়া)
+Destination selection canceled	গন্তব্য বাছা বাতিল হয়েছে
+Destination selection failed: {}	গন্তব্য বাছা যায়নি: {}
+Uploads disabled: {}	আপলোড বন্ধ আছে: {}
+Choose a ShareX custom uploader (.sxcu, no secrets)	ShareX কাস্টম আপলোডার বাছুন (.sxcu, গোপন তথ্য ছাড়া)
+Import ShareX custom uploader (.sxcu, no secrets)	ShareX কাস্টম আপলোডার ইমপোর্ট করুন (.sxcu, গোপন তথ্য ছাড়া)
+ShareX import canceled	ShareX ইমপোর্ট বাতিল হয়েছে
+ShareX import failed: {}	ShareX ইমপোর্ট ব্যর্থ: {}
+ShareX profile	ShareX প্রোফাইল
+Choose a ShareX custom uploader file…	ShareX কাস্টম আপলোডার ফাইল বাছুন…
+ShareX export dialog failed: {}	ShareX এক্সপোর্টের ডায়ালগ খোলা যায়নি: {}
+ShareX export canceled	ShareX এক্সপোর্ট বাতিল হয়েছে
+ShareX export needs a destination	ShareX এক্সপোর্টের জন্য একটি গন্তব্য লাগে
+ShareX profile exported	ShareX প্রোফাইল এক্সপোর্ট হয়েছে
+credential reference omitted	ক্রেডেনশিয়াল রেফারেন্স বাদ দেওয়া হয়েছে
+Upload history storage unavailable	আপলোড ইতিহাসের স্টোরেজ পাওয়া যাচ্ছে না
+Loading upload history…	আপলোডের ইতিহাস লোড হচ্ছে…
+No successful uploads yet	এখনো কোনো সফল আপলোড নেই
+Successful uploads	সফল আপলোড
+Removing entries does not delete remote files	এন্ট্রি সরালে সার্ভারের ফাইল মোছে না
+Could not load upload history: {}	আপলোডের ইতিহাস লোড করা যায়নি: {}
+Could not remove entry: {}	এন্ট্রি সরানো যায়নি: {}
+No screenshot since the app started	অ্যাপ চালু হওয়ার পর কোনো স্ক্রিনশট নেই
+Uploading {} via {} to {}…	{} আপলোড হচ্ছে, {} দিয়ে {}-এ…
+Uploading {} without metadata via {} to {}…	{} মেটাডেটা ছাড়া আপলোড হচ্ছে, {} দিয়ে {}-এ…
+PNG data prepared	PNG ডেটা প্রস্তুত
+Data prepared	ডেটা প্রস্তুত
+Awaiting server response	সার্ভারের উত্তরের অপেক্ষা
+Upload request: {} / {} PNG bytes	আপলোডের অনুরোধ: {} / {} PNG বাইট
+Upload request: {} / {} bytes	আপলোডের অনুরোধ: {} / {} বাইট
+Uploaded {} · {}	{} আপলোড হয়েছে · {}
+Uploaded {}	{} আপলোড হয়েছে
+History not saved: {}	ইতিহাস সেভ হয়নি: {}
+No upload link: {}	আপলোডের লিংক নেই: {}
+Upload one file to the current destination	বর্তমান গন্তব্যে একটি ফাইল আপলোড করুন
+No file chosen. Nothing uploaded.	কোনো ফাইল বাছা হয়নি। কিছু আপলোড হয়নি।
+Testing destination via {} to {}…	গন্তব্য পরীক্ষা হচ্ছে, {} দিয়ে {}-এ…
+Destination responded	গন্তব্য উত্তর দিয়েছে
+the server may keep this 1×1 test image	সার্ভার এই 1×1 পরীক্ষার ছবি রেখে দিতে পারে
+Clipboard unchanged	ক্লিপবোর্ড বদলায়নি
+Canceling test… The server may already have received the file.	পরীক্ষা বাতিল হচ্ছে… সার্ভার হয়তো ফাইলটি আগেই পেয়ে গেছে।
+Canceling upload… The server may already have received the file.	আপলোড বাতিল হচ্ছে… সার্ভার হয়তো ফাইলটি আগেই পেয়ে গেছে।
+Image not saved: enter positive whole-pixel export width and height.	ছবি সেভ হয়নি: এক্সপোর্টের প্রস্থ ও উচ্চতা ধনাত্মক পূর্ণ পিক্সেলে লিখুন।
+Image not saved: enter a positive whole-pixel export {}.	ছবি সেভ হয়নি: ধনাত্মক পূর্ণ পিক্সেল মান লিখুন ({})।
+width	প্রস্থ
+height	উচ্চতা
+Image not saved: {}	ছবি সেভ হয়নি: {}
+{} unsaved screenshot(s): PNG at Original size retries all in the chosen folder; other formats export the latest only.	{}টি স্ক্রিনশট সেভ হয়নি: আসল আকারে PNG বাছলে সবগুলো বাছা ফোল্ডারে আবার চেষ্টা হয়; অন্য ফরম্যাট শুধু সর্বশেষটি এক্সপোর্ট করে।
+Save dialog failed: {}	সেভের ডায়ালগ খোলা যায়নি: {}
+The file already exists. Choose a new name; existing files are never overwritten.	ফাইলটি আগে থেকেই আছে। নতুন নাম দিন; আগের ফাইল কখনো ওভাররাইট হয় না।
+{} saved: {}	{} সেভ হয়েছে: {}
+Exported a copy; current image and library unchanged	কপি এক্সপোর্ট হয়েছে; বর্তমান ছবি ও লাইব্রেরি বদলায়নি
+Size {}	আকার {}
+PNG saved, but history was not updated: {}	PNG সেভ হয়েছে, কিন্তু ইতিহাস আপডেট হয়নি: {}
+History update failed	ইতিহাস আপডেট ব্যর্থ
+Choose one display or window for Copy only or Annotate first.	“শুধু কপি” বা “আগে টীকা দিন”-এর জন্য একটি স্ক্রিন বা উইন্ডো বাছুন।
+Save rejected: capture group exceeds the 32-image or 256 MiB source limit.	সেভ করা হয়নি: স্ক্রিনশটের দল 32টি ছবি বা 256 MiB সীমা ছাড়িয়েছে।
+Save: pending clipboard completion	সেভ: ক্লিপবোর্ড শেষ হওয়ার অপেক্ষা
+Saving image…	ছবি সেভ হচ্ছে…
+Clipboard: copying…	ক্লিপবোর্ড: কপি হচ্ছে…
+Clipboard: {}×{} copied	ক্লিপবোর্ড: {}×{} কপি হয়েছে
+Clipboard failed: {}	ক্লিপবোর্ড ব্যর্থ: {}
+History storage is unavailable; image was not saved	ইতিহাসের স্টোরেজ পাওয়া যাচ্ছে না; ছবি সেভ হয়নি
+Save: {} image(s) saved	সেভ: {}টি ছবি সেভ হয়েছে
+Save failed: {} · {}/{} image(s) saved; {} unsaved screenshot(s) kept in memory. Save as PNG at Original size retries all.	সেভ ব্যর্থ: {} · {}/{}টি ছবি সেভ হয়েছে; সেভ না হওয়া {}টি স্ক্রিনশট মেমোরিতে আছে। আসল আকারে PNG হিসেবে সেভ করলে সবগুলো আবার চেষ্টা হয়।
+Image saved, but history was not updated: {}	ছবি সেভ হয়েছে, কিন্তু ইতিহাস আপডেট হয়নি: {}
+selection prepared	নির্বাচন প্রস্তুত
+no capture produced	কোনো স্ক্রিনশট তৈরি হয়নি
+capture failed: {}	স্ক্রিনশট ব্যর্থ: {}
+Capture stopped: could not hide the previous overlay	স্ক্রিনশট থেমেছে: আগের ওভারলে লুকানো যায়নি
+capturing {} job(s)…	{}টি স্ক্রিনশট নেওয়া হচ্ছে…
+could not hide control window: {}	নিয়ন্ত্রণ উইন্ডো লুকানো যায়নি: {}
+Link ready	লিংক প্রস্তুত
+Link ready but not copied: {}	লিংক প্রস্তুত কিন্তু কপি হয়নি: {}
+selection canceled: overlay geometry changed	নির্বাচন বাতিল: ওভারলের জ্যামিতি বদলে গেছে
+Choose an area of at least 64 × 64 pixels	কমপক্ষে 64 × 64 পিক্সেলের এলাকা বাছুন
+Choose an area of at most 4096 × 2304 pixels	সর্বোচ্চ 4096 × 2304 পিক্সেলের এলাকা বাছুন
+The recording ended unexpectedly	রেকর্ডিং অপ্রত্যাশিতভাবে শেষ হয়েছে
+A file with this name already exists	এই নামে একটি ফাইল আগে থেকেই আছে
+The GIF ended unexpectedly	GIF অপ্রত্যাশিতভাবে শেষ হয়েছে
+The GIF could not be written	GIF লেখা যায়নি
+Windows has no video support here. On N editions install the Media Feature Pack	এখানে Windows-এ ভিডিও সমর্থন নেই। N সংস্করণে Media Feature Pack ইনস্টল করুন
+The recorded area changed	রেকর্ড করা এলাকা বদলে গেছে
+The video has no length	ভিডিওর কোনো দৈর্ঘ্য নেই
+The video picture is incomplete	ভিডিওর ছবি অসম্পূর্ণ
+The file has changed since it was recorded	রেকর্ড করার পরে ফাইলটি বদলে গেছে
+This part has no picture	এই অংশে কোনো ছবি নেই
+Choose a part of at least 0.1 seconds	কমপক্ষে 0.1 সেকেন্ডের অংশ বাছুন
+Enter only the server name, for example files.example.com	শুধু সার্ভারের নাম লিখুন, যেমন files.example.com
+The folder must start with /	ফোল্ডার / দিয়ে শুরু হতে হবে
+The public address must start with https:// and end with /	পাবলিক ঠিকানা https:// দিয়ে শুরু ও / দিয়ে শেষ হতে হবে
+The cloud takes files of up to 64 MiB	ক্লাউড 64 MiB পর্যন্ত ফাইল নেয়
+The cloud returned a link to another server	ক্লাউড অন্য সার্ভারের লিংক দিয়েছে
+The cloud login is missing or has expired. Add it again under Login.	ক্লাউড লগইন নেই বা মেয়াদ শেষ। “লগইন”-এ আবার যোগ করুন।
+The cloud answer is too long	ক্লাউডের উত্তর বেশি লম্বা
+The proxy address is too long	প্রক্সির ঠিকানা বেশি লম্বা
+Enter an HTTP proxy like proxy.example:8080	HTTP প্রক্সি এভাবে লিখুন: proxy.example:8080
+A proxy with a password is not supported	পাসওয়ার্ডসহ প্রক্সি সমর্থিত নয়
+Enter only the name and port of the proxy	প্রক্সির শুধু নাম ও পোর্ট লিখুন
+No microphone is available. Check it in the Windows sound and privacy settings	কোনো মাইক্রোফোন পাওয়া যায়নি। Windows-এর শব্দ ও গোপনীয়তা সেটিংসে দেখুন
+The sound of this computer cannot be recorded	এই কম্পিউটারের শব্দ রেকর্ড করা যায় না
+The camera did not start	ক্যামেরা চালু হয়নি
+Windows has no camera support here	এখানে Windows-এ ক্যামেরা সমর্থন নেই
+The camera stopped	ক্যামেরা থেমে গেছে
+The update is not signed by this project	আপডেটটি এই প্রকল্পের স্বাক্ষরিত নয়
+This update needs a newer version of the app	এই আপডেটের জন্য অ্যাপের নতুন সংস্করণ লাগে
+This release has no download for your system	এই রিলিজে আপনার সিস্টেমের জন্য ডাউনলোড নেই
+Please download the new version from the release page	রিলিজ পেজ থেকে নতুন সংস্করণ ডাউনলোড করুন
+This copy was installed as a package and is updated there	এই কপি প্যাকেজ হিসেবে ইনস্টল করা এবং সেখান থেকেই আপডেট হয়
+GitHub did not answer in time	GitHub সময়মতো উত্তর দেয়নি
+GitHub could not be reached	GitHub-এ পৌঁছানো যায়নি
+GitHub is limiting requests, please try again later	GitHub অনুরোধ সীমিত করছে, পরে আবার চেষ্টা করুন
+GitHub answered with status {}	GitHub স্ট্যাটাস {} দিয়ে উত্তর দিয়েছে
+GitHub sent an unexpected answer	GitHub অপ্রত্যাশিত উত্তর পাঠিয়েছে
+The update does not match its release	আপডেটটি তার রিলিজের সঙ্গে মেলে না
+Download canceled	ডাউনলোড বাতিল হয়েছে
+The download is larger than announced	ডাউনলোড ঘোষিত আকারের চেয়ে বড়
+The download is damaged; please try again	ডাউনলোড নষ্ট হয়েছে; আবার চেষ্টা করুন
+The download changed; please download it again	ডাউনলোড বদলে গেছে; আবার ডাউনলোড করুন
+The save folder must be an absolute path	সেভের ফোল্ডার সম্পূর্ণ পাথ হতে হবে
+Capture delay must be between 1 and 60 seconds	স্ক্রিনশটের দেরি 1 থেকে 60 সেকেন্ডের মধ্যে হতে হবে
+JPEG quality must be between 1 and 100	JPEG-এর মান 1 থেকে 100-এর মধ্যে হতে হবে
+The selected save folder does not exist	বাছা সেভের ফোল্ডারটি নেই
+Dropped image is missing or exceeds 32 MiB.	ছাড়া ছবিটি নেই বা 32 MiB-এর বেশি।
+{} capture in {} second… {}	{} তোলা হবে {} সেকেন্ড পরে… {}
+{} capture in {} seconds… {}	{} তোলা হবে {} সেকেন্ড পরে… {}
+Exported {} · Failed {} · Not exported {}. Originals kept. Explicit lossy conversion applied.	{}টি এক্সপোর্ট হয়েছে · {}টি ব্যর্থ · {}টি এক্সপোর্ট হয়নি। আসলগুলো রাখা হয়েছে। বাছা লসি রূপান্তর প্রয়োগ হয়েছে।
+Exported {} · Failed {} · Not exported {}. Originals kept. Explicit lossless conversion applied.	{}টি এক্সপোর্ট হয়েছে · {}টি ব্যর্থ · {}টি এক্সপোর্ট হয়নি। আসলগুলো রাখা হয়েছে। বাছা লসলেস রূপান্তর প্রয়োগ হয়েছে।
+Shortcut cleanup failed: {}; active status is listed below, restart to retry cleanup	পুরোনো শর্টকাট সরানো যায়নি: {}; সক্রিয় অবস্থা নিচে দেওয়া আছে, আবার চেষ্টা করতে রিস্টার্ট করুন
+shortcut cleanup failed: {}. Active bindings are listed below; restart to retry cleanup.	পুরোনো শর্টকাট সরানো যায়নি: {}। সক্রিয় শর্টকাট নিচে দেওয়া আছে; আবার চেষ্টা করতে রিস্টার্ট করুন।
+Could not detach UI: {}	ইন্টারফেস আলাদা করা যায়নি: {}
+Editor cleanup failed: {}	এডিটর পরিষ্কার করা যায়নি: {}
+Clipboard state is unavailable	ক্লিপবোর্ডের অবস্থা পাওয়া যাচ্ছে না
+clipboard unavailable	ক্লিপবোর্ড পাওয়া যাচ্ছে না
+The path cannot be represented as Unicode text	পাথটি ইউনিকোড টেক্সট হিসেবে লেখা যায় না
+Only local file URLs can open images	শুধু লোকাল ফাইলের URL দিয়ে ছবি খোলা যায়
+Working…	কাজ চলছে…
+Recording paused	রেকর্ডিং থেমে আছে
+Cut	কাট
+Paste	পেস্ট
+Clear text	টেক্সট মুছুন
+Show password	পাসওয়ার্ড দেখান
+Hide password	পাসওয়ার্ড লুকান
+Search…	খুঁজুন…
+No matching settings	মিলে যায় এমন সেটিংস নেই
+Try a different keyword.	অন্য শব্দ দিয়ে দেখুন।
+Minimize	মিনিমাইজ
+Maximize	ম্যাক্সিমাইজ
+Restore	আগের আকার
+Theme	থিম
+Own themes	নিজের থিম
+Start with the colors of the chosen theme and change them. A theme is a small JSON file you can share.	বাছা থিমের রং দিয়ে শুরু করে সেগুলো বদলান। থিম একটি ছোট JSON ফাইল, যা শেয়ার করা যায়।
+New…	নতুন…
+Edit…	এডিট…
+My theme	আমার থিম
+New theme	নতুন থিম
+Edit theme	থিম এডিট করুন
+Really delete?	সত্যিই মুছবেন?
+Panels	প্যানেল
+Title bar	টাইটেল বার
+Lines	রেখা
+Quiet text	হালকা টেক্সট
+Accent	অ্যাকসেন্ট
+Click a color, then choose it above or type a code like #1e1e2e. Text that would be hard to read is adjusted.	একটি রঙে ক্লিক করুন, তারপর ওপরে বাছুন বা #1e1e2e-এর মতো কোড লিখুন। পড়তে কঠিন টেক্সট ঠিক করে নেওয়া হয়।
+Choose a color	রং বাছুন
+Choose: {}	বাছুন: {}
+Hue	বর্ণ
+Saturation and brightness	স্যাচুরেশন ও উজ্জ্বলতা
+Settings are being saved. Try again in a moment.	সেটিংস সেভ হচ্ছে। একটু পরে আবার চেষ্টা করুন।
+Import theme (JSON)	থিম ইমপোর্ট করুন (JSON)
+Theme exported · {}	থিম এক্সপোর্ট হয়েছে · {}
+Theme not exported: {}	থিম এক্সপোর্ট হয়নি: {}
+Theme not imported: {}	থিম ইমপোর্ট হয়নি: {}
+Give the theme a name of at most 40 characters	থিমের নাম সর্বোচ্চ 40 অক্ষরের দিন
+At most 32 own themes can be saved	সর্বোচ্চ 32টি নিজের থিম সেভ করা যায়
+The theme file is too large	থিমের ফাইল বেশি বড়
+The theme must be a regular file	থিম একটি সাধারণ ফাইল হতে হবে
+This is not a theme for Shotlet: {}	এটি Shotlet-এর থিম নয়: {}
+This theme needs a newer version of Shotlet	এই থিমের জন্য Shotlet-এর নতুন সংস্করণ লাগে
+Unknown color: {}	অজানা রং: {}
+The color {} is missing	{} রংটি নেই
+own themes	নিজের থিম
+color	রং
+light	হালকা
+Delete	মুছুন
+Error	ত্রুটি
+Warning	সতর্কতা
+Success	সফল
+Name	নাম
+Undo	আগের অবস্থা
+More	আরও
+New tag	নতুন ট্যাগ
++ Tag	+ ট্যাগ
+Remove tag {}	ট্যাগ {} সরান
+Screenshot	স্ক্রিনশট
+Today	আজ
+Yesterday	গতকাল
+Monday	সোমবার
+Tuesday	মঙ্গলবার
+Wednesday	বুধবার
+Thursday	বৃহস্পতিবার
+Friday	শুক্রবার
+Saturday	শনিবার
+Sunday	রবিবার
+Unknown date	অজানা তারিখ
+Select the newest 20	সবচেয়ে নতুন 20টি বাছুন
+The newest {} are shown. Search finds older images.	সবচেয়ে নতুন {}টি দেখানো হচ্ছে। পুরোনো ছবি খুঁজলে পাওয়া যায়।
+Removed from the library. The file stays.	লাইব্রেরি থেকে সরানো হয়েছে। ফাইল থেকে যায়।
+Removed {} images from the library. The files stay.	লাইব্রেরি থেকে {}টি ছবি সরানো হয়েছে। ফাইল থেকে যায়।
+Restored {} history entries	ইতিহাসের {}টি এন্ট্রি ফিরিয়ে আনা হয়েছে
+Restored {} of {} history entries	ইতিহাসের {2}টির মধ্যে {1}টি এন্ট্রি ফিরিয়ে আনা হয়েছে
+Could not restore entries: {}	এন্ট্রি ফিরিয়ে আনা যায়নি: {}
+Own color	নিজের রং
+Open in browser	ব্রাউজারে খুলুন
+The destination is selected when that command starts. This alone does not upload anything.	ওই কমান্ড শুরু হলে গন্তব্য বাছা হয়। শুধু এতে কিছু আপলোড হয় না।
+After this capture	এই স্ক্রিনশটের পরে
+Choose one of the ways to capture above. You can also drop an image here.	ওপর থেকে স্ক্রিনশট নেওয়ার একটি উপায় বাছুন। এখানে ছবিও ছাড়তে পারেন।
+Copy text	টেক্সট কপি করুন
+Delay, last region, exact pixels, GIF…	দেরি, শেষ এলাকা, সঠিক পিক্সেল, GIF…
+Display	স্ক্রিন
+Edit first	আগে এডিট
+Every new capture is uploaded	প্রতিটি নতুন স্ক্রিনশট আপলোড হয়
+More capture settings	স্ক্রিনশটের আরও সেটিংস
+More dark and light themes, and your own.	আরও গাঢ় ও হালকা থিম, আর আপনার নিজেরগুলো।
+More tools	আরও টুল
+More ways to capture	স্ক্রিনশট নেওয়ার আরও উপায়
+Nothing uploads on its own	নিজে থেকে কিছু আপলোড হয় না
+Open the editor first. You copy or save from there.	আগে এডিটর খোলে। সেখান থেকে কপি বা সেভ করুন।
+Pin to screen	স্ক্রিনে পিন করুন
+Right-click for more options	আরও বিকল্পের জন্য ডান-ক্লিক করুন
+Save every screenshot from now on	এখন থেকে প্রতিটি স্ক্রিনশট সেভ করুন
+Scrolling	স্ক্রলিং
+Sharing	শেয়ারিং
+This image is only in memory. The next screenshot replaces it.	এই ছবি শুধু মেমোরিতে আছে। পরের স্ক্রিনশট এর জায়গা নেবে।
+Video	ভিডিও
+Window	উইন্ডো
+Language and start	ভাষা ও চালু হওয়া
+Advanced	উন্নত
+Folder and names	ফোল্ডার ও নাম
+Destinations	গন্তব্য
+Command	কমান্ড
+Shortcut	শর্টকাট
+Result	ফলাফল
+troubleshooting	সমস্যা সমাধান
+Version	সংস্করণ
+Could not release {}: {}	{} ছাড়া যায়নি: {}
+Shortcuts are paused	শর্টকাট থেমে আছে
+Shortcuts are active again	শর্টকাট আবার সক্রিয়
+Shortcuts could not be changed: {}	শর্টকাট বদলানো যায়নি: {}
+Pause shortcuts	শর্টকাট থামান
+Resume shortcuts	শর্টকাট আবার চালু করুন
+Pause shortcuts (again to resume)	শর্টকাট থামান (আবার চাপলে চালু)
+Saved region	সেভ করা এলাকা
+Series of screenshots	স্ক্রিনশটের সিরিজ
+Series of screenshots…	স্ক্রিনশটের সিরিজ…
+Series of screenshots (again to stop)	স্ক্রিনশটের সিরিজ (আবার চাপলে থামে)
+A series takes 1–1000 screenshots, one every 1–3600 seconds	একটি সিরিজে 1–1000টি স্ক্রিনশট হয়, প্রতি 1–3600 সেকেন্ডে একটি
+Drag an area or click a window for a series of screenshots · Esc cancels	স্ক্রিনশটের সিরিজের জন্য এলাকা টানুন বা উইন্ডোতে ক্লিক করুন · Esc বাতিল করে
+Not enough graphics memory for the mouse pointer	মাউস পয়েন্টারের জন্য যথেষ্ট গ্রাফিক্স মেমোরি নেই
+Select a region before repeating it. It is forgotten when the displays change.	আবার তোলার আগে একটি এলাকা বাছুন। স্ক্রিন বদলালে এটি ভুলে যাওয়া হয়।
+Smaller text · Shift changes it by one pixel	ছোট টেক্সট · Shift এক পিক্সেল করে বদলায়
+Larger text · Shift changes it by one pixel	বড় টেক্সট · Shift এক পিক্সেল করে বদলায়
+The saved region of this shortcut no longer exists. Choose another one in the settings.	এই শর্টকাটের সেভ করা এলাকা আর নেই। সেটিংসে অন্য একটি বাছুন।
+“{}” does not fit on this display	“{}” এই স্ক্রিনে ধরে না
+Create QR code…	QR কোড তৈরি করুন…
+Combine side by side	পাশাপাশি জোড়া দিন
+Combine one below the other	ওপরে-নিচে জোড়া দিন
+Ask what to do	কী করতে হবে জিজ্ঞেস করুন
+Opens a menu at the mouse pointer: edit, pin, upload, copy text, own programs and more.	মাউস পয়েন্টারে একটি মেনু খোলে: এডিট, পিন, আপলোড, টেক্সট কপি, নিজের প্রোগ্রাম ও আরও কিছু।
+Keeps every new screenshot above the other windows until you close it.	বন্ধ না করা পর্যন্ত প্রতিটি নতুন স্ক্রিনশট অন্য উইন্ডোর ওপরে রাখে।
+Opens the folder with the saved file selected.	সেভ করা ফাইল বাছা অবস্থায় ফোল্ডার খোলে।
+Play a sound	শব্দ বাজান
+After a capture and after an upload, even if sounds are off in Windows.	স্ক্রিনশট ও আপলোডের পরে, Windows-এ শব্দ বন্ধ থাকলেও।
+Windows without title bar	টাইটেল বার ছাড়া উইন্ডো
+Captures only the content of a window. For the active window and a window from the list.	উইন্ডোর শুধু ভেতরের অংশ তোলে। সক্রিয় উইন্ডো ও তালিকার উইন্ডোর জন্য।
+Shadow around windows	উইন্ডোর চারপাশে ছায়া
+Adds a soft shadow on a transparent background to a captured window.	তোলা উইন্ডোর পেছনে স্বচ্ছ পটভূমিতে নরম ছায়া যোগ করে।
+Time between two screenshots of the chosen area.	বাছা এলাকার দুটি স্ক্রিনশটের মধ্যের সময়।
+1 second	1 সেকেন্ড
+Ends earlier when you stop it. All of them are saved.	আপনি থামালে আগেই শেষ হয়। সবগুলো সেভ হয়।
+{} screenshots	{}টি স্ক্রিনশট
+{} of {} screenshots	{2}টির মধ্যে {1}টি স্ক্রিনশট
+1 screenshot saved	1টি স্ক্রিনশট সেভ হয়েছে
+{} screenshots saved	{}টি স্ক্রিনশট সেভ হয়েছে
+Series not started	সিরিজ শুরু হয়নি
+Series is running…	সিরিজ চলছে…
+Series finished	সিরিজ শেষ
+Series ended early	সিরিজ আগেই শেষ হয়েছে
+The displays changed	স্ক্রিন বদলে গেছে
+Camera position	ক্যামেরার অবস্থান
+Corner of the recording that shows the camera.	রেকর্ডিংয়ের যে কোণে ক্যামেরা দেখা যায়।
+Shows your camera in a corner of the recording.	রেকর্ডিংয়ের এক কোণে আপনার ক্যামেরা দেখায়।
+Open the link	লিংক খুলুন
+Shows every finished upload in your browser.	শেষ হওয়া প্রতিটি আপলোড ব্রাউজারে দেখায়।
+Highlight the mouse	মাউস হাইলাইট করুন
+Marks the pointer with a yellow circle and every click with a red one. Needs the mouse pointer in the recording.	পয়েন্টারে হলুদ বৃত্ত ও প্রতিটি ক্লিকে লাল বৃত্ত দেখায়। রেকর্ডিংয়ে মাউস পয়েন্টার থাকতে হবে।
+In the clipboard	ক্লিপবোর্ডে
+What is copied in the end. Files and paths need a saved screenshot.	শেষে যা কপি হবে। ফাইল ও পাথের জন্য সেভ করা স্ক্রিনশট লাগে।
+The picture	ছবিটি
+Text in the picture	ছবির টেক্সট
+The saved file	সেভ করা ফাইল
+The file path	ফাইলের পাথ
+Own programs	নিজের প্রোগ্রাম
+Get the saved screenshot. {file} in the arguments stands for it, otherwise it comes last.	সেভ করা স্ক্রিনশট পায়। আর্গুমেন্টে {file} তার জায়গা নেয়, নইলে তা শেষে বসে।
+Add program…	প্রোগ্রাম যোগ করুন…
+Choose a program	প্রোগ্রাম বাছুন
+Arguments for {}	{}-এর আর্গুমেন্ট
+Start every time	প্রতিবার চালু করুন
+Remove {}	{} সরান
+Open with {}	{} দিয়ে খুলুন
+Choose the program file itself	প্রোগ্রামের ফাইলটিই বাছুন
+The arguments are too long	আর্গুমেন্ট বেশি লম্বা
+The file name cannot be passed on	ফাইলের নাম পাঠানো যায় না
+This file name cannot be stored	এই ফাইলের নাম সেভ করা যায় না
+The program could not be started	প্রোগ্রাম চালু করা যায়নি
+At most 8 programs can be added	সর্বোচ্চ 8টি প্রোগ্রাম যোগ করা যায়
+Program not started	প্রোগ্রাম চালু হয়নি
+The screenshot was not saved	স্ক্রিনশট সেভ হয়নি
+Copy text from the picture	ছবির টেক্সট কপি করুন
+Copy the QR code content	QR কোডের বিষয়বস্তু কপি করুন
+Copy the file	ফাইলটি কপি করুন
+Copy the file path	ফাইলের পাথ কপি করুন
+Save a region under “Exact region and presets…” first.	আগে “সুনির্দিষ্ট এলাকা ও প্রিসেট…”-এ একটি এলাকা সেভ করুন।
+Choose a saved region	সেভ করা এলাকা বাছুন
+QR code	QR কোড
+Text or link	টেক্সট বা লিংক
+The code appears while you type.	লেখার সঙ্গে সঙ্গে কোড দেখা যায়।
+Create QR code	QR কোড তৈরি করুন
+Combined image	জোড়া দেওয়া ছবি
+Choose 2–16 images	2–16টি ছবি বাছুন
+Preparing the new image…	নতুন ছবি প্রস্তুত হচ্ছে…
+New image prepared. Originals are kept.	নতুন ছবি প্রস্তুত। আসলগুলো রাখা হয়েছে।
+{} failed: {}	{} ব্যর্থ: {}
+Cloud drive	ক্লাউড ড্রাইভ
+Dropbox, S3 or FTP…	Dropbox, S3 বা FTP…
+Client ID of your app	আপনার অ্যাপের ক্লায়েন্ট ID
+Client secret (if Google shows one)	ক্লায়েন্ট সিক্রেট (Google দেখালে)
+Create a client of the type “Desktop app” in the Google Cloud console and turn on the Google Drive API there.	Google Cloud কনসোলে “Desktop app” ধরনের ক্লায়েন্ট তৈরি করুন এবং সেখানে Google Drive API চালু করুন।
+Register an app for personal and work accounts in Microsoft Entra, allow public client flows, and add this redirect address under “Mobile and desktop applications”:	Microsoft Entra-তে ব্যক্তিগত ও অফিসের অ্যাকাউন্টের জন্য অ্যাপ নিবন্ধন করুন, পাবলিক ক্লায়েন্ট ফ্লো অনুমতি দিন এবং “Mobile and desktop applications”-এ এই রিডাইরেক্ট ঠিকানা যোগ করুন:
+Create an app in the Dropbox App Console, allow public clients, files.content.write and sharing.write, and add this redirect address:	Dropbox App Console-এ অ্যাপ তৈরি করুন, পাবলিক ক্লায়েন্ট, files.content.write ও sharing.write অনুমতি দিন এবং এই রিডাইরেক্ট ঠিকানা যোগ করুন:
+Everyone with the link can open an uploaded file. Shotlet only sees files it uploaded itself. Every file gets a random name.	যার কাছে লিংক আছে সে-ই আপলোড করা ফাইল খুলতে পারে। Shotlet শুধু নিজের আপলোড করা ফাইল দেখে। প্রতিটি ফাইল এলোমেলো নাম পায়।
+Everyone with the link can open an uploaded file. Files go into the folder “Shotlet” and get a random name.	যার কাছে লিংক আছে সে-ই আপলোড করা ফাইল খুলতে পারে। ফাইল “Shotlet” ফোল্ডারে যায় ও এলোমেলো নাম পায়।
+Sign in with the browser…	ব্রাউজার দিয়ে সাইন ইন করুন…
+Cancel sign-in	সাইন ইন বাতিল করুন
+Open the registration page	নিবন্ধন পেজ খুলুন
+Waiting for the sign-in in your browser…	ব্রাউজারে সাইন ইনের অপেক্ষা…
+The sign-in was canceled	সাইন ইন বাতিল হয়েছে
+Enter the client ID of your registered app	আপনার নিবন্ধিত অ্যাপের ক্লায়েন্ট ID লিখুন
+Invalid account of a cloud drive	ক্লাউড ড্রাইভের অ্যাকাউন্ট সঠিক নয়
+This login is too long for the credential store	লগইনটি ক্রেডেনশিয়াল স্টোরের জন্য বেশি লম্বা
+The login is missing. Set up the destination again.	লগইন নেই। গন্তব্য আবার সেট করুন।
+The stored login is not valid. Sign in again.	সেভ করা লগইন সঠিক নয়। আবার সাইন ইন করুন।
+The stored login is from another version. Sign in again.	সেভ করা লগইন অন্য সংস্করণের। আবার সাইন ইন করুন।
+The answer to the sign-in is not valid	সাইন ইনের উত্তর সঠিক নয়
+The client secret is not valid	ক্লায়েন্ট সিক্রেট সঠিক নয়
+The local address for the sign-in is in use	সাইন ইনের লোকাল ঠিকানা ব্যবহার হচ্ছে
+{} did not accept this app. Check its client ID, redirect address and permissions	{} এই অ্যাপ গ্রহণ করেনি। ক্লায়েন্ট ID, রিডাইরেক্ট ঠিকানা ও অনুমতি দেখে নিন
+The sign-in returned no lasting login	সাইন ইনে স্থায়ী লগইন পাওয়া যায়নি
+{} did not renew the login. If this happens again, set up the destination again	{} লগইন নবায়ন করেনি। আবার এমন হলে গন্তব্য আবার সেট করুন
+Cloud drives take files of up to 64 MiB here	ক্লাউড ড্রাইভ এখানে 64 MiB পর্যন্ত ফাইল নেয়
+Upload canceled. The file may already be in your drive.	আপলোড বাতিল হয়েছে। ফাইলটি হয়তো আগেই আপনার ড্রাইভে পৌঁছে গেছে।
+Google Drive named no address for the file	Google Drive ফাইলের কোনো ঠিকানা দেয়নি
+Google Drive named an address on another server	Google Drive অন্য সার্ভারের ঠিকানা দিয়েছে
+The file is in {}, but there is no link to it	ফাইলটি {}-এ আছে, কিন্তু এর কোনো লিংক নেই
+The answer does not name the file	উত্তরে ফাইলের নাম নেই
+The answer contains no link	উত্তরে কোনো লিংক নেই
+{} did not answer	{} উত্তর দেয়নি
+{} no longer accepts the login. Try again or set up the destination again.	{} আর এই লগইন গ্রহণ করে না। আবার চেষ্টা করুন বা গন্তব্য আবার সেট করুন।
+{} refused the request (HTTP {}){}	{} অনুরোধ প্রত্যাখ্যান করেছে (HTTP {}){}
+The answer of {} is not valid	{}-এর উত্তর সঠিক নয়
+The answer is too long	উত্তর বেশি লম্বা
+Every	ব্যবধান
+Number	সংখ্যা
+Upload source must be a file	আপলোডের উৎস একটি ফাইল হতে হবে
+This cloud drive is not available	এই ক্লাউড ড্রাইভ পাওয়া যাচ্ছে না
+Sign out	সাইন আউট
+Signed out	সাইন আউট হয়েছে
+Could not sign out: {}	সাইন আউট করা যায়নি: {}
+Signing out removes the login from this computer. You can also withdraw the access on the website of the service.	সাইন আউট করলে এই কম্পিউটার থেকে লগইন সরে যায়। সেবাটির ওয়েবসাইটেও অনুমতি তুলে নিতে পারেন।
+Resize…	আকার বদলান…
+Convert…	রূপান্তর করুন…
+Split into parts…	ভাগ করুন…
+Watermark…	ওয়াটারমার্ক…
+Resize	আকার বদলান
+Convert	রূপান্তর করুন
+Split into parts	ভাগ করুন
+Watermark	ওয়াটারমার্ক
+Change a copy	কপি বদলান
+Change copies	কপিগুলো বদলান
+Compare two images…	দুটি ছবি তুলনা করুন…
+Compare two images	দুটি ছবি তুলনা করুন
+Comparing…	তুলনা হচ্ছে…
+Not compared: {}	তুলনা হয়নি: {}
+First image	প্রথম ছবি
+Second image	দ্বিতীয় ছবি
+Differences	পার্থক্য
+Differences failed: {}	পার্থক্য বের করা যায়নি: {}
+No visible difference	দেখা যায় এমন পার্থক্য নেই
+Less than 0.01 % is different	0.01 %-এর কম আলাদা
+{} % is different	{} % আলাদা
+Different sizes: {} and {}	আকার আলাদা: {} ও {}
+Red marks what is different. Tiny differences from compression are left out.	লাল রং পার্থক্য দেখায়। কম্প্রেশনের অতি ছোট পার্থক্য বাদ দেওয়া হয়।
+Percent	শতাংশ
+Quality (1–100)	মান (1–100)
+Quality must be 1–100.	মান 1–100 হতে হবে।
+Columns	কলাম
+Rows	সারি
+Choose 1–64 parts	1–64টি অংশ বাছুন
+Choose at least two parts	কমপক্ষে দুটি অংশ বাছুন
+The image is too small for so many parts	এত অংশের জন্য ছবিটি বেশি ছোট
+{} new images	{}টি নতুন ছবি
+{} images	{}টি ছবি
+Transparent parts become white.	স্বচ্ছ অংশ সাদা হয়ে যায়।
+Enter a size greater than zero.	শূন্যের বেশি আকার লিখুন।
+Enter the text of the watermark.	ওয়াটারমার্কের টেক্সট লিখুন।
+Text of the watermark	ওয়াটারমার্কের টেক্সট
+Choose a picture for the watermark.	ওয়াটারমার্কের জন্য ছবি বাছুন।
+Choose picture…	ছবি বাছুন…
+Choose a PNG, JPEG or WebP image as watermark	ওয়াটারমার্ক হিসেবে PNG, JPEG বা WebP ছবি বাছুন
+Place	জায়গা
+Opacity	অস্বচ্ছতা
+Everywhere	সব জায়গায়
+Top	ওপরে
+Left	বাঁয়ে
+Center	মাঝে
+Right	ডানে
+Bottom	নিচে
+No preview	প্রিভিউ নেই
+Originals stay unchanged. New images go to the save folder.	আসলগুলো বদলায় না। নতুন ছবি সেভের ফোল্ডারে যায়।
+Save new images	নতুন ছবি সেভ করুন
+Making new images…	নতুন ছবি তৈরি হচ্ছে…
+No new image was made.	কোনো নতুন ছবি তৈরি হয়নি।
+No new image was made. {}	কোনো নতুন ছবি তৈরি হয়নি। {}
+1 new image saved. The original is kept.	1টি নতুন ছবি সেভ হয়েছে। আসলটি রাখা হয়েছে।
+{} new images saved. Originals are kept.	{}টি নতুন ছবি সেভ হয়েছে। আসলগুলো রাখা হয়েছে।
+WebP (lossless)	WebP (লসলেস)
+Format	ফরম্যাট
+Upload with Shotlet	Shotlet দিয়ে আপলোড করুন
+Explorer	এক্সপ্লোরার
+Explorer menu	এক্সপ্লোরার মেনু
+Not possible with the version from the Microsoft Store.	Microsoft Store-এর সংস্করণে এটি সম্ভব নয়।
+Adds “Upload with Shotlet” to the right-click menu of files and folders. Windows 11 shows it under “Show more options”.	ফাইল ও ফোল্ডারের ডান-ক্লিক মেনুতে “Shotlet দিয়ে আপলোড করুন” যোগ করে। Windows 11-এ এটি “Show more options”-এর নিচে থাকে।
+Explorer menu unchanged: {}	এক্সপ্লোরার মেনু বদলায়নি: {}
+Files from the Explorer not taken: {}	এক্সপ্লোরারের ফাইল নেওয়া হয়নি: {}
+Too many files at once · Some were not uploaded	একসঙ্গে খুব বেশি ফাইল · কিছু আপলোড হয়নি
+Upload folder…	ফোল্ডার আপলোড করুন…
+Upload a folder as one ZIP file	ফোল্ডার একটি ZIP ফাইল হিসেবে আপলোড করুন
+No folder chosen. Nothing uploaded.	কোনো ফোল্ডার বাছা হয়নি। কিছু আপলোড হয়নি।
+Packing {} for {}…	{2}-এর জন্য {1} প্যাক হচ্ছে…
+The folder has no files	ফোল্ডারে কোনো ফাইল নেই
+The folder has more than 10000 files	ফোল্ডারে 10000-এর বেশি ফাইল আছে
+The folder has more than 1 GiB	ফোল্ডারটি 1 GiB-এর বেশি
+The folder is larger than {} MiB as a ZIP	ZIP হিসেবে ফোল্ডারটি {} MiB-এর বেশি
+The folder is nested too deeply	ফোল্ডারের ভেতরে ফোল্ডারের স্তর খুব বেশি
+The folder has too many folders	ফোল্ডারে খুব বেশি ফোল্ডার আছে
+Format, folder and effects…	ফরম্যাট, ফোল্ডার ও ইফেক্ট…
+Format, folder and effects: {}	ফরম্যাট, ফোল্ডার ও ইফেক্ট: {}
+Own effects	নিজের ইফেক্ট
+No effects	ইফেক্ট নেই
+Like every screenshot	সব স্ক্রিনশটের মতো
+Effects	ইফেক্ট
+Choose…	বাছুন…
+JPEG uses the quality from the settings.	JPEG সেটিংসের মান ব্যবহার করে।
+Background, frame, shadow and look.	পটভূমি, ফ্রেম, ছায়া ও স্টাইল।
+Folder for this shortcut	এই শর্টকাটের ফোল্ডার
+This folder is watched. Choose another one.	এই ফোল্ডারে নজর রাখা হচ্ছে। অন্য একটি বাছুন।
+Pause for full screen programs	ফুলস্ক্রিন প্রোগ্রামে থামান
+Games and videos get the keys while they fill a display. The shortcut that pauses keeps working.	গেম ও ভিডিও পুরো স্ক্রিন জুড়ে থাকলে কীগুলো তারাই পায়। থামানোর শর্টকাট কাজ করতে থাকে।
+Shortcuts are not paused by themselves: {}	শর্টকাট নিজে থেকে থামে না: {}
+Choose the complete path of a folder for a shortcut	শর্টকাটের জন্য ফোল্ডারের সম্পূর্ণ পাথ বাছুন
+Copy a part (K)	একটি অংশ কপি করুন (K)
+Mouse pointer and emoji (G)	মাউস পয়েন্টার ও ইমোজি (G)
+Smart eraser (J)	স্মার্ট ইরেজার (J)
+Drag over the part to copy, then move it	কপি করার অংশের ওপর টানুন, তারপর সরান
+Choose one, then click where it goes	একটি বাছুন, তারপর যেখানে বসবে সেখানে ক্লিক করুন
+Paint over something in the color where you start · use Redact for secrets	শুরুর জায়গার রং দিয়ে ঢেকে দিন · গোপন তথ্যের জন্য “কালো করুন” ব্যবহার করুন
+Standard font	সাধারণ ফন্ট
+Search fonts…	ফন্ট খুঁজুন…
+No font has this name	এই নামে কোনো ফন্ট নেই
+Font	ফন্ট
+Font: {}	ফন্ট: {}
+Choose the font	ফন্ট বাছুন
+Could not load image: This computer has no colored picture of this emoji	ছবি লোড করা যায়নি: এই কম্পিউটারে এই ইমোজির রঙিন ছবি নেই
+Drag the edges to adjust · Enter copies · Esc closes	ঠিক করতে কিনারা টানুন · Enter কপি করে · Esc বন্ধ করে
+Recognized text	শনাক্ত করা টেক্সট
+It is copied already. Correct it here and copy it again.	এটি আগেই কপি হয়েছে। এখানে ঠিক করে আবার কপি করুন।
+Copy and close	কপি করে বন্ধ করুন
+Correct the text	টেক্সট ঠিক করুন
+Also opens the copied text in a small window where you can change it.	কপি করা টেক্সট একটি ছোট উইন্ডোতেও খোলে, যেখানে তা বদলানো যায়।
+Color format	রঙের ফরম্যাট
+F changes it while you pick a color.	রং তোলার সময় F এটি বদলায়।
+More transparent	বেশি স্বচ্ছ
+Less transparent	কম স্বচ্ছ
+Quality	মান
+Rectangle	আয়তক্ষেত্র
+Circle	বৃত্ত
+Normal	সাধারণ
+High	উচ্চ
+Small file	ছোট ফাইল
+Rounded corners	গোল করা কোণ
+Video format	ভিডিওর ফরম্যাট
+Video quality	ভিডিওর মান
+Camera shape	ক্যামেরার আকৃতি
+A circle shows the middle of the camera picture.	বৃত্তে ক্যামেরার ছবির মাঝের অংশ দেখা যায়।
+High keeps more detail and makes larger files. Also used by Trim or convert.	“উচ্চ” বেশি খুঁটিনাটি রাখে ও বড় ফাইল তৈরি করে। “ছাঁটুন বা রূপান্তর করুন”-এও এটি ব্যবহার হয়।
+H.265 makes smaller files, but some programs and websites cannot play it.	H.265 ছোট ফাইল তৈরি করে, কিন্তু কিছু প্রোগ্রাম ও ওয়েবসাইট তা চালাতে পারে না।
+This PC cannot record H.265.	এই PC H.265 রেকর্ড করতে পারে না।
+Checking what this PC can do…	এই PC কী পারে তা দেখা হচ্ছে…
+H.265	H.265
+H.264	H.264
+H.264, because H.265 did not work	H.264, কারণ H.265 কাজ করেনি

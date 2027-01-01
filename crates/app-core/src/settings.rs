@@ -449,11 +449,16 @@ pub enum Language {
     Portuguese,
     SimplifiedChinese,
     Hindi,
+    Russian,
+    Indonesian,
+    Bengali,
+    Japanese,
+    Korean,
     System,
 }
 
 impl Language {
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 13] = [
         Self::English,
         Self::German,
         Self::Spanish,
@@ -461,6 +466,11 @@ impl Language {
         Self::Portuguese,
         Self::SimplifiedChinese,
         Self::Hindi,
+        Self::Russian,
+        Self::Indonesian,
+        Self::Bengali,
+        Self::Japanese,
+        Self::Korean,
         Self::System,
     ];
 
@@ -474,6 +484,11 @@ impl Language {
             Self::Portuguese => "Português",
             Self::SimplifiedChinese => "简体中文",
             Self::Hindi => "हिन्दी",
+            Self::Russian => "Русский",
+            Self::Indonesian => "Bahasa Indonesia",
+            Self::Bengali => "বাংলা",
+            Self::Japanese => "日本語",
+            Self::Korean => "한국어",
         }
     }
 
@@ -488,7 +503,12 @@ impl Language {
             | Self::French
             | Self::Portuguese
             | Self::SimplifiedChinese
-            | Self::Hindi => "english",
+            | Self::Hindi
+            | Self::Russian
+            | Self::Indonesian
+            | Self::Bengali
+            | Self::Japanese
+            | Self::Korean => "english",
         }
     }
 
@@ -499,6 +519,11 @@ impl Language {
             Self::Portuguese => Some("pt"),
             Self::SimplifiedChinese => Some("zh-Hans"),
             Self::Hindi => Some("hi"),
+            Self::Russian => Some("ru"),
+            Self::Indonesian => Some("id"),
+            Self::Bengali => Some("bn"),
+            Self::Japanese => Some("ja"),
+            Self::Korean => Some("ko"),
             Self::English | Self::German | Self::System => None,
         }
     }
@@ -512,6 +537,11 @@ impl Language {
             "portuguese" | "pt" => Some(Self::Portuguese),
             "simplified_chinese" | "zh-hans" | "zh_hans" => Some(Self::SimplifiedChinese),
             "hindi" | "hi" => Some(Self::Hindi),
+            "russian" | "ru" => Some(Self::Russian),
+            "indonesian" | "id" => Some(Self::Indonesian),
+            "bengali" | "bn" => Some(Self::Bengali),
+            "japanese" | "ja" => Some(Self::Japanese),
+            "korean" | "ko" => Some(Self::Korean),
             "system" => Some(Self::System),
             _ => None,
         }
@@ -585,6 +615,12 @@ pub fn parse_system_language(tag: &str) -> Language {
         "fr" => Language::French,
         "pt" => Language::Portuguese,
         "hi" => Language::Hindi,
+        "ru" => Language::Russian,
+        // Old systems write Indonesian as `in`.
+        "id" | "in" => Language::Indonesian,
+        "bn" => Language::Bengali,
+        "ja" => Language::Japanese,
+        "ko" => Language::Korean,
         "zh" => {
             let mut simplified = false;
             for subtag in parts {
@@ -613,6 +649,11 @@ pub fn language_from_windows_id(id: u16) -> Language {
         0x0c => Language::French,
         0x16 => Language::Portuguese,
         0x39 => Language::Hindi,
+        0x19 => Language::Russian,
+        0x21 => Language::Indonesian,
+        0x45 => Language::Bengali,
+        0x11 => Language::Japanese,
+        0x12 => Language::Korean,
         0x04 => match id >> 10 {
             // Simplified Chinese: zh-CN (0x02), zh-SG (0x04), zh-Hans (0x1e).
             // Traditional Chinese (zh-TW 0x01, zh-HK 0x03, zh-MO 0x05, zh-Hant 0x1f) -> English.
@@ -2456,6 +2497,16 @@ mod tests {
         assert_eq!(parse_system_language("zh-SG"), Language::SimplifiedChinese);
         assert_eq!(parse_system_language("zh-Hans"), Language::SimplifiedChinese);
         assert_eq!(parse_system_language("zh-Hans-CN"), Language::SimplifiedChinese);
+        assert_eq!(parse_system_language("ru-RU"), Language::Russian);
+        assert_eq!(parse_system_language("ru_RU.UTF-8"), Language::Russian);
+        assert_eq!(parse_system_language("id-ID"), Language::Indonesian);
+        assert_eq!(parse_system_language("in_ID"), Language::Indonesian);
+        assert_eq!(parse_system_language("bn-BD"), Language::Bengali);
+        assert_eq!(parse_system_language("bn_IN.UTF-8"), Language::Bengali);
+        assert_eq!(parse_system_language("ja-JP"), Language::Japanese);
+        assert_eq!(parse_system_language("ja_JP.UTF-8"), Language::Japanese);
+        assert_eq!(parse_system_language("ko-KR"), Language::Korean);
+        assert_eq!(parse_system_language("ko_KR.UTF-8"), Language::Korean);
         // Traditional Chinese must fall back to English.
         assert_eq!(parse_system_language("zh-TW"), Language::English);
         assert_eq!(parse_system_language("zh_TW.UTF-8"), Language::English);
@@ -2477,6 +2528,12 @@ mod tests {
         assert_eq!(language_from_windows_id(0x0416), Language::Portuguese);
         assert_eq!(language_from_windows_id(0x0816), Language::Portuguese);
         assert_eq!(language_from_windows_id(0x0439), Language::Hindi);
+        assert_eq!(language_from_windows_id(0x0419), Language::Russian);
+        assert_eq!(language_from_windows_id(0x0421), Language::Indonesian);
+        assert_eq!(language_from_windows_id(0x0445), Language::Bengali);
+        assert_eq!(language_from_windows_id(0x0845), Language::Bengali);
+        assert_eq!(language_from_windows_id(0x0411), Language::Japanese);
+        assert_eq!(language_from_windows_id(0x0412), Language::Korean);
         assert_eq!(language_from_windows_id(0x0804), Language::SimplifiedChinese);
         assert_eq!(language_from_windows_id(0x1004), Language::SimplifiedChinese);
         assert_eq!(language_from_windows_id(0x7804), Language::SimplifiedChinese);

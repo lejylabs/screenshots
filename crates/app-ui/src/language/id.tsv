@@ -1,0 +1,1653 @@
+Drag areas, also across displays, or click windows · Esc cancels	Seret area, juga lintas layar, atau klik jendela · Esc membatalkan
+1 area · Enter takes it · Backspace removes it	1 area · Enter menerapkan · Backspace menghapusnya
+{} areas · Enter takes them · Backspace removes the last	{} area · Enter menerapkan · Backspace menghapus yang terakhir
+Done	Selesai
+Preparing selection…	Menyiapkan pilihan…
+Selection {}×{}	Pilihan {}×{}
+Selection failed: {}	Pemilihan gagal: {}
+Use up to four lines and 512 UTF-8 bytes	Gunakan paling banyak empat baris dan 512 byte UTF-8
+Text is too tall. Use fewer lines or a smaller size.	Teks terlalu tinggi. Kurangi baris atau perkecil ukurannya.
+Text is too wide/tall or has no visible glyphs; shorten it or choose a smaller size	Teks terlalu lebar/tinggi atau tidak punya karakter yang terlihat; persingkat atau pilih ukuran lebih kecil
+Text has no visible glyphs	Teks tidak punya karakter yang terlihat
+Type a label; Shift+Enter adds a line	Ketik label; Shift+Enter menambah baris
+Annotation text	Teks anotasi
+Copied and saved	Disalin dan disimpan
+Copied	Disalin
+Saved	Disimpan
+saved	disimpan
+Not uploaded	Tidak diunggah
+Set up a destination first	Atur tujuan unggahan dulu
+Set up a destination first.	Atur tujuan unggahan dulu.
+Several images were captured at once	Beberapa gambar diambil sekaligus
+Upload	Unggah
+Screenshot ready	Tangkapan layar siap
+Uploading…	Mengunggah…
+Uploaded	Diunggah
+Edit	Edit
+Pin	Sematkan
+Cancel	Batal
+Copy link	Salin tautan
+Link copied	Tautan disalin
+Folder	Folder
+Close	Tutup
+Close one of the {} pinned images first	Tutup dulu salah satu dari {} gambar yang disematkan
+Close a pinned image first; together they are too large	Tutup dulu satu gambar yang disematkan; semuanya terlalu besar
+Not pinned: {}	Tidak disematkan: {}
+Not pinned	Tidak disematkan
+no window available	tidak ada jendela yang tersedia
+the picture is incomplete	gambar tidak lengkap
+Not copied	Tidak disalin
+Copy	Salin
+Edit a copy	Edit salinan
+New screenshot	Tangkapan baru
+Edit a copy — Shotlet	Edit salinan — Shotlet
+New screenshot — Shotlet	Tangkapan baru — Shotlet
+Image transformation canceled	Transformasi gambar dibatalkan
+Select an existing mark to duplicate.	Pilih tanda yang sudah ada untuk diduplikasi.
+The document already has 100 marks. Remove a mark before duplicating.	Dokumen sudah berisi 100 tanda. Hapus satu tanda sebelum menduplikasi.
+Pen point limit reached. Remove a stroke before duplicating.	Batas titik pena tercapai. Hapus satu goresan sebelum menduplikasi.
+Text export limit reached. Remove a label before duplicating.	Batas teks tercapai. Hapus satu label sebelum menduplikasi.
+The selected mark is outside the image.	Tanda yang dipilih berada di luar gambar.
+Select (V)	Pilih (V)
+Crop (C)	Pangkas (C)
+Rectangle (R)	Persegi panjang (R)
+Ellipse (E)	Elips (E)
+Line (L)	Garis (L)
+Arrow (A)	Panah (A)
+Pen (D)	Pena (D)
+Text (T)	Teks (T)
+Number (N)	Nomor (N)
+Highlight (H)	Stabilo (H)
+Spotlight (S)	Sorotan (S)
+Cut out a strip (O)	Potong satu lajur (O)
+Drag along what to leave out; the rest moves together when you finish	Seret sepanjang bagian yang dibuang; sisanya merapat saat selesai
+The strips cover the whole image. Remove one.	Lajur menutupi seluruh gambar. Hapus salah satu.
+Speech balloon (U)	Balon teks (U)
+Magnify (M)	Perbesar (M)
+Insert image (I)	Sisipkan gambar (I)
+Drag from what you explain to where the text goes	Seret dari hal yang dijelaskan ke tempat teks
+Drag over the detail to enlarge	Seret di atas detail untuk memperbesar
+Choose an image to insert	Pilih gambar untuk disisipkan
+Enlarge 2 times	Perbesar 2 kali
+Enlarge 3 times	Perbesar 3 kali
+Enlarge 4 times	Perbesar 4 kali
+Preparing image…	Menyiapkan gambar…
+Copy an image first, then paste it here.	Salin gambar dulu, lalu tempel di sini.
+Insert a PNG, JPEG or WebP image	Sisipkan gambar PNG, JPEG, atau WebP
+Image memory limit reached. Remove all changes to insert more.	Batas memori gambar tercapai. Hapus semua perubahan untuk menyisipkan lagi.
+Redact (X)	Hitamkan (X)
+Pixelate (P)	Pikselkan (P)
+Blur (B)	Buramkan (B)
+The document already has 100 marks	Dokumen sudah berisi 100 tanda
+Wait for the current preview preparation, then click again.	Tunggu pratinjau selesai disiapkan, lalu klik lagi.
+Number limit reached. Choose Restart at 1.	Batas nomor tercapai. Pilih “Mulai lagi dari 1”.
+Native text renderer is unavailable	Penampil teks sistem tidak tersedia
+Text memory limit reached. Use shorter labels or Reset to clear this document.	Batas memori teks tercapai. Persingkat label atau setel ulang dokumen ini.
+Selected label changed. Cancel and select it again.	Label yang dipilih berubah. Batalkan dan pilih lagi.
+Text does not fit this image. Choose a smaller size or shorter text.	Teks tidak muat di gambar ini. Pilih ukuran lebih kecil atau teks lebih pendek.
+The document cannot accept another number	Dokumen tidak bisa menerima nomor lagi
+The document mark or text export limit is reached. Remove a mark or use shorter text.	Batas tanda atau teks dokumen tercapai. Hapus satu tanda atau persingkat teks.
+Continue on the other display · Esc cancels	Lanjutkan di layar lain · Esc membatalkan
+Transforming image…	Mengubah gambar…
+The position of this display is unknown	Posisi layar ini tidak diketahui
+Not captured	Tidak diambil
+Scrolling… Move the mouse to stop, Esc cancels	Menggulir… Gerakkan mouse untuk berhenti, Esc membatalkan
+Scrolled to the end	Digulir sampai akhir
+Stopped	Dihentikan
+Largest size reached	Ukuran terbesar tercapai
+Ended early, the content changed	Berakhir lebih awal, isinya berubah
+Scrolling capture	Tangkapan bergulir
+No folder is chosen	Belum ada folder yang dipilih
+Not recorded	Tidak direkam
+Recording…	Merekam…
+History storage is unavailable	Penyimpanan riwayat tidak tersedia
+Video saved	Video disimpan
+GIF saved	GIF disimpan
+Not added to the library: {}	Tidak ditambahkan ke pustaka: {}
+Recording discarded	Rekaman dibuang
+Finishing…	Menyelesaikan…
+Finishing… {} %	Menyelesaikan… {} %
+Paused	Dijeda
+Paused {} / {}	Dijeda {} / {}
+Starts in {}	Mulai dalam {}
+Starting…	Memulai…
+Resume	Lanjutkan
+Pause	Jeda
+Discard	Buang
+Stop	Berhenti
+Text	Teks
+QR code content	Isi kode QR
+Color	Warna
+Size	Ukuran
+Pinned image	Gambar yang disematkan
+Selection	Pilihan
+Recording	Rekaman
+Drag over the text to copy · Esc cancels	Seret di atas teks untuk menyalin · Esc membatalkan
+Drag around the QR code · Esc cancels	Seret di sekeliling kode QR · Esc membatalkan
+Drag to measure in pixels · Esc cancels	Seret untuk mengukur dalam piksel · Esc membatalkan
+Drag an area or click a window to pin it · Esc cancels	Seret area atau klik jendela untuk menyematkannya · Esc membatalkan
+Drag over the part that scrolls. Move the mouse later to stop · Esc cancels	Seret di atas bagian yang bergulir. Gerakkan mouse nanti untuk berhenti · Esc membatalkan
+Drag an area or click a window to record a video · Esc cancels	Seret area atau klik jendela untuk merekam video · Esc membatalkan
+Drag an area or click a window to record a GIF · Esc cancels	Seret area atau klik jendela untuk merekam GIF · Esc membatalkan
+Click to copy a color · Esc cancels	Klik untuk menyalin warna · Esc membatalkan
+{} · Click to copy · F changes the format · Esc cancels	{} · Klik untuk menyalin · F mengganti format · Esc membatalkan
+Esc cancels	Esc membatalkan
+This tool is not available here.	Alat ini tidak tersedia di sini.
+No pixel at this position.	Tidak ada piksel di posisi ini.
+{}: reading…	{}: membaca…
+{}: nothing found. Clipboard unchanged.	{}: tidak ditemukan apa pun. Papan klip tidak berubah.
+{} copied	{} disalin
+{} copied to clipboard	{} disalin ke papan klip
+{} not copied	{} tidak disalin
+Screenshot format not read: {}	Format tangkapan layar tidak terbaca: {}
+New screenshots are saved as {}	Tangkapan layar baru disimpan sebagai {}
+Screenshot format unchanged: {}	Format tangkapan layar tidak berubah: {}
+Start with the system unchanged: {}	Mulai bersama sistem tidak berubah: {}
+Global shortcuts unavailable: {}	Pintasan global tidak tersedia: {}
+Tray unavailable: {}; Close quits	Baki sistem tidak tersedia: {}; menutup jendela mengakhiri aplikasi
+Tray unavailable; Close quits	Baki sistem tidak tersedia; menutup jendela mengakhiri aplikasi
+Tray unavailable: {}	Baki sistem tidak tersedia: {}
+Tray icon active	Ikon baki sistem aktif
+Tray ready	Baki sistem siap
+Saved shortcuts could not be applied: {}	Pintasan tersimpan tidak bisa diterapkan: {}
+Saved shortcuts could not be applied: {}. Active: {}	Pintasan tersimpan tidak bisa diterapkan: {}. Aktif: {}
+Finish or cancel editing before closing this window	Selesaikan atau batalkan pengeditan sebelum menutup jendela ini
+Quitting: waiting for active work to finish…	Keluar: menunggu pekerjaan aktif selesai…
+Quitting: waiting for active work…	Keluar: menunggu pekerjaan aktif…
+Shortcuts unchanged: {}	Pintasan tidak berubah: {}
+Reserving shortcuts…	Memesan pintasan…
+Shortcut preferences saved; portal assignments are listed below	Preferensi pintasan disimpan; penetapan portal tercantum di bawah
+Shortcuts saved and active	Pintasan disimpan dan aktif
+Shortcuts unchanged; settings were not saved: {}	Pintasan tidak berubah; pengaturan tidak disimpan: {}
+Shortcut cleanup failed: {}. Settings saved: {}. Active status is listed below; restart to retry cleanup.	Pembersihan pintasan gagal: {}. Pengaturan disimpan: {}. Status aktif tercantum di bawah; mulai ulang untuk mencoba lagi.
+Shortcut cleanup failed: {}. Settings saved: {}. Active bindings are listed below; restart to retry cleanup.	Pembersihan pintasan gagal: {}. Pengaturan disimpan: {}. Pintasan aktif tercantum di bawah; mulai ulang untuk mencoba lagi.
+Rolling back shortcuts…	Mengembalikan pintasan…
+Saving shortcuts…	Menyimpan pintasan…
+Test image	Gambar uji
+Clipboard	Papan klip
+File	File
+file	file
+file path	jalur file
+Copy one file at a time	Salin satu file setiap kali
+The clipboard has no file, picture or text	Papan klip tidak berisi file, gambar, atau teks
+Folders are not watched: {}	Folder tidak dipantau: {}
+{} is not watched: {}	{} tidak dipantau: {}
+Many new files at once	Banyak file baru sekaligus
+Some from a watched folder were left out	Beberapa file dari folder yang dipantau dilewatkan
+Too many new files	Terlalu banyak file baru
+Some were not uploaded	Beberapa tidak diunggah
+Added {} from a watched folder	{} ditambahkan dari folder yang dipantau
+Added {} from a watched folder · Skipped {}: {}	{} ditambahkan dari folder yang dipantau · Dilewati {}: {}
+New files were not added: {}	File baru tidak ditambahkan: {}
+Choose a folder to watch	Pilih folder untuk dipantau
+Your own screenshots are in the library already. Choose another folder.	Tangkapan layar Anda sendiri sudah ada di pustaka. Pilih folder lain.
+This folder name cannot be stored	Nama folder ini tidak bisa disimpan
+Default	Bawaan
+Copy only	Hanya salin
+Save only	Hanya simpan
+Save and copy	Simpan dan salin
+Save and copy (default)	Simpan dan salin (bawaan)
+Annotate first	Anotasi dulu
+Enter X, Y, width and height as whole physical pixel values.	Masukkan X, Y, lebar, dan tinggi sebagai piksel fisik bulat.
+A pixel value is too large.	Nilai piksel terlalu besar.
+The display or region exceeds the 256 MiB image limit.	Layar atau area melebihi batas gambar 256 MiB.
+Display geometry is unavailable. Refresh displays.	Geometri layar tidak tersedia. Segarkan daftar layar.
+The region must have a positive size and fit inside this display. Refresh displays if their geometry changed.	Area harus punya ukuran positif dan muat di layar ini. Segarkan daftar layar jika geometrinya berubah.
+username	nama pengguna
+token or password	token atau kata sandi
+Host	Host
+Default names	Nama bawaan
+Preset name	Nama preset
+Images	Gambar
+Exporting images…	Mengekspor gambar…
+Cancel export	Batalkan ekspor
+Saving the recording… {} %	Menyimpan rekaman… {} %
+Search commands	Cari perintah
+Find any command by name	Temukan perintah apa pun lewat namanya
+Report a bug	Laporkan bug
+Report a bug on GitHub	Laporkan bug di GitHub
+Loading save folder…	Memuat folder penyimpanan…
+Exact region	Area persis
+Upload history	Riwayat unggahan
+Settings	Pengaturan
+Red	Merah
+Orange	Oranye
+Yellow	Kuning
+Green	Hijau
+Blue	Biru
+White	Putih
+Black	Hitam
+Width {} px	Tebal {} px
+Opacity {}%	Opasitas {}%
+Text size {} px	Ukuran teks {} px
+Drawing limit reached. Remove marks to continue.	Batas gambar tercapai. Hapus tanda untuk melanjutkan.
+Preparing text…	Menyiapkan teks…
+Pixelate	Pikselkan
+Blur	Buramkan
+pixelate	pikselasi
+blur	keburaman
+Preparing {}…	Menyiapkan {}…
+{} failed. Choose {} again to retry.	{} gagal. Pilih {} lagi untuk mencoba ulang.
+100 marks reached. Remove one to add another.	Sudah 100 tanda. Hapus satu untuk menambah yang lain.
+Drag to move, arrow keys nudge	Seret untuk memindahkan, tombol panah menggeser sedikit
+Click a mark to change it	Klik tanda untuk mengubahnya
+Drag or click a window to save · Ctrl keeps it open	Seret atau klik jendela untuk menyimpan · Ctrl membiarkannya terbuka
+Drag or click a window to copy and save · Ctrl keeps it open	Seret atau klik jendela untuk menyalin dan menyimpan · Ctrl membiarkannya terbuka
+Drag or click a window to copy · Ctrl keeps it open	Seret atau klik jendela untuk menyalin · Ctrl membiarkannya terbuka
+Drag an area or click a window	Seret area atau klik jendela
+Drag the edges to adjust	Seret tepinya untuk menyesuaikan
+Drag the area to keep · Shift for a square	Seret area yang disimpan · Shift untuk persegi
+Drag a rectangle · Shift for a square	Seret persegi panjang · Shift untuk persegi
+Drag an ellipse · Shift for a circle	Seret elips · Shift untuk lingkaran
+Drag from start to end · Shift snaps to 45°	Seret dari awal ke akhir · Shift mengunci ke 45°
+Draw freehand	Gambar bebas
+Click where the text should go	Klik tempat teks akan diletakkan
+Click to place the next step	Klik untuk menaruh langkah berikutnya
+Drag over what matters	Seret di atas hal yang penting
+Drag an area to keep bright	Seret area yang tetap terang
+Drag to cover with solid black	Seret untuk menutup dengan hitam pekat
+Drag to pixelate · use Redact for secrets	Seret untuk memikselkan · gunakan Hitamkan untuk rahasia
+Drag to blur · use Redact for secrets	Seret untuk memburamkan · gunakan Hitamkan untuk rahasia
+Select area (C)	Pilih area (C)
+Undo (Ctrl+Z)	Urungkan (Ctrl+Z)
+Redo (Ctrl+Y)	Ulangi (Ctrl+Y)
+Remove all changes	Hapus semua perubahan
+Move toolbar	Pindahkan bilah alat
+Cancel (Esc)	Batal (Esc)
+Outline	Garis luar
+Outline only	Hanya garis luar
+Filled	Terisi
+Filled shape	Bentuk terisi
+Bold	Tebal
+Italic	Miring
+Limit reached	Batas tercapai
+Next: {}	Berikutnya: {}
+Restart at 1	Mulai lagi dari 1
+Edit text	Edit teks
+Duplicate (Ctrl+D)	Duplikat (Ctrl+D)
+Bring forward	Majukan
+Send backward	Mundurkan
+Delete (Del)	Hapus (Del)
+Select again	Pilih lagi
+Full image	Gambar penuh
+{} (before cropping or marking)	{} (sebelum dipangkas atau ditandai)
+Rotate	Putar
+Flip horizontally	Balik horizontal
+Flip vertically	Balik vertikal
+Zoom out	Perkecil
+Show actual size	Tampilkan ukuran sebenarnya
+Actual size	Ukuran sebenarnya
+Zoom in	Perbesar
+Fit to window	Paskan ke jendela
+Enter	Enter
+Copy without saving (Ctrl+C)	Salin tanpa menyimpan (Ctrl+C)
+Save without copying (Ctrl+S)	Simpan tanpa menyalin (Ctrl+S)
+Save	Simpan
+Upload (set up a destination first)	Unggah (atur tujuan dulu)
+Apply	Terapkan
+Region	Area
+Window…	Jendela…
+Display…	Layar…
+Primary display	Layar utama
+All displays	Semua layar
+Last region again	Area terakhir lagi
+Exact region and presets…	Area persis dan preset…
+Several areas…	Beberapa area…
+Region in {} s	Area dalam {} dtk
+Active window in {} s	Jendela aktif dalam {} dtk
+Active display in {} s	Layar aktif dalam {} dtk
+Cancel countdown	Batalkan hitung mundur
+Copy text from screen	Salin teks dari layar
+Read QR code from screen	Baca kode QR dari layar
+Pick a color	Ambil warna
+Measure in pixels	Ukur dalam piksel
+Pin a region to the screen	Sematkan area ke layar
+Record video	Rekam video
+Record GIF	Rekam GIF
+Open image in editor…	Buka gambar di editor…
+Edit image from clipboard	Edit gambar dari papan klip
+Add images to library…	Tambahkan gambar ke pustaka…
+Upload latest screenshot	Unggah tangkapan terakhir
+Upload file…	Unggah file…
+Upload clipboard	Unggah papan klip
+Add destination…	Tambah tujuan…
+Import ShareX uploader…	Impor pengunggah ShareX…
+Open screenshots folder	Buka folder tangkapan layar
+Check for updates	Periksa pembaruan
+Quit Shotlet	Keluar dari Shotlet
+Capture	Tangkap
+Tools	Alat
+App	Aplikasi
+Primary · 	Utama · 
+Displays	Layar
+Windows	Jendela
+No matching command	Tidak ada perintah yang cocok
+Looking for windows and displays…	Mencari jendela dan layar…
+No window to show	Tidak ada jendela untuk ditampilkan
+No display to show	Tidak ada layar untuk ditampilkan
+Search commands…	Cari perintah…
+Which window?	Jendela yang mana?
+Which display?	Layar yang mana?
+No preview: {}	Tidak ada pratinjau: {}
+Choose a longer part	Pilih bagian yang lebih panjang
+A GIF can be at most {} seconds long	GIF paling lama {} detik
+{} – {} · {} long	{} – {} · durasi {}
+Reading…	Membaca…
+Start and end of the part to keep	Awal dan akhir bagian yang disimpan
+Video (MP4)	Video (MP4)
+Saved as a new file; the original stays unchanged	Disimpan sebagai file baru; aslinya tidak berubah
+This recording is not read yet. Try again in a moment.	Rekaman ini belum terbaca. Coba lagi sebentar lagi.
+Trim or convert	Potong atau konversi
+Not saved: {}	Tidak disimpan: {}
+Saved {} · {}	{} disimpan · {}
+Canceled	Dibatalkan
+Nothing was saved	Tidak ada yang disimpan
+Open in default app	Buka di aplikasi bawaan
+Trim or convert…	Potong atau konversi…
+Upload file	Unggah file
+Copy SHA-256	Salin SHA-256
+Show in folder	Tampilkan di folder
+Copy file	Salin file
+Copy file path	Salin jalur file
+Remove from library	Hapus dari pustaka
+Copy image	Salin gambar
+Background and effects…	Latar dan efek…
+Upload image	Unggah gambar
+Pin to the screen	Sematkan ke layar
+Copy text from image	Salin teks dari gambar
+Read QR code	Baca kode QR
+Export a copy…	Ekspor salinan…
+Relink image…	Tautkan ulang gambar…
+Tags saved	Tag disimpan
+Tags not saved: {}	Tag tidak disimpan: {}
+Tags	Tag
+Everything	Semua
+Captures	Tangkapan
+Added images	Gambar tambahan
+Recordings	Rekaman
+Search library	Cari di pustaka
+Show	Tampilkan
+Add	Tambah
+No matching images	Tidak ada gambar yang cocok
+No screenshots yet	Belum ada tangkapan layar
+Try another word or show all images.	Coba kata lain atau tampilkan semua gambar.
+Latest screenshot	Tangkapan terakhir
+Not saved	Tidak disimpan
+not saved	tidak disimpan
+No preview · click to retry	Tidak ada pratinjau · klik untuk mencoba lagi
+Select {}	Pilih {}
+More actions	Tindakan lain
+Upload failed	Unggahan gagal
+Select all	Pilih semua
+Newest	Terbaru
+Older	Lebih lama
+{} selected	{} dipilih
+Export…	Ekspor…
+Clear	Batalkan pilihan
+Set up upload	Atur unggahan
+Open	Buka
+Background and effects	Latar dan efek
+Save as…	Simpan sebagai…
+Size for Save as	Ukuran untuk Simpan sebagai
+Original size	Ukuran asli
+Set width	Atur lebar
+Set height	Atur tinggi
+Exact size	Ukuran persis
+Export height in pixels	Tinggi ekspor dalam piksel
+Export width in pixels	Lebar ekspor dalam piksel
+May change the proportions, never enlarges	Proporsi bisa berubah, tidak pernah memperbesar
+Keeps proportions, never enlarges	Menjaga proporsi, tidak pernah memperbesar
+Waiting for the server…	Menunggu server…
+Uploading {} %	Mengunggah {} %
+More actions for this image	Tindakan lain untuk gambar ini
+Text, QR code, file, export, remove…	Teks, kode QR, file, ekspor, hapus…
+Just now	Baru saja
+{} min ago	{} mnt lalu
+{} h ago	{} jam lalu
+1 day ago	1 hari lalu
+{} days ago	{} hari lalu
+1 week ago	1 minggu lalu
+{} weeks ago	{} minggu lalu
+1 month ago	1 bulan lalu
+{} months ago	{} bulan lalu
+1 year ago	1 tahun lalu
+{} years ago	{} tahun lalu
+Copy and save	Salin dan simpan
+Upload to	Unggah ke
+Freeze the screen, pick an area or window, then annotate, copy or save	Bekukan layar, pilih area atau jendela, lalu beri anotasi, salin, atau simpan
+Show the screenshots folder	Tampilkan folder tangkapan layar
+After capture	Setelah menangkap
+Copy to clipboard	Salin ke papan klip
+Save to folder	Simpan ke folder
+Open the editor first	Buka editor dulu
+Not set up	Belum diatur
+With delay	Dengan jeda
+Wait for	Tunggu
+{} seconds	{} detik
+Record	Rekam
+General	Umum
+Files	File
+Shortcuts	Pintasan
+Upload destinations	Tujuan unggahan
+Dark	Gelap
+Oldschool	Jadul
+Classic (default)	Klasik (bawaan)
+Language	Bahasa
+Error details from the system may stay in English.	Detail kesalahan dari sistem mungkin tetap berbahasa Inggris.
+Waits in the tray so the shortcuts work right away.	Menunggu di baki sistem agar pintasan langsung berfungsi.
+Switched off in Windows. Allow it there under Settings → Apps → Startup.	Dimatikan di Windows. Izinkan di Pengaturan → Aplikasi → Startup.
+Installed: {}. The Microsoft Store updates this copy.	Terpasang: {}. Microsoft Store memperbarui salinan ini.
+Another entry with the same name exists. It was left untouched.	Ada entri lain dengan nama yang sama. Entri itu tidak diubah.
+Checking…	Memeriksa…
+Not available in this build.	Tidak tersedia di build ini.
+Start with the system	Mulai bersama sistem
+Settings file	File pengaturan
+Without images, history, upload destinations or secrets.	Tanpa gambar, riwayat, tujuan unggahan, atau rahasia.
+Import…	Impor…
+Shortcuts stop working until the next start.	Pintasan berhenti berfungsi sampai aplikasi dimulai lagi.
+Quit	Keluar
+Delay	Jeda
+1–60 seconds for delayed captures, currently {}	1–60 detik untuk tangkapan dengan jeda, saat ini {}
+Capture delay in seconds, 1 to 60	Jeda tangkapan dalam detik, 1 sampai 60
+Save folder	Folder penyimpanan
+Change…	Ubah…
+File names	Nama file
+One folder per month	Satu folder per bulan
+Normal names	Nama biasa
+For screenshots, videos and GIFs. A taken name gets a number: (2).	Untuk tangkapan layar, video, dan GIF. Nama yang sudah dipakai diberi nomor: (2).
+Names with a program	Nama dengan program
+Used instead when the program in the picture is known.	Digunakan jika program di gambar diketahui.
+Same as above	Sama seperti di atas
+Subfolder	Subfolder
+No subfolder	Tanpa subfolder
+Sorts new files, for example {year}/{month}.	Menata file baru, misalnya {year}/{month}.
+Insert	Sisipkan
+Example	Contoh
+Counter	Penghitung
+The next file with {counter} gets number {}.	File berikutnya dengan {counter} mendapat nomor {}.
+Start again at 1	Mulai lagi dari 1
+The counter starts at 1 again.	Penghitung mulai lagi dari 1.
+Counter unchanged: {}	Penghitung tidak berubah: {}
+Date	Tanggal
+Time	Waktu
+Year	Tahun
+Month	Bulan
+Day	Hari
+Hour	Jam
+Minute	Menit
+Second	Detik
+Millisecond	Milidetik
+Program	Program
+Window title	Judul jendela
+Width in pixels	Lebar dalam piksel
+Height in pixels	Tinggi dalam piksel
+Random characters	Karakter acak
+Random ID (cuid2)	ID acak (cuid2)
+Name on the server	Nama di server
+“Like the file” may reveal a window title. Cloud storage, S3 and FTP always get a random name.	“Seperti file” bisa mengungkap judul jendela. Penyimpanan cloud, S3, dan FTP selalu mendapat nama acak.
+Always the same	Selalu sama
+Like the file	Seperti file
+Random	Acak
+File names unchanged: {}	Nama file tidak berubah: {}
+These file names are already in use.	Nama file ini sudah digunakan.
+Saving the file names…	Menyimpan nama file…
+File names saved.	Nama file disimpan.
+Write a length as a number, for example {counter:4}	Tulis panjang sebagai angka, misalnya {counter:4}
+{} can be {} to {} characters long	Panjang {} bisa {} sampai {} karakter
+Unknown placeholder {}	Placeholder {} tidak dikenal
+{} has no length	{} tidak punya panjang
+These characters cannot be used in a name: < > : " / \ | ? *	Karakter ini tidak bisa dipakai dalam nama: < > : " / \ | ? *
+Placeholders are written as {date}	Placeholder ditulis seperti {date}
+A name pattern can have at most {} characters	Pola nama paling banyak berisi {} karakter
+Leave out the file extension; it follows the chosen format	Jangan tulis ekstensi file; ekstensi mengikuti format yang dipilih
+Use at most {} folders inside each other	Gunakan paling banyak {} folder bersarang
+Write folders like {year}/{month}, without a / at the start or end	Tulis folder seperti {year}/{month}, tanpa / di awal atau akhir
+Counter and random characters only work in file names	Penghitung dan karakter acak hanya berfungsi dalam nama file
+“Save as” format	Format “Simpan sebagai”
+Suggested format. Typing another extension overrides it.	Format yang disarankan. Mengetik ekstensi lain akan menggantikannya.
+JPEG quality	Kualitas JPEG
+1–100, currently {}	1–100, saat ini {}
+JPEG quality (1–100)	Kualitas JPEG (1–100)
+Upload right away	Langsung unggah
+Sends every new capture to your destination. Set up a destination first.	Mengirim setiap tangkapan baru ke tujuan Anda. Atur tujuan dulu.
+Sends every new capture to your destination without asking.	Mengirim setiap tangkapan baru ke tujuan Anda tanpa bertanya.
+Copy the link	Salin tautannya
+A finished upload puts its link in the clipboard.	Unggahan yang selesai menaruh tautannya di papan klip.
+Show a message on the desktop	Tampilkan pesan di desktop
+After a capture or upload, unless this window is in front.	Setelah tangkapan atau unggahan, kecuali jendela ini ada di depan.
+Preview	Pratinjau
+The picture in the message. Click it to edit.	Gambar dalam pesan. Klik untuk mengedit.
+Show for	Tampilkan selama
+Waits while the mouse is on the message or an upload is running.	Menunggu selama mouse di atas pesan atau unggahan berjalan.
+Until closed	Sampai ditutup
+Position	Posisi
+Corner of the primary display.	Sudut layar utama.
+Include the mouse pointer	Sertakan penunjuk mouse
+Computer sound	Suara komputer
+Records what you hear. Videos only, a GIF has no sound.	Merekam yang Anda dengar. Hanya video, GIF tidak bersuara.
+Microphone	Mikrofon
+Records your default microphone. Videos only.	Merekam mikrofon bawaan Anda. Hanya video.
+Camera	Kamera
+Mouse pointer	Penunjuk mouse
+Smooth recording	Rekaman halus
+Records 60 instead of 30 pictures per second, or 50 in a GIF. The file gets larger.	Merekam 60, bukan 30, gambar per detik, atau 50 dalam GIF. File menjadi lebih besar.
+Not captured · Earlier screenshots are still being saved	Tidak diambil · Tangkapan sebelumnya masih disimpan
+Not uploaded · Too many uploads are waiting	Tidak diunggah · Terlalu banyak unggahan menunggu
+The video could not be finished	Video tidak bisa diselesaikan
+Until stopped	Sampai dihentikan
+1 minute	1 menit
+{} minutes	{} menit
+Start and length	Mulai dan durasi
+A video ends after 60 minutes, a GIF after 60 seconds at the latest.	Video berakhir paling lama setelah 60 menit, GIF setelah 60 detik.
+Start	Mulai
+Start at once	Langsung mulai
+Start after {} s	Mulai setelah {} dtk
+Length	Durasi
+Folders	Folder
+New PNG, JPEG and WebP files appear in the library.	File PNG, JPEG, dan WebP baru muncul di pustaka.
+Add folder…	Tambah folder…
+Not watched: {}	Tidak dipantau: {}
+Remove	Hapus
+Stop watching {}	Berhenti memantau {}
+Upload new files	Unggah file baru
+Sends every new picture, GIF and MP4 of these folders to the chosen destination.	Mengirim setiap gambar, GIF, dan MP4 baru dari folder ini ke tujuan yang dipilih.
+Frame every new screenshot	Hias setiap tangkapan baru
+Uses the background and effects below, also when you finish the tools.	Menggunakan latar dan efek di bawah, juga saat Anda selesai memakai alat.
+Remember window and program	Ingat jendela dan program
+Lets you search for them in the library. Stays on this computer.	Memungkinkan Anda mencarinya di pustaka. Tetap di komputer ini.
+Screenshot format	Format tangkapan layar
+For screenshots saved automatically. JPEG uses the quality below.	Untuk tangkapan layar yang disimpan otomatis. JPEG memakai kualitas di bawah.
+Automatic	Otomatis
+Text language	Bahasa teks
+Uses the languages of your system.	Menggunakan bahasa sistem Anda.
+For copying text from the screen. Add languages in Windows Settings.	Untuk menyalin teks dari layar. Tambahkan bahasa di Pengaturan Windows.
+Remove metadata	Hapus metadata
+Saved images are sent as PNG without metadata. The file on disk stays unchanged.	Gambar tersimpan dikirim sebagai PNG tanpa metadata. File di disk tidak berubah.
+Saved images are sent as they are, including embedded metadata.	Gambar tersimpan dikirim apa adanya, termasuk metadata yang tertanam.
+Proxy	Proksi
+For HTTP uploads, S3 and updates. FTP and SFTP always connect directly.	Untuk unggahan HTTP, S3, dan pembaruan. FTP dan SFTP selalu terhubung langsung.
+Like the system	Seperti sistem
+None	Tidak ada
+Own address	Alamat sendiri
+Address of your proxy	Alamat proksi Anda
+Use address	Gunakan alamat
+Enter the address of your proxy first	Masukkan alamat proksi Anda dulu
+Click a shortcut and press the new keys. They work while the app is in the background.	Klik pintasan lalu tekan tombol baru. Pintasan berfungsi saat aplikasi di latar belakang.
+After {}	Setelah {}
+Restore defaults	Pulihkan bawaan
+Hide diagnostics	Sembunyikan diagnostik
+Show diagnostics	Tampilkan diagnostik
+{} overlay window(s)	{} jendela overlay
+Open test overlay	Buka overlay uji
+Close overlays	Tutup overlay
+Appearance	Tampilan
+Updates	Pembaruan
+After a capture	Setelah menangkap
+Used for every screenshot, and by Enter in the tools. Hold Ctrl while releasing the mouse to annotate one.	Berlaku untuk setiap tangkapan layar, dan untuk Enter di alat. Tahan Ctrl saat melepas mouse untuk menganotasi satu tangkapan.
+Countdown	Hitung mundur
+Desktop message	Pesan desktop
+Picture	Gambar
+For one image: More actions in the library, Background and effects.	Untuk satu gambar: Tindakan lain di pustaka, Latar dan efek.
+Screenshots	Tangkapan layar
+Watched folders	Folder yang dipantau
+Videos and GIFs	Video dan GIF
+Uploads	Unggahan
+System	Sistem
+Time to get ready after choosing the area.	Waktu untuk bersiap setelah memilih area.
+Taking a screenshot	Mengambil tangkapan layar
+Sound	Suara
+Formats	Format
+Library	Pustaka
+Add a destination	Tambah tujuan
+Every upload	Setiap unggahan
+For a host that asks for a token, an API key or a password.	Untuk host yang meminta token, kunci API, atau kata sandi.
+Diagnostics	Diagnostik
+State of the tray icon and the capture windows, and a test of them.	Status ikon baki sistem dan jendela tangkapan, serta pengujiannya.
+metadata	metadata
+language	bahasa
+nightly builds	build nightly
+Shortcuts and results	Pintasan dan hasil
+Current destination	Tujuan saat ini
+Saved destinations	Tujuan tersimpan
+Login	Info masuk
+Privacy	Privasi
+Import and export	Impor dan ekspor
+Exported files never contain passwords or tokens.	File yang diekspor tidak pernah berisi kata sandi atau token.
+this shortcut	pintasan ini
+Use a letter, digit, F1–F24 or Print Screen	Gunakan huruf, angka, F1–F24, atau Print Screen
+Use a letter, digit, F1–F24 or PrintScreen	Gunakan huruf, angka, F1–F24, atau PrintScreen
+{} already belongs to {}	{} sudah dipakai untuk {}
+Press keys…	Tekan tombol…
+Off	Mati
+Shortcut for {}: {}	Pintasan untuk {}: {}
+Turn off the shortcut for {}	Matikan pintasan untuk {}
+Turn this shortcut off	Matikan pintasan ini
+What this shortcut does	Fungsi pintasan ini
+Remove the extra shortcut for {}	Hapus pintasan tambahan untuk {}
+Add shortcut	Tambah pintasan
+Escape cancels, Backspace turns it off. If nothing happens, the system or another app already uses these keys.	Esc membatalkan, Backspace mematikannya. Jika tidak terjadi apa-apa, tombol ini sudah dipakai sistem atau aplikasi lain.
+Active window	Jendela aktif
+Active display	Layar aktif
+Two commands cannot use the same shortcut	Dua perintah tidak bisa memakai pintasan yang sama
+Shortcut is too long	Pintasan terlalu panjang
+Use Ctrl, Alt, Shift or Super before the key	Gunakan Ctrl, Alt, Shift, atau Super sebelum tombol
+Repeated shortcut modifier	Tombol pengubah pintasan berulang
+Letters and digits need Ctrl, Alt or Super	Huruf dan angka memerlukan Ctrl, Alt, atau Super
+Read a QR code	Baca kode QR
+Measure	Ukur
+Pin a region	Sematkan area
+Several areas	Beberapa area
+Record video (again to stop)	Rekam video (lagi untuk berhenti)
+Record GIF (again to stop)	Rekam GIF (lagi untuk berhenti)
+Open the app	Buka aplikasi
+Too many shortcuts	Terlalu banyak pintasan
+Small	Kecil
+Medium	Sedang
+Large	Besar
+Bottom right	Kanan bawah
+Bottom left	Kiri bawah
+Top right	Kanan atas
+Top left	Kiri atas
+Choose at most 8 folders to watch	Pilih paling banyak 8 folder untuk dipantau
+Pixels from the top-left corner of the display. Save up to 16 presets.	Piksel dari sudut kiri atas layar. Simpan hingga 16 preset.
+Width	Lebar
+Height	Tinggi
+Region X	Area X
+Region Y	Area Y
+Region width	Lebar area
+Region height	Tinggi area
+Region preset name	Nama preset area
+Capture exact region on {}	Tangkap area persis di {}
+Save preset	Simpan preset
+Save region preset for {}	Simpan preset area untuk {}
+{} · {} × {} at {}, {}	{} · {} × {} di {}, {}
+Use	Gunakan
+Use region preset {}	Gunakan preset area {}
+Remove region preset {}	Hapus preset area {}
+Use a preset name of 1–64 bytes without control characters	Gunakan nama preset 1–64 byte tanpa karakter kontrol
+At most 16 region presets can be saved	Paling banyak 16 preset area bisa disimpan
+Preset names must be unique	Nama preset harus unik
+Public address of the files	Alamat publik file
+Endpoint	Endpoint
+Bucket	Bucket
+Folder (optional)	Folder (opsional)
+Server region	Wilayah server
+Access key ID	ID kunci akses
+Secret access key	Kunci akses rahasia
+Server	Server
+Port	Port
+User name	Nama pengguna
+Password	Kata sandi
+Server key fingerprint	Sidik jari kunci server
+Cloud address	Alamat cloud
+Access token	Token akses
+Works with Amazon S3, Cloudflare R2, MinIO and others. Every file gets a random name.	Berfungsi dengan Amazon S3, Cloudflare R2, MinIO, dan lainnya. Setiap file mendapat nama acak.
+FTP sends your password and files unencrypted. Use FTPS if the server offers it.	FTP mengirim kata sandi dan file tanpa enkripsi. Gunakan FTPS jika server menyediakannya.
+Every file gets a random name.	Setiap file mendapat nama acak.
+Links expire after the time your cloud allows. An expired token has to be entered again.	Tautan kedaluwarsa setelah waktu yang diizinkan cloud Anda. Token yang kedaluwarsa harus dimasukkan lagi.
+S3 storage	Penyimpanan S3
+FTP server	Server FTP
+Shotlet Cloud	Shotlet Cloud
+Connection	Koneksi
+FTPS (encrypted)	FTPS (terenkripsi)
+SFTP (SSH)	SFTP (SSH)
+FTP (not encrypted)	FTP (tidak terenkripsi)
+Save destination	Simpan tujuan
+Saving destination…	Menyimpan tujuan…
+{} destination saved	Tujuan {} disimpan
+Not tested yet	Belum diuji
+Destination not saved: {}	Tujuan tidak disimpan: {}
+The original stays unchanged. Your choices are remembered.	Aslinya tidak berubah. Pilihan Anda diingat.
+Save as new image	Simpan sebagai gambar baru
+Background	Latar
+Space	Jarak
+Round corners	Sudut bulat
+Shadow	Bayangan
+Border	Bingkai
+Border color	Warna bingkai
+Look	Gaya
+The image has no name	Gambar tidak punya nama
+Image is kept in memory	Gambar disimpan di memori
+Clipboard unchanged (Save only)	Papan klip tidak berubah (Hanya simpan)
+Clipboard unchanged (Upload)	Papan klip tidak berubah (Unggah)
+Transparent	Transparan
+Ocean	Samudra
+Sunset	Senja
+Forest	Hutan
+Violet	Ungu
+Rose	Merah muda
+Gray	Abu-abu
+Original	Asli
+Grayscale	Skala abu-abu
+Sepia	Sepia
+Inverted	Warna terbalik
+Brighter	Lebih terang
+Darker	Lebih gelap
+More contrast	Kontras lebih tinggi
+Stronger colors	Warna lebih kuat
+Sharper	Lebih tajam
+Version {} is available	Versi {} tersedia
+This release has no description.	Rilis ini tidak punya deskripsi.
+Update settings were not saved: {}	Pengaturan pembaruan tidak disimpan: {}
+Looking for updates…	Mencari pembaruan…
+You have the newest version	Anda sudah memakai versi terbaru
+Downloading version {}… {} %	Mengunduh versi {}… {} %
+Version {} is ready. Finish your current work first.	Versi {} siap. Selesaikan dulu pekerjaan Anda.
+Version {} is ready	Versi {} siap
+Restarting…	Memulai ulang…
+Update failed: {}	Pembaruan gagal: {}
+Open download page	Buka halaman unduhan
+Try again	Coba lagi
+Update now	Perbarui sekarang
+Later	Nanti
+Continue in the background	Lanjutkan di latar belakang
+Restart now	Mulai ulang sekarang
+Updated	Diperbarui
+Updated to version {}. Click to hide.	Diperbarui ke versi {}. Klik untuk menyembunyikan.
+Update to {} undone	Pembaruan ke {} dibatalkan
+Version {} did not work here, so the previous version was kept. Click to hide.	Versi {} tidak berfungsi di sini, jadi versi sebelumnya dipertahankan. Klik untuk menyembunyikan.
+Update to {} postponed	Pembaruan ke {} ditunda
+Version {} could not be installed because its file was blocked or changed. The previous version was kept, please try again. Click to hide.	Versi {} tidak bisa dipasang karena filenya diblokir atau berubah. Versi sebelumnya dipertahankan, silakan coba lagi. Klik untuk menyembunyikan.
+Update available	Pembaruan tersedia
+Downloading update… {} %	Mengunduh pembaruan… {} %
+Restart to update	Mulai ulang untuk memperbarui
+Update failed	Pembaruan gagal
+Installed: {}. {}	Terpasang: {}. {}
+Installed: {}	Terpasang: {}
+Show update	Tampilkan pembaruan
+Check now	Periksa sekarang
+Check automatically	Periksa otomatis
+Asks GitHub when the window first opens or after a capture, then at most once a day. Nothing is downloaded or installed without you.	Bertanya ke GitHub saat jendela pertama kali dibuka atau setelah tangkapan, lalu paling banyak sekali sehari. Tidak ada yang diunduh atau dipasang tanpa Anda.
+Check for updates automatically	Periksa pembaruan secara otomatis
+Nightly builds	Build nightly
+Also offer the newest state of development, up to once a day. Nobody has tried these builds before you. After switching this off, you stay on the installed build until a newer regular version appears.	Tawarkan juga hasil pengembangan terbaru, paling banyak sekali sehari. Belum ada yang mencoba build ini sebelum Anda. Setelah dimatikan, build yang terpasang tetap dipakai sampai versi biasa yang lebih baru tersedia.
+Offer nightly builds	Tawarkan build nightly
+Release page	Halaman rilis
+{} link copied	Tautan {} disalin
+{} link copied to clipboard	Tautan {} disalin ke papan klip
+Copy thumbnail link	Salin tautan gambar mini
+Thumbnail	Gambar mini
+Copy deletion link	Salin tautan penghapusan
+Deletion	Penghapusan
+Cancel test	Batalkan uji
+Cancel upload	Batalkan unggahan
+Dismiss	Tutup
+Not set up. Enter the address of your image host, or import a ShareX uploader (.sxcu).	Belum diatur. Masukkan alamat host gambar Anda, atau impor pengunggah ShareX (.sxcu).
+Cancel setup	Batalkan pengaturan
+Set up another	Atur yang lain
+Set up	Atur
+Import ShareX…	Impor ShareX…
+Open profile…	Buka profil…
+Send test image	Kirim gambar uji
+Remember	Ingat
+Forget	Lupakan
+Give the current destination a name to switch between several.	Beri nama tujuan saat ini agar bisa berganti di antara beberapa tujuan.
+Cancel name	Batalkan nama
+Save with a name…	Simpan dengan nama…
+This destination already has its login. Set it up again to change it.	Tujuan ini sudah punya info masuk. Atur ulang untuk mengubahnya.
+Logins are only available on Windows.	Info masuk hanya tersedia di Windows.
+Cancel login	Batalkan info masuk
+Add login…	Tambah info masuk…
+Remove login	Hapus info masuk
+Windows Credential Manager entry: {}	Entri Windows Credential Manager: {}
+Copy entry name	Salin nama entri
+Credential target copied (no token)	Nama kredensial disalin (tanpa token)
+Export destinations…	Ekspor tujuan…
+Import destinations…	Impor tujuan…
+Export as ShareX…	Ekspor sebagai ShareX…
+Upload address	Alamat unggahan
+Upload endpoint URL	URL endpoint unggahan
+Send as	Kirim sebagai
+Form file (POST)	File formulir (POST)
+Raw image (PUT)	Gambar mentah (PUT)
+Form field name	Nama kolom formulir
+Multipart file field	Kolom file multipart
+The server answers with	Server menjawab dengan
+The link as text	Tautan sebagai teks
+JSON containing the link	JSON yang berisi tautan
+JSON pointer to link, for example /url	Penunjuk JSON ke tautan, misalnya /url
+Allow unencrypted HTTP for this destination	Izinkan HTTP tanpa enkripsi untuk tujuan ini
+Use for this session	Gunakan untuk sesi ini
+Use named destination {}	Gunakan tujuan {}
+Remove named destination {}	Hapus tujuan {}
+Named destination name	Nama tujuan
+An existing name is replaced.	Nama yang sudah ada akan diganti.
+Stored in Windows Credential Manager, never in the destination file. Requires HTTPS.	Disimpan di Windows Credential Manager, tidak pernah di file tujuan. Memerlukan HTTPS.
+Entry name	Nama entri
+Credential reference name	Nama referensi kredensial
+Bearer token	Token bearer
+API key	Kunci API
+User name and password	Nama pengguna dan kata sandi
+Basic username	Nama pengguna Basic
+Token	Token
+Upload credential secret	Rahasia kredensial unggahan
+Save login	Simpan info masuk
+Destination for {}	Tujuan untuk {}
+Upload history link copied	Tautan riwayat unggahan disalin
+Active window, delayed	Jendela aktif, dengan jeda
+Active display, delayed	Layar aktif, dengan jeda
+Copy a color	Salin warna
+Stop recording	Hentikan perekaman
+Open screenshot folder	Buka folder tangkapan layar
+More captures	Tangkapan lain
+Screen tools	Alat layar
+Open Shotlet	Buka Shotlet
+{}: disabled	{}: dinonaktifkan
+{}: {} unavailable: {}	{}: {} tidak tersedia: {}
+All global shortcuts disabled	Semua pintasan global dinonaktifkan
+Waiting for settings; no global shortcuts active	Menunggu pengaturan; tidak ada pintasan global yang aktif
+No global shortcuts active	Tidak ada pintasan global yang aktif
+Global hotkeys unavailable: {}	Pintasan global tidak tersedia: {}
+Shortcut change or cleanup is pending; restart to retry	Perubahan atau pembersihan pintasan tertunda; mulai ulang untuk mencoba lagi
+theme	tema
+appearance	tampilan
+dark	gelap
+startup	startup
+updates	pembaruan
+backup	cadangan
+diagnostics	diagnostik
+delay	jeda
+timer	pengatur waktu
+after capture	setelah menangkap
+save	simpan
+copy	salin
+recording	rekaman
+sound	suara
+microphone	mikrofon
+folder	folder
+names	nama
+quality	kualitas
+hotkeys	tombol pintas
+keyboard	papan ketik
+keys	tombol
+login	masuk
+password	kata sandi
+credentials	kredensial
+start with the system	mulai bersama sistem
+tray	baki sistem
+exit	keluar
+quit	akhiri
+update	perbarui
+automatic updates	pembaruan otomatis
+network	jaringan
+company	perusahaan
+export settings	ekspor pengaturan
+import settings	impor pengaturan
+annotate	anotasi
+automatic upload	unggah otomatis
+share	bagikan
+copy link	salin tautan
+clipboard	papan klip
+upload	unggah
+desktop message	pesan desktop
+notification	notifikasi
+preview	pratinjau
+duration	durasi
+seconds	detik
+corner	sudut
+mouse pointer	penunjuk mouse
+beautify	percantik
+frame	hiasan
+automatic effects	efek otomatis
+watermark	tanda air
+background	latar
+shadow	bayangan
+border	bingkai
+corners	sudut-sudut
+grayscale	skala abu-abu
+audio	audio
+voice	suara orang
+camera	kamera
+mouse	mouse
+save folder	folder penyimpanan
+directory	direktori
+path	jalur
+file names	nama file
+template	templat
+date	tanggal
+month folders	folder bulanan
+subfolder	subfolder
+window title	judul jendela
+program	program
+library	pustaka
+privacy	privasi
+watch folder	pantau folder
+import	impor
+compression	kompresi
+destination	tujuan
+remove metadata	hapus metadata
+import destinations	impor tujuan
+export destinations	ekspor tujuan
+edit	edit
+capture	tangkap
+quick	cepat
+area	area
+crop	pangkas
+select	pilih
+screen	layar
+fullscreen	layar penuh
+repeat	ulangi
+multiple	beberapa
+across	lintas layar
+preset	preset
+coordinates	koordinat
+recognize	kenali
+scan	pindai
+picker	pemilih warna
+pipette	pipet
+ruler	penggaris
+distance	jarak
+stick	tempel
+always on top	selalu di atas
+long	panjang
+page	halaman
+whole	seluruh
+screen recording	rekaman layar
+movie	film
+animation	animasi
+close	tutup
+upgrade	tingkatkan
+UI unavailable: {}	Antarmuka tidak tersedia: {}
+Could not close UI: {}	Tidak bisa menutup antarmuka: {}
+Uploads disabled	Unggahan dinonaktifkan
+Load a destination to enable manual uploads	Muat tujuan untuk mengaktifkan unggahan manual
+Ready	Siap
+No capture yet	Belum ada tangkapan
+Could not load settings: {}. Please choose a folder.	Tidak bisa memuat pengaturan: {}. Silakan pilih folder.
+Choose screenshot folder	Pilih folder tangkapan layar
+Folder selection failed: {}	Pemilihan folder gagal: {}
+Save folder updated	Folder penyimpanan diperbarui
+Save folder unchanged: {}	Folder penyimpanan tidak berubah: {}
+Choose a settings backup file…	Pilih file cadangan pengaturan…
+Settings unchanged	Pengaturan tidak berubah
+Settings unchanged: {}	Pengaturan tidak berubah: {}
+Export dialog failed: {}	Dialog ekspor gagal: {}
+Export canceled	Ekspor dibatalkan
+Import canceled	Impor dibatalkan
+Import failed: {}	Impor gagal: {}
+Settings exported	Pengaturan diekspor
+upload destinations, history, images and secrets were not written	tujuan unggahan, riwayat, gambar, dan rahasia tidak ditulis
+upload destinations, history, images and secrets were not in this file	tujuan unggahan, riwayat, gambar, dan rahasia tidak ada di file ini
+Choose a settings backup (JSON, no secrets)…	Pilih cadangan pengaturan (JSON, tanpa rahasia)…
+Import settings backup (JSON, no secrets)	Impor cadangan pengaturan (JSON, tanpa rahasia)
+Settings imported	Pengaturan diimpor
+save folder kept because the backup folder is missing	folder penyimpanan dipertahankan karena folder dari cadangan tidak ada
+save folder applied	folder penyimpanan diterapkan
+Main settings applied	Pengaturan utama diterapkan
+Saving appearance…	Menyimpan tampilan…
+Appearance saved	Tampilan disimpan
+Appearance unchanged: {}	Tampilan tidak berubah: {}
+Saving capture output…	Menyimpan hasil tangkapan…
+Capture output saved	Hasil tangkapan disimpan
+Capture output unchanged: {}	Hasil tangkapan tidak berubah: {}
+JPEG quality unchanged: enter a whole number from 1 to 100.	Kualitas JPEG tidak berubah: masukkan bilangan bulat dari 1 sampai 100.
+JPEG quality already active: {}	Kualitas JPEG sudah aktif: {}
+Saving JPEG quality…	Menyimpan kualitas JPEG…
+JPEG quality saved: {}	Kualitas JPEG disimpan: {}
+JPEG quality unchanged: {}	Kualitas JPEG tidak berubah: {}
+Saving default export format…	Menyimpan format ekspor bawaan…
+Default export format saved: {}	Format ekspor bawaan disimpan: {}
+Default export format unchanged: {}	Format ekspor bawaan tidak berubah: {}
+Search by name, date, window, program or tag…	Cari berdasarkan nama, tanggal, jendela, program, atau tag…
+Loading history…	Memuat riwayat…
+No matching history entries	Tidak ada entri riwayat yang cocok
+Newest first	Terbaru dulu
+No saved captures yet	Belum ada tangkapan tersimpan
+No app captures in history	Tidak ada tangkapan aplikasi di riwayat
+No imported images in history	Tidak ada gambar impor di riwayat
+No recordings in history	Tidak ada rekaman di riwayat
+History could not be loaded: {}	Riwayat tidak bisa dimuat: {}
+Loading displays and windows…	Memuat layar dan jendela…
+Source refresh canceled	Penyegaran daftar dibatalkan
+Displays: {}	Layar: {}
+Windows: {}	Jendela: {}
+{} display(s), {} window(s) loaded	{} layar, {} jendela dimuat
+Delay unchanged: enter whole seconds from 1 to 60.	Jeda tidak berubah: masukkan detik bulat dari 1 sampai 60.
+Saving capture delay…	Menyimpan jeda tangkapan…
+Capture delay saved: {} s.	Jeda tangkapan disimpan: {} dtk.
+Capture delay unchanged: {}	Jeda tangkapan tidak berubah: {}
+Press Escape to cancel.	Tekan Esc untuk membatalkan.
+Focus the target window. Escape in this app cancels.	Fokuskan jendela tujuan. Esc di aplikasi ini membatalkan.
+{} capture in {} s… {}	{} diambil dalam {} dtk… {}
+Delayed capture canceled	Tangkapan dengan jeda dibatalkan
+Could not hide the previous overlay	Overlay sebelumnya tidak bisa disembunyikan
+Active window not captured: {}	Jendela aktif tidak diambil: {}
+Active display not captured: {}	Layar aktif tidak diambil: {}
+Preset loaded. Choose a display and capture explicitly.	Preset dimuat. Pilih layar dan mulai tangkapan sendiri.
+Saving region presets…	Menyimpan preset area…
+Region presets saved.	Preset area disimpan.
+Region presets unchanged: {}	Preset area tidak berubah: {}
+An image is already waiting to open.	Sebuah gambar sudah menunggu untuk dibuka.
+Choosing an image…	Memilih gambar…
+Open a PNG, JPEG or WebP image to edit a copy	Buka gambar PNG, JPEG, atau WebP untuk mengedit salinannya
+Image selection canceled.	Pemilihan gambar dibatalkan.
+Choose exactly one PNG, JPEG or WebP image.	Pilih tepat satu gambar PNG, JPEG, atau WebP.
+Could not select an image.	Tidak bisa memilih gambar.
+Drop exactly one PNG, JPEG or WebP image to edit a copy.	Jatuhkan tepat satu gambar PNG, JPEG, atau WebP untuk mengedit salinannya.
+Drop one supported HTTP(S) image URL.	Jatuhkan satu URL gambar HTTP(S) yang didukung.
+Opening image editor…	Membuka editor gambar…
+Image opening canceled.	Pembukaan gambar dibatalkan.
+Could not load image: {}	Tidak bisa memuat gambar: {}
+Image editor open. Original remains unchanged.	Editor gambar terbuka. Aslinya tidak berubah.
+Editor open. The capture is not saved yet.	Editor terbuka. Tangkapan belum disimpan.
+Could not open editor: {}	Tidak bisa membuka editor: {}
+Editor closed. Original remains unchanged.	Editor ditutup. Aslinya tidak berubah.
+Could not close editor: {}	Tidak bisa menutup editor: {}
+Applying image edits…	Menerapkan perubahan gambar…
+Edited copy prepared. Original file is kept.	Salinan yang diedit siap. File asli dipertahankan.
+Edited image is kept in memory	Gambar yang diedit disimpan di memori
+Image editing failed: {}	Pengeditan gambar gagal: {}
+Selection canceled: display geometry changed. Try again.	Pilihan dibatalkan: geometri layar berubah. Coba lagi.
+Selection canceled	Pilihan dibatalkan
+Capture canceled	Tangkapan dibatalkan
+Image was released from memory	Gambar dilepas dari memori
+Preview only	Hanya pratinjau
+Image and clipboard unchanged	Gambar dan papan klip tidak berubah
+Loading preview…	Memuat pratinjau…
+Preview unavailable: {}	Pratinjau tidak tersedia: {}
+File path copied to clipboard	Jalur file disalin ke papan klip
+File copied to clipboard	File disalin ke papan klip
+Copying {}…	Menyalin {}…
+Could not copy {}: {}	Tidak bisa menyalin {}: {}
+Copying image…	Menyalin gambar…
+Copied {} × {} to clipboard	{} × {} disalin ke papan klip
+Could not copy image: {}	Tidak bisa menyalin gambar: {}
+Removing history entries…	Menghapus entri riwayat…
+Removed {} history entries. Image files kept.	{} entri riwayat dihapus. File gambar dipertahankan.
+Could not remove entries: {}	Tidak bisa menghapus entri: {}
+Add PNG, JPEG or WebP images to history (up to 100)	Tambahkan gambar PNG, JPEG, atau WebP ke riwayat (hingga 100)
+Image selection failed: {}	Pemilihan gambar gagal: {}
+Adding images…	Menambahkan gambar…
+Added {} · Already listed {} · Skipped {}	{} ditambahkan · {} sudah ada · {} dilewati
+Only the first three errors are shown.	Hanya tiga kesalahan pertama yang ditampilkan.
+Choose a PNG, JPEG or WebP for this history entry. Image files stay unchanged.	Pilih PNG, JPEG, atau WebP untuk entri riwayat ini. File gambar tidak berubah.
+Relink history entry to a PNG, JPEG or WebP image	Tautkan ulang entri riwayat ke gambar PNG, JPEG, atau WebP
+Relinking image…	Menautkan ulang gambar…
+Relink canceled. History unchanged.	Penautan ulang dibatalkan. Riwayat tidak berubah.
+Select exactly one PNG, JPEG or WebP image. History unchanged.	Pilih tepat satu gambar PNG, JPEG, atau WebP. Riwayat tidak berubah.
+Image relinked. Image files unchanged.	Gambar ditautkan ulang. File gambar tidak berubah.
+Could not relink image: {}	Tidak bisa menautkan ulang gambar: {}
+Stopping export… Completed copies are kept.	Menghentikan ekspor… Salinan yang selesai dipertahankan.
+Exporting {} selected images…	Mengekspor {} gambar yang dipilih…
+Exported {} · Failed {} · Not exported {}. Originals kept.	{} diekspor · {} gagal · {} tidak diekspor. File asli dipertahankan.
+Could not export selected images: {}	Tidak bisa mengekspor gambar yang dipilih: {}
+Export selected images to a folder (existing files are kept)	Ekspor gambar yang dipilih ke folder (file yang sudah ada dipertahankan)
+Export canceled before copying. No files exported.	Ekspor dibatalkan sebelum menyalin. Tidak ada file yang diekspor.
+Export canceled. No files exported.	Ekspor dibatalkan. Tidak ada file yang diekspor.
+Choose one export folder. No files exported.	Pilih satu folder ekspor. Tidak ada file yang diekspor.
+Export folder selection failed: {}	Pemilihan folder ekspor gagal: {}
+Destination: {}	Tujuan: {}
+Remembered	Diingat
+Manual upload	Unggahan manual
+Session only	Hanya sesi ini
+Remember to persist as current	Pilih “Ingat” untuk menyimpannya sebagai tujuan saat ini
+Remember to persist	Pilih “Ingat” untuk menyimpannya
+Named {}	Nama: {}
+Applied for {}	Diterapkan untuk {}
+Named destinations unavailable: {}	Tujuan tersimpan tidak tersedia: {}
+Could not restore destination: {}	Tidak bisa memulihkan tujuan: {}
+Remembered destination removed	Tujuan yang diingat dihapus
+Uploads disabled for this session	Unggahan dinonaktifkan untuk sesi ini
+Could not remove remembered destination: {}	Tidak bisa menghapus tujuan yang diingat: {}
+Destination remains session only	Tujuan hanya berlaku untuk sesi ini
+Could not remember it: {}	Tidak bisa mengingatnya: {}
+Saving named destination…	Menyimpan tujuan…
+Named destination saved	Tujuan disimpan
+{} saved names	{} nama tersimpan
+current destination unchanged	tujuan saat ini tidak berubah
+current destination cleared	tujuan saat ini dikosongkan
+current destination {}	tujuan saat ini {}
+session destination unchanged	tujuan sesi tidak berubah
+Named destinations unchanged: {}	Tujuan tersimpan tidak berubah: {}
+Saving per-task destination…	Menyimpan tujuan untuk perintah…
+Per-task destination saved	Tujuan untuk perintah disimpan
+Capture applies it to this session and never starts an upload	Tangkapan menerapkannya ke sesi ini dan tidak pernah memulai unggahan
+Per-task destination unchanged: {}	Tujuan untuk perintah tidak berubah: {}
+Saving per-task output…	Menyimpan hasil untuk perintah…
+Per-task output saved	Hasil untuk perintah disimpan
+Capture uses it without changing Capture output	Tangkapan memakainya tanpa mengubah hasil tangkapan umum
+Per-task output unchanged: {}	Hasil untuk perintah tidak berubah: {}
+Setting not saved: {}	Pengaturan tidak disimpan: {}
+Setting saved	Pengaturan disimpan
+Saving metadata policy…	Menyimpan aturan metadata…
+Uploads decode saved images to metadata-free PNG. Original files stay unchanged.	Unggahan mengubah gambar tersimpan menjadi PNG tanpa metadata. File asli tidak berubah.
+Uploads send stored image bytes with their actual format, including existing metadata.	Unggahan mengirim gambar tersimpan dalam format aslinya, termasuk metadata yang ada.
+Metadata policy unchanged: {}	Aturan metadata tidak berubah: {}
+Removing named destination {}…	Menghapus tujuan {}…
+Named destination {} removed	Tujuan {} dihapus
+Choose a destination backup file…	Pilih file cadangan tujuan…
+Destinations unchanged	Tujuan tidak berubah
+Destinations unchanged: {}	Tujuan tidak berubah: {}
+Configuration export canceled	Ekspor konfigurasi dibatalkan
+Configuration import canceled	Impor konfigurasi dibatalkan
+Configuration import failed: {}	Impor konfigurasi gagal: {}
+Configuration exported	Konfigurasi diekspor
+Configuration imported	Konfigurasi diimpor
+secrets were not written	rahasia tidak ditulis
+secrets were not imported	rahasia tidak diimpor
+Choose a destination backup (JSON, no secrets)	Pilih cadangan tujuan (JSON, tanpa rahasia)
+Import destination backup (JSON, no secrets)	Impor cadangan tujuan (JSON, tanpa rahasia)
+Could not import destinations: {}	Tidak bisa mengimpor tujuan: {}
+Checking destination settings…	Memeriksa pengaturan tujuan…
+Destination unchanged	Tujuan tidak berubah
+Destination unchanged: {}	Tujuan tidak berubah: {}
+Saving Windows credential…	Menyimpan kredensial Windows…
+Credential saved for {}	Kredensial disimpan untuk {}
+Session destination updated	Tujuan sesi diperbarui
+secret stays in Credential Manager	rahasia tetap di Credential Manager
+Credential unchanged: {}	Kredensial tidak berubah: {}
+Removing Windows credential…	Menghapus kredensial Windows…
+Credential removed for {}	Kredensial dihapus untuk {}
+Session destination is anonymous	Tujuan sesi tanpa info masuk
+Choose an upload destination configuration (JSON)	Pilih konfigurasi tujuan unggahan (JSON)
+Load HTTP upload destination (JSON, no credentials)	Muat tujuan unggahan HTTP (JSON, tanpa kredensial)
+Destination selection canceled	Pemilihan tujuan dibatalkan
+Destination selection failed: {}	Pemilihan tujuan gagal: {}
+Uploads disabled: {}	Unggahan dinonaktifkan: {}
+Choose a ShareX custom uploader (.sxcu, no secrets)	Pilih pengunggah kustom ShareX (.sxcu, tanpa rahasia)
+Import ShareX custom uploader (.sxcu, no secrets)	Impor pengunggah kustom ShareX (.sxcu, tanpa rahasia)
+ShareX import canceled	Impor ShareX dibatalkan
+ShareX import failed: {}	Impor ShareX gagal: {}
+ShareX profile	Profil ShareX
+Choose a ShareX custom uploader file…	Pilih file pengunggah kustom ShareX…
+ShareX export dialog failed: {}	Dialog ekspor ShareX gagal: {}
+ShareX export canceled	Ekspor ShareX dibatalkan
+ShareX export needs a destination	Ekspor ShareX memerlukan tujuan
+ShareX profile exported	Profil ShareX diekspor
+credential reference omitted	referensi kredensial dihilangkan
+Upload history storage unavailable	Penyimpanan riwayat unggahan tidak tersedia
+Loading upload history…	Memuat riwayat unggahan…
+No successful uploads yet	Belum ada unggahan yang berhasil
+Successful uploads	Unggahan berhasil
+Removing entries does not delete remote files	Menghapus entri tidak menghapus file di server
+Could not load upload history: {}	Tidak bisa memuat riwayat unggahan: {}
+Could not remove entry: {}	Tidak bisa menghapus entri: {}
+No screenshot since the app started	Belum ada tangkapan layar sejak aplikasi dimulai
+Uploading {} via {} to {}…	Mengunggah {} lewat {} ke {}…
+Uploading {} without metadata via {} to {}…	Mengunggah {} tanpa metadata lewat {} ke {}…
+PNG data prepared	Data PNG siap
+Data prepared	Data siap
+Awaiting server response	Menunggu jawaban server
+Upload request: {} / {} PNG bytes	Permintaan unggah: {} / {} byte PNG
+Upload request: {} / {} bytes	Permintaan unggah: {} / {} byte
+Uploaded {} · {}	{} diunggah · {}
+Uploaded {}	{} diunggah
+History not saved: {}	Riwayat tidak disimpan: {}
+No upload link: {}	Tidak ada tautan unggahan: {}
+Upload one file to the current destination	Unggah satu file ke tujuan saat ini
+No file chosen. Nothing uploaded.	Tidak ada file yang dipilih. Tidak ada yang diunggah.
+Testing destination via {} to {}…	Menguji tujuan lewat {} ke {}…
+Destination responded	Tujuan menjawab
+the server may keep this 1×1 test image	server mungkin menyimpan gambar uji 1×1 ini
+Clipboard unchanged	Papan klip tidak berubah
+Canceling test… The server may already have received the file.	Membatalkan uji… Server mungkin sudah menerima file.
+Canceling upload… The server may already have received the file.	Membatalkan unggahan… Server mungkin sudah menerima file.
+Image not saved: enter positive whole-pixel export width and height.	Gambar tidak disimpan: masukkan lebar dan tinggi ekspor sebagai piksel bulat positif.
+Image not saved: enter a positive whole-pixel export {}.	Gambar tidak disimpan: masukkan nilai piksel bulat positif ({}).
+width	lebar
+height	tinggi
+Image not saved: {}	Gambar tidak disimpan: {}
+{} unsaved screenshot(s): PNG at Original size retries all in the chosen folder; other formats export the latest only.	{} tangkapan belum disimpan: PNG dalam ukuran asli mencoba lagi semuanya di folder yang dipilih; format lain hanya mengekspor yang terakhir.
+Save dialog failed: {}	Dialog simpan gagal: {}
+The file already exists. Choose a new name; existing files are never overwritten.	File sudah ada. Pilih nama baru; file yang ada tidak pernah ditimpa.
+{} saved: {}	{} disimpan: {}
+Exported a copy; current image and library unchanged	Salinan diekspor; gambar saat ini dan pustaka tidak berubah
+Size {}	Ukuran {}
+PNG saved, but history was not updated: {}	PNG disimpan, tetapi riwayat tidak diperbarui: {}
+History update failed	Pembaruan riwayat gagal
+Choose one display or window for Copy only or Annotate first.	Pilih satu layar atau jendela untuk Hanya salin atau Anotasi dulu.
+Save rejected: capture group exceeds the 32-image or 256 MiB source limit.	Penyimpanan ditolak: kelompok tangkapan melebihi batas 32 gambar atau 256 MiB.
+Save: pending clipboard completion	Simpan: menunggu papan klip selesai
+Saving image…	Menyimpan gambar…
+Clipboard: copying…	Papan klip: menyalin…
+Clipboard: {}×{} copied	Papan klip: {}×{} disalin
+Clipboard failed: {}	Papan klip gagal: {}
+History storage is unavailable; image was not saved	Penyimpanan riwayat tidak tersedia; gambar tidak disimpan
+Save: {} image(s) saved	Simpan: {} gambar disimpan
+Save failed: {} · {}/{} image(s) saved; {} unsaved screenshot(s) kept in memory. Save as PNG at Original size retries all.	Penyimpanan gagal: {} · {}/{} gambar disimpan; {} tangkapan belum disimpan tetap di memori. Simpan sebagai PNG dalam ukuran asli untuk mencoba lagi semuanya.
+Image saved, but history was not updated: {}	Gambar disimpan, tetapi riwayat tidak diperbarui: {}
+selection prepared	pilihan disiapkan
+no capture produced	tidak ada tangkapan yang dihasilkan
+capture failed: {}	tangkapan gagal: {}
+Capture stopped: could not hide the previous overlay	Tangkapan dihentikan: overlay sebelumnya tidak bisa disembunyikan
+capturing {} job(s)…	menjalankan {} tangkapan…
+could not hide control window: {}	tidak bisa menyembunyikan jendela kendali: {}
+Link ready	Tautan siap
+Link ready but not copied: {}	Tautan siap tetapi tidak disalin: {}
+selection canceled: overlay geometry changed	pilihan dibatalkan: geometri overlay berubah
+Choose an area of at least 64 × 64 pixels	Pilih area minimal 64 × 64 piksel
+Choose an area of at most 4096 × 2304 pixels	Pilih area maksimal 4096 × 2304 piksel
+The recording ended unexpectedly	Rekaman berakhir tiba-tiba
+A file with this name already exists	File dengan nama ini sudah ada
+The GIF ended unexpectedly	GIF berakhir tiba-tiba
+The GIF could not be written	GIF tidak bisa ditulis
+Windows has no video support here. On N editions install the Media Feature Pack	Windows tidak mendukung video di sini. Pada edisi N, pasang Media Feature Pack
+The recorded area changed	Area yang direkam berubah
+The video has no length	Video tidak punya durasi
+The video picture is incomplete	Gambar video tidak lengkap
+The file has changed since it was recorded	File berubah sejak direkam
+This part has no picture	Bagian ini tidak berisi gambar
+Choose a part of at least 0.1 seconds	Pilih bagian minimal 0,1 detik
+Enter only the server name, for example files.example.com	Masukkan nama servernya saja, misalnya files.example.com
+The folder must start with /	Folder harus diawali dengan /
+The public address must start with https:// and end with /	Alamat publik harus diawali https:// dan diakhiri /
+The cloud takes files of up to 64 MiB	Cloud menerima file hingga 64 MiB
+The cloud returned a link to another server	Cloud mengembalikan tautan ke server lain
+The cloud login is missing or has expired. Add it again under Login.	Info masuk cloud tidak ada atau kedaluwarsa. Tambahkan lagi di Info masuk.
+The cloud answer is too long	Jawaban cloud terlalu panjang
+The proxy address is too long	Alamat proksi terlalu panjang
+Enter an HTTP proxy like proxy.example:8080	Masukkan proksi HTTP seperti proxy.example:8080
+A proxy with a password is not supported	Proksi dengan kata sandi tidak didukung
+Enter only the name and port of the proxy	Masukkan nama dan port proksi saja
+No microphone is available. Check it in the Windows sound and privacy settings	Tidak ada mikrofon yang tersedia. Periksa di pengaturan suara dan privasi Windows
+The sound of this computer cannot be recorded	Suara komputer ini tidak bisa direkam
+The camera did not start	Kamera tidak menyala
+Windows has no camera support here	Windows tidak mendukung kamera di sini
+The camera stopped	Kamera berhenti
+The update is not signed by this project	Pembaruan tidak ditandatangani oleh proyek ini
+This update needs a newer version of the app	Pembaruan ini memerlukan versi aplikasi yang lebih baru
+This release has no download for your system	Rilis ini tidak punya unduhan untuk sistem Anda
+Please download the new version from the release page	Silakan unduh versi baru dari halaman rilis
+This copy was installed as a package and is updated there	Salinan ini dipasang sebagai paket dan diperbarui di sana
+GitHub did not answer in time	GitHub tidak menjawab tepat waktu
+GitHub could not be reached	GitHub tidak bisa dihubungi
+GitHub is limiting requests, please try again later	GitHub sedang membatasi permintaan, silakan coba lagi nanti
+GitHub answered with status {}	GitHub menjawab dengan status {}
+GitHub sent an unexpected answer	GitHub mengirim jawaban yang tidak terduga
+The update does not match its release	Pembaruan tidak cocok dengan rilisnya
+Download canceled	Unduhan dibatalkan
+The download is larger than announced	Unduhan lebih besar dari yang diumumkan
+The download is damaged; please try again	Unduhan rusak; silakan coba lagi
+The download changed; please download it again	Unduhan berubah; silakan unduh lagi
+The save folder must be an absolute path	Folder penyimpanan harus berupa jalur lengkap
+Capture delay must be between 1 and 60 seconds	Jeda tangkapan harus antara 1 dan 60 detik
+JPEG quality must be between 1 and 100	Kualitas JPEG harus antara 1 dan 100
+The selected save folder does not exist	Folder penyimpanan yang dipilih tidak ada
+Dropped image is missing or exceeds 32 MiB.	Gambar yang dijatuhkan tidak ada atau melebihi 32 MiB.
+{} capture in {} second… {}	{} diambil dalam {} detik… {}
+{} capture in {} seconds… {}	{} diambil dalam {} detik… {}
+Exported {} · Failed {} · Not exported {}. Originals kept. Explicit lossy conversion applied.	{} diekspor · {} gagal · {} tidak diekspor. File asli dipertahankan. Konversi lossy yang dipilih diterapkan.
+Exported {} · Failed {} · Not exported {}. Originals kept. Explicit lossless conversion applied.	{} diekspor · {} gagal · {} tidak diekspor. File asli dipertahankan. Konversi lossless yang dipilih diterapkan.
+Shortcut cleanup failed: {}; active status is listed below, restart to retry cleanup	Pembersihan pintasan gagal: {}; status aktif tercantum di bawah, mulai ulang untuk mencoba lagi
+shortcut cleanup failed: {}. Active bindings are listed below; restart to retry cleanup.	pembersihan pintasan gagal: {}. Pintasan aktif tercantum di bawah; mulai ulang untuk mencoba lagi.
+Could not detach UI: {}	Tidak bisa melepas antarmuka: {}
+Editor cleanup failed: {}	Pembersihan editor gagal: {}
+Clipboard state is unavailable	Status papan klip tidak tersedia
+clipboard unavailable	papan klip tidak tersedia
+The path cannot be represented as Unicode text	Jalur tidak bisa ditulis sebagai teks Unicode
+Only local file URLs can open images	Hanya URL file lokal yang bisa membuka gambar
+Working…	Memproses…
+Recording paused	Rekaman dijeda
+Cut	Potong
+Paste	Tempel
+Clear text	Kosongkan teks
+Show password	Tampilkan kata sandi
+Hide password	Sembunyikan kata sandi
+Search…	Cari…
+No matching settings	Tidak ada pengaturan yang cocok
+Try a different keyword.	Coba kata kunci lain.
+Minimize	Kecilkan
+Maximize	Maksimalkan
+Restore	Pulihkan
+Theme	Tema
+Own themes	Tema sendiri
+Start with the colors of the chosen theme and change them. A theme is a small JSON file you can share.	Mulai dengan warna tema yang dipilih lalu ubah. Tema adalah file JSON kecil yang bisa Anda bagikan.
+New…	Baru…
+Edit…	Edit…
+My theme	Tema saya
+New theme	Tema baru
+Edit theme	Edit tema
+Really delete?	Yakin hapus?
+Panels	Panel
+Title bar	Bilah judul
+Lines	Garis
+Quiet text	Teks redup
+Accent	Aksen
+Click a color, then choose it above or type a code like #1e1e2e. Text that would be hard to read is adjusted.	Klik warna, lalu pilih di atas atau ketik kode seperti #1e1e2e. Teks yang sulit dibaca akan disesuaikan.
+Choose a color	Pilih warna
+Choose: {}	Pilih: {}
+Hue	Rona
+Saturation and brightness	Saturasi dan kecerahan
+Settings are being saved. Try again in a moment.	Pengaturan sedang disimpan. Coba lagi sebentar lagi.
+Import theme (JSON)	Impor tema (JSON)
+Theme exported · {}	Tema diekspor · {}
+Theme not exported: {}	Tema tidak diekspor: {}
+Theme not imported: {}	Tema tidak diimpor: {}
+Give the theme a name of at most 40 characters	Beri tema nama paling panjang 40 karakter
+At most 32 own themes can be saved	Paling banyak 32 tema sendiri bisa disimpan
+The theme file is too large	File tema terlalu besar
+The theme must be a regular file	Tema harus berupa file biasa
+This is not a theme for Shotlet: {}	Ini bukan tema untuk Shotlet: {}
+This theme needs a newer version of Shotlet	Tema ini memerlukan versi Shotlet yang lebih baru
+Unknown color: {}	Warna tidak dikenal: {}
+The color {} is missing	Warna {} tidak ada
+own themes	tema sendiri
+color	warna
+light	terang
+Delete	Hapus
+Error	Kesalahan
+Warning	Peringatan
+Success	Berhasil
+Name	Nama
+Undo	Urungkan
+More	Lainnya
+New tag	Tag baru
++ Tag	+ Tag
+Remove tag {}	Hapus tag {}
+Screenshot	Tangkapan layar
+Today	Hari ini
+Yesterday	Kemarin
+Monday	Senin
+Tuesday	Selasa
+Wednesday	Rabu
+Thursday	Kamis
+Friday	Jumat
+Saturday	Sabtu
+Sunday	Minggu
+Unknown date	Tanggal tidak diketahui
+Select the newest 20	Pilih 20 terbaru
+The newest {} are shown. Search finds older images.	{} terbaru ditampilkan. Pencarian menemukan gambar yang lebih lama.
+Removed from the library. The file stays.	Dihapus dari pustaka. File tetap ada.
+Removed {} images from the library. The files stay.	{} gambar dihapus dari pustaka. File tetap ada.
+Restored {} history entries	{} entri riwayat dipulihkan
+Restored {} of {} history entries	{} dari {} entri riwayat dipulihkan
+Could not restore entries: {}	Tidak bisa memulihkan entri: {}
+Own color	Warna sendiri
+Open in browser	Buka di browser
+The destination is selected when that command starts. This alone does not upload anything.	Tujuan dipilih saat perintah itu dimulai. Ini saja tidak mengunggah apa pun.
+After this capture	Setelah tangkapan ini
+Choose one of the ways to capture above. You can also drop an image here.	Pilih salah satu cara menangkap di atas. Anda juga bisa menjatuhkan gambar di sini.
+Copy text	Salin teks
+Delay, last region, exact pixels, GIF…	Jeda, area terakhir, piksel persis, GIF…
+Display	Layar
+Edit first	Edit dulu
+Every new capture is uploaded	Setiap tangkapan baru diunggah
+More capture settings	Pengaturan tangkapan lain
+More dark and light themes, and your own.	Tema gelap dan terang lain, serta buatan Anda sendiri.
+More tools	Alat lain
+More ways to capture	Cara menangkap lain
+Nothing uploads on its own	Tidak ada yang diunggah sendiri
+Open the editor first. You copy or save from there.	Buka editor dulu. Salin atau simpan dari sana.
+Pin to screen	Sematkan ke layar
+Right-click for more options	Klik kanan untuk opsi lain
+Save every screenshot from now on	Simpan setiap tangkapan mulai sekarang
+Scrolling	Bergulir
+Sharing	Berbagi
+This image is only in memory. The next screenshot replaces it.	Gambar ini hanya ada di memori. Tangkapan berikutnya menggantikannya.
+Video	Video
+Window	Jendela
+Language and start	Bahasa dan mulai
+Advanced	Lanjutan
+Folder and names	Folder dan nama
+Destinations	Tujuan
+Command	Perintah
+Shortcut	Pintasan
+Result	Hasil
+troubleshooting	pemecahan masalah
+Version	Versi
+Could not release {}: {}	Tidak bisa melepas {}: {}
+Shortcuts are paused	Pintasan dijeda
+Shortcuts are active again	Pintasan aktif lagi
+Shortcuts could not be changed: {}	Pintasan tidak bisa diubah: {}
+Pause shortcuts	Jeda pintasan
+Resume shortcuts	Lanjutkan pintasan
+Pause shortcuts (again to resume)	Jeda pintasan (lagi untuk melanjutkan)
+Saved region	Area tersimpan
+Series of screenshots	Seri tangkapan layar
+Series of screenshots…	Seri tangkapan layar…
+Series of screenshots (again to stop)	Seri tangkapan layar (lagi untuk berhenti)
+A series takes 1–1000 screenshots, one every 1–3600 seconds	Satu seri mengambil 1–1000 tangkapan, satu setiap 1–3600 detik
+Drag an area or click a window for a series of screenshots · Esc cancels	Seret area atau klik jendela untuk seri tangkapan layar · Esc membatalkan
+Not enough graphics memory for the mouse pointer	Memori grafis tidak cukup untuk penunjuk mouse
+Select a region before repeating it. It is forgotten when the displays change.	Pilih area sebelum mengulanginya. Area dilupakan jika layar berubah.
+Smaller text · Shift changes it by one pixel	Perkecil teks · Shift mengubahnya satu piksel
+Larger text · Shift changes it by one pixel	Perbesar teks · Shift mengubahnya satu piksel
+The saved region of this shortcut no longer exists. Choose another one in the settings.	Area tersimpan untuk pintasan ini sudah tidak ada. Pilih yang lain di pengaturan.
+“{}” does not fit on this display	“{}” tidak muat di layar ini
+Create QR code…	Buat kode QR…
+Combine side by side	Gabungkan berdampingan
+Combine one below the other	Gabungkan dari atas ke bawah
+Ask what to do	Tanya apa yang harus dilakukan
+Opens a menu at the mouse pointer: edit, pin, upload, copy text, own programs and more.	Membuka menu di penunjuk mouse: edit, sematkan, unggah, salin teks, program sendiri, dan lainnya.
+Keeps every new screenshot above the other windows until you close it.	Menjaga setiap tangkapan baru di atas jendela lain sampai Anda menutupnya.
+Opens the folder with the saved file selected.	Membuka folder dengan file tersimpan terpilih.
+Play a sound	Putar suara
+After a capture and after an upload, even if sounds are off in Windows.	Setelah tangkapan dan setelah unggahan, meskipun suara dimatikan di Windows.
+Windows without title bar	Jendela tanpa bilah judul
+Captures only the content of a window. For the active window and a window from the list.	Hanya menangkap isi jendela. Untuk jendela aktif dan jendela dari daftar.
+Shadow around windows	Bayangan di sekitar jendela
+Adds a soft shadow on a transparent background to a captured window.	Menambahkan bayangan lembut pada latar transparan ke jendela yang ditangkap.
+Time between two screenshots of the chosen area.	Waktu antara dua tangkapan dari area yang dipilih.
+1 second	1 detik
+Ends earlier when you stop it. All of them are saved.	Berakhir lebih awal jika Anda menghentikannya. Semuanya disimpan.
+{} screenshots	{} tangkapan layar
+{} of {} screenshots	{} dari {} tangkapan layar
+1 screenshot saved	1 tangkapan layar disimpan
+{} screenshots saved	{} tangkapan layar disimpan
+Series not started	Seri tidak dimulai
+Series is running…	Seri sedang berjalan…
+Series finished	Seri selesai
+Series ended early	Seri berakhir lebih awal
+The displays changed	Layar berubah
+Camera position	Posisi kamera
+Corner of the recording that shows the camera.	Sudut rekaman yang menampilkan kamera.
+Shows your camera in a corner of the recording.	Menampilkan kamera Anda di sudut rekaman.
+Open the link	Buka tautan
+Shows every finished upload in your browser.	Menampilkan setiap unggahan yang selesai di browser Anda.
+Highlight the mouse	Sorot mouse
+Marks the pointer with a yellow circle and every click with a red one. Needs the mouse pointer in the recording.	Menandai penunjuk dengan lingkaran kuning dan setiap klik dengan lingkaran merah. Memerlukan penunjuk mouse dalam rekaman.
+In the clipboard	Di papan klip
+What is copied in the end. Files and paths need a saved screenshot.	Apa yang akhirnya disalin. File dan jalur memerlukan tangkapan yang disimpan.
+The picture	Gambarnya
+Text in the picture	Teks dalam gambar
+The saved file	File yang disimpan
+The file path	Jalur file
+Own programs	Program sendiri
+Get the saved screenshot. {file} in the arguments stands for it, otherwise it comes last.	Menerima tangkapan yang disimpan. {file} dalam argumen mewakilinya, jika tidak ada maka ditaruh di akhir.
+Add program…	Tambah program…
+Choose a program	Pilih program
+Arguments for {}	Argumen untuk {}
+Start every time	Jalankan setiap kali
+Remove {}	Hapus {}
+Open with {}	Buka dengan {}
+Choose the program file itself	Pilih file programnya sendiri
+The arguments are too long	Argumen terlalu panjang
+The file name cannot be passed on	Nama file tidak bisa diteruskan
+This file name cannot be stored	Nama file ini tidak bisa disimpan
+The program could not be started	Program tidak bisa dijalankan
+At most 8 programs can be added	Paling banyak 8 program bisa ditambahkan
+Program not started	Program tidak dijalankan
+The screenshot was not saved	Tangkapan layar tidak disimpan
+Copy text from the picture	Salin teks dari gambar
+Copy the QR code content	Salin isi kode QR
+Copy the file	Salin file
+Copy the file path	Salin jalur file
+Save a region under “Exact region and presets…” first.	Simpan area di “Area persis dan preset…” dulu.
+Choose a saved region	Pilih area tersimpan
+QR code	Kode QR
+Text or link	Teks atau tautan
+The code appears while you type.	Kode muncul saat Anda mengetik.
+Create QR code	Buat kode QR
+Combined image	Gambar gabungan
+Choose 2–16 images	Pilih 2–16 gambar
+Preparing the new image…	Menyiapkan gambar baru…
+New image prepared. Originals are kept.	Gambar baru siap. File asli dipertahankan.
+{} failed: {}	{} gagal: {}
+Cloud drive	Drive cloud
+Dropbox, S3 or FTP…	Dropbox, S3, atau FTP…
+Client ID of your app	ID klien aplikasi Anda
+Client secret (if Google shows one)	Rahasia klien (jika ditampilkan Google)
+Create a client of the type “Desktop app” in the Google Cloud console and turn on the Google Drive API there.	Buat klien jenis “Desktop app” di konsol Google Cloud dan aktifkan Google Drive API di sana.
+Register an app for personal and work accounts in Microsoft Entra, allow public client flows, and add this redirect address under “Mobile and desktop applications”:	Daftarkan aplikasi untuk akun pribadi dan kantor di Microsoft Entra, izinkan alur klien publik, dan tambahkan alamat pengalihan ini di “Mobile and desktop applications”:
+Create an app in the Dropbox App Console, allow public clients, files.content.write and sharing.write, and add this redirect address:	Buat aplikasi di Dropbox App Console, izinkan klien publik, files.content.write, dan sharing.write, lalu tambahkan alamat pengalihan ini:
+Everyone with the link can open an uploaded file. Shotlet only sees files it uploaded itself. Every file gets a random name.	Siapa pun yang punya tautan bisa membuka file yang diunggah. Shotlet hanya melihat file yang diunggahnya sendiri. Setiap file mendapat nama acak.
+Everyone with the link can open an uploaded file. Files go into the folder “Shotlet” and get a random name.	Siapa pun yang punya tautan bisa membuka file yang diunggah. File masuk ke folder “Shotlet” dan mendapat nama acak.
+Sign in with the browser…	Masuk lewat browser…
+Cancel sign-in	Batalkan proses masuk
+Open the registration page	Buka halaman pendaftaran
+Waiting for the sign-in in your browser…	Menunggu Anda masuk di browser…
+The sign-in was canceled	Proses masuk dibatalkan
+Enter the client ID of your registered app	Masukkan ID klien aplikasi terdaftar Anda
+Invalid account of a cloud drive	Akun drive cloud tidak valid
+This login is too long for the credential store	Info masuk ini terlalu panjang untuk penyimpanan kredensial
+The login is missing. Set up the destination again.	Info masuk tidak ada. Atur ulang tujuan.
+The stored login is not valid. Sign in again.	Info masuk tersimpan tidak valid. Masuk lagi.
+The stored login is from another version. Sign in again.	Info masuk tersimpan berasal dari versi lain. Masuk lagi.
+The answer to the sign-in is not valid	Jawaban atas proses masuk tidak valid
+The client secret is not valid	Rahasia klien tidak valid
+The local address for the sign-in is in use	Alamat lokal untuk proses masuk sedang dipakai
+{} did not accept this app. Check its client ID, redirect address and permissions	{} tidak menerima aplikasi ini. Periksa ID klien, alamat pengalihan, dan izinnya
+The sign-in returned no lasting login	Proses masuk tidak memberikan akses permanen
+{} did not renew the login. If this happens again, set up the destination again	{} tidak memperpanjang info masuk. Jika terjadi lagi, atur ulang tujuan
+Cloud drives take files of up to 64 MiB here	Drive cloud menerima file hingga 64 MiB di sini
+Upload canceled. The file may already be in your drive.	Unggahan dibatalkan. File mungkin sudah ada di drive Anda.
+Google Drive named no address for the file	Google Drive tidak memberikan alamat untuk file
+Google Drive named an address on another server	Google Drive memberikan alamat di server lain
+The file is in {}, but there is no link to it	File ada di {}, tetapi tidak ada tautannya
+The answer does not name the file	Jawaban tidak menyebutkan file
+The answer contains no link	Jawaban tidak berisi tautan
+{} did not answer	{} tidak menjawab
+{} no longer accepts the login. Try again or set up the destination again.	{} tidak lagi menerima info masuk. Coba lagi atau atur ulang tujuan.
+{} refused the request (HTTP {}){}	{} menolak permintaan (HTTP {}){}
+The answer of {} is not valid	Jawaban dari {} tidak valid
+The answer is too long	Jawaban terlalu panjang
+Every	Setiap
+Number	Jumlah
+Upload source must be a file	Sumber unggahan harus berupa file
+This cloud drive is not available	Drive cloud ini tidak tersedia
+Sign out	Keluar dari akun
+Signed out	Sudah keluar dari akun
+Could not sign out: {}	Tidak bisa keluar dari akun: {}
+Signing out removes the login from this computer. You can also withdraw the access on the website of the service.	Keluar dari akun menghapus info masuk dari komputer ini. Anda juga bisa mencabut akses di situs web layanan.
+Resize…	Ubah ukuran…
+Convert…	Konversi…
+Split into parts…	Bagi menjadi beberapa bagian…
+Watermark…	Tanda air…
+Resize	Ubah ukuran
+Convert	Konversi
+Split into parts	Bagi menjadi beberapa bagian
+Watermark	Tanda air
+Change a copy	Ubah salinan
+Change copies	Ubah beberapa salinan
+Compare two images…	Bandingkan dua gambar…
+Compare two images	Bandingkan dua gambar
+Comparing…	Membandingkan…
+Not compared: {}	Tidak dibandingkan: {}
+First image	Gambar pertama
+Second image	Gambar kedua
+Differences	Perbedaan
+Differences failed: {}	Perbandingan gagal: {}
+No visible difference	Tidak ada perbedaan yang terlihat
+Less than 0.01 % is different	Kurang dari 0.01 % berbeda
+{} % is different	{} % berbeda
+Different sizes: {} and {}	Ukuran berbeda: {} dan {}
+Red marks what is different. Tiny differences from compression are left out.	Merah menandai yang berbeda. Perbedaan sangat kecil akibat kompresi diabaikan.
+Percent	Persen
+Quality (1–100)	Kualitas (1–100)
+Quality must be 1–100.	Kualitas harus 1–100.
+Columns	Kolom
+Rows	Baris
+Choose 1–64 parts	Pilih 1–64 bagian
+Choose at least two parts	Pilih minimal dua bagian
+The image is too small for so many parts	Gambar terlalu kecil untuk bagian sebanyak itu
+{} new images	{} gambar baru
+{} images	{} gambar
+Transparent parts become white.	Bagian transparan menjadi putih.
+Enter a size greater than zero.	Masukkan ukuran lebih besar dari nol.
+Enter the text of the watermark.	Masukkan teks tanda air.
+Text of the watermark	Teks tanda air
+Choose a picture for the watermark.	Pilih gambar untuk tanda air.
+Choose picture…	Pilih gambar…
+Choose a PNG, JPEG or WebP image as watermark	Pilih gambar PNG, JPEG, atau WebP sebagai tanda air
+Place	Tempat
+Opacity	Opasitas
+Everywhere	Di mana-mana
+Top	Atas
+Left	Kiri
+Center	Tengah
+Right	Kanan
+Bottom	Bawah
+No preview	Tidak ada pratinjau
+Originals stay unchanged. New images go to the save folder.	File asli tidak berubah. Gambar baru masuk ke folder penyimpanan.
+Save new images	Simpan gambar baru
+Making new images…	Membuat gambar baru…
+No new image was made.	Tidak ada gambar baru yang dibuat.
+No new image was made. {}	Tidak ada gambar baru yang dibuat. {}
+1 new image saved. The original is kept.	1 gambar baru disimpan. File asli dipertahankan.
+{} new images saved. Originals are kept.	{} gambar baru disimpan. File asli dipertahankan.
+WebP (lossless)	WebP (lossless)
+Format	Format
+Upload with Shotlet	Unggah dengan Shotlet
+Explorer	Explorer
+Explorer menu	Menu Explorer
+Not possible with the version from the Microsoft Store.	Tidak bisa dengan versi dari Microsoft Store.
+Adds “Upload with Shotlet” to the right-click menu of files and folders. Windows 11 shows it under “Show more options”.	Menambahkan “Unggah dengan Shotlet” ke menu klik kanan file dan folder. Windows 11 menampilkannya di “Show more options”.
+Explorer menu unchanged: {}	Menu Explorer tidak berubah: {}
+Files from the Explorer not taken: {}	File dari Explorer tidak diterima: {}
+Too many files at once · Some were not uploaded	Terlalu banyak file sekaligus · Beberapa tidak diunggah
+Upload folder…	Unggah folder…
+Upload a folder as one ZIP file	Unggah folder sebagai satu file ZIP
+No folder chosen. Nothing uploaded.	Tidak ada folder yang dipilih. Tidak ada yang diunggah.
+Packing {} for {}…	Mengemas {} untuk {}…
+The folder has no files	Folder tidak berisi file
+The folder has more than 10000 files	Folder berisi lebih dari 10000 file
+The folder has more than 1 GiB	Folder berukuran lebih dari 1 GiB
+The folder is larger than {} MiB as a ZIP	Folder lebih besar dari {} MiB sebagai ZIP
+The folder is nested too deeply	Folder bersarang terlalu dalam
+The folder has too many folders	Folder berisi terlalu banyak folder
+Format, folder and effects…	Format, folder, dan efek…
+Format, folder and effects: {}	Format, folder, dan efek: {}
+Own effects	Efek sendiri
+No effects	Tanpa efek
+Like every screenshot	Seperti semua tangkapan
+Effects	Efek
+Choose…	Pilih…
+JPEG uses the quality from the settings.	JPEG memakai kualitas dari pengaturan.
+Background, frame, shadow and look.	Latar, bingkai, bayangan, dan gaya.
+Folder for this shortcut	Folder untuk pintasan ini
+This folder is watched. Choose another one.	Folder ini dipantau. Pilih yang lain.
+Pause for full screen programs	Jeda untuk program layar penuh
+Games and videos get the keys while they fill a display. The shortcut that pauses keeps working.	Game dan video menerima tombol selama memenuhi layar. Pintasan untuk menjeda tetap berfungsi.
+Shortcuts are not paused by themselves: {}	Pintasan tidak dijeda otomatis: {}
+Choose the complete path of a folder for a shortcut	Pilih jalur lengkap folder untuk pintasan
+Copy a part (K)	Salin satu bagian (K)
+Mouse pointer and emoji (G)	Penunjuk mouse dan emoji (G)
+Smart eraser (J)	Penghapus pintar (J)
+Drag over the part to copy, then move it	Seret di atas bagian yang disalin, lalu pindahkan
+Choose one, then click where it goes	Pilih satu, lalu klik tempatnya
+Paint over something in the color where you start · use Redact for secrets	Tutupi sesuatu dengan warna titik awal · gunakan Hitamkan untuk rahasia
+Standard font	Font standar
+Search fonts…	Cari font…
+No font has this name	Tidak ada font dengan nama ini
+Font	Font
+Font: {}	Font: {}
+Choose the font	Pilih font
+Could not load image: This computer has no colored picture of this emoji	Tidak bisa memuat gambar: Komputer ini tidak punya gambar berwarna untuk emoji ini
+Drag the edges to adjust · Enter copies · Esc closes	Seret tepinya untuk menyesuaikan · Enter menyalin · Esc menutup
+Recognized text	Teks yang dikenali
+It is copied already. Correct it here and copy it again.	Sudah disalin. Perbaiki di sini lalu salin lagi.
+Copy and close	Salin dan tutup
+Correct the text	Perbaiki teks
+Also opens the copied text in a small window where you can change it.	Juga membuka teks yang disalin di jendela kecil tempat Anda bisa mengubahnya.
+Color format	Format warna
+F changes it while you pick a color.	F mengubahnya saat Anda mengambil warna.
+More transparent	Lebih transparan
+Less transparent	Kurang transparan
+Quality	Kualitas
+Rectangle	Persegi panjang
+Circle	Lingkaran
+Normal	Normal
+High	Tinggi
+Small file	File kecil
+Rounded corners	Sudut membulat
+Video format	Format video
+Video quality	Kualitas video
+Camera shape	Bentuk kamera
+A circle shows the middle of the camera picture.	Lingkaran menampilkan bagian tengah gambar kamera.
+High keeps more detail and makes larger files. Also used by Trim or convert.	Tinggi menyimpan lebih banyak detail dan membuat file lebih besar. Juga dipakai oleh Potong atau konversi.
+H.265 makes smaller files, but some programs and websites cannot play it.	H.265 membuat file lebih kecil, tetapi beberapa program dan situs web tidak bisa memutarnya.
+This PC cannot record H.265.	PC ini tidak bisa merekam H.265.
+Checking what this PC can do…	Memeriksa kemampuan PC ini…
+H.265	H.265
+H.264	H.264
+H.264, because H.265 did not work	H.264, karena H.265 tidak berfungsi
