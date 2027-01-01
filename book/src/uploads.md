@@ -40,9 +40,12 @@ For headers, query parameters and other details, write a profile and load it wit
 | --- | --- |
 | S3 storage | Address, region, bucket and access key. Works with Amazon S3, Cloudflare R2, MinIO and others |
 | FTPS, SFTP or FTP | Server, folder and login. SFTP additionally needs the SHA256 fingerprint of the server key |
-| Shotlet Cloud | Address and access token. Links expire after the time the cloud allows |
 
 Every file gets a random name here. FTP without encryption sends your password and files readably; prefer FTPS or SFTP.
+
+## Shotlet Cloud
+
+Coming soon; sign-up is not open to everyone yet. From the next version on, press **Sign in with the browser…** beside **Shotlet Cloud** in **Settings → Uploads** and confirm once on [shotlet.me](https://shotlet.me). Your uploads then go there, and the settings show your plan and the used storage. **Everyone with the link can open the file** until you remove the link on the website. **Sign out** removes the login from your computer and ends it on the server.
 
 ## Dropbox
 

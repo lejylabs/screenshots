@@ -59,6 +59,7 @@ export const texts = {
     title: "Upload to your own place",
     text: "Dropbox, S3-compatible storage, SFTP, FTPS, FTP or your own HTTP server. If you come from ShareX, import your uploaders.",
     more: `<a href="/guide/uploads">Set up a destination</a>`,
+    soon: `<b>Coming soon: Shotlet Cloud.</b> Optional online storage for your uploads. You will connect the app once in your browser and get a link for each upload. Sign-up is not open to everyone yet; <a href="https://shotlet.me">see what is planned</a>.`,
     alt: "The choice of destinations and the form for an S3 storage with address, region, bucket and folder.",
   },
 
@@ -103,6 +104,7 @@ export const texts = {
     ["What does it cost?", `Nothing. Shotlet is free, also at work, and its source code is open under the <a href="${repo}/blob/main/LICENSE">GPL</a>. If you like it, you can <a href="https://ko-fi.com/lejy">support it on Ko-fi</a>.`],
     ["Why does Windows warn about the download?", `SmartScreen warns about programs that few people have downloaded and that carry no code-signing certificate. Shotlet does not have one yet; the <a href="/code-signing-policy">code signing policy</a> says what is planned. If the file comes from this page or from <a href="${repo}/releases">GitHub</a>, choose <b>More info</b> and then <b>Run anyway</b>. The copy from the <a href="${store}">Microsoft Store</a> is signed by Microsoft and opens without this warning.`],
     ["Where do my pictures go?", `Into the folder <b>Pictures\\Screenshots</b> on your computer, or another one that you choose in the settings. Nothing is uploaded until you set up a destination yourself.`],
+    ["Will I need an account for Shotlet Cloud?", `Only for the cloud itself, which is <a href="https://shotlet.me">coming soon</a>. It is optional: the app stays free and keeps working without an account, and your other upload destinations stay too.`],
     ["Which languages does the app speak?", "English, German, Spanish, French, Portuguese, Simplified Chinese, Hindi, Russian, Indonesian, Bengali, Japanese and Korean. The guide is in English."],
     ["Can I use it on Linux or a Mac?", "You can try it. Packages for Linux are part of every version, and there is a preview for Macs with Apple Silicon. Both are tested automatically but have hardly been tried on real computers. Scrolling capture and recording work on Windows only."],
     ["How do I get rid of it?", `Uninstall it like any other app in Windows, or delete the standalone file. Your screenshots and settings stay, but Windows deletes the settings and library of the copy from the Microsoft Store; the guide says <a href="/guide/settings">where they are</a>.`],
