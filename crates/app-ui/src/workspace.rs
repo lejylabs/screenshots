@@ -20,8 +20,9 @@ pub(crate) use image_change::ImageChange;
 mod library;
 mod library_rows;
 pub(super) use library::{LibraryGrid, MAX_HISTORY_ENTRIES};
+pub(crate) use library::file_size;
 #[cfg(target_os = "windows")]
-pub(crate) use library::{clock, file_size};
+pub(crate) use library::clock;
 mod nav;
 mod part;
 mod settings;

@@ -1429,6 +1429,7 @@ mod tests {
                 length,
                 &|| Ok(()),
                 false,
+                None,
             )
             .unwrap();
             assert_eq!(output, b"000\n5\n");
