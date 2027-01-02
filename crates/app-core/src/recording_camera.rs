@@ -1,7 +1,7 @@
 //! The camera picture in a corner of a recording.
 //! The camera runs only while a recording that asked for it is open.
 
-use crate::{CameraShape, ScreenCorner, recording_pointer::Part};
+use crate::{CameraShape, ScreenCorner, recording_devices::Kind, recording_pointer::Part};
 use anyhow::{Context, Result, ensure};
 use std::{
     sync::{
@@ -10,10 +10,7 @@ use std::{
     },
     time::{Duration, Instant},
 };
-use windows::Win32::{
-    Media::MediaFoundation::*,
-    System::Com::CoTaskMemFree,
-};
+use windows::Win32::Media::MediaFoundation::*;
 
 struct Picture {
     width: usize,
@@ -42,6 +39,7 @@ impl Camera {
         area: (u32, u32),
         corner: ScreenCorner,
         shape: CameraShape,
+        device: Option<String>,
         ended: &dyn Fn() -> bool,
     ) -> Result<Self> {
         let shared = Arc::new(Shared::default());
@@ -51,7 +49,7 @@ impl Camera {
         std::thread::Builder::new()
             .name("recording-camera".into())
             .spawn(move || {
-                if let Err(error) = run(&shared, most, shape) {
+                if let Err(error) = run(&shared, most, shape, device.as_deref()) {
                     *shared.failed.lock().unwrap() = Some(format!("{error:#}"));
                 }
             })?;
@@ -194,40 +192,34 @@ fn reduce(
     Some(Picture { width: size.0, height: size.1, pixels })
 }
 
-fn run(shared: &Shared, most: (usize, usize), shape: CameraShape) -> Result<()> {
+fn run(
+    shared: &Shared,
+    most: (usize, usize),
+    shape: CameraShape,
+    device: Option<&str>,
+) -> Result<()> {
     ensure!(crate::screen_recording::system_library("mf.dll"), "Windows has no camera support here");
     let _media = crate::screen_recording::Media::start()?;
     unsafe {
-        let source = first_camera()?;
+        let source = open_camera(device)?;
         let result = read(&source, shared, most, shape);
         let _ = source.Shutdown();
         result
     }
 }
 
-unsafe fn first_camera() -> Result<IMFMediaSource> {
-    unsafe {
-        let mut wanted = None;
-        MFCreateAttributes(&mut wanted, 1)?;
-        let wanted = wanted.context("Windows cannot open the camera")?;
-        wanted.SetGUID(
-            &MF_DEVSOURCE_ATTRIBUTE_SOURCE_TYPE,
-            &MF_DEVSOURCE_ATTRIBUTE_SOURCE_TYPE_VIDCAP_GUID,
-        )?;
-        let (mut list, mut count) = (std::ptr::null_mut(), 0);
-        MFEnumDeviceSources(&wanted, &mut list, &mut count)?;
-        let mut first = None;
-        for index in 0..count as usize {
-            // Takes over every reference of the list, so all of them are released.
-            let camera = std::ptr::read(list.add(index));
-            first = first.or(camera);
-        }
-        CoTaskMemFree(Some(list.cast_const().cast()));
-        first
-            .context("No camera was found")?
-            .ActivateObject()
-            .context("The camera is in use or blocked in the Windows privacy settings")
-    }
+/// The one with this name for Windows, or the first one.
+fn open_camera(device: Option<&str>) -> Result<IMFMediaSource> {
+    let found = crate::recording_devices::sources(Kind::Camera)?;
+    let camera = match device {
+        None => found.into_iter().next().context("No camera was found")?,
+        Some(id) => found
+            .into_iter()
+            .find(|camera| crate::recording_devices::id(camera, Kind::Camera).as_deref() == Some(id))
+            .context("The chosen camera is not connected. Connect it or choose another one")?,
+    };
+    unsafe { camera.ActivateObject() }
+        .context("The camera is in use or blocked in the Windows privacy settings")
 }
 
 unsafe fn read(

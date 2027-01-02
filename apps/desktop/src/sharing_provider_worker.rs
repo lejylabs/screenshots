@@ -25,7 +25,8 @@ use tokio::{io::AsyncWriteExt, time::timeout};
 use zeroize::{Zeroize, Zeroizing};
 
 const CONNECT_LIMIT: Duration = Duration::from_secs(5);
-const TOTAL_LIMIT: Duration = Duration::from_secs(60);
+/// For everything before the first byte, and for each answer of the server.
+const STEP_LIMIT: Duration = Duration::from_secs(60);
 const KEY_FILE_LIMIT: u64 = 64 * 1024;
 const FAILED: &str = "Native SFTP transfer failed or did not confirm every input byte";
 
@@ -154,7 +155,9 @@ async fn authenticate(session: &mut Handle<PinnedHost>, credentials: &Credential
 async fn upload(config: &NativeSftpConfig, input: &mut dyn Read) -> Result<()> {
     let (host, port, path) = target(&config.url)?;
     let mut session = connect(host, port, &config.host_sha256).await?;
-    authenticate(&mut session, &config.credentials).await?;
+    timeout(STEP_LIMIT, authenticate(&mut session, &config.credentials))
+        .await
+        .map_err(|_| anyhow::anyhow!(FAILED))??;
     // Server messages are untrusted and never reach the user.
     let failed = |_| anyhow::anyhow!(FAILED);
     let channel = session.channel_open_session().await.map_err(failed)?;
@@ -166,7 +169,7 @@ async fn upload(config: &NativeSftpConfig, input: &mut dyn Read) -> Result<()> {
     let sftp = SftpSession::new(channel.into_stream())
         .await
         .map_err(failed)?;
-    sftp.set_timeout(TOTAL_LIMIT.as_secs());
+    sftp.set_timeout(STEP_LIMIT.as_secs());
     let mut file = sftp
         .open_with_flags_and_attributes(
             path,
@@ -196,10 +199,11 @@ pub(super) fn transfer(config: &NativeSftpConfig, input: &mut dyn Read) -> Resul
         .enable_all()
         .build()
         .context("Native provider engine initialization failed")?;
-    let result = runtime.block_on(async { timeout(TOTAL_LIMIT, upload(config, input)).await });
+    // The parent process ends a transfer that no longer moves.
+    let result = runtime.block_on(upload(config, input));
     // A name lookup that is still running must not hold back the result.
     runtime.shutdown_background();
-    result.map_err(|_| anyhow::anyhow!(FAILED))?
+    result
 }
 
 pub(crate) fn run(args: &[OsString]) -> Result<()> {

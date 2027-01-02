@@ -524,9 +524,7 @@ Position	Положение
 Corner of the primary display.	Угол основного экрана.
 Include the mouse pointer	Включать указатель мыши
 Computer sound	Звук компьютера
-Records what you hear. Videos only, a GIF has no sound.	Записывает то, что вы слышите. Только для видео, в GIF нет звука.
 Microphone	Микрофон
-Records your default microphone. Videos only.	Записывает микрофон по умолчанию. Только для видео.
 Camera	Камера
 Mouse pointer	Указатель мыши
 Smooth recording	Плавная запись
@@ -1156,7 +1154,6 @@ Upload history storage unavailable	Хранилище истории загру�
 Loading upload history…	Чтение истории загрузок…
 No successful uploads yet	Успешных загрузок пока нет
 Successful uploads	Успешные загрузки
-Removing entries does not delete remote files	Удаление записей не удаляет файлы на сервере
 Could not load upload history: {}	Не удалось прочитать историю загрузок: {}
 Could not remove entry: {}	Не удалось удалить запись: {}
 No screenshot since the app started	С запуска приложения снимков не было
@@ -1165,8 +1162,6 @@ Uploading {} without metadata via {} to {}…	Загрузка {} без мет�
 PNG data prepared	Данные PNG подготовлены
 Data prepared	Данные подготовлены
 Awaiting server response	Ожидание ответа сервера
-Upload request: {} / {} PNG bytes	Запрос загрузки: {} / {} байт PNG
-Upload request: {} / {} bytes	Запрос загрузки: {} / {} байт
 Uploaded {} · {}	Загружено: {} · {}
 Uploaded {}	Загружено: {}
 History not saved: {}	История не сохранена: {}
@@ -1228,7 +1223,6 @@ Choose a part of at least 0.1 seconds	Выберите фрагмент не к�
 Enter only the server name, for example files.example.com	Введите только имя сервера, например files.example.com
 The folder must start with /	Папка должна начинаться с /
 The public address must start with https:// and end with /	Публичный адрес должен начинаться с https:// и заканчиваться на /
-The cloud takes files of up to 64 MiB	Облако принимает файлы до 64 МиБ
 The cloud returned a link to another server	Облако вернуло ссылку на другой сервер
 The cloud answer is too long	Ответ облака слишком длинный
 The proxy address is too long	Адрес прокси слишком длинный
@@ -1495,7 +1489,6 @@ The local address for the sign-in is in use	Локальный адрес для
 {} did not accept this app. Check its client ID, redirect address and permissions	{} не принимает это приложение. Проверьте ID клиента, адрес перенаправления и разрешения
 The sign-in returned no lasting login	Вход не дал постоянного доступа
 {} did not renew the login. If this happens again, set up the destination again	{} не продлевает вход. Если это повторится, настройте место загрузки заново
-Cloud drives take files of up to 64 MiB here	Облачные диски принимают здесь файлы до 64 МиБ
 Upload canceled. The file may already be in your drive.	Загрузка отменена. Файл уже может быть на вашем диске.
 Google Drive named no address for the file	Google Drive не указал адрес для файла
 Google Drive named an address on another server	Google Drive указал адрес на другом сервере
@@ -1664,3 +1657,73 @@ The sign-in took too long. Try again.	Вход занял слишком мно�
 The sign-in has expired. Try again.	Срок входа истёк. Повторите попытку.
 Shotlet Cloud refused the sign-in (HTTP {})	Shotlet Cloud отклонил вход (HTTP {})
 Shotlet Cloud refused the request (HTTP {})	Shotlet Cloud отклонил запрос (HTTP {})
+Record sound only	Записать только звук
+Record sound only (again to stop)	Записать только звук (ещё раз — стоп)
+Sound saved	Звук сохранён
+Which microphone	Какой микрофон
+Which camera	Какая камера
+Default of Windows	По умолчанию в Windows
+First camera	Первая камера
+{} (not connected)	{} (не подключено)
+Records what you hear. A GIF has no sound.	Записывает то, что вы слышите. В GIF нет звука.
+Records your voice. A GIF has no sound.	Записывает ваш голос. В GIF нет звука.
+Choose what to record: sound or microphone	Выберите, что записывать: звук или микрофон
+The chosen microphone is not available. Connect it or choose another one	Выбранный микрофон недоступен. Подключите его или выберите другой
+The chosen camera is not connected. Connect it or choose another one	Выбранная камера не подключена. Подключите её или выберите другую
+Only videos and GIFs can be cut	Обрезать можно только видео и GIF
+Shotlet Cloud takes only pictures, videos and sound	Shotlet Cloud принимает только изображения, видео и звук
+Shotlet Cloud does not take this file	Shotlet Cloud не принимает этот файл
+The file is empty or larger than 5 GiB	Файл пуст или больше 5 ГиБ
+Upload file exceeds the 5 GiB limit or is not a regular file	Файл больше 5 ГиБ или не является обычным файлом
+The file is empty or too large for this cloud drive	Файл пуст или слишком велик для этого облачного диска
+Upload stopped because nothing was sent for a minute; the server may have received the file	Загрузка остановлена: минуту ничего не передавалось; возможно, сервер уже получил файл
+The cloud did not answer; the file may already be there	Облако не ответило; возможно, файл уже там
+The upload to the cloud was interrupted	Загрузка в облако прервалась
+Sent: {} of {}	Отправлено: {} из {}
+Move to the Recycle Bin	В корзину
+Move to the Recycle Bin…	В корзину…
+Move	Переместить
+The file goes to the Recycle Bin of Windows and leaves the library.	Файл попадёт в корзину Windows и исчезнет из библиотеки.
+{} files go to the Recycle Bin of Windows and leave the library.	Файлов попадёт в корзину Windows и исчезнет из библиотеки: {}.
+Moving to the Recycle Bin…	Перемещение в корзину…
+Moved to the Recycle Bin	Перемещено в корзину
+Not everything was moved: {}	Перемещено не всё: {}
+Delete from the server	Удалить с сервера
+Delete from the server…	Удалить с сервера…
+The link stops working for everyone. This cannot be undone.	Ссылка перестанет работать для всех. Это нельзя отменить.
+Delete for good	Удалить навсегда
+Not deleted	Не удалено
+Choose the destination of this file first	Сначала выберите место назначения этого файла
+Deleting from the server…	Удаление с сервера…
+Deleted from the server	Удалено с сервера
+This account has no such file	В этой учётной записи нет такого файла
+It may be deleted already	Возможно, он уже удалён
+Not deleted: {}	Не удалено: {}
+The access key of this storage may not delete files	Ключ доступа этого хранилища не позволяет удалять файлы
+The storage did not answer; the file may still be there	Хранилище не ответило; возможно, файл ещё там
+The storage refused to delete the file (HTTP {})	Хранилище отказалось удалить файл (HTTP {})
+Remove keeps the file on the server	«Убрать» оставляет файл на сервере
+Copy as	Копировать как
+Link format	Формат ссылки
+How the link is copied. Your own format can contain {url} and {name}.	Как копируется ссылка. Свой формат может содержать {url} и {name}.
+Only the link	Только ссылка
+Forum (BBCode)	Форум (BBCode)
+Own format	Свой формат
+Use own format	Использовать свой формат
+Your own link format must contain {url}	Свой формат ссылки должен содержать {url}
+Solid line	Сплошная линия
+Dashed line	Штриховая линия
+Dotted line	Пунктирная линия
+Simple arrow	Простая стрелка
+Arrow with a cut-in head	Стрелка с вырезом
+Arrow in both directions	Двусторонняя стрелка
+Arrow with an open head	Стрелка с открытым концом
+Line with a bar at both ends	Линия с чертой на обоих концах
+Square corners	Прямые углы
+Very round corners	Сильно скруглённые углы
+Shadow under the mark	Тень под пометкой
+Numbers	Цифры
+Capital letters	Заглавные буквы
+Small letters	Строчные буквы
+Capital Roman numbers	Заглавные римские цифры
+Small Roman numbers	Строчные римские цифры

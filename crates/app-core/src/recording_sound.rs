@@ -1,11 +1,15 @@
 //! Sound of the computer and the microphone for a recording: 48 kHz, two channels, 16 bit.
 //! The recording loop reads both, so there is no further thread and nothing runs afterwards.
 
+use crate::screen_recording::RecordingOptions;
 use anyhow::{Context, Result};
 use std::{collections::VecDeque, time::Duration};
-use windows::Win32::{
-    Media::Audio::*,
-    System::Com::{CLSCTX_ALL, CoCreateInstance},
+use windows::{
+    Win32::{
+        Media::Audio::*,
+        System::Com::{CLSCTX_ALL, CoCreateInstance},
+    },
+    core::HSTRING,
 };
 
 pub(crate) const RATE: u32 = 48_000;
@@ -62,19 +66,37 @@ struct Source {
     lost: bool,
 }
 
+/// What a source listens to.
+#[derive(Clone, Copy)]
+enum Heard<'a> {
+    Computer,
+    /// The one with this name for Windows, or the default one.
+    Microphone(Option<&'a str>),
+}
+
 impl Source {
-    fn open(microphone: bool) -> Result<Self> {
-        let missing = if microphone {
-            "No microphone is available. Check it in the Windows sound and privacy settings"
-        } else {
-            "The sound of this computer cannot be recorded"
+    fn open(heard: Heard<'_>) -> Result<Self> {
+        let missing = match heard {
+            Heard::Computer => "The sound of this computer cannot be recorded",
+            Heard::Microphone(None) => {
+                "No microphone is available. Check it in the Windows sound and privacy settings"
+            }
+            // Another one could record what nobody meant to record.
+            Heard::Microphone(Some(_)) => {
+                "The chosen microphone is not available. Connect it or choose another one"
+            }
         };
         let open = || -> windows::core::Result<Self> {
             unsafe {
                 let devices: IMMDeviceEnumerator =
                     CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)?;
-                let flow = if microphone { eCapture } else { eRender };
-                let device = devices.GetDefaultAudioEndpoint(flow, eConsole)?;
+                let device = match heard {
+                    Heard::Computer => devices.GetDefaultAudioEndpoint(eRender, eConsole)?,
+                    Heard::Microphone(None) => {
+                        devices.GetDefaultAudioEndpoint(eCapture, eConsole)?
+                    }
+                    Heard::Microphone(Some(id)) => devices.GetDevice(&HSTRING::from(id))?,
+                };
                 let client: IAudioClient = device.Activate(CLSCTX_ALL, None)?;
                 let format = WAVEFORMATEX {
                     wFormatTag: WAVE_FORMAT_PCM as u16,
@@ -87,7 +109,7 @@ impl Source {
                 };
                 let mut flags =
                     AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM | AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY;
-                if !microphone {
+                if matches!(heard, Heard::Computer) {
                     flags |= AUDCLNT_STREAMFLAGS_LOOPBACK;
                 }
                 // One second, in units of 100 nanoseconds.
@@ -142,16 +164,22 @@ pub(crate) struct Sound {
 }
 
 impl Sound {
-    /// Needs COM on this thread.
-    pub(crate) fn open(computer: bool, microphone: bool) -> Result<Self> {
+    /// Needs COM on this thread. `None` when the recording has no sound.
+    pub(crate) fn open(options: &RecordingOptions) -> Result<Option<Self>> {
+        let microphone = Heard::Microphone(options.microphone_device.as_deref());
         let mut sources = Vec::new();
-        for (wanted, microphone) in [(computer, false), (microphone, true)] {
+        for (wanted, heard) in
+            [(options.computer_sound, Heard::Computer), (options.microphone, microphone)]
+        {
             if wanted {
-                sources.push(Source::open(microphone)?);
+                sources.push(Source::open(heard)?);
             }
         }
+        if sources.is_empty() {
+            return Ok(None);
+        }
         let tracks = vec![VecDeque::new(); sources.len()];
-        Ok(Self { sources, mixer: Mixer { tracks, written: 0 } })
+        Ok(Some(Self { sources, mixer: Mixer { tracks, written: 0 } }))
     }
 
     /// Everything that is complete at this point of the recording, with its start.

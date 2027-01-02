@@ -14,6 +14,7 @@ pub struct PenAnnotation {
     pub points: Arc<[[u32; 2]]>,
     pub color: u32,
     pub width: u8,
+    pub style: crate::MarkStyle,
 }
 impl PenAnnotation {
     pub fn from_trace(trace: &[[u32; 2]], color: u32) -> Option<Self> {
@@ -57,6 +58,7 @@ impl PenAnnotation {
                 .into(),
             color,
             width: 3,
+            style: Default::default(),
         })
     }
     /// Wide strokes would show the edges between their points.
@@ -122,21 +124,30 @@ impl PenAnnotation {
         Ok(())
     }
     pub(crate) fn paint(&self, layer: &mut tiny_skia::Pixmap, crop: PixelRegion) -> Result<()> {
+        if let Some((color, distance)) = self.style.shadow(self.width) {
+            self.paint_ink(layer, crop, color, distance)?;
+        }
+        self.paint_ink(layer, crop, self.color << 8 | 0xff, 0.0)
+    }
+    fn paint_ink(
+        &self,
+        layer: &mut tiny_skia::Pixmap,
+        crop: PixelRegion,
+        color: u32,
+        distance: f32,
+    ) -> Result<()> {
+        let [red, green, blue, alpha] = color.to_be_bytes();
         let mut paint = tiny_skia::Paint::default();
-        paint.set_color_rgba8(
-            (self.color >> 16) as u8,
-            (self.color >> 8) as u8,
-            self.color as u8,
-            255,
-        );
+        paint.set_color_rgba8(red, green, blue, alpha);
         paint.anti_alias = true;
+        let offset = [crop.x as f32 - distance, crop.y as f32 - distance];
         let mut positions = self.positions();
         let first = positions.next().unwrap();
         let width = f32::from(self.width);
         if self.points.len() == 1 {
             let rect = tiny_skia::Rect::from_xywh(
-                first[0] - crop.x as f32 - width / 2.0,
-                first[1] - crop.y as f32 - width / 2.0,
+                first[0] - offset[0] - width / 2.0,
+                first[1] - offset[1] - width / 2.0,
                 width,
                 width,
             )
@@ -144,9 +155,9 @@ impl PenAnnotation {
             layer.fill_rect(rect, &paint, tiny_skia::Transform::identity(), None);
         } else {
             let mut path = tiny_skia::PathBuilder::new();
-            path.move_to(first[0] - crop.x as f32, first[1] - crop.y as f32);
+            path.move_to(first[0] - offset[0], first[1] - offset[1]);
             for point in positions {
-                path.line_to(point[0] - crop.x as f32, point[1] - crop.y as f32);
+                path.line_to(point[0] - offset[0], point[1] - offset[1]);
             }
             let path = path
                 .finish()
@@ -154,6 +165,7 @@ impl PenAnnotation {
             let mut stroke = tiny_skia::Stroke {
                 width,
                 miter_limit: 1.0,
+                dash: crate::mark_style::stroke_dash(self.style.line.dash(self.width)),
                 ..Default::default()
             };
             if self.round() {

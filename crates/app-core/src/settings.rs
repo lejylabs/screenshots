@@ -158,6 +158,7 @@ pub enum ShortcutAction {
     Scroll,
     RecordVideo,
     RecordGif,
+    RecordSound,
     UploadClipboard,
     OpenApp,
     /// One saved region, on the display with the mouse pointer.
@@ -168,7 +169,7 @@ pub enum ShortcutAction {
 }
 
 impl ShortcutAction {
-    pub const ALL: [Self; 20] = [
+    pub const ALL: [Self; 21] = [
         Self::Region,
         Self::NewScreenshot,
         Self::ActiveWindow,
@@ -184,6 +185,7 @@ impl ShortcutAction {
         Self::Scroll,
         Self::RecordVideo,
         Self::RecordGif,
+        Self::RecordSound,
         Self::UploadClipboard,
         Self::OpenApp,
         Self::Preset,
@@ -208,6 +210,7 @@ impl ShortcutAction {
             Self::Scroll => "Scrolling capture",
             Self::RecordVideo => "Record video (again to stop)",
             Self::RecordGif => "Record GIF (again to stop)",
+            Self::RecordSound => "Record sound only (again to stop)",
             Self::UploadClipboard => "Upload clipboard",
             Self::OpenApp => "Open the app",
             Self::Preset => "Saved region",
@@ -694,13 +697,37 @@ pub fn system_language() -> Language {
     }
 }
 
+/// A microphone or camera the user chose.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RecordingDevice {
+    /// The name Windows uses for it.
+    pub id: String,
+    /// The name people know.
+    pub name: String,
+}
+
+impl RecordingDevice {
+    pub fn is_valid(&self) -> bool {
+        !self.id.is_empty()
+            && self.id.len() <= 1024
+            && self.name.len() <= 512
+            && !self.id.chars().chain(self.name.chars()).any(char::is_control)
+    }
+}
+
 /// How screen recordings are made. Sound and camera are off until the user turns them on.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct RecordingPreferences {
     pub computer_sound: bool,
     pub microphone: bool,
+    /// None uses the default one of the system.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub microphone_device: Option<RecordingDevice>,
     pub camera: bool,
+    /// None uses the first one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub camera_device: Option<RecordingDevice>,
     pub camera_corner: ScreenCorner,
     pub camera_shape: CameraShape,
     pub pointer: bool,
@@ -721,7 +748,9 @@ impl Default for RecordingPreferences {
         Self {
             computer_sound: false,
             microphone: false,
+            microphone_device: None,
             camera: false,
+            camera_device: None,
             camera_corner: ScreenCorner::default(),
             camera_shape: CameraShape::default(),
             pointer: true,
@@ -794,6 +823,10 @@ pub struct CapturePreferences {
     pub language: Language,
     /// A finished upload replaces the clipboard with its link.
     pub copy_upload_link: bool,
+    /// How that link is written.
+    pub link_format: crate::LinkFormat,
+    /// Text with `{url}` and `{name}` for [`crate::LinkFormat::Own`].
+    pub own_link_format: String,
     /// Sends every quick capture to the chosen destination. Off unless the user turns it on.
     pub upload_after_capture: bool,
     /// Shows the result on the desktop while the app window is closed.
@@ -884,12 +917,24 @@ impl CapturePreferences {
         }
         crate::validate_capture_folder_template(&self.folder_template)?;
         crate::validate_capture_name_template(&self.window_name_template)?;
+        ensure!(
+            (self.own_link_format.is_empty() && self.link_format != crate::LinkFormat::Own)
+                || crate::LinkFormat::own_is_valid(&self.own_link_format),
+            "Your own link format must contain {{url}}"
+        );
         self.themes = CustomTheme::validated(self.themes)?;
         self.watermark.validate()?;
         self.proxy = crate::NetworkProxy::parse(&self.proxy)?.as_setting().to_owned();
         ensure!(
             self.recording.countdown_seconds <= 60 && self.recording.length_seconds <= 3600,
             "Recordings can wait 60 seconds and last 60 minutes at most"
+        );
+        ensure!(
+            [&self.recording.microphone_device, &self.recording.camera_device]
+                .into_iter()
+                .flatten()
+                .all(RecordingDevice::is_valid),
+            "Invalid recording device"
         );
         ensure!(
             self.watched_folders.len() <= 8
@@ -921,6 +966,8 @@ impl Default for CapturePreferences {
         Self {
             language: Language::default(),
             copy_upload_link: true,
+            link_format: crate::LinkFormat::default(),
+            own_link_format: String::new(),
             upload_after_capture: false,
             desktop_message: true,
             message_preview: MessagePreview::default(),

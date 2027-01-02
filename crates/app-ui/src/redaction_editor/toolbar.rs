@@ -1,6 +1,7 @@
 //! Compact editor chrome: one tool row, one contextual option row and the output actions.
 use crate::language::tr;
 use super::*;
+use app_core::{ArrowKind, LineStyle};
 use crate::ui::IconName as Glyph;
 use crate::ui::Icon;
 
@@ -28,6 +29,31 @@ const WIDTHS: [(&str, &str, u8); 4] = [
     ("stroke-width-3", "Width 3 px", 3),
     ("stroke-width-6", "Width 6 px", 6),
     ("stroke-width-12", "Width 12 px", 12),
+];
+const LINE_STYLES: [(&str, &str, LineStyle); 3] = [
+    ("line-solid", "Solid line", LineStyle::Solid),
+    ("line-dashed", "Dashed line", LineStyle::Dashed),
+    ("line-dotted", "Dotted line", LineStyle::Dotted),
+];
+const ARROW_KINDS: [(&str, &str, ArrowKind); 5] = [
+    ("arrow-classic", "Simple arrow", ArrowKind::Classic),
+    ("arrow-modern", "Arrow with a cut-in head", ArrowKind::Modern),
+    ("arrow-double", "Arrow in both directions", ArrowKind::Double),
+    ("arrow-open", "Arrow with an open head", ArrowKind::Open),
+    ("arrow-measure", "Line with a bar at both ends", ArrowKind::Measure),
+];
+/// The last number is the radius in the small picture on the button.
+const RADII: [(&str, &str, u8, u8); 3] = [
+    ("corner-square", "Square corners", 0, 0),
+    ("corner-round", "Round corners", 8, 3),
+    ("corner-rounder", "Very round corners", 24, 7),
+];
+const NUMBER_STYLES: [(&str, &str, &str, NumberStyle); 5] = [
+    ("number-digits", "1", "Numbers", NumberStyle::Digits),
+    ("number-capital-letters", "A", "Capital letters", NumberStyle::CapitalLetters),
+    ("number-small-letters", "a", "Small letters", NumberStyle::SmallLetters),
+    ("number-capital-roman", "I", "Capital Roman numbers", NumberStyle::CapitalRoman),
+    ("number-small-roman", "i", "Small Roman numbers", NumberStyle::SmallRoman),
 ];
 const OPACITIES: [(&str, &str, &str, u8); 5] = [
     ("highlight-25", "25%", "Opacity 25%", 64),
@@ -185,6 +211,61 @@ fn width_choice(
                 .bg(color.opacity(if disabled { 0.3 } else { 1. })),
         );
     chosen(cx, button, selected)
+}
+
+/// A small picture of what the mark will look like.
+fn style_choice(
+    cx: &App,
+    id: &'static str,
+    description: &'static str,
+    picture: Vec<MarkPath>,
+    selected: bool,
+    disabled: bool,
+    on_click: impl Fn(&gpui::ClickEvent, &mut Window, &mut App) + 'static,
+) -> Button {
+    let theme = crate::theme::current(cx);
+    let color = if disabled { theme.border } else { theme.icon };
+    let button = Button::new(id)
+        .ghost()
+        .small()
+        .accessibility_label(tr(description))
+        .tooltip(tr(description))
+        .disabled(disabled)
+        .on_click(on_click)
+        .child(
+            gpui::canvas(
+                |_, _, _| (),
+                move |bounds, _, window, _| {
+                    paint_mark(&picture, color, None, bounds.origin, 1., window)
+                },
+            )
+            .w(px(PICTURE.0 as f32))
+            .h(px(PICTURE.1 as f32)),
+        );
+    chosen(cx, button, selected)
+}
+const PICTURE: (u32, u32) = (22, 14);
+
+fn arrow_picture(style: MarkStyle) -> Vec<MarkPath> {
+    ArrowAnnotation {
+        start: [0, PICTURE.1 / 2],
+        end: [PICTURE.0 - 1, PICTURE.1 / 2],
+        color: 0,
+        width: 2,
+        style,
+    }
+    .paths()
+}
+
+fn frame_picture(style: MarkStyle) -> Vec<MarkPath> {
+    FrameAnnotation {
+        area: PixelRegion { x: 2, y: 0, width: PICTURE.0 - 4, height: PICTURE.1 },
+        color: 0,
+        width: 2,
+        filled: false,
+        style,
+    }
+    .frame_paths()
 }
 
 fn separator(cx: &App) -> gpui::Div {
@@ -478,6 +559,14 @@ impl RedactionEditor {
             Tool::Frame | Tool::Ellipse => Some(self.shape_filled),
             _ => selected.and_then(|mark| self.edits.filled(mark)),
         };
+        let style = match self.tool {
+            Tool::Pen | Tool::Line | Tool::Frame | Tool::Ellipse | Tool::Arrow => {
+                Some(self.mark_style)
+            }
+            _ => selected.and_then(|mark| self.edits.style(mark)),
+        };
+        let arrow = self.tool == Tool::Arrow || matches!(selected, Some(Selected::Arrow(_)));
+        let frame = self.tool == Tool::Frame || matches!(selected, Some(Selected::Frame(_)));
         let opacity = match self.tool {
             Tool::Highlight => Some(self.highlight_opacity),
             Tool::Spotlight => Some(self.spotlight_opacity),
@@ -647,6 +736,73 @@ impl RedactionEditor {
                 }),
             );
         }
+        if let Some(current) = style {
+            row = row.child(separator(cx)).children(LINE_STYLES.map(|(id, description, line)| {
+                let middle = PICTURE.1 as f32 / 2.;
+                let picture = MarkPath {
+                    contours: vec![vec![[0., middle], [PICTURE.0 as f32, middle]]],
+                    stroke: Some(2.),
+                    closed: false,
+                    dash: line.dash(2),
+                };
+                style_choice(
+                    cx,
+                    id,
+                    description,
+                    vec![picture],
+                    current.line == line && filled != Some(true),
+                    filled == Some(true) || locked,
+                    cx.listener(move |this, _, _, cx| {
+                        this.change_style(|style| style.line = line, cx)
+                    }),
+                )
+            }));
+            if arrow {
+                row = row.child(separator(cx)).children(ARROW_KINDS.map(
+                    |(id, description, kind)| {
+                        style_choice(
+                            cx,
+                            id,
+                            description,
+                            arrow_picture(MarkStyle { arrow: kind, ..Default::default() }),
+                            current.arrow == kind,
+                            locked,
+                            cx.listener(move |this, _, _, cx| {
+                                this.change_style(|style| style.arrow = kind, cx)
+                            }),
+                        )
+                    },
+                ));
+            }
+            if frame {
+                row = row.child(separator(cx)).children(RADII.map(
+                    |(id, description, radius, shown)| {
+                        style_choice(
+                            cx,
+                            id,
+                            description,
+                            frame_picture(MarkStyle { radius: shown, ..Default::default() }),
+                            current.radius == radius,
+                            locked,
+                            cx.listener(move |this, _, _, cx| {
+                                this.change_style(|style| style.radius = radius, cx)
+                            }),
+                        )
+                    },
+                ));
+            }
+            row = row.child(separator(cx)).child(choice(
+                cx,
+                "mark-shadow",
+                "Shadow",
+                "Shadow under the mark",
+                current.shadow,
+                locked,
+                cx.listener(move |this, _, _, cx| {
+                    this.change_style(|style| style.shadow = !current.shadow, cx)
+                }),
+            ));
+        }
         if let Some(current) = opacity {
             row = row.child(separator(cx)).children(OPACITIES.map(
                 |(id, label, description, opacity)| {
@@ -799,10 +955,26 @@ impl RedactionEditor {
                 .edits
                 .last_number
                 .checked_add(1)
-                .map_or_else(|| "Limit reached".into(), |next| format!("Next: {next}"));
+                .map_or_else(|| "Limit reached".into(), |next| {
+                    format!("Next: {}", self.number_style.label(next))
+                });
             row = row
                 .child(separator(cx))
-                .child(div().px_1().text_sm().child(next))
+                .children(NUMBER_STYLES.map(|(id, label, description, style)| {
+                    choice(
+                        cx,
+                        id,
+                        label,
+                        description,
+                        self.number_style == style,
+                        locked,
+                        cx.listener(move |this, _, _, cx| {
+                            this.number_style = style;
+                            cx.notify();
+                        }),
+                    )
+                }))
+                .child(div().px_1().text_sm().child(tr(next)))
                 .child(action(
                     cx,
                     "restart-numbers",
@@ -907,6 +1079,18 @@ impl RedactionEditor {
                 });
         }
         row
+    }
+
+    /// Changes the selected mark, and every mark drawn from now on.
+    fn change_style(&mut self, change: impl Fn(&mut MarkStyle), cx: &mut Context<Self>) {
+        change(&mut self.mark_style);
+        if let (Tool::Select, Some(mark)) = (self.tool, self.selected)
+            && let Some(mut style) = self.edits.style(mark)
+        {
+            change(&mut style);
+            self.edits.set_style(mark, style);
+        }
+        cx.notify();
     }
 
     pub(super) fn use_color(

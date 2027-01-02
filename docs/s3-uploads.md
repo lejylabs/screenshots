@@ -39,7 +39,7 @@ stdout failures after an HTTP 200 still report that a remote object may exist.
 
 ## Transfer and security
 
-Single regular file, 0–64 MiB, one open source handle. Hash SHA-256 from that
+Single regular file, 0–5 GiB, one open source handle. Hash SHA-256 from that
 handle in bounded chunks, rewind and stream only its admitted length. Check
 metadata before sending; a concurrent mutation after hashing may still fail
 server-side hash verification. No staged local copy or whole-file buffer.
@@ -57,13 +57,12 @@ explicitly without a prompt. File parsing, native secret reads and native file
 calls retain their documented OS blocking limitations.
 
 One explicit operation owns its HTTP runtime/client and releases them afterward.
-Bound connect to five seconds, transfer to 60 seconds, read/hash buffers to
-64 KiB, ETag to 256 bytes and response admission to 1 MiB. The 60-second deadline
-covers hashing plus request/response work, beginning after native credential
-lookup; secret-store and native filesystem/kernel stalls are not interrupted by
-that cooperative deadline. Check a cooperative
-deadline while hashing; native calls themselves cannot be interrupted reliably.
-On failure the remote object may exist; do not retry or delete it. No resident
+Bound connect to five seconds, a transfer without any movement to 60 seconds, read/hash buffers to
+64 KiB, ETag to 256 bytes and response admission to 1 MiB. A transfer
+has no total deadline, so a large file may take its time. Hashing checks for
+cancellation; native calls themselves cannot be interrupted reliably.
+On failure the remote object may exist; do not retry or delete it by itself. The
+app deletes an object only after the user confirms it in the upload history. No resident
 worker, polling, GPU allocation, UI, history or clipboard change is added.
 
 ## Files and verification

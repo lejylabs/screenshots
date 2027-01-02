@@ -114,6 +114,15 @@ impl Cloud {
             .is_ok_and(|(status, _)| matches!(status, 200..=299 | 401))
     }
 
+    fn limits(&self, login: &HeaderValue) -> Result<(Limits, u64)> {
+        let (status, body) = self.call(Method::GET, "/v1/account", Some(login), None)?;
+        ensure!(status == 200, "Shotlet Cloud refused the request (HTTP {status})");
+        let answer: Answer =
+            serde_json::from_slice(&body).context("The cloud answer is not valid")?;
+        let plan = answer.subscription.context("This account has no plan")?;
+        Ok((plan.limits, answer.usage.used_bytes))
+    }
+
     fn account(&self, login: &HeaderValue) -> Result<CloudAccount> {
         let (status, body) = self.call(Method::GET, "/v1/account", Some(login), None)?;
         if let Some(reason) = refusal(status) {
@@ -134,6 +143,62 @@ impl Cloud {
             can_upload: answer.can_upload,
         })
     }
+}
+
+/// Below this the upload itself finds out as fast as a question would.
+const ASK_FROM_BYTES: u64 = 8 * 1000 * 1000;
+
+/// Asks before a large upload whether the plan has room for it. Without an answer the upload
+/// decides.
+pub(crate) fn check_room(
+    uploads: &Url,
+    login: &HeaderValue,
+    extension: &str,
+    length: u64,
+) -> Result<()> {
+    use crate::storage_target::{CloudKind, cloud_kind};
+    if length < ASK_FROM_BYTES {
+        return Ok(());
+    }
+    let Ok((limits, used)) = Cloud::new(uploads.clone()).and_then(|cloud| cloud.limits(login))
+    else {
+        return Ok(());
+    };
+    let most = match cloud_kind(extension) {
+        Some(CloudKind::Image) => limits.max_image_bytes,
+        _ => limits.max_video_bytes,
+    };
+    let refused = if length > most {
+        413
+    } else if used.saturating_add(length) > limits.storage_quota_bytes {
+        507
+    } else {
+        return Ok(());
+    };
+    bail!(refusal(refused).unwrap_or("Shotlet Cloud does not take this file"))
+}
+
+/// Deletes one file of the signed-in account. `false`: this account has no such file.
+pub(crate) fn delete_file(destination: &UploadDestination, id: &str) -> Result<bool> {
+    let id: uuid::Uuid = id.parse().context("This upload has no valid name")?;
+    let login = stored_login(destination)?;
+    let (status, _) = Cloud::new(Url::parse(&destination.origin())?)?.call(
+        Method::DELETE,
+        &format!("/v1/files/{id}"),
+        Some(&login),
+        None,
+    )?;
+    if status == 404 {
+        return Ok(false);
+    }
+    if let Some(reason) = refusal(status) {
+        bail!(reason);
+    }
+    ensure!(
+        (200..=299).contains(&status),
+        "Shotlet Cloud refused the request (HTTP {status})"
+    );
+    Ok(true)
 }
 
 /// The stored login of a cloud destination.
@@ -163,6 +228,8 @@ struct Plan {
 #[derive(Deserialize)]
 struct Limits {
     storage_quota_bytes: u64,
+    max_image_bytes: u64,
+    max_video_bytes: u64,
 }
 #[derive(Deserialize)]
 struct Usage {

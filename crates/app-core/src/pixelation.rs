@@ -209,6 +209,7 @@ mod tests {
             height: 8,
         };
         let mark = crate::FrameAnnotation {
+            style: Default::default(),
             filled: false,
             width: 3,
             area: effect,

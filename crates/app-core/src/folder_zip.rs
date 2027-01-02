@@ -7,8 +7,8 @@ use std::{
     time::{Duration, SystemTime},
 };
 
-/// The largest upload of every destination.
-const MAX_ZIP: u64 = 64 * 1024 * 1024;
+/// It needs this much room in the temporary folder.
+const MAX_ZIP: u64 = 1024 * 1024 * 1024;
 const MAX_FILES: usize = 10_000;
 /// Keeps every size within the classic format, also for files that shrink to almost nothing.
 const MAX_INPUT: u64 = 1024 * 1024 * 1024;

@@ -524,9 +524,7 @@ Position	Posisi
 Corner of the primary display.	Sudut layar utama.
 Include the mouse pointer	Sertakan penunjuk mouse
 Computer sound	Suara komputer
-Records what you hear. Videos only, a GIF has no sound.	Merekam yang Anda dengar. Hanya video, GIF tidak bersuara.
 Microphone	Mikrofon
-Records your default microphone. Videos only.	Merekam mikrofon bawaan Anda. Hanya video.
 Camera	Kamera
 Mouse pointer	Penunjuk mouse
 Smooth recording	Rekaman halus
@@ -1156,7 +1154,6 @@ Upload history storage unavailable	Penyimpanan riwayat unggahan tidak tersedia
 Loading upload history…	Memuat riwayat unggahan…
 No successful uploads yet	Belum ada unggahan yang berhasil
 Successful uploads	Unggahan berhasil
-Removing entries does not delete remote files	Menghapus entri tidak menghapus file di server
 Could not load upload history: {}	Tidak bisa memuat riwayat unggahan: {}
 Could not remove entry: {}	Tidak bisa menghapus entri: {}
 No screenshot since the app started	Belum ada tangkapan layar sejak aplikasi dimulai
@@ -1165,8 +1162,6 @@ Uploading {} without metadata via {} to {}…	Mengunggah {} tanpa metadata lewat
 PNG data prepared	Data PNG siap
 Data prepared	Data siap
 Awaiting server response	Menunggu jawaban server
-Upload request: {} / {} PNG bytes	Permintaan unggah: {} / {} byte PNG
-Upload request: {} / {} bytes	Permintaan unggah: {} / {} byte
 Uploaded {} · {}	{} diunggah · {}
 Uploaded {}	{} diunggah
 History not saved: {}	Riwayat tidak disimpan: {}
@@ -1228,7 +1223,6 @@ Choose a part of at least 0.1 seconds	Pilih bagian minimal 0,1 detik
 Enter only the server name, for example files.example.com	Masukkan nama servernya saja, misalnya files.example.com
 The folder must start with /	Folder harus diawali dengan /
 The public address must start with https:// and end with /	Alamat publik harus diawali https:// dan diakhiri /
-The cloud takes files of up to 64 MiB	Cloud menerima file hingga 64 MiB
 The cloud returned a link to another server	Cloud mengembalikan tautan ke server lain
 The cloud answer is too long	Jawaban cloud terlalu panjang
 The proxy address is too long	Alamat proksi terlalu panjang
@@ -1495,7 +1489,6 @@ The local address for the sign-in is in use	Alamat lokal untuk proses masuk seda
 {} did not accept this app. Check its client ID, redirect address and permissions	{} tidak menerima aplikasi ini. Periksa ID klien, alamat pengalihan, dan izinnya
 The sign-in returned no lasting login	Proses masuk tidak memberikan akses permanen
 {} did not renew the login. If this happens again, set up the destination again	{} tidak memperpanjang info masuk. Jika terjadi lagi, atur ulang tujuan
-Cloud drives take files of up to 64 MiB here	Drive cloud menerima file hingga 64 MiB di sini
 Upload canceled. The file may already be in your drive.	Unggahan dibatalkan. File mungkin sudah ada di drive Anda.
 Google Drive named no address for the file	Google Drive tidak memberikan alamat untuk file
 Google Drive named an address on another server	Google Drive memberikan alamat di server lain
@@ -1664,3 +1657,73 @@ The sign-in took too long. Try again.	Proses masuk terlalu lama. Coba lagi.
 The sign-in has expired. Try again.	Proses masuk sudah kedaluwarsa. Coba lagi.
 Shotlet Cloud refused the sign-in (HTTP {})	Shotlet Cloud menolak proses masuk (HTTP {})
 Shotlet Cloud refused the request (HTTP {})	Shotlet Cloud menolak permintaan (HTTP {})
+Record sound only	Rekam suara saja
+Record sound only (again to stop)	Rekam suara saja (lagi untuk berhenti)
+Sound saved	Suara disimpan
+Which microphone	Mikrofon yang dipakai
+Which camera	Kamera yang dipakai
+Default of Windows	Bawaan Windows
+First camera	Kamera pertama
+{} (not connected)	{} (tidak terhubung)
+Records what you hear. A GIF has no sound.	Merekam yang Anda dengar. GIF tidak memiliki suara.
+Records your voice. A GIF has no sound.	Merekam suara Anda. GIF tidak memiliki suara.
+Choose what to record: sound or microphone	Pilih yang direkam: suara atau mikrofon
+The chosen microphone is not available. Connect it or choose another one	Mikrofon yang dipilih tidak tersedia. Sambungkan atau pilih yang lain
+The chosen camera is not connected. Connect it or choose another one	Kamera yang dipilih tidak terhubung. Sambungkan atau pilih yang lain
+Only videos and GIFs can be cut	Hanya video dan GIF yang bisa dipotong
+Shotlet Cloud takes only pictures, videos and sound	Shotlet Cloud hanya menerima gambar, video, dan suara
+Shotlet Cloud does not take this file	Shotlet Cloud tidak menerima berkas ini
+The file is empty or larger than 5 GiB	Berkas kosong atau lebih dari 5 GiB
+Upload file exceeds the 5 GiB limit or is not a regular file	Berkas melebihi 5 GiB atau bukan berkas biasa
+The file is empty or too large for this cloud drive	Berkas kosong atau terlalu besar untuk drive cloud ini
+Upload stopped because nothing was sent for a minute; the server may have received the file	Unggahan dihentikan karena tidak ada yang terkirim selama satu menit; server mungkin sudah menerima berkasnya
+The cloud did not answer; the file may already be there	Cloud tidak menjawab; berkas mungkin sudah ada di sana
+The upload to the cloud was interrupted	Unggahan ke cloud terputus
+Sent: {} of {}	Terkirim: {} dari {}
+Move to the Recycle Bin	Pindahkan ke Keranjang Sampah
+Move to the Recycle Bin…	Pindahkan ke Keranjang Sampah…
+Move	Pindahkan
+The file goes to the Recycle Bin of Windows and leaves the library.	Berkas masuk ke Keranjang Sampah Windows dan keluar dari pustaka.
+{} files go to the Recycle Bin of Windows and leave the library.	{} berkas masuk ke Keranjang Sampah Windows dan keluar dari pustaka.
+Moving to the Recycle Bin…	Memindahkan ke Keranjang Sampah…
+Moved to the Recycle Bin	Dipindahkan ke Keranjang Sampah
+Not everything was moved: {}	Tidak semuanya dipindahkan: {}
+Delete from the server	Hapus dari server
+Delete from the server…	Hapus dari server…
+The link stops working for everyone. This cannot be undone.	Tautan berhenti berfungsi untuk semua orang. Ini tidak dapat dibatalkan.
+Delete for good	Hapus permanen
+Not deleted	Tidak dihapus
+Choose the destination of this file first	Pilih dulu tujuan berkas ini
+Deleting from the server…	Menghapus dari server…
+Deleted from the server	Dihapus dari server
+This account has no such file	Akun ini tidak memiliki berkas itu
+It may be deleted already	Mungkin sudah dihapus
+Not deleted: {}	Tidak dihapus: {}
+The access key of this storage may not delete files	Kunci akses penyimpanan ini tidak boleh menghapus berkas
+The storage did not answer; the file may still be there	Penyimpanan tidak menjawab; berkas mungkin masih ada
+The storage refused to delete the file (HTTP {})	Penyimpanan menolak menghapus berkas (HTTP {})
+Remove keeps the file on the server	Menghapus entri tidak menghapus berkas di server
+Copy as	Salin sebagai
+Link format	Format tautan
+How the link is copied. Your own format can contain {url} and {name}.	Cara tautan disalin. Format Anda sendiri dapat berisi {url} dan {name}.
+Only the link	Hanya tautan
+Forum (BBCode)	Forum (BBCode)
+Own format	Format sendiri
+Use own format	Pakai format sendiri
+Your own link format must contain {url}	Format tautan Anda harus berisi {url}
+Solid line	Garis penuh
+Dashed line	Garis putus-putus
+Dotted line	Garis titik-titik
+Simple arrow	Panah biasa
+Arrow with a cut-in head	Panah dengan ujung berlekuk
+Arrow in both directions	Panah dua arah
+Arrow with an open head	Panah dengan ujung terbuka
+Line with a bar at both ends	Garis dengan batang di kedua ujung
+Square corners	Sudut siku
+Very round corners	Sudut sangat bulat
+Shadow under the mark	Bayangan di bawah tanda
+Numbers	Angka
+Capital letters	Huruf besar
+Small letters	Huruf kecil
+Capital Roman numbers	Angka Romawi besar
+Small Roman numbers	Angka Romawi kecil

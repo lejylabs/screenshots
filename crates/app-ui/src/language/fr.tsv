@@ -524,9 +524,7 @@ Position	Position
 Corner of the primary display.	Coin de l'écran principal.
 Include the mouse pointer	Inclure le pointeur de la souris
 Computer sound	Son de l'ordinateur
-Records what you hear. Videos only, a GIF has no sound.	Enregistre ce que vous entendez. Vidéos uniquement, un GIF n'a pas de son.
 Microphone	Microphone
-Records your default microphone. Videos only.	Enregistre votre microphone par défaut. Vidéos uniquement.
 Camera	Caméra
 Mouse pointer	Pointeur de la souris
 Smooth recording	Enregistrement fluide
@@ -1156,7 +1154,6 @@ Upload history storage unavailable	Stockage de l'historique des envois indisponi
 Loading upload history…	Chargement de l'historique des envois…
 No successful uploads yet	Aucun envoi réussi pour l'instant
 Successful uploads	Envois réussis
-Removing entries does not delete remote files	Retirer des entrées ne supprime pas les fichiers distants
 Could not load upload history: {}	Impossible de charger l'historique des envois : {}
 Could not remove entry: {}	Impossible de retirer l'entrée : {}
 No screenshot since the app started	Aucune capture depuis le démarrage de l'application
@@ -1165,8 +1162,6 @@ Uploading {} without metadata via {} to {}…	Envoi de {} sans métadonnées via
 PNG data prepared	Données PNG prêtes
 Data prepared	Données prêtes
 Awaiting server response	Attente de la réponse du serveur
-Upload request: {} / {} PNG bytes	Envoyé : {} / {} octets PNG
-Upload request: {} / {} bytes	Envoyé : {} / {} octets
 Uploaded {} · {}	Envoyé {} · {}
 Uploaded {}	Envoyé {}
 History not saved: {}	Historique non enregistré : {}
@@ -1228,7 +1223,6 @@ Choose a part of at least 0.1 seconds	Choisissez un extrait d'au moins 0,1 secon
 Enter only the server name, for example files.example.com	Saisissez uniquement le nom du serveur, par exemple files.example.com
 The folder must start with /	Le dossier doit commencer par /
 The public address must start with https:// and end with /	L'adresse publique doit commencer par https:// et finir par /
-The cloud takes files of up to 64 MiB	Le cloud accepte les fichiers jusqu'à 64 Mio
 The cloud returned a link to another server	Le cloud a renvoyé un lien vers un autre serveur
 The cloud answer is too long	La réponse du cloud est trop longue
 The proxy address is too long	L'adresse du proxy est trop longue
@@ -1495,7 +1489,6 @@ The local address for the sign-in is in use	L'adresse locale de connexion est d�
 {} did not accept this app. Check its client ID, redirect address and permissions	{} n'a pas accepté cette application. Vérifiez son ID client, son adresse de redirection et ses autorisations
 The sign-in returned no lasting login	La connexion n'a pas renvoyé d'accès permanent
 {} did not renew the login. If this happens again, set up the destination again	{} n'a pas renouvelé la connexion. Si cela se reproduit, reconfigurez la destination
-Cloud drives take files of up to 64 MiB here	Les stockages cloud acceptent ici les fichiers jusqu'à 64 Mio
 Upload canceled. The file may already be in your drive.	Envoi annulé. Le fichier se trouve peut-être déjà dans votre cloud.
 Google Drive named no address for the file	Google Drive n'a indiqué aucune adresse pour le fichier
 Google Drive named an address on another server	Google Drive a indiqué une adresse sur un autre serveur
@@ -1664,3 +1657,73 @@ The sign-in took too long. Try again.	La connexion a pris trop de temps. Réessa
 The sign-in has expired. Try again.	La connexion a expiré. Réessayez.
 Shotlet Cloud refused the sign-in (HTTP {})	Shotlet Cloud a refusé la connexion (HTTP {})
 Shotlet Cloud refused the request (HTTP {})	Shotlet Cloud a refusé la requête (HTTP {})
+Record sound only	Enregistrer seulement le son
+Record sound only (again to stop)	Enregistrer seulement le son (à nouveau pour arrêter)
+Sound saved	Son enregistré
+Which microphone	Quel microphone
+Which camera	Quelle caméra
+Default of Windows	Par défaut de Windows
+First camera	Première caméra
+{} (not connected)	{} (non connecté)
+Records what you hear. A GIF has no sound.	Enregistre ce que vous entendez. Un GIF n’a pas de son.
+Records your voice. A GIF has no sound.	Enregistre votre voix. Un GIF n’a pas de son.
+Choose what to record: sound or microphone	Choisissez quoi enregistrer : son ou microphone
+The chosen microphone is not available. Connect it or choose another one	Le microphone choisi n’est pas disponible. Branchez-le ou choisissez-en un autre
+The chosen camera is not connected. Connect it or choose another one	La caméra choisie n’est pas connectée. Branchez-la ou choisissez-en une autre
+Only videos and GIFs can be cut	Seuls les vidéos et les GIF peuvent être coupés
+Shotlet Cloud takes only pictures, videos and sound	Shotlet Cloud n’accepte que les images, les vidéos et le son
+Shotlet Cloud does not take this file	Shotlet Cloud n’accepte pas ce fichier
+The file is empty or larger than 5 GiB	Le fichier est vide ou dépasse 5 Gio
+Upload file exceeds the 5 GiB limit or is not a regular file	Le fichier dépasse 5 Gio ou n’est pas un fichier normal
+The file is empty or too large for this cloud drive	Le fichier est vide ou trop volumineux pour cet espace cloud
+Upload stopped because nothing was sent for a minute; the server may have received the file	Envoi arrêté car rien n’a été transmis pendant une minute ; le serveur a peut-être reçu le fichier
+The cloud did not answer; the file may already be there	Le cloud n’a pas répondu ; le fichier y est peut-être déjà
+The upload to the cloud was interrupted	L’envoi vers le cloud a été interrompu
+Sent: {} of {}	Envoyé : {} sur {}
+Move to the Recycle Bin	Mettre à la Corbeille
+Move to the Recycle Bin…	Mettre à la Corbeille…
+Move	Déplacer
+The file goes to the Recycle Bin of Windows and leaves the library.	Le fichier va dans la Corbeille de Windows et quitte la bibliothèque.
+{} files go to the Recycle Bin of Windows and leave the library.	{} fichiers vont dans la Corbeille de Windows et quittent la bibliothèque.
+Moving to the Recycle Bin…	Déplacement vers la Corbeille…
+Moved to the Recycle Bin	Mis à la Corbeille
+Not everything was moved: {}	Tout n’a pas été déplacé : {}
+Delete from the server	Supprimer du serveur
+Delete from the server…	Supprimer du serveur…
+The link stops working for everyone. This cannot be undone.	Le lien ne fonctionnera plus pour personne. C’est irréversible.
+Delete for good	Supprimer définitivement
+Not deleted	Non supprimé
+Choose the destination of this file first	Choisissez d’abord la destination de ce fichier
+Deleting from the server…	Suppression du serveur…
+Deleted from the server	Supprimé du serveur
+This account has no such file	Ce compte n’a pas ce fichier
+It may be deleted already	Il est peut-être déjà supprimé
+Not deleted: {}	Non supprimé : {}
+The access key of this storage may not delete files	La clé d’accès de ce stockage n’a pas le droit de supprimer des fichiers
+The storage did not answer; the file may still be there	Le stockage n’a pas répondu ; le fichier y est peut-être encore
+The storage refused to delete the file (HTTP {})	Le stockage a refusé de supprimer le fichier (HTTP {})
+Remove keeps the file on the server	Retirer laisse le fichier sur le serveur
+Copy as	Copier en
+Link format	Format du lien
+How the link is copied. Your own format can contain {url} and {name}.	Comment le lien est copié. Votre propre format peut contenir {url} et {name}.
+Only the link	Seulement le lien
+Forum (BBCode)	Forum (BBCode)
+Own format	Format personnel
+Use own format	Utiliser le format personnel
+Your own link format must contain {url}	Votre format de lien doit contenir {url}
+Solid line	Ligne continue
+Dashed line	Ligne en tirets
+Dotted line	Ligne pointillée
+Simple arrow	Flèche simple
+Arrow with a cut-in head	Flèche à pointe échancrée
+Arrow in both directions	Flèche double sens
+Arrow with an open head	Flèche à pointe ouverte
+Line with a bar at both ends	Ligne avec un trait à chaque bout
+Square corners	Coins droits
+Very round corners	Coins très arrondis
+Shadow under the mark	Ombre sous le repère
+Numbers	Nombres
+Capital letters	Lettres majuscules
+Small letters	Lettres minuscules
+Capital Roman numbers	Chiffres romains majuscules
+Small Roman numbers	Chiffres romains minuscules

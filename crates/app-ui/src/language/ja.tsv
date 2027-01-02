@@ -524,9 +524,7 @@ Position	位置
 Corner of the primary display.	メイン画面の隅。
 Include the mouse pointer	マウスポインターを含める
 Computer sound	パソコンの音
-Records what you hear. Videos only, a GIF has no sound.	聞こえている音を録音します。動画のみ。GIF に音はありません。
 Microphone	マイク
-Records your default microphone. Videos only.	既定のマイクを録音します。動画のみ。
 Camera	カメラ
 Mouse pointer	マウスポインター
 Smooth recording	なめらかな録画
@@ -1156,7 +1154,6 @@ Upload history storage unavailable	アップロード履歴の保存先を利用
 Loading upload history…	アップロード履歴を読み込み中…
 No successful uploads yet	成功したアップロードはまだありません
 Successful uploads	成功したアップロード
-Removing entries does not delete remote files	項目を削除してもサーバー上のファイルは消えません
 Could not load upload history: {}	アップロード履歴を読み込めませんでした: {}
 Could not remove entry: {}	項目を削除できませんでした: {}
 No screenshot since the app started	アプリの起動後、スクリーンショットはまだありません
@@ -1165,8 +1162,6 @@ Uploading {} without metadata via {} to {}…	メタデータなしの {1} を {
 PNG data prepared	PNG データの準備ができました
 Data prepared	データの準備ができました
 Awaiting server response	サーバーの応答を待っています
-Upload request: {} / {} PNG bytes	アップロード要求: {} / {} バイト (PNG)
-Upload request: {} / {} bytes	アップロード要求: {} / {} バイト
 Uploaded {} · {}	{} をアップロードしました · {}
 Uploaded {}	{} をアップロードしました
 History not saved: {}	履歴を保存できませんでした: {}
@@ -1228,7 +1223,6 @@ Choose a part of at least 0.1 seconds	0.1 秒以上の部分を選んでくだ�
 Enter only the server name, for example files.example.com	サーバー名だけを入力してください。例: files.example.com
 The folder must start with /	フォルダーは / で始めてください
 The public address must start with https:// and end with /	公開アドレスは https:// で始まり / で終わる必要があります
-The cloud takes files of up to 64 MiB	クラウドで扱えるファイルは 64 MiB までです
 The cloud returned a link to another server	クラウドが別のサーバーへのリンクを返しました
 The cloud answer is too long	クラウドの応答が長すぎます
 The proxy address is too long	プロキシのアドレスが長すぎます
@@ -1495,7 +1489,6 @@ The local address for the sign-in is in use	サインイン用のローカルア
 {} did not accept this app. Check its client ID, redirect address and permissions	{} がこのアプリを受け付けませんでした。クライアント ID、リダイレクトアドレス、権限を確認してください
 The sign-in returned no lasting login	サインインで継続的なログインを取得できませんでした
 {} did not renew the login. If this happens again, set up the destination again	{} がログインを更新しませんでした。再び起きる場合は、アップロード先を設定し直してください
-Cloud drives take files of up to 64 MiB here	ここでクラウドドライブに送れるファイルは 64 MiB までです
 Upload canceled. The file may already be in your drive.	アップロードをキャンセルしました。ファイルはすでにドライブにある可能性があります。
 Google Drive named no address for the file	Google Drive がファイルのアドレスを返しませんでした
 Google Drive named an address on another server	Google Drive が別のサーバーのアドレスを返しました
@@ -1664,3 +1657,73 @@ The sign-in took too long. Try again.	サインインに時間がかかりすぎ
 The sign-in has expired. Try again.	サインインの期限が切れました。やり直してください。
 Shotlet Cloud refused the sign-in (HTTP {})	Shotlet Cloud がサインインを拒否しました (HTTP {})
 Shotlet Cloud refused the request (HTTP {})	Shotlet Cloud がリクエストを拒否しました (HTTP {})
+Record sound only	音声のみ録音
+Record sound only (again to stop)	音声のみ録音（もう一度で停止）
+Sound saved	音声を保存しました
+Which microphone	使用するマイク
+Which camera	使用するカメラ
+Default of Windows	Windowsの既定
+First camera	最初のカメラ
+{} (not connected)	{}（未接続）
+Records what you hear. A GIF has no sound.	聞こえている音を録音します。GIFに音声はありません。
+Records your voice. A GIF has no sound.	あなたの声を録音します。GIFに音声はありません。
+Choose what to record: sound or microphone	録音するものを選んでください：音声またはマイク
+The chosen microphone is not available. Connect it or choose another one	選んだマイクを使用できません。接続するか別のマイクを選んでください
+The chosen camera is not connected. Connect it or choose another one	選んだカメラが接続されていません。接続するか別のカメラを選んでください
+Only videos and GIFs can be cut	カットできるのは動画とGIFだけです
+Shotlet Cloud takes only pictures, videos and sound	Shotlet Cloudが受け付けるのは画像、動画、音声だけです
+Shotlet Cloud does not take this file	Shotlet Cloudはこのファイルを受け付けません
+The file is empty or larger than 5 GiB	ファイルが空か、5 GiBを超えています
+Upload file exceeds the 5 GiB limit or is not a regular file	ファイルが5 GiBを超えているか、通常のファイルではありません
+The file is empty or too large for this cloud drive	ファイルが空か、このクラウドドライブには大きすぎます
+Upload stopped because nothing was sent for a minute; the server may have received the file	1分間何も送信されなかったためアップロードを停止しました。サーバーがファイルを受信している可能性があります
+The cloud did not answer; the file may already be there	クラウドが応答しませんでした。ファイルはすでに届いている可能性があります
+The upload to the cloud was interrupted	クラウドへのアップロードが中断されました
+Sent: {} of {}	送信済み：{} / {}
+Move to the Recycle Bin	ごみ箱へ移動
+Move to the Recycle Bin…	ごみ箱へ移動…
+Move	移動
+The file goes to the Recycle Bin of Windows and leaves the library.	ファイルはWindowsのごみ箱へ移動し、ライブラリから消えます。
+{} files go to the Recycle Bin of Windows and leave the library.	{}個のファイルがWindowsのごみ箱へ移動し、ライブラリから消えます。
+Moving to the Recycle Bin…	ごみ箱へ移動しています…
+Moved to the Recycle Bin	ごみ箱へ移動しました
+Not everything was moved: {}	一部を移動できませんでした：{}
+Delete from the server	サーバーから削除
+Delete from the server…	サーバーから削除…
+The link stops working for everyone. This cannot be undone.	リンクは誰も使えなくなります。元に戻せません。
+Delete for good	完全に削除
+Not deleted	削除されていません
+Choose the destination of this file first	先にこのファイルのアップロード先を選んでください
+Deleting from the server…	サーバーから削除しています…
+Deleted from the server	サーバーから削除しました
+This account has no such file	このアカウントにそのファイルはありません
+It may be deleted already	すでに削除されている可能性があります
+Not deleted: {}	削除されていません：{}
+The access key of this storage may not delete files	このストレージのアクセスキーではファイルを削除できません
+The storage did not answer; the file may still be there	ストレージが応答しませんでした。ファイルが残っている可能性があります
+The storage refused to delete the file (HTTP {})	ストレージがファイルの削除を拒否しました（HTTP {}）
+Remove keeps the file on the server	一覧から外してもサーバー上のファイルは残ります
+Copy as	形式を選んでコピー
+Link format	リンクの形式
+How the link is copied. Your own format can contain {url} and {name}.	リンクのコピー方法です。独自の形式には {url} と {name} を使えます。
+Only the link	リンクのみ
+Forum (BBCode)	フォーラム (BBCode)
+Own format	独自の形式
+Use own format	独自の形式を使う
+Your own link format must contain {url}	独自のリンク形式には {url} が必要です
+Solid line	実線
+Dashed line	破線
+Dotted line	点線
+Simple arrow	通常の矢印
+Arrow with a cut-in head	切り込みのある矢印
+Arrow in both directions	両方向の矢印
+Arrow with an open head	先が開いた矢印
+Line with a bar at both ends	両端に棒のある線
+Square corners	角ばった角
+Very round corners	大きく丸い角
+Shadow under the mark	マークの影
+Numbers	数字
+Capital letters	大文字
+Small letters	小文字
+Capital Roman numbers	大文字のローマ数字
+Small Roman numbers	小文字のローマ数字

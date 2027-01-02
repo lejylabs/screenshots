@@ -25,6 +25,7 @@ fn executable_history_queries_are_bounded_filtered_and_read_only() {
             std::path::Path::new(&format!("fixture-{i}.png")),
             "https://example.invalid",
             &format!("https://example.invalid/share/{i}"),
+            None,
         )
         .unwrap();
     }

@@ -4,7 +4,7 @@ use std::{collections::BTreeMap, io::Read, path::Path, sync::Arc, time::Duration
 use tokio::io::{AsyncReadExt, AsyncSeekExt};
 #[path = "upload_source.rs"]
 pub(crate) mod upload_source;
-use upload_source::{TrackedUploadReader, UploadSourceGuard, verify_transfer};
+use upload_source::{TrackedUploadReader, UploadSourceGuard, verify_transfer, while_moving};
 #[cfg(test)]
 #[path = "upload_source_tests.rs"]
 mod source_tests;
@@ -27,7 +27,7 @@ pub fn upload_progress_channel() -> (UploadProgressReporter, UploadProgressRecei
     )
 }
 impl UploadProgressReporter {
-    pub(crate) fn report(&self, prepared: u64, total: u64) {
+    pub fn report(&self, prepared: u64, total: u64) {
         self.0.send_replace(UploadProgress { prepared, total });
     }
 }
@@ -36,6 +36,38 @@ impl UploadProgressReceiver {
         self.0.changed().await.ok()?;
         Some(*self.0.borrow_and_update())
     }
+}
+
+/// Streams `length` bytes of a file from `start` on and counts them in `moved`.
+///
+/// The clone shares its position with every other one. Seeking on the single blocking thread of
+/// the transfer comes after a read that a dropped body may still have running.
+pub(crate) async fn file_body(
+    file: &std::fs::File,
+    start: u64,
+    length: u64,
+    total: u64,
+    moved: &Arc<std::sync::atomic::AtomicU64>,
+    cancel: &UploadCancellation,
+    progress: Option<UploadProgressReporter>,
+) -> Result<reqwest::Body> {
+    let mut file = tokio::fs::File::from_std(file.try_clone()?);
+    file.set_max_buf_size(64 * 1024);
+    file.seek(std::io::SeekFrom::Start(start)).await?;
+    if let Some(progress) = &progress {
+        progress.report(start, total);
+    }
+    let reader = ProgressReader {
+        reader: file.take(length),
+        progress,
+        prepared: start,
+        total,
+        last: std::time::Instant::now(),
+    };
+    Ok(reqwest::Body::wrap_stream(tokio_util::io::ReaderStream::with_capacity(
+        TrackedUploadReader::new(reader, length, moved.clone(), cancel.clone()),
+        64 * 1024,
+    )))
 }
 
 struct ProgressReader<R> {
@@ -187,6 +219,8 @@ pub struct UploadOutcome {
     pub url: String,
     pub thumbnail: Option<String>,
     pub deletion: Option<String>,
+    /// How the destination calls the file, if the app can delete it there.
+    pub remote: Option<String>,
 }
 
 impl UploadOutcome {
@@ -874,6 +908,43 @@ impl UploadDestination {
                 .deletion
                 .as_ref()
                 .is_some_and(UploadResultParser::needs_text)
+    }
+
+    /// Whether the destination takes this kind of file, so nothing is packed or sent in vain.
+    pub fn accepts(&self, extension: &str) -> Result<()> {
+        ensure!(
+            !matches!(self.storage, Some(crate::StorageTarget::Cloud {}))
+                || crate::storage_target::cloud_kind(extension).is_some(),
+            "Shotlet Cloud takes only pictures, videos and sound"
+        );
+        Ok(())
+    }
+
+    /// Whether the app can delete what it uploaded here as `remote`, shown in the history with
+    /// this origin and link.
+    pub fn can_delete(&self, origin: &str, url: &str, remote: &str) -> bool {
+        match &self.storage {
+            Some(crate::StorageTarget::Cloud {}) => self.origin() == origin,
+            Some(storage @ crate::StorageTarget::S3 { .. }) => storage
+                .s3_profile()
+                .and_then(|profile| profile.public_url(remote).ok().flatten())
+                .is_some_and(|link| link == url),
+            _ => false,
+        }
+    }
+
+    /// Deletes one uploaded file for good. Returns `false` if it was not there. Call on a worker.
+    pub fn delete_remote(&self, remote: &str) -> Result<bool> {
+        match &self.storage {
+            Some(crate::StorageTarget::Cloud {}) => crate::cloud_account::delete_file(self, remote),
+            Some(storage @ crate::StorageTarget::S3 { .. }) => {
+                let backend = crate::storage_backend().context("This storage is not available here")?;
+                (backend.delete)(storage, remote)?;
+                // S3 gives the same answer for an object that never existed.
+                Ok(true)
+            }
+            _ => anyhow::bail!("Files cannot be deleted at this destination"),
+        }
     }
 
     pub fn origin(&self) -> String {
@@ -2271,7 +2342,7 @@ fn run_named_upload(
     cancel.check()?;
     let url = destination.validate()?;
     if let Some(storage) = &destination.storage {
-        return run_storage_upload(destination, storage, url, source, name, cancel);
+        return run_storage_upload(destination, storage, url, source, name, cancel, progress);
     }
     ensure!(
         !matches!(&source, UploadPng::FilePath(_)) || destination.json.is_empty(),
@@ -2281,13 +2352,12 @@ fn run_named_upload(
         .enable_all()
         .max_blocking_threads(1)
         .build()?;
+    let moved = Arc::new(std::sync::atomic::AtomicU64::new(0));
     runtime.block_on(async {
         tokio::select! {
             biased;
             _ = cancel.wait() => anyhow::bail!("Upload canceled. The server may already have received the file."),
-            result = tokio::time::timeout(Duration::from_secs(60), transfer(destination, source, name, url, progress, cancel.clone())) => {
-                result.context("Upload exceeded its 60 second deadline; the server may have received the file")?
-            }
+            result = while_moving(&moved, transfer(destination, source, name, url, progress, cancel.clone(), moved.clone())) => result,
         }
     })
 }
@@ -2364,6 +2434,7 @@ fn run_storage_upload(
     source: UploadPng,
     name: Option<String>,
     cancel: UploadCancellation,
+    progress: Option<UploadProgressReporter>,
 ) -> Result<UploadOutcome> {
     let neutral = match &source {
         UploadPng::FilePath(_) => "file",
@@ -2396,7 +2467,8 @@ fn run_storage_upload(
         }
     };
     cancel.check()?;
-    let link = if matches!(storage, crate::StorageTarget::Cloud {}) {
+    destination.accepts(&extension)?;
+    let (link, remote) = if matches!(storage, crate::StorageTarget::Cloud {}) {
         ensure!(path.metadata()?.is_file(), "Upload source must be a file");
         let file = std::fs::File::open(&path)?;
         cancel.verify_source_file(&file)?;
@@ -2411,6 +2483,9 @@ fn run_storage_upload(
             })
             .transpose()?;
         let filename = format!("{}.{extension}", name.as_deref().unwrap_or(neutral));
+        if let Some(login) = &login {
+            crate::cloud_account::check_room(&url, login, &extension, file.metadata()?.len())?;
+        }
         let runtime = tokio::runtime::Builder::new_current_thread()
             .enable_all()
             .max_blocking_threads(1)
@@ -2419,25 +2494,24 @@ fn run_storage_upload(
             tokio::select! {
                 biased;
                 _ = cancel.wait() => anyhow::bail!("Upload canceled. The server may already have received the file."),
-                result = tokio::time::timeout(
-                    Duration::from_secs(60),
-                    crate::storage_target::upload_to_cloud(url, login, file, filename),
-                ) => result.context("Upload exceeded its 60 second deadline; the server may have received the file")?
+                result = crate::storage_target::upload_to_cloud(url, login, file, filename, &cancel, progress) => result,
             }
-        })?
+        })
+        .map(|(link, file)| (link, Some(file)))?
     } else if let crate::StorageTarget::Drive(account) = storage {
         ensure!(path.metadata()?.is_file(), "Upload source must be a file");
         let file = std::fs::File::open(&path)?;
         cancel.verify_source_file(&file)?;
-        crate::cloud_drive::upload_to_drive(account, file, &extension, &cancel)?
+        (crate::cloud_drive::upload_to_drive(account, file, &extension, &cancel, progress)?, None)
     } else {
         let backend = crate::storage_backend().context("This storage is not available here")?;
-        (backend.upload)(storage, &path, &extension, cancel)?
+        (backend.upload)(storage, &path, &extension, cancel, progress)?
     };
     UploadOutcome {
         url: link,
         thumbnail: None,
         deletion: None,
+        remote,
     }
     .validate_links()
 }
@@ -2449,6 +2523,7 @@ async fn transfer(
     url: reqwest::Url,
     progress: Option<UploadProgressReporter>,
     cancel: UploadCancellation,
+    consumed: Arc<std::sync::atomic::AtomicU64>,
 ) -> Result<UploadOutcome> {
     const PNG_SIGNATURE: [u8; 8] = [137, 80, 78, 71, 13, 10, 26, 10];
     let own_extension = match &source {
@@ -2539,8 +2614,8 @@ async fn transfer(
             let (file, length, guard) = open_upload_source(
                 path,
                 0,
-                64 * 1024 * 1024,
-                "Upload file exceeds the 64 MiB limit or is not a regular file",
+                crate::MAX_UPLOAD_BYTES,
+                "Upload file exceeds the 5 GiB limit or is not a regular file",
                 cancel.clone(),
             )
             .await
@@ -2566,7 +2641,6 @@ async fn transfer(
         .redirect(reqwest::redirect::Policy::none())
         .retry(reqwest::retry::never())
         .connect_timeout(Duration::from_secs(5))
-        .timeout(Duration::from_secs(60))
         .http1_only()
         .pool_max_idle_per_host(0)
         .no_gzip()
@@ -2576,7 +2650,6 @@ async fn transfer(
         .build()?;
     let resource_url =
         matches!(destination.response, Some(UploadResponse::RequestUrl)).then(|| url.to_string());
-    let consumed = Arc::new(std::sync::atomic::AtomicU64::new(0));
     let mut body_length = length;
     let mut request = if !destination.json.is_empty() {
         let png = match png {
@@ -2723,6 +2796,7 @@ async fn transfer(
             url: validate_link(&url)?,
             thumbnail: None,
             deletion: None,
+            remote: None,
         });
     }
     let need_json = destination.response.is_none() || destination.extra_needs_json();
@@ -2801,6 +2875,7 @@ async fn transfer(
             .as_ref()
             .map(|parser| parser.extract(&headers, json.as_ref(), text.as_deref(), "deletion"))
             .transpose()?,
+        remote: None,
     };
     verify_transfer(source_guard, consumed, body_length, &cancel).await?;
     Ok(outcome)
@@ -3455,6 +3530,7 @@ mod tests {
             url: "HTTPS://EXAMPLE.INVALID:443/a/../image?token=abc%2Fdef#part".into(),
             thumbnail: Some("http://EXAMPLE.INVALID:80/thumb image.png".into()),
             deletion: Some("https://bücher.example/café?delete=1&key=a%2Fb".into()),
+            remote: None,
         }
         .validate_links()?;
         assert_eq!(
@@ -3473,6 +3549,7 @@ mod tests {
             url: "http://localhost".into(),
             thumbnail: None,
             deletion: None,
+            remote: None,
         }
         .validate_links()?;
         assert_eq!(result.url, "http://localhost/");
@@ -3505,6 +3582,7 @@ mod tests {
                     url: "https://example.invalid/image".into(),
                     thumbnail: None,
                     deletion: None,
+                    remote: None,
                 };
                 match field {
                     0 => outcome.url = invalid.into(),
@@ -3528,6 +3606,7 @@ mod tests {
             url: boundary.clone(),
             thumbnail: Some(boundary.clone()),
             deletion: Some(boundary.clone()),
+            remote: None,
         }
         .validate_links()?;
         assert_eq!(result.url, boundary);
@@ -3541,6 +3620,7 @@ mod tests {
                 url: value,
                 thumbnail: None,
                 deletion: None,
+                remote: None,
             };
             assert_eq!(
                 format!("{:#}", outcome.validate_links().unwrap_err()),
@@ -3551,6 +3631,7 @@ mod tests {
             url: format!("{prefix}{}", "é".repeat((2048 - prefix.len()) / 6)),
             thumbnail: None,
             deletion: None,
+            remote: None,
         }
         .validate_links()?;
         assert!(encoded.url.len() <= 2048);
@@ -6335,7 +6416,7 @@ mod tests {
                 url.parse().unwrap(),
                 source,
                 name.map(Into::into),
-                UploadCancellation::default(),
+                UploadCancellation::default(), None,
             )
             .unwrap_err();
             let request = String::from_utf8_lossy(&server.join().unwrap()).into_owned();

@@ -2,9 +2,15 @@
 //! Shotlet Cloud and cloud drives. Secrets stay in the system credential store.
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
-use std::{path::Path, sync::OnceLock, time::Duration};
+use crate::upload::upload_source::while_moving;
+use std::{
+    path::Path,
+    sync::{Arc, OnceLock, atomic::AtomicU64},
+    time::Duration,
+};
 
-const MAX_FILE_BYTES: u64 = 64 * 1024 * 1024;
+/// The largest single object of S3; the other destinations decide for themselves below that.
+pub const MAX_UPLOAD_BYTES: u64 = 5 * 1024 * 1024 * 1024;
 const MAX_ANSWER_BYTES: usize = 64 * 1024;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
@@ -130,11 +136,22 @@ impl StorageTarget {
     }
 }
 
+pub type StorageUpload = fn(
+    &StorageTarget,
+    &Path,
+    &str,
+    crate::UploadCancellation,
+    Option<crate::UploadProgressReporter>,
+) -> Result<(String, Option<String>)>;
+
 /// Transfers owned by the desktop crate; called on background threads only.
 #[derive(Clone, Copy)]
 pub struct StorageBackend {
-    /// Uploads one file under a random name with the given ending and returns its public link.
-    pub upload: fn(&StorageTarget, &Path, &str, crate::UploadCancellation) -> Result<String>,
+    /// Uploads one file under a random name with the given ending. Returns its public link and,
+    /// where the app can delete it again, its name in the storage.
+    pub upload: StorageUpload,
+    /// Deletes one object by the name that `upload` returned.
+    pub delete: fn(&StorageTarget, &str) -> Result<()>,
     /// Keeps user name and secret in the system credential store.
     pub store_login: fn(&StorageTarget, &str, &str) -> Result<()>,
 }
@@ -176,49 +193,86 @@ pub(crate) fn content_type(extension: &str) -> &'static str {
         "gif" => "image/gif",
         "mp4" => "video/mp4",
         "webm" => "video/webm",
+        "m4a" => "audio/mp4",
         "txt" => "text/plain; charset=utf-8",
         "pdf" => "application/pdf",
         _ => "application/octet-stream",
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum CloudKind {
+    Image,
+    /// Video and sound share one limit of the plan.
+    Recording,
+}
+
+/// What the cloud takes; it looks at the content again.
+pub(crate) fn cloud_kind(extension: &str) -> Option<CloudKind> {
+    match extension {
+        "png" | "jpg" | "jpeg" | "jfif" | "gif" | "webp" | "avif" | "heic" | "heif" => {
+            Some(CloudKind::Image)
+        }
+        "mp4" | "m4v" | "mov" | "webm" | "m4a" | "mp3" | "wav" => Some(CloudKind::Recording),
+        _ => None,
+    }
+}
+
+/// Attempts for one upload: a short network failure should not need a click.
+const ATTEMPTS: u32 = 4;
+
 /// Sends one file to the cloud, then asks for a link. `uploads` is the full upload address.
+/// Returns the link and the name of the file there.
 pub(crate) async fn upload_to_cloud(
     uploads: reqwest::Url,
     login: Option<reqwest::header::HeaderValue>,
     file: std::fs::File,
     filename: String,
-) -> Result<String> {
-    use tokio::io::AsyncReadExt as _;
+    cancel: &crate::UploadCancellation,
+    progress: Option<crate::UploadProgressReporter>,
+) -> Result<(String, String)> {
     let length = file.metadata()?.len();
     ensure!(
-        (1..=MAX_FILE_BYTES).contains(&length),
-        "The cloud takes files of up to 64 MiB"
+        (1..=MAX_UPLOAD_BYTES).contains(&length),
+        "The file is empty or larger than 5 GiB"
     );
     let client = crate::network::through_proxy(reqwest::Client::builder())?
         .redirect(reqwest::redirect::Policy::none())
         .retry(reqwest::retry::never())
         .connect_timeout(Duration::from_secs(5))
-        .timeout(Duration::from_secs(60))
         .pool_max_idle_per_host(1)
         .build()?;
     let signed = |request: reqwest::RequestBuilder| match &login {
         Some(login) => request.header(reqwest::header::AUTHORIZATION, login.clone()),
         None => request,
     };
-    let body = reqwest::Body::wrap_stream(tokio_util::io::ReaderStream::with_capacity(
-        tokio::fs::File::from_std(file).take(length),
-        64 * 1024,
-    ));
-    let published: serde_json::Value = answer(
-        signed(client.post(uploads.clone()))
-            .header("idempotency-key", uuid::Uuid::new_v4().to_string())
-            .header("x-file-name", filename)
+    // With the same key the cloud keeps one file, also if only its answer was lost.
+    let mut key = uuid::Uuid::new_v4().to_string();
+    let mut attempt = 1;
+    let published = loop {
+        let moved = Arc::new(AtomicU64::new(0));
+        let body =
+            crate::upload::file_body(&file, 0, length, length, &moved, cancel, progress.clone())
+                .await?;
+        let request = signed(client.post(uploads.clone()))
+            .header("idempotency-key", &key)
+            .header("x-file-name", &filename)
             .header(reqwest::header::CONTENT_LENGTH, length)
-            .body(body),
-        "upload",
-    )
-    .await?;
+            .body(body);
+        let error = match while_moving(&moved, answer(request, "upload")).await {
+            Ok(published) => break published,
+            Err(error) => error,
+        };
+        cancel.check()?;
+        match error.downcast_ref::<Again>() {
+            Some(_) if attempt == ATTEMPTS => return Err(error),
+            Some(Again::SameKey) => {}
+            Some(Again::NewKey) => key = uuid::Uuid::new_v4().to_string(),
+            None => return Err(error),
+        }
+        tokio::time::sleep(Duration::from_secs(1 << (attempt - 1))).await;
+        attempt += 1;
+    };
     let id: uuid::Uuid = published["file_id"]
         .as_str()
         .and_then(|id| id.parse().ok())
@@ -227,13 +281,20 @@ pub(crate) async fn upload_to_cloud(
         .join("/v1/files/")
         .and_then(|url| url.join(&format!("{id}/shares")))?;
     // A share stays until it is revoked on the website; a plain link ends after minutes.
-    let link = answer(
-        signed(client.post(base))
+    attempt = 1;
+    let link = loop {
+        let request = signed(client.post(base.clone()))
             .header(reqwest::header::CONTENT_TYPE, "application/json")
-            .body(r#"{"lifetime":"never"}"#),
-        "link",
-    )
-    .await?;
+            .body(r#"{"lifetime":"never"}"#);
+        match while_moving(&AtomicU64::new(0), answer(request, "link")).await {
+            Ok(link) => break link,
+            // The file is there already; without a link nobody would find it in the history.
+            Err(error) if attempt < ATTEMPTS && error.is::<Again>() => cancel.check()?,
+            Err(error) => return Err(error),
+        }
+        tokio::time::sleep(Duration::from_secs(1 << (attempt - 1))).await;
+        attempt += 1;
+    };
     let link = link["url"]
         .as_str()
         .context("The cloud stored the file but returned no link")?;
@@ -242,16 +303,49 @@ pub(crate) async fn upload_to_cloud(
         link.origin() == uploads.origin(),
         "The cloud returned a link to another server"
     );
-    Ok(link.into())
+    Ok((link.into(), id.to_string()))
+}
+
+/// Why another attempt makes sense.
+#[derive(Debug)]
+enum Again {
+    /// The cloud may have the file already, or be busy for a moment.
+    SameKey,
+    /// The cloud gave up on the upload with this key.
+    NewKey,
+}
+impl std::fmt::Display for Again {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::SameKey => "The cloud did not answer; the file may already be there",
+            Self::NewKey => "The upload to the cloud was interrupted",
+        })
+    }
+}
+
+fn contains(text: &[u8], part: &[u8]) -> bool {
+    text.windows(part.len()).any(|window| window == part)
 }
 
 async fn answer(request: reqwest::RequestBuilder, step: &str) -> Result<serde_json::Value> {
     let mut response = request
         .send()
         .await
-        .map_err(|error| error.without_url())
-        .context("The cloud did not answer; the file may already be there")?;
+        .map_err(|error| anyhow::Error::new(error.without_url()).context(Again::SameKey))?;
     let status = response.status().as_u16();
+    if matches!(status, 409 | 429 | 502..=504) {
+        let body = response.bytes().await.unwrap_or_default();
+        let again = if contains(&body, b"idempotency_key_consumed") {
+            Again::NewKey
+        } else {
+            Again::SameKey
+        };
+        let reason = crate::cloud_account::refusal(status).map_or_else(
+            || format!("The cloud refused the {step} (HTTP {status})"),
+            str::to_owned,
+        );
+        return Err(anyhow::anyhow!(reason).context(again));
+    }
     if let Some(reason) = crate::cloud_account::refusal(status) {
         anyhow::bail!(reason);
     }
@@ -263,7 +357,7 @@ async fn answer(request: reqwest::RequestBuilder, step: &str) -> Result<serde_js
     while let Some(chunk) = response
         .chunk()
         .await
-        .map_err(|error| error.without_url())?
+        .map_err(|error| anyhow::Error::new(error.without_url()).context(Again::SameKey))?
     {
         ensure!(
             bytes.len() + chunk.len() <= MAX_ANSWER_BYTES,
@@ -328,12 +422,15 @@ mod tests {
         let runtime = tokio::runtime::Builder::new_current_thread()
             .enable_all()
             .build()?;
-        let link = runtime.block_on(upload_to_cloud(
+        let (link, file) = runtime.block_on(upload_to_cloud(
             base.clone(),
             Some(reqwest::header::HeaderValue::from_static("Bearer synthetic")),
             std::fs::File::open(&path)?,
             "file.txt".into(),
+            &crate::UploadCancellation::default(),
+            None,
         ))?;
+        assert_eq!(file, id);
         std::fs::remove_file(path)?;
         assert_eq!(link, base.join(&format!("/v1/shares/{id}?sig=a"))?.as_str());
         let requests = server.join().unwrap();

@@ -24,6 +24,44 @@ fn copy_link(
     ))
 }
 
+/// The link written for the place it is pasted into.
+fn copy_as(
+    cx: &mut Context<CaptureWorkspace>,
+    id: (&'static str, usize),
+    url: gpui::SharedString,
+    name: gpui::SharedString,
+) -> impl IntoElement + use<> {
+    let owner = cx.entity().downgrade();
+    Button::new(id)
+        .small()
+        .label(tr("Copy as"))
+        .dropdown_caret(true)
+        .dropdown_menu(move |menu, _, cx| {
+            let Some(own) = owner
+                .read_with(cx, |app, _| app.preferences.own_link_format.clone())
+                .ok()
+            else {
+                return menu;
+            };
+            app_core::LinkFormat::ALL
+                .into_iter()
+                .filter(|format| *format != app_core::LinkFormat::Own || !own.is_empty())
+                .fold(menu, |menu, format| {
+                    let text = format.text(&own, &url, &name);
+                    let owner = owner.clone();
+                    menu.item(PopupMenuItem::new(tr(format.label())).on_click(move |_, _, cx| {
+                        cx.write_to_clipboard(gpui::ClipboardItem::new_string(text.clone()));
+                        owner
+                            .update(cx, |this, cx| {
+                                this.clipboard_status = "Link copied".into();
+                                cx.notify();
+                            })
+                            .ok();
+                    }))
+                })
+        })
+}
+
 impl CaptureWorkspace {
     pub(super) fn uploads_blocked(&self) -> bool {
         self.upload_config_loading || self.upload_cancel.is_some()
@@ -787,6 +825,12 @@ impl CaptureWorkspace {
                                     }
                                 }),
                             ))
+                            .child(copy_as(
+                                cx,
+                                ("copy-upload-as", id as usize),
+                                gpui::SharedString::new(&*entry.url),
+                                gpui::SharedString::new(&*entry.filename),
+                            ))
                             .child(ui_button(
                                 cx,
                                 "upload-history-qr",
@@ -814,6 +858,17 @@ impl CaptureWorkspace {
                                     this.remove_upload_entry(id, revision, cx)
                                 }),
                             ))
+                            .when(entry.remote.is_some(), |view| {
+                                view.child(capture_button(
+                                    cx,
+                                    "delete-upload",
+                                    "Delete from the server…",
+                                    self.upload_deleting.is_some(),
+                                    cx.listener(move |this, _, _, cx| {
+                                        this.ask_to_delete_upload(id, cx)
+                                    }),
+                                ))
+                            })
                     })),
             )
             .child(

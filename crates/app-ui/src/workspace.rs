@@ -9,6 +9,7 @@ pub(crate) use part::Parts;
 pub(crate) use cloud::Cloud;
 pub(crate) use color_picker::{ColorPicked, ColorPicker};
 mod commands;
+mod confirm;
 #[cfg(target_os = "windows")]
 mod cut;
 #[cfg(target_os = "windows")]
@@ -393,6 +394,15 @@ impl Render for CaptureWorkspace {
                 Ok(app_core::NetworkProxy::Address(address)) => address,
                 _ => String::new(),
             };
+            self.link_format_input = Some(cx.new(|cx| {
+                crate::ui::InputState::new(window, cx)
+                    .default_value(self.preferences.own_link_format.clone())
+                    .placeholder("{name}: {url}")
+                    .validate(|value, _| {
+                        value.len() <= app_core::LinkFormat::MAX_OWN
+                            && !value.chars().any(char::is_control)
+                    })
+            }));
             self.proxy_input = Some(cx.new(|cx| {
                 crate::ui::InputState::new(window, cx)
                     .default_value(address)
@@ -404,6 +414,12 @@ impl Render for CaptureWorkspace {
         if self.page != ControlPage::Settings {
             self.drop_name_inputs();
             self.proxy_input = None;
+            // Something may be connected until the next visit.
+            #[cfg(target_os = "windows")]
+            {
+                self.recording_devices = crate::screen_jobs::Devices::Unknown;
+            }
+            self.link_format_input = None;
         }
         self.close_tags_input();
         if self.page == ControlPage::Sources

@@ -182,14 +182,13 @@ pub(crate) fn paint_ordered(
     work: &mut crate::image_cancel::ImageWork<'_, impl Fn() -> bool>,
 ) -> Result<()> {
     // Keep crop pixels away from rasterizer clipping edges without a second vector buffer.
-    let raster = if annotations.iter().any(|item| {
-        matches!(
-            item,
-            DrawAnnotation::Arrow(_)
-                | DrawAnnotation::Ellipse(_)
-                | DrawAnnotation::Pen(_)
-                | DrawAnnotation::Balloon(..)
-        )
+    let raster = if annotations.iter().any(|item| match item {
+        DrawAnnotation::Arrow(_)
+        | DrawAnnotation::Ellipse(_)
+        | DrawAnnotation::Pen(_)
+        | DrawAnnotation::Balloon(..) => true,
+        DrawAnnotation::Frame(frame) => !frame.plain(),
+        _ => false,
     }) {
         raster_area(crop, source_size)?
     } else {
@@ -220,8 +219,12 @@ pub(crate) fn paint_ordered(
                     }
                 }
             }
+            DrawAnnotation::Frame(frame) if frame.plain() => {
+                paint_frame(frame, &mut layer, pixels, crop, raster, work)?;
+            }
             DrawAnnotation::Arrow(_)
             | DrawAnnotation::Ellipse(_)
+            | DrawAnnotation::Frame(_)
             | DrawAnnotation::Pen(_)
             | DrawAnnotation::Balloon(..) => {
                 if layer.is_none() {
@@ -233,18 +236,23 @@ pub(crate) fn paint_ordered(
                 let layer = layer.as_mut().unwrap();
                 match annotation {
                     DrawAnnotation::Pen(pen) => pen.paint(layer, raster)?,
-                    DrawAnnotation::Arrow(arrow) => crate::arrows::paint_shapes(
+                    DrawAnnotation::Arrow(arrow) => crate::mark_style::paint(
                         layer,
                         raster,
-                        std::slice::from_ref(arrow),
-                        &[],
+                        &arrow.paths(),
+                        arrow.color,
+                        arrow.style.shadow(arrow.width),
                     )?,
-                    DrawAnnotation::Ellipse(ellipse) => crate::arrows::paint_shapes(
-                        layer,
-                        raster,
-                        &[],
-                        std::slice::from_ref(ellipse),
-                    )?,
+                    DrawAnnotation::Ellipse(shape) | DrawAnnotation::Frame(shape) => {
+                        let ellipse = matches!(annotation, DrawAnnotation::Ellipse(_));
+                        crate::mark_style::paint(
+                            layer,
+                            raster,
+                            &if ellipse { shape.ellipse_paths() } else { shape.frame_paths() },
+                            shape.color,
+                            shape.style.shadow(shape.width),
+                        )?
+                    }
                     DrawAnnotation::Balloon(balloon, _) => balloon.paint(layer, raster)?,
                     _ => unreachable!(),
                 }
@@ -271,9 +279,6 @@ pub(crate) fn paint_ordered(
                     flush(layer, pixels, crop, raster, picture.area, work)?;
                 }
                 crate::callouts::paint_scaled(pixels, crop, picture.area, &picture.pixels, work)?;
-            }
-            DrawAnnotation::Frame(frame) => {
-                paint_frame(frame, &mut layer, pixels, crop, raster, work)?;
             }
             DrawAnnotation::Text(text) => {
                 if let Some(layer) = &mut layer {
@@ -302,6 +307,7 @@ mod tests {
             height: 20,
         };
         let shape = FrameAnnotation {
+            style: Default::default(),
             area,
             color: 0x22c55e,
             width: 3,
@@ -489,6 +495,7 @@ mod tests {
             }
         }
         let ellipse = DrawAnnotation::Ellipse(FrameAnnotation {
+            style: Default::default(),
             filled: false,
             area: PixelRegion {
                 x: 2,
@@ -619,6 +626,7 @@ mod tests {
         };
         for width in [1, 3, 6, 12] {
             let shape = FrameAnnotation {
+                style: Default::default(),
                 filled: false,
                 area,
                 color: 0xef4444,
@@ -654,6 +662,7 @@ mod tests {
                 assert_eq!(small.ellipse_contours().len(), 1);
             }
             let arrow = ArrowAnnotation {
+                style: Default::default(),
                 start: [16, 64],
                 end: [224, 64],
                 color: 0xef4444,
@@ -735,12 +744,14 @@ mod tests {
         }
         for width in [0, 13, 255] {
             let shape = FrameAnnotation {
+                style: Default::default(),
                 filled: false,
                 area,
                 color: 0,
                 width,
             };
             let arrow = ArrowAnnotation {
+                style: Default::default(),
                 start: [16, 64],
                 end: [224, 64],
                 color: 0,
@@ -834,6 +845,7 @@ mod tests {
         assert_eq!(output.pixels.get_pixel(12, 12).0, [253, 238, 177, 255]);
         assert_eq!(output.pixels.get_pixel(0, 0).0, [255, 255, 255, 255]);
         let frame = DrawAnnotation::Frame(FrameAnnotation {
+            style: Default::default(),
             filled: false,
             width: 3,
             area,
@@ -911,6 +923,7 @@ mod tests {
         );
         assert_eq!(tinted.pixels.get_pixel(12, 12).0, [250, 204, 21, 85]);
         let ellipse = DrawAnnotation::Ellipse(FrameAnnotation {
+            style: Default::default(),
             filled: false,
             width: 3,
             area,
@@ -958,12 +971,14 @@ mod tests {
             height: 16,
         };
         let frame = DrawAnnotation::Frame(FrameAnnotation {
+            style: Default::default(),
             filled: false,
             width: 3,
             area,
             color: 0x22c55e,
         });
         let arrow = DrawAnnotation::Arrow(ArrowAnnotation {
+            style: Default::default(),
             width: 3,
             start: [2, 16],
             end: [44, 16],
@@ -1022,6 +1037,7 @@ mod tests {
     fn partial_flush_preserves_vectors_outside_later_text() -> Result<()> {
         let source = source(48, 40);
         let ellipse = DrawAnnotation::Ellipse(FrameAnnotation {
+            style: Default::default(),
             filled: false,
             width: 3,
             area: PixelRegion {
@@ -1136,6 +1152,7 @@ mod tests {
         let mut annotations = Vec::new();
         for index in 0..50 {
             annotations.push(DrawAnnotation::Ellipse(FrameAnnotation {
+                style: Default::default(),
                 filled: false,
                 width: 3,
                 area: PixelRegion {
@@ -1147,6 +1164,7 @@ mod tests {
                 color: 0x22c55e,
             }));
             annotations.push(DrawAnnotation::Frame(FrameAnnotation {
+                style: Default::default(),
                 filled: false,
                 width: 3,
                 area: PixelRegion {

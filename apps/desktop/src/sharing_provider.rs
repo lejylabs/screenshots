@@ -13,7 +13,11 @@ use std::{
     io::{IsTerminal, Read, Write},
     path::{Path, PathBuf},
     process::Command,
-    sync::mpsc::{self, RecvTimeoutError},
+    sync::{
+        Arc,
+        atomic::{AtomicU64, Ordering},
+        mpsc::{self, RecvTimeoutError},
+    },
     thread::JoinHandle,
     time::{Duration, Instant},
 };
@@ -23,7 +27,9 @@ use zeroize::{Zeroize, Zeroizing};
 mod ca;
 
 const PREFIX: &[u8] = b"screenshots-provider-v1\0";
-const MAX_FILE: u64 = 64 * 1024 * 1024;
+const MAX_FILE: u64 = app_core::MAX_UPLOAD_BYTES;
+/// How long nothing may move before a transfer counts as stuck.
+pub(super) const STALL_LIMIT: Duration = Duration::from_secs(60);
 pub(super) const INTERVAL: Duration = Duration::from_millis(25);
 
 #[derive(Clone, Copy, Deserialize, Serialize, PartialEq)]
@@ -214,6 +220,7 @@ impl Profile {
                 url: base.clone(),
                 thumbnail: None,
                 deletion: None,
+                remote: None,
             }
             .validate_links()?;
             ensure!(
@@ -490,7 +497,7 @@ fn config(profile: &Profile, credentials: &Credentials, url: &str) -> Result<Zer
         "SFTP requires its constrained native engine"
     );
     let mut value = Zeroizing::new(String::with_capacity(8192));
-    value.push_str("silent\nfail\nno-netrc\nno-location\nconnect-timeout = 5\nmax-time = 60\nretry = 0\nmax-redirs = 0\nftp-skip-pasv-ip\n");
+    value.push_str("silent\nfail\nno-netrc\nno-location\nconnect-timeout = 5\nspeed-limit = 1\nspeed-time = 60\nretry = 0\nmax-redirs = 0\nftp-skip-pasv-ip\n");
     for (key, text) in [
         ("url", url),
         ("upload-file", "-"),
@@ -569,7 +576,7 @@ fn source(path: &Path) -> Result<(File, u64)> {
     let check = |metadata: std::fs::Metadata| -> Result<u64> {
         ensure!(
             metadata.is_file() && metadata.len() <= MAX_FILE,
-            "Provider input must be a regular file of at most 64 MiB"
+            "Provider input must be a regular file of at most 5 GiB"
         );
         Ok(metadata.len())
     };
@@ -659,6 +666,7 @@ pub(crate) fn upload_from_app(
     path: &Path,
     extension: &str,
     cancel: app_core::UploadCancellation,
+    progress: Option<app_core::UploadProgressReporter>,
 ) -> Result<String> {
     let profile = app_profile(target)?.context("Not an FTP destination")?;
     let file = File::open(path).context("Could not open the upload file")?;
@@ -673,6 +681,7 @@ pub(crate) fn upload_from_app(
             Ok(())
         },
         Some(&identity),
+        progress,
     )?;
     result["url"]
         .as_str()
@@ -740,7 +749,7 @@ impl PreparedUpload {
         check: impl Fn() -> Result<()>,
         identity: Option<&app_core::FileIdentity>,
     ) -> Result<serde_json::Value> {
-        self.upload_named(path, "bin", check, identity)
+        self.upload_named(path, "bin", check, identity, None)
     }
     fn upload_named(
         &self,
@@ -748,6 +757,7 @@ impl PreparedUpload {
         extension: &str,
         check: impl Fn() -> Result<()>,
         identity: Option<&app_core::FileIdentity>,
+        progress: Option<app_core::UploadProgressReporter>,
     ) -> Result<serde_json::Value> {
         ensure!(
             app_core::valid_extension(extension),
@@ -801,6 +811,7 @@ impl PreparedUpload {
             length,
             &check,
             profile.protocol == Protocol::Sftp,
+            progress,
         )?;
         #[cfg(target_os = "windows")]
         let output = crate::sharing_provider_windows::transfer(
@@ -809,10 +820,11 @@ impl PreparedUpload {
             length,
             &check,
             profile.protocol == Protocol::Sftp,
+            progress,
         )?;
         #[cfg(not(any(unix, target_os = "windows")))]
         let output: Vec<u8> = {
-            let _ = (configuration, file, length);
+            let _ = (configuration, file, length, progress);
             bail!("Provider transfer is unsupported on this platform");
         };
         verify_result(&output, profile.protocol, length).context(
@@ -830,7 +842,8 @@ fn with_operation_cancellation<T>(
     #[cfg(unix)]
     {
         let cancellation = crate::record::unix::Cancellation::new()?;
-        let deadline = Instant::now() + Duration::from_secs(60);
+        // Only the signal ends it from here; a stuck transfer ends by itself.
+        let deadline = Instant::now() + Duration::from_secs(7 * 24 * 60 * 60);
         operation(&|| cancellation.check(deadline))
     }
     #[cfg(not(unix))]
@@ -941,8 +954,8 @@ pub(super) fn execute<P: Process>(
     process: P,
     mut file: File,
     length: u64,
-    deadline: Instant,
     check: impl Fn() -> Result<()>,
+    progress: Option<app_core::UploadProgressReporter>,
 ) -> Result<Vec<u8>> {
     let mut active = Active {
         process,
@@ -967,6 +980,8 @@ pub(super) fn execute<P: Process>(
         .take()
         .context("Provider input pipe is unavailable")?;
     let (sender, messages) = mpsc::sync_channel(3);
+    let moved = Arc::new(AtomicU64::new(0));
+    let sent = moved.clone();
     for (kind, input, cap, keep) in [
         (0, Box::new(stdout) as Box<dyn Read + Send>, 4096, true),
         (1, Box::new(stderr) as Box<dyn Read + Send>, 16384, false),
@@ -988,6 +1003,7 @@ pub(super) fn execute<P: Process>(
             .spawn(move || {
                 let result = (|| {
                     let mut remaining = length;
+                    let mut reported = Instant::now();
                     let mut buffer = Zeroizing::new(vec![0; 64 * 1024]);
                     while remaining > 0 {
                         let size = usize::try_from(remaining.min(buffer.len() as u64)).unwrap();
@@ -1001,6 +1017,13 @@ pub(super) fn execute<P: Process>(
                             .write_all(&buffer[..count])
                             .map_err(|_| "Provider input pipe failed")?;
                         remaining -= count as u64;
+                        sent.store(length - remaining, Ordering::Release);
+                        if let Some(progress) = &progress
+                            && (remaining == 0 || reported.elapsed() >= Duration::from_millis(250))
+                        {
+                            progress.report(length - remaining, length);
+                            reported = Instant::now();
+                        }
                     }
                     drop(stdin);
                     Ok(Vec::new())
@@ -1010,11 +1033,16 @@ pub(super) fn execute<P: Process>(
     );
     let mut received = [false; 3];
     let mut result = Vec::new();
+    let (mut seen, mut since) = (0, Instant::now());
     loop {
         check()?;
+        let now = moved.load(Ordering::Acquire);
+        if now != seen {
+            (seen, since) = (now, Instant::now());
+        }
         ensure!(
-            Instant::now() < deadline,
-            "Provider transfer exceeded its 60 second deadline"
+            since.elapsed() < STALL_LIMIT,
+            "Provider transfer stopped because nothing was sent for a minute"
         );
         let delivered = active.process.config()?;
         if let Some(status) = active
@@ -1033,9 +1061,7 @@ pub(super) fn execute<P: Process>(
                 return Ok(result);
             }
         }
-        match messages
-            .recv_timeout(INTERVAL.min(deadline.saturating_duration_since(Instant::now())))
-        {
+        match messages.recv_timeout(INTERVAL) {
             Ok((kind, bytes)) => {
                 let bytes = bytes.map_err(anyhow::Error::msg)?;
                 ensure!(!received[kind], "Duplicate provider completion");

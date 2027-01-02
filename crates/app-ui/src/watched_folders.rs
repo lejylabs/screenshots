@@ -179,10 +179,11 @@ impl CaptureWorkspace {
         let Some(path) = self.requested_uploads.front().cloned() else {
             return;
         };
-        self.begin_upload(UploadSource::Any(path), cx);
+        self.begin_upload(UploadSource::Any(path.clone()), cx);
         // Otherwise something else is running and the file keeps its place.
         if self.upload_cancel.is_some() {
             self.requested_uploads.pop_front();
+            self.show_upload_start(Some(path), cx);
         }
     }
 
@@ -298,6 +299,8 @@ mod tests {
         let folder = root.join("Notes");
         std::fs::create_dir_all(&folder).unwrap();
         std::fs::write(root.join("one.txt"), "first file").unwrap();
+        std::fs::write(root.join("clip.mp4"), "no real video").unwrap();
+        image::RgbaImage::new(40, 30).save(root.join("dot.png")).unwrap();
         std::fs::write(folder.join("inside.txt"), "x").unwrap();
         let paths = || vec![root.join("one.txt"), folder.clone()];
         let handle = crate::ui_tests::open_workspace(cx);
@@ -319,7 +322,7 @@ mod tests {
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         let address = listener.local_addr().unwrap();
         let server = std::thread::spawn(move || {
-            [0, 1].map(|number| receive(listener.accept().unwrap().0, number))
+            [0, 1, 2, 3].map(|number| receive(listener.accept().unwrap().0, number))
         });
         let destination = app_core::UploadDestination::manual(
             format!("http://{address}/upload"),
@@ -335,8 +338,11 @@ mod tests {
                 // The clipboard belongs to whoever runs the tests.
                 this.preferences.copy_upload_link = false;
                 this.preferences.sounds = false;
-                this.queue_requested_uploads(paths(), cx);
-                assert_eq!(this.requested_uploads.len(), 1, "the first one is running");
+                this.history_database = Some(root.join("history.sqlite3"));
+                let mut paths = paths();
+                paths.extend([root.join("clip.mp4"), root.join("dot.png")]);
+                this.queue_requested_uploads(paths, cx);
+                assert_eq!(this.requested_uploads.len(), 3, "the first one is running");
             })
             .unwrap();
         cx.run_until_parked();
@@ -345,11 +351,16 @@ mod tests {
         assert!(has(&sent[0], b"first file"));
         assert!(has(&sent[1], b"PK\x03\x04") && has(&sent[1], b"inside.txt"));
         handle
-            .update(cx, |this, _, _| {
+            .update(cx, |this, _, cx| {
                 assert!(this.requested_uploads.is_empty() && this.upload_cancel.is_none());
-                assert_eq!(this.upload_url.as_deref(), Some("https://example.invalid/1"));
+                assert_eq!(this.upload_url.as_deref(), Some("https://example.invalid/3"));
+                // The message of the last file is open and has its picture.
+                assert_eq!(this.messages.shown_picture(cx), Some(Some([40, 30])));
             })
             .unwrap();
+        let uploads = app_core::upload_history_page(&root.join("history.sqlite3"), None, || false);
+        let names: Vec<_> = uploads.unwrap().into_iter().map(|entry| entry.filename).collect();
+        assert_eq!(names.iter().map(|name| &**name).collect::<Vec<_>>(), ["dot.png", "clip.mp4", "Notes.zip", "one.txt"]);
 
         // The link of the upload as a code.
         handle
@@ -358,7 +369,7 @@ mod tests {
         cx.run_until_parked();
         cx.update_window(handle.into(), |_, window, cx| {
             window.render_frame(cx);
-            assert_eq!(window.find("qr-code-text").value(), Some("https://example.invalid/1"));
+            assert_eq!(window.find("qr-code-text").value(), Some("https://example.invalid/3"));
         })
         .unwrap();
         std::fs::remove_dir_all(root).unwrap();

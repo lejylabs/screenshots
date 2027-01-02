@@ -72,12 +72,7 @@ impl VideoReader {
             let reader = MFCreateSourceReaderFromURL(&HSTRING::from(path), &options)?;
             reader.SetStreamSelection(MF_SOURCE_READER_ALL_STREAMS.0 as u32, false)?;
             reader.SetStreamSelection(VIDEO, true)?;
-            let length = reader.GetPresentationAttribute(
-                MF_SOURCE_READER_MEDIASOURCE.0 as u32,
-                &MF_PD_DURATION,
-            )?;
-            ensure!(length.Anonymous.Anonymous.vt == VT_UI8, "The video has no length");
-            let length = length.Anonymous.Anonymous.Anonymous.uhVal;
+            let length = length_of(&reader)?;
             let kind = MFCreateMediaType()?;
             kind.SetGUID(&MF_MT_MAJOR_TYPE, &MFMediaType_Video)?;
             kind.SetGUID(&MF_MT_SUBTYPE, &MFVideoFormat_RGB32)?;
@@ -240,6 +235,22 @@ fn each_gif_picture(
 fn is_gif(path: &Path) -> bool {
     path.extension()
         .is_some_and(|extension| extension.eq_ignore_ascii_case("gif"))
+}
+
+/// In units of 100 nanoseconds.
+fn length_of(reader: &IMFSourceReader) -> Result<u64> {
+    unsafe {
+        let length = reader
+            .GetPresentationAttribute(MF_SOURCE_READER_MEDIASOURCE.0 as u32, &MF_PD_DURATION)?;
+        ensure!(length.Anonymous.Anonymous.vt == VT_UI8, "The recording has no length");
+        Ok(length.Anonymous.Anonymous.Anonymous.uhVal)
+    }
+}
+
+pub(crate) fn sound_length(path: &Path) -> Result<Duration> {
+    let _media = Media::start()?;
+    let reader = unsafe { MFCreateSourceReaderFromURL(&HSTRING::from(path), None)? };
+    Ok(Duration::from_nanos(length_of(&reader)? * 100))
 }
 
 /// The picture shown at one time and the length of a video.
@@ -437,6 +448,7 @@ pub fn cut_recording(
         cut.end >= cut.start + Duration::from_millis(100),
         "Choose a part of at least 0.1 seconds"
     );
+    ensure!(cut.format != RecordingFormat::Sound, "Only videos and GIFs can be cut");
     ensure!(
         cut.end - cut.start <= cut.format.longest(),
         "A GIF can be at most {} seconds long",
@@ -451,7 +463,7 @@ pub fn cut_recording(
     let input = video.as_ref().map_or(size, |video| video.size);
     let output_size = match cut.format {
         RecordingFormat::Video => (input.0 & !1, input.1 & !1),
-        RecordingFormat::Gif => input,
+        RecordingFormat::Gif | RecordingFormat::Sound => input,
     };
     let (width, height) = output_size;
     let output = match cut.format {
@@ -462,7 +474,7 @@ pub fn cut_recording(
             video.as_ref().is_some_and(|video| video.sound.is_some()),
             cut.quality,
         )?),
-        RecordingFormat::Gif => {
+        RecordingFormat::Gif | RecordingFormat::Sound => {
             let file = BufWriter::new(File::create_new(&staging.0)?);
             Output::Gif(Box::new(GifRecording::new(file, width, height)?))
         }
@@ -548,6 +560,9 @@ mod tests {
             [strongest(&source, 200)?, strongest(&source, 1500)?, strongest(&source, 2900)?],
             [0, 1, 2]
         );
+        // An uploaded video does not say its size.
+        let (preview, _) = crate::load_recording_preview(&source, u32::MAX, u32::MAX, || false)?;
+        assert!(preview.width() >= size.0 && preview.get_pixel(80, 50).0[0] > 200);
         let control = RecordingControl::default();
         let cut = |source: &Path, start, end, format| {
             let quality = crate::VideoQuality::Normal;

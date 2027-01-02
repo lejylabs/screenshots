@@ -548,6 +548,7 @@ fn gallery() {
                                         origin: "https://images.example".into(),
                                         url: format!("https://images.example/i/4f2{id}").into(),
                                         created_at: format!("2026-12-1{id}T14:20:07Z").into(),
+                                        remote: None,
                                     })
                                     .collect();
                                 cx.notify();

@@ -8,7 +8,7 @@ use std::{
 };
 
 const MAX_FILES: usize = 20;
-const MAX_INPUT_BYTES: u64 = 64 * 1024 * 1024;
+const MAX_INPUT_BYTES: u64 = app_core::MAX_UPLOAD_BYTES;
 
 fn paths(args: &[OsString]) -> Result<Vec<PathBuf>> {
     ensure!((1..=MAX_FILES).contains(&args.len()), "Select 1–20 files");
@@ -26,7 +26,7 @@ fn paths(args: &[OsString]) -> Result<Vec<PathBuf>> {
             let metadata = path.metadata().context("An upload input is unavailable")?;
             ensure!(
                 metadata.is_file() && metadata.len() <= MAX_INPUT_BYTES,
-                "Upload inputs must be regular files of at most 64 MiB"
+                "Upload inputs must be regular files of at most 5 GiB"
             );
             Ok(path)
         })

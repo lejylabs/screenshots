@@ -159,6 +159,33 @@ pub(crate) async fn verify_transfer(
     Ok(())
 }
 
+/// How long nothing may move before a transfer counts as stuck.
+#[cfg(not(test))]
+pub(crate) const STALL_LIMIT: std::time::Duration = std::time::Duration::from_secs(60);
+#[cfg(test)]
+pub(crate) const STALL_LIMIT: std::time::Duration = std::time::Duration::from_secs(2);
+
+/// Waits as long as bytes keep moving, so a large file may take its time and a dead connection
+/// still ends. The timer only exists while a transfer runs.
+pub(crate) async fn while_moving<T>(
+    moved: &AtomicU64,
+    work: impl Future<Output = Result<T>>,
+) -> Result<T> {
+    tokio::pin!(work);
+    let mut seen = moved.load(Ordering::Acquire);
+    loop {
+        if let Ok(result) = tokio::time::timeout(STALL_LIMIT, &mut work).await {
+            return result;
+        }
+        let now = moved.load(Ordering::Acquire);
+        ensure!(
+            now != seen,
+            "Upload stopped because nothing was sent for a minute; the server may have received the file"
+        );
+        seen = now;
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

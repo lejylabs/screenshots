@@ -226,6 +226,19 @@ enum UiRequest {
     Capture(Vec<CaptureJob>, CaptureOutputProfile, Option<bool>),
     Message,
     Pins,
+    /// A recording without a picture.
+    #[cfg(target_os = "windows")]
+    Sound,
+}
+
+impl UiRequest {
+    fn takes_no_picture(&self) -> bool {
+        #[cfg(target_os = "windows")]
+        if matches!(self, Self::Sound) {
+            return true;
+        }
+        matches!(self, Self::Control | Self::Message | Self::Pins)
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -258,6 +271,8 @@ enum HistoryCommand {
     Upload,
     Relink,
     Remove,
+    #[cfg(target_os = "windows")]
+    Recycle,
     #[cfg(target_os = "windows")]
     Trim,
 }
@@ -300,6 +315,8 @@ pub struct CaptureWorkspace {
     /// Whether videos can be H.265 here; asked when the setting is first shown.
     #[cfg(target_os = "windows")]
     h265: screen_jobs::H265,
+    #[cfg(target_os = "windows")]
+    recording_devices: screen_jobs::Devices,
     #[cfg(target_os = "windows")]
     series: Option<series::Series>,
     #[cfg(target_os = "windows")]
@@ -388,6 +405,7 @@ pub struct CaptureWorkspace {
     /// What `{counter}` writes next, once the settings have read it.
     capture_number: Option<u64>,
     proxy_input: Option<gpui::Entity<crate::ui::InputState>>,
+    link_format_input: Option<gpui::Entity<crate::ui::InputState>>,
     program_fields: workspace::ProgramFields,
     /// Belongs to the entry in the detail panel.
     /// Open while a tag is typed for this entry.
@@ -469,6 +487,8 @@ pub struct CaptureWorkspace {
     upload_url: Option<String>,
     upload_thumbnail: Option<String>,
     upload_deletion: Option<String>,
+    /// The entry that is being deleted at its destination.
+    upload_deleting: Option<i64>,
     upload_history_visible: bool,
     upload_history_loading: bool,
     upload_history_revision: u64,
@@ -685,7 +705,7 @@ impl CaptureWorkspace {
             && self.start_early_frames(cx);
         #[cfg(not(target_os = "windows"))]
         let early = false;
-        if !early && !matches!(request, UiRequest::Control | UiRequest::Message | UiRequest::Pins) {
+        if !early && !request.takes_no_picture() {
             // The capture process starts while the graphics do, not after them.
             cx.background_spawn(async { app_core::prepare_native_capture() })
                 .detach();
@@ -727,6 +747,8 @@ impl CaptureWorkspace {
                                 this.start_capture_work(jobs, false, profile, focused, cx)
                             }
                             UiRequest::Message => this.open_message(cx),
+                            #[cfg(target_os = "windows")]
+                            UiRequest::Sound => this.start_sound_recording(cx),
                             UiRequest::Pins => {}
                         }
                         this.open_waiting_pins(cx);
@@ -1207,6 +1229,8 @@ impl CaptureWorkspace {
             #[cfg(target_os = "windows")]
             h265: screen_jobs::H265::Unknown,
             #[cfg(target_os = "windows")]
+            recording_devices: screen_jobs::Devices::Unknown,
+            #[cfg(target_os = "windows")]
             series: None,
             #[cfg(target_os = "windows")]
             cutting: None,
@@ -1287,6 +1311,7 @@ impl CaptureWorkspace {
             folder_template_input: None,
             capture_number: None,
             proxy_input: None,
+            link_format_input: None,
             program_fields: Default::default(),
             tags_input: None,
             tags_saving: false,
@@ -1367,6 +1392,7 @@ impl CaptureWorkspace {
             upload_url: None,
             upload_thumbnail: None,
             upload_deletion: None,
+            upload_deleting: None,
             upload_history_visible: false,
             upload_history_loading: false,
             upload_history_revision: 0,
@@ -1929,6 +1955,7 @@ impl CaptureWorkspace {
                             this.jpeg_quality_input = None;
                             this.drop_name_inputs();
                             this.proxy_input = None;
+                            this.link_format_input = None;
                             this.capture_delay_input = None;
                             #[cfg(any(target_os = "windows", target_os = "linux", target_os = "macos"))]
                             {
@@ -2723,6 +2750,8 @@ impl CaptureWorkspace {
             HistoryCommand::Relink => self.relink_history_image(id, revision, cx),
             HistoryCommand::Remove => self.remove_history_capture(id, cx),
             #[cfg(target_os = "windows")]
+            HistoryCommand::Recycle => self.ask_to_recycle(vec![id], cx),
+            #[cfg(target_os = "windows")]
             HistoryCommand::Trim => self.open_cut_dialog(id, cx),
         }
     }
@@ -3323,6 +3352,7 @@ impl CaptureWorkspace {
                     Some(app_core::TrayCommand::RecordGif) => {
                         self.start_screen_tool(tools::ScreenTool::Gif, cx)
                     }
+                    Some(app_core::TrayCommand::RecordSound) => self.start_sound_recording(cx),
                     Some(app_core::TrayCommand::OpenFolder) => {
                         if let Some(folder) = &self.output_directory {
                             cx.open_with_system(folder);
@@ -5383,8 +5413,8 @@ impl CaptureWorkspace {
         self.remove_history_captures(vec![id], cx);
     }
 
-    fn remove_history_captures(&mut self, ids: Vec<i64>, cx: &mut Context<Self>) {
-        if self.quitting
+    fn can_remove_history_captures(&self, ids: &[i64]) -> bool {
+        !(self.quitting
             || !self.history_visible
             || self.history_loading
             || self.history_mutating
@@ -5396,8 +5426,89 @@ impl CaptureWorkspace {
             || ids.len() > 20
             || ids
                 .iter()
-                .any(|id| !self.history_entries.iter().any(|entry| entry.id == *id))
-        {
+                .any(|id| !self.history_entries.iter().any(|entry| entry.id == *id)))
+    }
+
+    #[cfg(target_os = "windows")]
+    fn ask_to_recycle(&mut self, ids: Vec<i64>, cx: &mut Context<Self>) {
+        if !self.can_remove_history_captures(&ids) {
+            return;
+        }
+        let question = if ids.len() == 1 {
+            "The file goes to the Recycle Bin of Windows and leaves the library.".to_owned()
+        } else {
+            format!("{} files go to the Recycle Bin of Windows and leave the library.", ids.len())
+        };
+        self.ask_first(
+            "Move to the Recycle Bin",
+            question,
+            "Move",
+            move |this, cx| this.recycle_history_captures(ids.clone(), cx),
+            cx,
+        );
+    }
+
+    /// Only files that really went to the Recycle Bin leave the library.
+    #[cfg(target_os = "windows")]
+    fn recycle_history_captures(&mut self, ids: Vec<i64>, cx: &mut Context<Self>) {
+        if !self.can_remove_history_captures(&ids) {
+            return;
+        }
+        let Some(database) = self.history_database.clone() else {
+            return;
+        };
+        let files: Vec<_> = self
+            .history_entries
+            .iter()
+            .filter(|entry| ids.contains(&entry.id))
+            .map(|entry| (entry.id, entry.path.clone()))
+            .collect();
+        self.history_mutating = true;
+        self.history_action_status = "Moving to the Recycle Bin…".into();
+        cx.spawn(async move |this, cx| {
+            let (removed, failed) = cx
+                .background_spawn(async move {
+                    let mut failed = None;
+                    let mut gone = Vec::new();
+                    for (id, path) in files {
+                        match app_core::move_to_recycle_bin(&path) {
+                            Ok(()) => gone.push(id),
+                            Err(error) => failed = Some(format!("{error:#}")),
+                        }
+                    }
+                    let removed = if gone.is_empty() {
+                        Ok(Vec::new())
+                    } else {
+                        app_core::remove_history_captures(&database, &gone)
+                    };
+                    match removed {
+                        Ok(removed) => (removed, failed),
+                        Err(error) => (Vec::new(), Some(format!("{error:#}"))),
+                    }
+                })
+                .await;
+            this.update(cx, |this, cx| {
+                this.history_action_status = match failed {
+                    Some(error) => format!("Not everything was moved: {error}"),
+                    None => "Moved to the Recycle Bin".into(),
+                };
+                if this.last_saved.as_deref().is_some_and(|saved| {
+                    removed.iter().any(|removed| *removed.entry.path == *saved)
+                }) {
+                    this.last_saved = None;
+                }
+                this.forget_history_entries(&removed, cx);
+                let refresh = this.history_entries.is_empty();
+                this.finish_history_mutation(refresh, cx);
+            })
+            .ok();
+        })
+        .detach();
+        cx.notify();
+    }
+
+    fn remove_history_captures(&mut self, ids: Vec<i64>, cx: &mut Context<Self>) {
+        if !self.can_remove_history_captures(&ids) {
             return;
         }
         let Some(database) = self.history_database.clone() else {
@@ -7152,7 +7263,7 @@ impl CaptureWorkspace {
                     match result {
                         Ok(mut entries) => {
                             this.upload_history_more = entries.len()>20; entries.truncate(20);
-                            this.upload_history_status = if entries.is_empty() { "No successful uploads yet" } else { "Successful uploads · Newest first · Removing entries does not delete remote files" }.into();
+                            this.upload_history_status = if entries.is_empty() { "No successful uploads yet" } else { "Successful uploads · Newest first · Remove keeps the file on the server" }.into();
                             this.upload_history_entries = entries;
                             this.load_upload_pictures(cx);
                         }
@@ -7214,11 +7325,83 @@ impl CaptureWorkspace {
         cx.notify();
     }
 
-    /// The clipboard a finished upload writes its link to, if the user wants that.
-    fn link_clipboard(&self) -> Option<Arc<Mutex<app_core::ImageClipboard>>> {
-        self.preferences
-            .copy_upload_link
-            .then(|| self.clipboard.clone())
+    fn ask_to_delete_upload(&mut self, id: i64, cx: &mut Context<Self>) {
+        self.ask_first(
+            "Delete from the server",
+            "The link stops working for everyone. This cannot be undone.",
+            "Delete for good",
+            move |this, cx| this.delete_upload(id, cx),
+            cx,
+        );
+    }
+
+    /// Deletes the file at its destination and then its entry.
+    fn delete_upload(&mut self, id: i64, cx: &mut Context<Self>) {
+        if self.quitting || self.upload_deleting.is_some() || !self.upload_history_visible {
+            return;
+        }
+        let Some(entry) = self.upload_history_entries.iter().find(|entry| entry.id == id) else {
+            return;
+        };
+        let (Some(remote), Some(database)) = (entry.remote.clone(), self.history_database.clone())
+        else {
+            return;
+        };
+        let destination = self
+            .upload_destination
+            .iter()
+            .chain(self.upload_named.iter().map(|named| named.profile()))
+            .find(|destination| destination.can_delete(&entry.origin, &entry.url, &remote))
+            .cloned();
+        let Some(destination) = destination else {
+            self.upload_history_status =
+                "Not deleted · Choose the destination of this file first".into();
+            cx.notify();
+            return;
+        };
+        self.upload_deleting = Some(id);
+        self.upload_history_status = "Deleting from the server…".into();
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move {
+                    let found = destination.delete_remote(&remote)?;
+                    // Another account does not see the file either, so the entry stays then.
+                    if found {
+                        app_core::remove_upload_history_entry(&database, id)?;
+                    }
+                    anyhow::Ok(found)
+                })
+                .await;
+            this.update(cx, |this, cx| {
+                this.upload_deleting = None;
+                match result {
+                    Ok(true) => {
+                        this.upload_history_entries.retain(|entry| entry.id != id);
+                        this.upload_history_status = "Deleted from the server".into();
+                    }
+                    Ok(false) => {
+                        this.upload_history_status =
+                            "This account has no such file · It may be deleted already".into();
+                    }
+                    Err(error) => {
+                        this.upload_history_status = format!("Not deleted: {error:#}");
+                    }
+                }
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
+        cx.notify();
+    }
+
+    /// Where a finished upload puts its link, if the user wants that.
+    fn link_clipboard(&self) -> Option<LinkClipboard> {
+        self.preferences.copy_upload_link.then(|| LinkClipboard {
+            clipboard: self.clipboard.clone(),
+            format: self.preferences.link_format,
+            own: self.preferences.own_link_format.clone(),
+        })
     }
 
     /// The tray has no status line, so a refusal opens the window that explains it.
@@ -7315,8 +7498,9 @@ impl CaptureWorkspace {
                             )
                         } else {
                             format!(
-                                "{progress_filename} · Upload request: {} / {} PNG bytes",
-                                progress.prepared, progress.total
+                                "{progress_filename} · Sent: {} of {}",
+                                workspace::file_size(progress.prepared),
+                                workspace::file_size(progress.total)
                             )
                         };
                         cx.notify();
@@ -7342,7 +7526,11 @@ impl CaptureWorkspace {
                         Some(reporter),
                     )
                     .map(|outcome| {
-                        let copied = copy_link(link_clipboard, &outcome.url);
+                        let copied = copy_link(
+                            link_clipboard,
+                            &outcome.url,
+                            std::path::Path::new(&history_name),
+                        );
                         let history_error = database
                             .as_ref()
                             .map(|database| {
@@ -7351,6 +7539,7 @@ impl CaptureWorkspace {
                                     std::path::Path::new(&history_name),
                                     &destination.origin(),
                                     &outcome.url,
+                                    outcome.remote.as_deref(),
                                 )
                             })
                             .transpose()
@@ -7498,6 +7687,10 @@ impl CaptureWorkspace {
             return;
         }
         self.begin_upload(UploadSource::Clipboard, cx);
+        #[cfg(target_os = "windows")]
+        if self.upload_cancel.is_some() {
+            self.show_upload_start(None, cx);
+        }
     }
 
     fn begin_upload(&mut self, source: UploadSource, cx: &mut Context<Self>) {
@@ -7595,8 +7788,9 @@ impl CaptureWorkspace {
                             )
                         } else {
                             format!(
-                                "{progress_filename} · Upload request: {} / {} bytes",
-                                progress.prepared, progress.total
+                                "{progress_filename} · Sent: {} of {}",
+                                workspace::file_size(progress.prepared),
+                                workspace::file_size(progress.total)
                             )
                         };
                         cx.notify();
@@ -7619,7 +7813,7 @@ impl CaptureWorkspace {
                     if probe {
                         return Ok::<_, String>((outcome, None, String::new()));
                     }
-                    let copied = copy_link(link_clipboard, &outcome.url);
+                    let copied = copy_link(link_clipboard, &outcome.url, &name);
                     let history_error = database
                         .as_ref()
                         .map(|database| {
@@ -7628,6 +7822,7 @@ impl CaptureWorkspace {
                                 &name,
                                 &destination.origin(),
                                 &outcome.url,
+                                outcome.remote.as_deref(),
                             )
                         })
                         .transpose()
@@ -8588,17 +8783,25 @@ fn split_card_picture(
     }
 }
 
+struct LinkClipboard {
+    clipboard: Arc<Mutex<app_core::ImageClipboard>>,
+    format: app_core::LinkFormat,
+    own: String,
+}
+
 /// Runs on the upload worker; the returned text states what really happened.
-fn copy_link(clipboard: Option<Arc<Mutex<app_core::ImageClipboard>>>, url: &str) -> String {
-    let Some(clipboard) = clipboard else {
+fn copy_link(clipboard: Option<LinkClipboard>, url: &str, name: &std::path::Path) -> String {
+    let Some(LinkClipboard { clipboard, format, own }) = clipboard else {
         return "Link ready · Clipboard unchanged".into();
     };
+    let name = name.file_name().unwrap_or_default().to_string_lossy();
+    let text = format.text(&own, url, &name);
     let copied = clipboard
         .lock()
         .map_err(|_| "clipboard unavailable".to_string())
         .and_then(|mut clipboard| {
             clipboard
-                .copy_text(url.to_owned())
+                .copy_text(text)
                 .map_err(|error| format!("{error:#}"))
         });
     match copied {

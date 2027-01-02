@@ -7,6 +7,7 @@ use zeroize::Zeroizing;
 pub(crate) fn install() -> Result<()> {
     app_core::install_storage_backend(app_core::StorageBackend {
         upload,
+        delete,
         store_login,
     })
 }
@@ -16,23 +17,31 @@ fn upload(
     path: &Path,
     extension: &str,
     cancel: UploadCancellation,
-) -> Result<String> {
+    progress: Option<app_core::UploadProgressReporter>,
+) -> Result<(String, Option<String>)> {
     match target {
         StorageTarget::S3 { .. } => {
             let profile = target.s3_profile().context("Not an S3 destination")?;
-            let result = crate::s3::upload_object(&profile, path, extension, cancel)?;
-            result["url"]
-                .as_str()
-                .map(str::to_owned)
-                .context("The file is stored but there is no public link")
+            let result = crate::s3::upload_object(&profile, path, extension, cancel, progress)?;
+            let text = |name: &str| result[name].as_str().map(str::to_owned);
+            let link = text("url").context("The file is stored but there is no public link")?;
+            Ok((link, text("key")))
         }
         StorageTarget::Ftp { .. } => {
-            crate::sharing_provider::upload_from_app(target, path, extension, cancel)
+            let link = crate::sharing_provider::upload_from_app(
+                target, path, extension, cancel, progress,
+            )?;
+            Ok((link, None))
         }
         StorageTarget::Cloud {} | StorageTarget::Drive(_) => {
             bail!("The cloud has its own transfer")
         }
     }
+}
+
+fn delete(target: &StorageTarget, key: &str) -> Result<()> {
+    let profile = target.s3_profile().context("Not an S3 destination")?;
+    crate::s3::delete_object(&profile, key)
 }
 
 fn store_login(target: &StorageTarget, username: &str, secret: &str) -> Result<()> {

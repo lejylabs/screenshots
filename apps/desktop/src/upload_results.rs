@@ -165,6 +165,7 @@ fn read_result() -> Result<app_core::UploadOutcome> {
         url: input.url,
         thumbnail: input.thumbnail,
         deletion: input.deletion,
+        remote: None,
     }
     .validate_links()
 }

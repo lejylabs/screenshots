@@ -1,23 +1,21 @@
 //! Explicit bounded single-object S3-compatible PUT uploads.
 
 use anyhow::{Context, Result, ensure};
-use crate::hex;
+use crate::{hex, upload::upload_source::while_moving};
 use hmac::{Hmac, KeyInit, Mac};
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
 use std::{
     collections::BTreeMap,
     fs::{File, Metadata, OpenOptions},
-    io::{Read, Seek},
+    io::Read,
     path::Path,
-    time::{Duration, Instant},
+    sync::{Arc, atomic::AtomicU64},
+    time::Duration,
 };
-use tokio::io::AsyncReadExt;
 use zeroize::Zeroizing;
 
 const MAX_PROFILE_BYTES: u64 = 16 * 1024;
-const MAX_FILE_BYTES: u64 = 64 * 1024 * 1024;
-const DEADLINE: Duration = Duration::from_secs(60);
 
 #[derive(Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -316,7 +314,7 @@ pub fn upload_s3_file_with_cancellation(
     credentials: S3Credentials,
     cancel: crate::UploadCancellation,
 ) -> Result<S3Outcome> {
-    upload_s3_object(profile, path, credentials, "bin", cancel)
+    upload_s3_object(profile, path, credentials, "bin", cancel, None)
 }
 
 /// Same transfer with a file ending, so a browser can show the object.
@@ -326,6 +324,7 @@ pub fn upload_s3_object(
     credentials: S3Credentials,
     extension: &str,
     cancel: crate::UploadCancellation,
+    progress: Option<crate::UploadProgressReporter>,
 ) -> Result<S3Outcome> {
     cancel.check()?;
     ensure!(
@@ -344,6 +343,7 @@ pub fn upload_s3_object(
             .strftime("%Y%m%dT%H%M%SZ")
             .to_string(),
         cancel,
+        progress,
     )
 }
 
@@ -363,6 +363,7 @@ fn upload_at(
         endpoint,
         date,
         crate::UploadCancellation::default(),
+        None,
     )
 }
 
@@ -374,23 +375,22 @@ fn upload_at_with_cancellation(
     mut endpoint: reqwest::Url,
     date: String,
     cancel: crate::UploadCancellation,
+    progress: Option<crate::UploadProgressReporter>,
 ) -> Result<S3Outcome> {
     cancel.check()?;
-    let deadline = Instant::now() + DEADLINE;
     let mut file = open_regular(path)?;
     cancel.verify_source_file(&file)?;
     let metadata = file.metadata()?;
-    ensure!(metadata.len() <= MAX_FILE_BYTES, "S3 input exceeds 64 MiB");
+    ensure!(
+        metadata.len() <= crate::MAX_UPLOAD_BYTES,
+        "S3 input exceeds 5 GiB"
+    );
     let mut hash = Sha256::new();
     let mut buffer = [0u8; 64 * 1024];
     let mut remaining = metadata.len();
     while remaining > 0 {
         cancel.check()?;
-        ensure!(
-            Instant::now() < deadline,
-            "S3 upload exceeded its 60 second deadline before sending"
-        );
-        let wanted = buffer.len().min(remaining as usize);
+        let wanted = remaining.min(buffer.len() as u64) as usize;
         let count = file.read(&mut buffer[..wanted])?;
         ensure!(count > 0, "S3 input ended while hashing");
         hash.update(&buffer[..count]);
@@ -400,7 +400,6 @@ fn upload_at_with_cancellation(
         same_metadata(&metadata, &file.metadata()?),
         "S3 input changed while hashing"
     );
-    file.rewind()?;
     let payload_hash = hex(hash.finalize());
     let key = if profile.key_prefix.is_empty() {
         format!("{}.{extension}", uuid::Uuid::new_v4())
@@ -451,17 +450,13 @@ fn upload_at_with_cancellation(
             biased;
             _ = cancel.wait() => anyhow::bail!("S3 upload canceled; the remote object may exist and no retry was attempted"),
             result = async {
-        let remaining = deadline.saturating_duration_since(Instant::now());
-        ensure!(
-            !remaining.is_zero(),
-            "S3 upload exceeded its 60 second deadline before sending"
-        );
-        tokio::time::timeout(remaining, async {
+        let length = metadata.len();
+        let moved = Arc::new(AtomicU64::new(0));
+        while_moving(&moved, async {
             let client = crate::network::through_proxy(reqwest::Client::builder())?
                 .redirect(reqwest::redirect::Policy::none())
                 .retry(reqwest::retry::never())
                 .connect_timeout(Duration::from_secs(5))
-                .timeout(remaining)
                 .http1_only()
                 .pool_max_idle_per_host(0)
                 .no_gzip()
@@ -469,16 +464,12 @@ fn upload_at_with_cancellation(
                 .no_deflate()
                 .no_zstd()
                 .build()?;
-            let mut file = tokio::fs::File::from_std(file);
-            file.set_max_buf_size(64 * 1024);
-            let body = reqwest::Body::wrap_stream(tokio_util::io::ReaderStream::with_capacity(
-                file.take(metadata.len()),
-                64 * 1024,
-            ));
+            let body =
+                crate::upload::file_body(&file, 0, length, length, &moved, &cancel, progress).await?;
             let mut request = client
                 .put(endpoint)
                 .header(reqwest::header::AUTHORIZATION, auth)
-                .header(reqwest::header::CONTENT_LENGTH, metadata.len())
+                .header(reqwest::header::CONTENT_LENGTH, length)
                 .header(reqwest::header::ACCEPT_ENCODING, "identity")
                 .body(body);
             for (name, value) in headers {
@@ -507,15 +498,96 @@ fn upload_at_with_cancellation(
             Ok::<_, anyhow::Error>(S3Outcome { bucket: profile.bucket.clone(), key, etag })
         })
         .await
-        .context("S3 upload exceeded its 60 second deadline; the remote object may exist and no retry was attempted")?
             } => result,
         }
     });
     result.context("S3 upload did not return a confirmed result; the remote object may exist and no retry was attempted")
 }
 
+/// Deletes one object. S3 also says yes if there was none.
+pub fn delete_s3_object(profile: &S3Profile, key: &str, credentials: S3Credentials) -> Result<()> {
+    let endpoint = profile.validate()?;
+    credentials.validate()?;
+    // Checks the key as well.
+    profile.public_url(key)?;
+    delete_at(
+        profile,
+        key,
+        credentials,
+        endpoint,
+        &jiff::Timestamp::now().strftime("%Y%m%dT%H%M%SZ").to_string(),
+    )
+}
+
+fn delete_at(
+    profile: &S3Profile,
+    key: &str,
+    credentials: S3Credentials,
+    mut endpoint: reqwest::Url,
+    date: &str,
+) -> Result<()> {
+    let path = format!("/{}/{key}", profile.bucket);
+    endpoint.set_path(&path);
+    ensure!(
+        endpoint.path() == path,
+        "S3 object path changed during URL construction"
+    );
+    let host = endpoint.origin().ascii_serialization();
+    let host = host.split_once("://").map_or("", |(_, host)| host).to_owned();
+    let payload = hex(Sha256::digest(b""));
+    let headers = BTreeMap::from([
+        ("host".into(), host),
+        ("x-amz-content-sha256".into(), payload.clone()),
+        ("x-amz-date".into(), date.to_owned()),
+    ]);
+    let signature = Zeroizing::new(authorization(
+        &credentials,
+        &profile.region,
+        date,
+        "DELETE",
+        &path,
+        &headers,
+        &payload,
+    ));
+    let mut signature = reqwest::header::HeaderValue::from_str(&signature)?;
+    signature.set_sensitive(true);
+    let client = crate::network::through_proxy(reqwest::Client::builder())?
+        .redirect(reqwest::redirect::Policy::none())
+        .retry(reqwest::retry::never())
+        .connect_timeout(Duration::from_secs(5))
+        .timeout(Duration::from_secs(20))
+        .http1_only()
+        .pool_max_idle_per_host(0)
+        .build()?;
+    let mut request = client
+        .delete(endpoint)
+        .header(reqwest::header::AUTHORIZATION, signature);
+    for (name, value) in headers {
+        request = request.header(name, value);
+    }
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .max_blocking_threads(1)
+        .build()?;
+    let response = runtime
+        .block_on(request.send())
+        .map_err(|error| error.without_url())
+        .context("The storage did not answer; the file may still be there")?;
+    let status = response.status().as_u16();
+    ensure!(
+        status != 403,
+        "The access key of this storage may not delete files"
+    );
+    ensure!(
+        matches!(status, 200 | 202 | 204 | 404),
+        "The storage refused to delete the file (HTTP {status})"
+    );
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
+    use std::time::Instant;
     use super::*;
     use std::io::{BufRead, Write};
 
@@ -673,16 +745,8 @@ mod tests {
     }
 
     #[test]
-    fn file_admission_is_bounded_and_preserves_source() {
+    fn a_folder_is_no_file_to_upload() {
         let fixture = Fixture::new();
-        let path = fixture.0.join("too-large");
-        File::create(&path)
-            .unwrap()
-            .set_len(MAX_FILE_BYTES + 1)
-            .unwrap();
-        let error = upload_s3_file(&profile(), &path, credentials()).unwrap_err();
-        assert!(error.to_string().contains("64 MiB"));
-        assert_eq!(path.metadata().unwrap().len(), MAX_FILE_BYTES + 1);
         assert!(upload_s3_file(&profile(), &fixture.0, credentials()).is_err());
     }
 
@@ -816,6 +880,7 @@ mod tests {
             url,
             "20261115T120000Z".into(),
             crate::UploadCancellation::with_atomic_flag(flag),
+            None,
         );
         let error = format!("{:#}", result.unwrap_err());
         assert!(

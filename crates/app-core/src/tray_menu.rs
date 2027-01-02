@@ -30,6 +30,8 @@ pub(crate) const MENU: &[Row] = &[
     Entry(TrayCommand::RecordVideo, "Record video"),
     #[cfg(target_os = "windows")]
     Entry(TrayCommand::RecordGif, "Record GIF"),
+    #[cfg(target_os = "windows")]
+    Entry(TrayCommand::RecordSound, "Record sound only"),
     Menu(
         "Screen tools",
         &[

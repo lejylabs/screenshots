@@ -61,7 +61,7 @@ fn tile_menu(
         #[cfg(not(target_os = "windows"))]
         Cmd::PickDisplay => &[Cmd::PrimaryDisplay, Cmd::AllDisplays],
         #[cfg(target_os = "windows")]
-        Cmd::RecordVideo => &[Cmd::RecordGif],
+        Cmd::RecordVideo => &[Cmd::RecordGif, Cmd::RecordSound],
         _ => &[],
     };
     menu = commands(menu, owner, delayed, cx);

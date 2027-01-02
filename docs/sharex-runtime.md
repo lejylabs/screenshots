@@ -121,7 +121,7 @@ messages are bounded and sanitized; raw engine diagnostics are discarded.
 
 ## Admission, transport and privacy
 
-A profile is a regular frozen opened file of at most 16 KiB. Ordinary file sources are regular files of at most 64 MiB; encoded image
+A profile is a regular frozen opened file of at most 16 KiB. Ordinary file sources are regular files of at most 5 GiB; encoded image
 inputs retain the existing MAX_CAPTURE_BYTES +16 MiB PNG upload ceiling. Files
 stream from one admitted handle's initial extent with the shared 64 KiB
 tracked-reader/cancellation rules. Every multipart argument has its own exact
@@ -164,7 +164,8 @@ canonical and free of userinfo/fragment; result links must be bounded absolute
 HTTP(S) URLs without embedded credentials. Schemeless RequestURL values receive the upstream HTTPS prefix before final
 validation. No redirect, automatic retry, URL opening or follow-up deletion
 occurs. HTTP
-connect/request/response limits remain five seconds/sixty seconds/one MiB.
+connect and response limits remain five seconds and one MiB. A request ends when
+nothing moves for sixty seconds.
 Failures after transfer identify that a remote object may remain.
 
 ## Bounds and isolation

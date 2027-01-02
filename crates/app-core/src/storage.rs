@@ -381,6 +381,7 @@ mod tests {
                 Path::new("fixture.png"),
                 "https://example.invalid",
                 "https://example.invalid/fixture",
+                None,
             )?;
             Ok(path)
         }

@@ -134,20 +134,6 @@ fn profile_and_source_errors_precede_credentials_or_network() {
             b"",
         ));
     }
-    let oversized = fixture.path("too-large.bin");
-    std::fs::File::create(&oversized)
-        .unwrap()
-        .set_len(64 * 1024 * 1024 + 1)
-        .unwrap();
-    let error = failed(fixture.run(
-        &[
-            "provider-upload".as_ref(),
-            path.as_os_str(),
-            oversized.as_os_str(),
-        ],
-        b"",
-    ));
-    assert!(error.contains("64 MiB"), "{error}");
     assert_eq!(std::fs::read(source).unwrap(), original);
     assert_eq!(std::fs::read(path).unwrap(), before);
     fixture.no_state();

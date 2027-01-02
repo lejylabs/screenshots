@@ -9,7 +9,7 @@ acceptance remain explicit limits.
 
 `shotlet upload-file PROFILE FILE` uploads one regular file without
 decoding, converting, inspecting its extension or changing its bytes. Empty
-files are accepted. The maximum size is 64 MiB. Relative input paths resolve
+files are accepted. The maximum size is 5 GiB. Relative input paths resolve
 against the caller's current directory; the core API requires an absolute path.
 Folders, unavailable files and larger files fail before a request is sent.
 
@@ -53,7 +53,8 @@ and unchanged source identity/version before returning a successful link. An
 early response, mutation or cancellation fails locally even if the server may
 already have received bytes; no remote rollback is claimed.
 The existing 64 KiB file/stream buffers, per-operation HTTP runtime and client
-are reused, with the same 5-second connection and 60-second operation deadlines.
+are reused, with the same 5-second connection deadline. A transfer has no
+total deadline; it ends when nothing moves for 60 seconds.
 No resident service, timer, cache or extra worker pool is added.
 
 Success prints one JSON object with `url`, `thumbnail` and `deletion`; optional
@@ -110,7 +111,7 @@ their native open behavior; avoid concurrently replacing upload inputs.
 
 `shotlet upload-files PROFILE FILE...` accepts 1–20 files and uses the same
 profile rules and unchanged-byte transport as `upload-file`. All paths receive
-metadata/type/size preflight as regular files of at most 64 MiB before the first
+metadata/type/size preflight as regular files of at most 5 GiB before the first
 request; profile and absolute input path strings are limited to 4096 native
 encoded bytes. Empty files and duplicate paths are allowed. A duplicate is
 uploaded again in argument order. Symlinks to regular files remain usable.
@@ -131,7 +132,7 @@ This NDJSON stream cannot be passed directly to the
 rows and final completion marker must not be reduced to a first-line result
 that hides later failures.
 
-The existing 5-second connect/60-second per-request limits apply; there is no
+The same 5-second connect and 60-second standstill limits apply; there is no
 separate whole-batch deadline. Native calls retain the limits above. Binary PUT
 profiles reuse their configured endpoint and `If-None-Match: *`, so servers that
 enforce create-only semantics may reject the second file unless the endpoint

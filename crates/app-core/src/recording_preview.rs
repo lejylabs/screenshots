@@ -12,16 +12,40 @@ pub fn load_recording_preview(
     cancelled: impl Fn() -> bool,
 ) -> Result<(RgbaImage, Duration)> {
     ensure!(!cancelled(), "Preview canceled");
-    let is_gif = path
-        .extension()
-        .is_some_and(|extension| extension.eq_ignore_ascii_case("gif"));
-    let (picture, length) = if is_gif {
+    let is = |kind: &str| {
+        path.extension().is_some_and(|extension| extension.eq_ignore_ascii_case(kind))
+    };
+    let (picture, length) = if is("m4a") {
+        (sound_picture(), sound_length(path)?)
+    } else if is("gif") {
         gif_preview(path, &cancelled)?
     } else {
         video_preview(path, width, height)?
     };
     let small = crate::history_thumbnail::history_thumbnail_rgba(&picture, cancelled)?;
     Ok((small, length))
+}
+
+/// Bars like the ones sound programs draw; the same for every recording.
+fn sound_picture() -> RgbaImage {
+    const HEIGHTS: [u32; 15] = [14, 30, 52, 24, 70, 96, 60, 120, 78, 44, 88, 58, 26, 40, 16];
+    RgbaImage::from_fn(320, 200, |x, y| {
+        let bar = x.checked_sub(40).map(|x| ((x / 16) as usize, x % 16));
+        let lit = bar.is_some_and(|(index, inside)| {
+            inside < 8 && HEIGHTS.get(index).is_some_and(|height| y.abs_diff(100) <= height / 2)
+        });
+        image::Rgba(if lit { [150, 156, 168, 255] } else { [38, 41, 48, 255] })
+    })
+}
+
+#[cfg(target_os = "windows")]
+fn sound_length(path: &Path) -> Result<Duration> {
+    crate::recording_edit::sound_length(path)
+}
+
+#[cfg(not(target_os = "windows"))]
+fn sound_length(_: &Path) -> Result<Duration> {
+    anyhow::bail!("Sound previews need Windows")
 }
 
 #[cfg(target_os = "windows")]

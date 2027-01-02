@@ -270,6 +270,7 @@ fn executable_storage_backup_preserves_existing_history() {
         Path::new("synthetic.png"),
         "https://example.invalid",
         "https://example.invalid/one",
+        None,
     )
     .unwrap();
     let snapshot = f.path("backup.sqlite3");

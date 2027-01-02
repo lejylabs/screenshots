@@ -1,6 +1,7 @@
 //! Google Drive, OneDrive and Dropbox: sign-in through the browser, upload and a link that
 //! everyone who has it can open. Runs only for an explicit sign-in or upload.
 use crate::oauth_provider::{Form, Http, LOGIN_LIMIT, active, await_code, challenge, random};
+use crate::upload::upload_source::while_moving;
 use anyhow::{Context, Result, ensure};
 use reqwest::header::{AUTHORIZATION, CONTENT_LENGTH, CONTENT_TYPE, HeaderValue, LOCATION};
 use serde::{Deserialize, Serialize};
@@ -8,12 +9,13 @@ use sha2::{Digest, Sha256};
 use std::{
     collections::BTreeMap,
     net::{Ipv4Addr, TcpListener},
-    sync::Mutex,
+    sync::{Arc, Mutex, atomic::AtomicU64},
     time::{Duration, Instant},
 };
 use zeroize::{Zeroize, Zeroizing};
 
-const MAX_FILE_BYTES: u64 = 64 * 1024 * 1024;
+/// Dropbox takes at most 150 MB in one request; larger files go there in parts.
+const DROPBOX_PART: u64 = 128 * 1024 * 1024;
 const MAX_ANSWER_BYTES: usize = 64 * 1024;
 /// Dropbox only accepts addresses that were registered with their port.
 const DROPBOX_PORT: u16 = 47823;
@@ -469,12 +471,18 @@ pub(crate) fn upload_to_drive(
     file: std::fs::File,
     extension: &str,
     cancel: &crate::UploadCancellation,
+    progress: Option<crate::UploadProgressReporter>,
 ) -> Result<String> {
     account.validate()?;
     let length = file.metadata()?.len();
+    let most = match account.service {
+        // More would need its upload sessions.
+        DriveService::OneDrive => 250 * 1000 * 1000,
+        DriveService::GoogleDrive | DriveService::Dropbox => crate::MAX_UPLOAD_BYTES,
+    };
     ensure!(
-        (1..=MAX_FILE_BYTES).contains(&length),
-        "Cloud drives take files of up to 64 MiB here"
+        (1..=most).contains(&length),
+        "The file is empty or too large for this cloud drive"
     );
     let token = access(account, &|| cancel.check())?;
     let name = format!("{}.{extension}", crate::cuid2(24));
@@ -487,7 +495,7 @@ pub(crate) fn upload_to_drive(
         tokio::select! {
             biased;
             _ = cancel.wait() => anyhow::bail!("Upload canceled. The file may already be in your drive."),
-            result = send(&service, &token, file, length, &name) => result,
+            result = send(&service, &token, file, length, &name, cancel, progress) => result,
         }
     })
 }
@@ -498,24 +506,26 @@ async fn send(
     file: std::fs::File,
     length: u64,
     name: &str,
+    cancel: &crate::UploadCancellation,
+    progress: Option<crate::UploadProgressReporter>,
 ) -> Result<String> {
-    use tokio::io::AsyncReadExt as _;
     let client = crate::network::through_proxy(reqwest::Client::builder())?
         .redirect(reqwest::redirect::Policy::none())
         .retry(reqwest::retry::never())
         .connect_timeout(Duration::from_secs(10))
-        .timeout(Duration::from_secs(10 * 60))
         .pool_max_idle_per_host(1)
         .build()?;
     let mut login = HeaderValue::from_str(&format!("Bearer {token}"))?;
     login.set_sensitive(true);
     let post = |url: String| client.post(url).header(AUTHORIZATION, login.clone());
-    let body = reqwest::Body::wrap_stream(tokio_util::io::ReaderStream::with_capacity(
-        tokio::fs::File::from_std(file).take(length),
-        64 * 1024,
-    ));
+    let moved = Arc::new(AtomicU64::new(0));
+    let part = |start: u64, part: u64| {
+        crate::upload::file_body(&file, start, part, length, &moved, cancel, progress.clone())
+    };
     let content = &service.content;
     let kind = crate::storage_target::content_type(name.rsplit('.').next().unwrap_or_default());
+    // Of a file that goes in parts, what the last request no longer has to send.
+    let mut sent = 0;
     let stored = match service.kind {
         DriveService::GoogleDrive => {
             let url = format!("{content}/files?uploadType=resumable&fields=id,webViewLink");
@@ -523,7 +533,7 @@ async fn send(
                 .header("x-upload-content-type", kind)
                 .header("x-upload-content-length", length)
                 .json(&serde_json::json!({ "name": name }));
-            let started = checked(request, service.kind).await?;
+            let started = while_moving(&moved, checked(request, service.kind)).await?;
             let session = started
                 .headers()
                 .get(LOCATION)
@@ -541,18 +551,48 @@ async fn send(
             .header(AUTHORIZATION, login.clone())
             .header(CONTENT_TYPE, kind),
         DriveService::Dropbox => {
-            let options = serde_json::json!({
+            let commit = serde_json::json!({
                 "path": format!("/Shotlet/{name}"), "mode": "add", "mute": true,
             });
-            post(format!("{content}/files/upload"))
-                .header("dropbox-api-arg", options.to_string())
-                .header(CONTENT_TYPE, "application/octet-stream")
+            let call = |path: &str, options: serde_json::Value| {
+                post(format!("{content}/files/{path}"))
+                    .header("dropbox-api-arg", options.to_string())
+                    .header(CONTENT_TYPE, "application/octet-stream")
+            };
+            if length <= DROPBOX_PART {
+                call("upload", commit)
+            } else {
+                let request = call("upload_session/start", serde_json::json!({}))
+                    .header(CONTENT_LENGTH, DROPBOX_PART)
+                    .body(part(0, DROPBOX_PART).await?);
+                let started = while_moving(&moved, answer(request, service.kind)).await?;
+                let session = started["session_id"]
+                    .as_str()
+                    .context("Dropbox did not start the upload")?;
+                sent = DROPBOX_PART;
+                while length - sent > DROPBOX_PART {
+                    let cursor = serde_json::json!({
+                        "cursor": { "session_id": session, "offset": sent },
+                    });
+                    let request = call("upload_session/append_v2", cursor)
+                        .header(CONTENT_LENGTH, DROPBOX_PART)
+                        .body(part(sent, DROPBOX_PART).await?);
+                    while_moving(&moved, checked(request, service.kind)).await?;
+                    sent += DROPBOX_PART;
+                }
+                let finish = serde_json::json!({
+                    "cursor": { "session_id": session, "offset": sent }, "commit": commit,
+                });
+                call("upload_session/finish", finish)
+            }
         }
     }
-    .header(CONTENT_LENGTH, length)
-    .body(body);
-    let stored = answer(stored, service.kind).await?;
-    share(service, &post, &stored).await.with_context(|| {
+    .header(CONTENT_LENGTH, length - sent)
+    .body(part(sent, length - sent).await?);
+    let stored = while_moving(&moved, answer(stored, service.kind)).await?;
+    let waiting = AtomicU64::new(0);
+    let shared = while_moving(&waiting, share(service, &post, &stored));
+    shared.await.with_context(|| {
         format!(
             "The file is in {}, but there is no link to it",
             service.kind.label()
@@ -733,7 +773,15 @@ mod tests {
         let runtime = tokio::runtime::Builder::new_current_thread()
             .enable_all()
             .build()?;
-        let result = runtime.block_on(send(service, "synthetic-token", file, 9, "name.png"));
+        let result = runtime.block_on(send(
+            service,
+            "synthetic-token",
+            file,
+            9,
+            "name.png",
+            &crate::UploadCancellation::default(),
+            None,
+        ));
         std::fs::remove_file(path)?;
         result
     }

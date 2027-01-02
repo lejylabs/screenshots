@@ -221,6 +221,7 @@ fn unchanged_sources_succeed_and_header_barrier_mutations_never_record_success()
                         &path,
                         &destination.origin(),
                         &outcome.url,
+                        None,
                     )?;
                 }
                 if mutate {
@@ -279,7 +280,7 @@ fn loopback_cancel_signal_and_early_200_cannot_create_upload_history() -> Result
             worker.join().unwrap();
             let history = f.0.join("upload-history.sqlite3");
             if let Ok(outcome) = &result {
-                crate::record_uploaded_png(&history, &path, &destination.origin(), &outcome.url)?;
+                crate::record_uploaded_png(&history, &path, &destination.origin(), &outcome.url, None)?;
             }
             assert!(result.is_err());
             assert!(!history.exists());

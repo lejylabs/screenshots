@@ -56,7 +56,7 @@ pub(crate) fn upload_prepared_with_cancellation(
     path: &Path,
     cancel: app_core::UploadCancellation,
 ) -> Result<serde_json::Value> {
-    upload_object(profile, path, "bin", cancel)
+    upload_object(profile, path, "bin", cancel, None)
 }
 
 pub(crate) fn upload_object(
@@ -64,11 +64,35 @@ pub(crate) fn upload_object(
     path: &Path,
     extension: &str,
     cancel: app_core::UploadCancellation,
+    progress: Option<app_core::UploadProgressReporter>,
 ) -> Result<serde_json::Value> {
     ensure!(
         !cancel.is_canceled(),
         "S3 upload canceled before credential lookup"
     );
+    let credentials = stored_credentials(profile, &cancel)?;
+    let outcome =
+        app_core::upload_s3_object(profile, path, credentials, extension, cancel, progress)?;
+    let public = profile.public_url(&outcome.key)?;
+    let mut result =
+        serde_json::json!({"bucket":outcome.bucket,"key":outcome.key,"etag":outcome.etag});
+    if let Some(url) = public {
+        result["url"] = url.into();
+    }
+    Ok(result)
+}
+
+pub(crate) fn delete_object(profile: &app_core::S3Profile, key: &str) -> Result<()> {
+    let credentials = stored_credentials(profile, &app_core::UploadCancellation::default())?;
+    app_core::delete_s3_object(profile, key, credentials)
+}
+
+fn stored_credentials(
+    profile: &app_core::S3Profile,
+    cancel: &app_core::UploadCancellation,
+) -> Result<app_core::S3Credentials> {
+    #[cfg(not(any(target_os = "linux", target_os = "macos")))]
+    let _ = cancel;
     #[cfg(any(target_os = "linux", target_os = "macos"))]
     let payload = app_core::execute_native_credential(
         app_core::NativeCredentialCall::Read {
@@ -87,16 +111,7 @@ pub(crate) fn upload_object(
     let json = payload
         .strip_prefix(PREFIX)
         .context("Stored S3 credentials have an unsupported format")?;
-    let credentials = app_core::S3Credentials::from_json(json)?;
-    drop(payload);
-    let outcome = app_core::upload_s3_object(profile, path, credentials, extension, cancel)?;
-    let public = profile.public_url(&outcome.key)?;
-    let mut result =
-        serde_json::json!({"bucket":outcome.bucket,"key":outcome.key,"etag":outcome.etag});
-    if let Some(url) = public {
-        result["url"] = url.into();
-    }
-    Ok(result)
+    app_core::S3Credentials::from_json(json)
 }
 
 pub(crate) fn credential_payload(bytes: &[u8]) -> Result<Zeroizing<Vec<u8>>> {

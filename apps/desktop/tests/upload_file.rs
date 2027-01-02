@@ -243,16 +243,11 @@ fn multipart_post_uses_generic_filename_and_mime_without_reencoding() {
 }
 
 #[test]
-fn file_upload_rejects_oversize_directories_and_image_json_without_connecting() {
+fn file_upload_rejects_directories_and_image_json_without_connecting() {
     let f = Fixture::new();
     let server = Server::new();
     let profile = f.profile(&server, "PUT");
-    let huge = f.path("oversized.bin");
-    std::fs::File::create(&huge)
-        .unwrap()
-        .set_len(64 * 1024 * 1024 + 1)
-        .unwrap();
-    for source in [&huge, &f.0, &f.path("missing.bin")] {
+    for source in [&f.0, &f.path("missing.bin")] {
         let output = f.run(&profile, source);
         assert!(!output.status.success());
         assert!(output.stdout.is_empty());

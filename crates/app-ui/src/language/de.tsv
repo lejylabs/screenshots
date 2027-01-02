@@ -524,9 +524,7 @@ Position	Position
 Corner of the primary display.	Ecke des Hauptbildschirms.
 Include the mouse pointer	Mauszeiger mit aufnehmen
 Computer sound	Ton des Computers
-Records what you hear. Videos only, a GIF has no sound.	Nimmt auf, was du hörst. Nur bei Videos, ein GIF hat keinen Ton.
 Microphone	Mikrofon
-Records your default microphone. Videos only.	Nimmt dein Standardmikrofon auf. Nur bei Videos.
 Camera	Kamera
 Mouse pointer	Mauszeiger
 Smooth recording	Flüssige Aufnahme
@@ -1156,7 +1154,6 @@ Upload history storage unavailable	Der Upload-Verlauf ist nicht verfügbar
 Loading upload history…	Upload-Verlauf wird geladen…
 No successful uploads yet	Noch keine erfolgreichen Uploads
 Successful uploads	Erfolgreiche Uploads
-Removing entries does not delete remote files	Einträge zu entfernen löscht keine Dateien auf dem Server
 Could not load upload history: {}	Upload-Verlauf konnte nicht geladen werden: {}
 Could not remove entry: {}	Eintrag konnte nicht entfernt werden: {}
 No screenshot since the app started	Seit dem Start der App gibt es keinen Screenshot
@@ -1165,8 +1162,6 @@ Uploading {} without metadata via {} to {}…	{} wird ohne Metadaten über {} zu
 PNG data prepared	PNG bereit
 Data prepared	Daten bereit
 Awaiting server response	Warten auf den Server
-Upload request: {} / {} PNG bytes	Gesendet: {} / {} Bytes
-Upload request: {} / {} bytes	Gesendet: {} / {} Bytes
 Uploaded {} · {}	{} hochgeladen · {}
 Uploaded {}	{} hochgeladen
 History not saved: {}	Verlauf nicht gespeichert: {}
@@ -1228,7 +1223,6 @@ Choose a part of at least 0.1 seconds	Wähle ein Stück von mindestens 0,1 Sekun
 Enter only the server name, for example files.example.com	Gib nur den Namen des Servers ein, zum Beispiel files.example.com
 The folder must start with /	Der Ordner muss mit / beginnen
 The public address must start with https:// and end with /	Die öffentliche Adresse muss mit https:// beginnen und mit / enden
-The cloud takes files of up to 64 MiB	Die Cloud nimmt Dateien bis 64 MiB
 The cloud returned a link to another server	Die Cloud hat einen Link zu einem anderen Server geliefert
 The cloud answer is too long	Die Antwort der Cloud ist zu lang
 The proxy address is too long	Die Adresse des Proxys ist zu lang
@@ -1495,7 +1489,6 @@ The local address for the sign-in is in use	Die lokale Adresse für die Anmeldun
 {} did not accept this app. Check its client ID, redirect address and permissions	{} hat diese App nicht angenommen. Prüfe Client-ID, Umleitungsadresse und Berechtigungen
 The sign-in returned no lasting login	Die Anmeldung lieferte keinen dauerhaften Zugang
 {} did not renew the login. If this happens again, set up the destination again	{} hat die Anmeldung nicht erneuert. Passiert das wieder, richte das Ziel neu ein
-Cloud drives take files of up to 64 MiB here	Cloud-Speicher nehmen hier Dateien bis 64 MiB
 Upload canceled. The file may already be in your drive.	Upload abgebrochen. Die Datei liegt vielleicht schon in deinem Speicher.
 Google Drive named no address for the file	Google Drive nannte keine Adresse für die Datei
 Google Drive named an address on another server	Google Drive nannte eine Adresse auf einem anderen Server
@@ -1664,3 +1657,73 @@ The sign-in took too long. Try again.	Die Anmeldung hat zu lange gedauert. Versu
 The sign-in has expired. Try again.	Die Anmeldung ist abgelaufen. Versuche es noch einmal.
 Shotlet Cloud refused the sign-in (HTTP {})	Shotlet Cloud hat die Anmeldung abgelehnt (HTTP {})
 Shotlet Cloud refused the request (HTTP {})	Shotlet Cloud hat die Anfrage abgelehnt (HTTP {})
+Record sound only	Nur Ton aufnehmen
+Record sound only (again to stop)	Nur Ton aufnehmen (nochmal zum Beenden)
+Sound saved	Ton gespeichert
+Which microphone	Welches Mikrofon
+Which camera	Welche Kamera
+Default of Windows	Standard von Windows
+First camera	Erste Kamera
+{} (not connected)	{} (nicht verbunden)
+Records what you hear. A GIF has no sound.	Nimmt auf, was du hörst. Ein GIF hat keinen Ton.
+Records your voice. A GIF has no sound.	Nimmt deine Stimme auf. Ein GIF hat keinen Ton.
+Choose what to record: sound or microphone	Wähle, was aufgenommen wird: Ton oder Mikrofon
+The chosen microphone is not available. Connect it or choose another one	Das gewählte Mikrofon ist nicht verfügbar. Schließe es an oder wähle ein anderes
+The chosen camera is not connected. Connect it or choose another one	Die gewählte Kamera ist nicht verbunden. Schließe sie an oder wähle eine andere
+Only videos and GIFs can be cut	Nur Videos und GIFs lassen sich schneiden
+Shotlet Cloud takes only pictures, videos and sound	Shotlet Cloud nimmt nur Bilder, Videos und Ton
+Shotlet Cloud does not take this file	Shotlet Cloud nimmt diese Datei nicht an
+The file is empty or larger than 5 GiB	Die Datei ist leer oder größer als 5 GiB
+Upload file exceeds the 5 GiB limit or is not a regular file	Die Datei ist größer als 5 GiB oder keine normale Datei
+The file is empty or too large for this cloud drive	Die Datei ist leer oder zu groß für diesen Cloud-Speicher
+Upload stopped because nothing was sent for a minute; the server may have received the file	Upload abgebrochen, weil eine Minute lang nichts gesendet wurde; der Server hat die Datei vielleicht schon
+The cloud did not answer; the file may already be there	Die Cloud hat nicht geantwortet; die Datei ist vielleicht schon dort
+The upload to the cloud was interrupted	Der Upload in die Cloud wurde unterbrochen
+Sent: {} of {}	Gesendet: {} von {}
+Move to the Recycle Bin	In den Papierkorb
+Move to the Recycle Bin…	In den Papierkorb…
+Move	Verschieben
+The file goes to the Recycle Bin of Windows and leaves the library.	Die Datei kommt in den Papierkorb von Windows und verschwindet aus der Bibliothek.
+{} files go to the Recycle Bin of Windows and leave the library.	{} Dateien kommen in den Papierkorb von Windows und verschwinden aus der Bibliothek.
+Moving to the Recycle Bin…	Wird in den Papierkorb verschoben…
+Moved to the Recycle Bin	In den Papierkorb verschoben
+Not everything was moved: {}	Nicht alles wurde verschoben: {}
+Delete from the server	Vom Server löschen
+Delete from the server…	Vom Server löschen…
+The link stops working for everyone. This cannot be undone.	Der Link funktioniert dann für niemanden mehr. Das lässt sich nicht rückgängig machen.
+Delete for good	Endgültig löschen
+Not deleted	Nicht gelöscht
+Choose the destination of this file first	Wähle zuerst das Ziel dieser Datei
+Deleting from the server…	Wird vom Server gelöscht…
+Deleted from the server	Vom Server gelöscht
+This account has no such file	Dieses Konto hat keine solche Datei
+It may be deleted already	Sie ist vielleicht schon gelöscht
+Not deleted: {}	Nicht gelöscht: {}
+The access key of this storage may not delete files	Der Zugangsschlüssel dieses Speichers darf keine Dateien löschen
+The storage did not answer; the file may still be there	Der Speicher hat nicht geantwortet; die Datei ist vielleicht noch da
+The storage refused to delete the file (HTTP {})	Der Speicher hat das Löschen abgelehnt (HTTP {})
+Remove keeps the file on the server	Entfernen lässt die Datei auf dem Server
+Copy as	Kopieren als
+Link format	Link-Format
+How the link is copied. Your own format can contain {url} and {name}.	So wird der Link kopiert. Dein eigenes Format kann {url} und {name} enthalten.
+Only the link	Nur der Link
+Forum (BBCode)	Forum (BBCode)
+Own format	Eigenes Format
+Use own format	Eigenes Format verwenden
+Your own link format must contain {url}	Dein eigenes Link-Format muss {url} enthalten
+Solid line	Durchgezogene Linie
+Dashed line	Gestrichelte Linie
+Dotted line	Gepunktete Linie
+Simple arrow	Einfacher Pfeil
+Arrow with a cut-in head	Pfeil mit eingeschnittener Spitze
+Arrow in both directions	Pfeil in beide Richtungen
+Arrow with an open head	Pfeil mit offener Spitze
+Line with a bar at both ends	Linie mit Strich an beiden Enden
+Square corners	Eckige Ecken
+Very round corners	Sehr runde Ecken
+Shadow under the mark	Schatten unter der Markierung
+Numbers	Zahlen
+Capital letters	Große Buchstaben
+Small letters	Kleine Buchstaben
+Capital Roman numbers	Große römische Zahlen
+Small Roman numbers	Kleine römische Zahlen

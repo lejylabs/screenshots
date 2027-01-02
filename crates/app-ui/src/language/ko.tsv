@@ -524,9 +524,7 @@ Position	위치
 Corner of the primary display.	기본 화면의 모서리.
 Include the mouse pointer	마우스 포인터 포함
 Computer sound	컴퓨터 소리
-Records what you hear. Videos only, a GIF has no sound.	들리는 소리를 녹음합니다. 동영상에만 적용되며 GIF에는 소리가 없습니다.
 Microphone	마이크
-Records your default microphone. Videos only.	기본 마이크를 녹음합니다. 동영상에만 적용됩니다.
 Camera	카메라
 Mouse pointer	마우스 포인터
 Smooth recording	부드러운 녹화
@@ -1156,7 +1154,6 @@ Upload history storage unavailable	업로드 기록 저장소를 사용할 수 �
 Loading upload history…	업로드 기록 불러오는 중…
 No successful uploads yet	성공한 업로드가 아직 없습니다
 Successful uploads	성공한 업로드
-Removing entries does not delete remote files	항목을 제거해도 서버의 파일은 삭제되지 않습니다
 Could not load upload history: {}	업로드 기록을 불러오지 못함: {}
 Could not remove entry: {}	항목을 제거하지 못함: {}
 No screenshot since the app started	앱을 시작한 뒤 찍은 스크린샷이 없습니다
@@ -1165,8 +1162,6 @@ Uploading {} without metadata via {} to {}…	메타데이터 없이 {1} 업로�
 PNG data prepared	PNG 데이터 준비됨
 Data prepared	데이터 준비됨
 Awaiting server response	서버 응답을 기다리는 중
-Upload request: {} / {} PNG bytes	업로드 요청: {} / {} PNG 바이트
-Upload request: {} / {} bytes	업로드 요청: {} / {} 바이트
 Uploaded {} · {}	{} 업로드함 · {}
 Uploaded {}	{} 업로드함
 History not saved: {}	기록을 저장하지 못함: {}
@@ -1228,7 +1223,6 @@ Choose a part of at least 0.1 seconds	0.1초 이상의 부분을 선택하세요
 Enter only the server name, for example files.example.com	서버 이름만 입력하세요. 예: files.example.com
 The folder must start with /	폴더는 /로 시작해야 합니다
 The public address must start with https:// and end with /	공개 주소는 https://로 시작하고 /로 끝나야 합니다
-The cloud takes files of up to 64 MiB	클라우드는 64 MiB 이하의 파일을 받습니다
 The cloud returned a link to another server	클라우드가 다른 서버로 가는 링크를 반환했습니다
 The cloud answer is too long	클라우드 응답이 너무 깁니다
 The proxy address is too long	프록시 주소가 너무 깁니다
@@ -1495,7 +1489,6 @@ The local address for the sign-in is in use	로그인용 로컬 주소가 사용
 {} did not accept this app. Check its client ID, redirect address and permissions	{}에서 이 앱을 받아들이지 않았습니다. 클라이언트 ID, 리디렉션 주소, 권한을 확인하세요
 The sign-in returned no lasting login	로그인에서 지속되는 권한을 받지 못했습니다
 {} did not renew the login. If this happens again, set up the destination again	{}에서 로그인을 갱신하지 않았습니다. 다시 발생하면 업로드 위치를 다시 설정하세요
-Cloud drives take files of up to 64 MiB here	여기서 클라우드 드라이브는 64 MiB 이하의 파일을 받습니다
 Upload canceled. The file may already be in your drive.	업로드를 취소했습니다. 파일이 이미 드라이브에 있을 수 있습니다.
 Google Drive named no address for the file	Google Drive가 파일 주소를 알려 주지 않았습니다
 Google Drive named an address on another server	Google Drive가 다른 서버의 주소를 알려 주었습니다
@@ -1664,3 +1657,73 @@ The sign-in took too long. Try again.	로그인에 시간이 너무 오래 걸�
 The sign-in has expired. Try again.	로그인이 만료되었습니다. 다시 시도하세요.
 Shotlet Cloud refused the sign-in (HTTP {})	Shotlet Cloud가 로그인을 거부했습니다(HTTP {})
 Shotlet Cloud refused the request (HTTP {})	Shotlet Cloud가 요청을 거부했습니다(HTTP {})
+Record sound only	소리만 녹음
+Record sound only (again to stop)	소리만 녹음(다시 누르면 중지)
+Sound saved	소리를 저장했습니다
+Which microphone	사용할 마이크
+Which camera	사용할 카메라
+Default of Windows	Windows 기본값
+First camera	첫 번째 카메라
+{} (not connected)	{}(연결되지 않음)
+Records what you hear. A GIF has no sound.	들리는 소리를 녹음합니다. GIF에는 소리가 없습니다.
+Records your voice. A GIF has no sound.	내 목소리를 녹음합니다. GIF에는 소리가 없습니다.
+Choose what to record: sound or microphone	녹음할 대상을 선택하세요: 소리 또는 마이크
+The chosen microphone is not available. Connect it or choose another one	선택한 마이크를 사용할 수 없습니다. 연결하거나 다른 마이크를 선택하세요
+The chosen camera is not connected. Connect it or choose another one	선택한 카메라가 연결되어 있지 않습니다. 연결하거나 다른 카메라를 선택하세요
+Only videos and GIFs can be cut	동영상과 GIF만 자를 수 있습니다
+Shotlet Cloud takes only pictures, videos and sound	Shotlet Cloud는 이미지, 동영상, 소리만 받습니다
+Shotlet Cloud does not take this file	Shotlet Cloud가 이 파일을 받지 않습니다
+The file is empty or larger than 5 GiB	파일이 비어 있거나 5GiB보다 큽니다
+Upload file exceeds the 5 GiB limit or is not a regular file	파일이 5GiB를 넘거나 일반 파일이 아닙니다
+The file is empty or too large for this cloud drive	파일이 비어 있거나 이 클라우드 드라이브에 너무 큽니다
+Upload stopped because nothing was sent for a minute; the server may have received the file	1분 동안 전송된 데이터가 없어 업로드를 중지했습니다. 서버가 파일을 받았을 수 있습니다
+The cloud did not answer; the file may already be there	클라우드가 응답하지 않았습니다. 파일이 이미 올라가 있을 수 있습니다
+The upload to the cloud was interrupted	클라우드 업로드가 중단되었습니다
+Sent: {} of {}	전송됨: {} / {}
+Move to the Recycle Bin	휴지통으로 이동
+Move to the Recycle Bin…	휴지통으로 이동…
+Move	이동
+The file goes to the Recycle Bin of Windows and leaves the library.	파일이 Windows 휴지통으로 이동하고 라이브러리에서 사라집니다.
+{} files go to the Recycle Bin of Windows and leave the library.	파일 {}개가 Windows 휴지통으로 이동하고 라이브러리에서 사라집니다.
+Moving to the Recycle Bin…	휴지통으로 이동 중…
+Moved to the Recycle Bin	휴지통으로 이동했습니다
+Not everything was moved: {}	일부를 이동하지 못했습니다: {}
+Delete from the server	서버에서 삭제
+Delete from the server…	서버에서 삭제…
+The link stops working for everyone. This cannot be undone.	모든 사람에게 링크가 작동하지 않게 됩니다. 되돌릴 수 없습니다.
+Delete for good	영구 삭제
+Not deleted	삭제되지 않음
+Choose the destination of this file first	먼저 이 파일의 대상을 선택하세요
+Deleting from the server…	서버에서 삭제 중…
+Deleted from the server	서버에서 삭제했습니다
+This account has no such file	이 계정에 해당 파일이 없습니다
+It may be deleted already	이미 삭제되었을 수 있습니다
+Not deleted: {}	삭제되지 않음: {}
+The access key of this storage may not delete files	이 저장소의 액세스 키로는 파일을 삭제할 수 없습니다
+The storage did not answer; the file may still be there	저장소가 응답하지 않았습니다. 파일이 아직 남아 있을 수 있습니다
+The storage refused to delete the file (HTTP {})	저장소가 파일 삭제를 거부했습니다(HTTP {})
+Remove keeps the file on the server	목록에서 제거해도 서버의 파일은 남습니다
+Copy as	다른 형식으로 복사
+Link format	링크 형식
+How the link is copied. Your own format can contain {url} and {name}.	링크를 복사하는 방식입니다. 사용자 형식에는 {url}과 {name}을 넣을 수 있습니다.
+Only the link	링크만
+Forum (BBCode)	포럼 (BBCode)
+Own format	사용자 형식
+Use own format	사용자 형식 사용
+Your own link format must contain {url}	사용자 링크 형식에는 {url}이 있어야 합니다
+Solid line	실선
+Dashed line	파선
+Dotted line	점선
+Simple arrow	기본 화살표
+Arrow with a cut-in head	홈이 있는 화살표
+Arrow in both directions	양방향 화살표
+Arrow with an open head	열린 화살표
+Line with a bar at both ends	양 끝에 막대가 있는 선
+Square corners	각진 모서리
+Very round corners	아주 둥근 모서리
+Shadow under the mark	표시 아래 그림자
+Numbers	숫자
+Capital letters	대문자
+Small letters	소문자
+Capital Roman numbers	대문자 로마 숫자
+Small Roman numbers	소문자 로마 숫자

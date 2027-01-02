@@ -308,7 +308,13 @@ fn tools_menu(
     let menu = commands(
         menu.label(tr("Record")),
         owner,
-        &[Cmd::ScrollCapture, Cmd::RecordVideo, Cmd::RecordGif, Cmd::Series],
+        &[
+            Cmd::ScrollCapture,
+            Cmd::RecordVideo,
+            Cmd::RecordGif,
+            Cmd::RecordSound,
+            Cmd::Series,
+        ],
         cx,
     );
     #[cfg(target_os = "windows")]

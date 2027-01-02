@@ -34,6 +34,14 @@ Tools of one kind share a place in the bar: rectangle and ellipse, arrow and lin
 
 The palette beside the colors mixes any other color.
 
+- **Line:** rectangle, ellipse, arrow, line and pen can be solid, dashed or dotted.
+- **Arrow:** simple, with a cut-in head, in both directions, with an open head, or as a line with a bar at both ends to show a distance.
+- **Corners** of a rectangle can be square, round or very round.
+- **Shadow** lifts a mark from the picture.
+- **Numbered steps** can also be letters or Roman numbers: 1, A, a, I or i.
+
+These also change a selected mark, except for the look of numbers that are already there.
+
 `Shift` while drawing makes squares and circles and snaps lines to 45°. In the editor window, `Ctrl` with the mouse wheel zooms.
 
 - **Speech balloon:** drag from what you explain to where the text goes. Moving the text later leaves the tip where it points; the tip has its own handle.

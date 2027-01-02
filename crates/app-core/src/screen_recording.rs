@@ -12,7 +12,7 @@ use crate::{
 use anyhow::{Context, Result, ensure};
 use std::{
     fs::File,
-    io::BufWriter,
+    io::{BufWriter, Read, Write},
     path::{Path, PathBuf},
     sync::{
         Arc, Mutex,
@@ -39,6 +39,8 @@ use windows_sys::Win32::{
 pub enum RecordingFormat {
     Video,
     Gif,
+    /// Sound without a picture.
+    Sound,
 }
 
 impl RecordingFormat {
@@ -46,6 +48,7 @@ impl RecordingFormat {
         match self {
             Self::Video => "mp4",
             Self::Gif => "gif",
+            Self::Sound => "m4a",
         }
     }
 
@@ -53,20 +56,22 @@ impl RecordingFormat {
         match self {
             Self::Video => 30,
             Self::Gif => 30,
+            // How often the sound is fetched.
+            Self::Sound => 10,
         }
     }
 
     /// Recordings end on their own here, so a forgotten one cannot fill the disk.
     pub fn longest(self) -> Duration {
         match self {
-            Self::Video => Duration::from_secs(60 * 60),
+            Self::Video | Self::Sound => Duration::from_secs(60 * 60),
             Self::Gif => Duration::from_secs(60),
         }
     }
 }
 
-/// What belongs into a recording besides the picture. Sound applies to videos only.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+/// What belongs into a recording besides the picture. A GIF has no sound.
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct RecordingOptions {
     pub format: RecordingFormat,
     pub pointer: bool,
@@ -74,7 +79,10 @@ pub struct RecordingOptions {
     pub highlight_pointer: bool,
     pub computer_sound: bool,
     pub microphone: bool,
+    /// See [`crate::RecordingDevice::id`]; the default one otherwise.
+    pub microphone_device: Option<String>,
     pub camera: bool,
+    pub camera_device: Option<String>,
     pub camera_corner: crate::ScreenCorner,
     pub camera_shape: crate::CameraShape,
     /// More pictures: 60 instead of 30 a second, or 50 in a GIF.
@@ -97,7 +105,9 @@ impl RecordingOptions {
             highlight_pointer: false,
             computer_sound: false,
             microphone: false,
+            microphone_device: None,
             camera: false,
+            camera_device: None,
             camera_corner: crate::ScreenCorner::default(),
             camera_shape: crate::CameraShape::default(),
             smooth: false,
@@ -117,7 +127,7 @@ impl RecordingOptions {
             (true, RecordingFormat::Video) => 60,
             // Browsers play a GIF with more pictures than this at 10 a second.
             (true, RecordingFormat::Gif) => 50,
-            (false, format) => format.frames_per_second(),
+            (_, format) => format.frames_per_second(),
         }
     }
 
@@ -224,21 +234,23 @@ pub fn record_screen_area(
         area.width &= !1;
         area.height &= !1;
     }
-    ensure!(
-        area.width >= 64 && area.height >= 64,
-        "Choose an area of at least 64 × 64 pixels"
-    );
-    ensure!(
-        area.width <= 4096 && area.height <= 2304,
-        "Choose an area of at most 4096 × 2304 pixels"
-    );
+    if format != RecordingFormat::Sound {
+        ensure!(
+            area.width >= 64 && area.height >= 64,
+            "Choose an area of at least 64 × 64 pixels"
+        );
+        ensure!(
+            area.width <= 4096 && area.height <= 2304,
+            "Choose an area of at most 4096 × 2304 pixels"
+        );
+    }
     let folder = path.parent().context("The recording has no folder")?;
     std::fs::create_dir_all(folder)?;
     let staging = Staging::beside(folder, format);
-    // Graphics drivers keep memory after a video was encoded; it leaves with its own process.
+    // Encoders keep memory after their work; it leaves with its own process.
     let elsewhere = match format {
-        RecordingFormat::Video => {
-            crate::recording_process::record(area, options, &staging.0, control)?
+        RecordingFormat::Video | RecordingFormat::Sound => {
+            crate::recording_process::record(area, options.clone(), &staging.0, control)?
         }
         RecordingFormat::Gif => None,
     };
@@ -411,9 +423,7 @@ fn record_on_graphics_card(
         control.set_note(format!("the video is H.264: {reason}"));
         control.set_no_h265();
     }
-    let mut sound = (options.computer_sound || options.microphone)
-        .then(|| Sound::open(options.computer_sound, options.microphone))
-        .transpose()?;
+    let mut sound = Sound::open(options)?;
     wait(options.countdown, control);
     if control.discarded() {
         return Ok(Duration::ZERO);
@@ -457,6 +467,32 @@ fn record_on_graphics_card(
     Ok(length)
 }
 
+fn record_sound(
+    options: &RecordingOptions,
+    path: &Path,
+    control: &RecordingControl,
+) -> Result<Duration> {
+    let file = SoundFile::new(path)?;
+    let mut sound = Sound::open(options)?.context("Choose what to record: sound or microphone")?;
+    wait(options.countdown, control);
+    if control.discarded() {
+        return Ok(Duration::ZERO);
+    }
+    sound.skip();
+    let length = keep_time(options, control, &mut |tick| {
+        match tick {
+            Tick::At(at) => file.push(sound.until(at, false))?,
+            Tick::Paused => sound.skip(),
+        }
+        Ok(())
+    })?;
+    if !control.discarded() {
+        file.push(sound.until(length, true))?;
+        file.finish(path)?;
+    }
+    Ok(length)
+}
+
 fn record(
     area: ScreenArea,
     options: RecordingOptions,
@@ -464,13 +500,19 @@ fn record(
     control: &RecordingControl,
 ) -> Result<Duration> {
     let format = options.format;
+    if format == RecordingFormat::Sound {
+        return record_sound(&options, path, control);
+    }
     let _pixels = PhysicalPixels::enter();
     let frame = AreaFrame::show(area);
     let camera = options
         .camera
         .then(|| {
             let size = (area.width, area.height);
-            Camera::open(size, options.camera_corner, options.camera_shape, &|| control.ended())
+            let device = options.camera_device.clone();
+            Camera::open(size, options.camera_corner, options.camera_shape, device, &|| {
+                control.ended()
+            })
         })
         .transpose()?;
     if format == RecordingFormat::Video {
@@ -532,9 +574,7 @@ fn record(
                 with_sound,
                 options.quality,
             )?;
-            let mut sound = with_sound
-                .then(|| Sound::open(options.computer_sound, options.microphone))
-                .transpose()?;
+            let mut sound = Sound::open(&options)?;
             wait(options.countdown, control);
             if control.discarded() {
                 return Ok(Duration::ZERO);
@@ -569,6 +609,7 @@ fn record(
             }
             Ok(length)
         }
+        RecordingFormat::Sound => unreachable!("handled above"),
         RecordingFormat::Gif => {
             wait(options.countdown, control);
             if control.discarded() {
@@ -907,31 +948,82 @@ impl VideoFile {
         }
     }
 
-    pub(crate) fn push_sound(&mut self, (samples, start): (Vec<i16>, u64)) -> Result<()> {
-        let Some(stream) = self.sound.filter(|_| !samples.is_empty()) else {
-            return Ok(());
-        };
-        let bytes = u32::try_from(samples.len() * 2)?;
-        let time = |frames: u64| (frames * 10_000_000 / u64::from(RATE)) as i64;
-        unsafe {
-            let buffer = MFCreateMemoryBuffer(bytes)?;
-            let mut target = std::ptr::null_mut();
-            buffer.Lock(&mut target, None, None)?;
-            std::ptr::copy_nonoverlapping(samples.as_ptr().cast(), target, bytes as usize);
-            buffer.Unlock()?;
-            buffer.SetCurrentLength(bytes)?;
-            let sample = MFCreateSample()?;
-            sample.AddBuffer(&buffer)?;
-            sample.SetSampleTime(time(start))?;
-            sample.SetSampleDuration(time(samples.len() as u64 / 2))?;
-            self.writer
-                .WriteSample(stream, &sample)
-                .context("The sound could not be written")
+    pub(crate) fn push_sound(&mut self, sound: (Vec<i16>, u64)) -> Result<()> {
+        match self.sound {
+            Some(stream) => write_sound(&self.writer, stream, sound),
+            None => Ok(()),
         }
     }
 
     pub(crate) fn finish(self) -> Result<()> {
         unsafe { self.writer.Finalize() }.context("The video could not be finished")
+    }
+}
+
+/// An MP4 file with nothing but sound.
+struct SoundFile {
+    writer: IMFSinkWriter,
+    stream: u32,
+    // Last: the writer must be gone before Media Foundation stops.
+    _media: Media,
+}
+
+impl SoundFile {
+    fn new(path: &Path) -> Result<Self> {
+        let media = Media::start()?;
+        let options = writer_options(2)?;
+        unsafe {
+            options.SetGUID(&MF_TRANSCODE_CONTAINERTYPE, &MFTranscodeContainerType_MPEG4)?;
+            let writer = MFCreateSinkWriterFromURL(&HSTRING::from(path), None, &options)?;
+            let stream = add_sound(&writer)?;
+            writer.BeginWriting()?;
+            Ok(Self { writer, stream, _media: media })
+        }
+    }
+
+    fn push(&self, sound: (Vec<i16>, u64)) -> Result<()> {
+        write_sound(&self.writer, self.stream, sound)
+    }
+
+    fn finish(self, path: &Path) -> Result<()> {
+        unsafe { self.writer.Finalize() }.context("The sound could not be finished")?;
+        drop(self);
+        // Windows names the file a video; this kind tells programs and servers that it is sound.
+        let mut file = File::options().read(true).write(true).open(path)?;
+        let mut head = [0; 8];
+        file.read_exact(&mut head)?;
+        if &head[4..] == b"ftyp" {
+            file.write_all(b"M4A ")?;
+        }
+        Ok(file.sync_all()?)
+    }
+}
+
+/// Needs Media Foundation on this thread.
+fn write_sound(
+    writer: &IMFSinkWriter,
+    stream: u32,
+    (samples, start): (Vec<i16>, u64),
+) -> Result<()> {
+    if samples.is_empty() {
+        return Ok(());
+    }
+    let bytes = u32::try_from(samples.len() * 2)?;
+    let time = |frames: u64| (frames * 10_000_000 / u64::from(RATE)) as i64;
+    unsafe {
+        let buffer = MFCreateMemoryBuffer(bytes)?;
+        let mut target = std::ptr::null_mut();
+        buffer.Lock(&mut target, None, None)?;
+        std::ptr::copy_nonoverlapping(samples.as_ptr().cast(), target, bytes as usize);
+        buffer.Unlock()?;
+        buffer.SetCurrentLength(bytes)?;
+        let sample = MFCreateSample()?;
+        sample.AddBuffer(&buffer)?;
+        sample.SetSampleTime(time(start))?;
+        sample.SetSampleDuration(time(samples.len() as u64 / 2))?;
+        writer
+            .WriteSample(stream, &sample)
+            .context("The sound could not be written")
     }
 }
 
@@ -1070,6 +1162,21 @@ mod tests {
         assert!(length.as_millis().abs_diff(1933) < 80, "{length:?}");
         drop(staging);
         assert!(!path.exists());
+        Ok(())
+    }
+
+    #[test]
+    fn a_sound_file_says_that_it_is_sound_and_keeps_its_length() -> Result<()> {
+        let path = std::env::temp_dir().join(format!("recording-{}.m4a", uuid::Uuid::new_v4()));
+        let _staging = Staging(path.clone());
+        let file = SoundFile::new(&path)?;
+        for part in 0..20u64 {
+            file.push((vec![500; 9600], part * 4800))?;
+        }
+        file.finish(&path)?;
+        assert_eq!(&std::fs::read(&path)?[4..12], b"ftypM4A ");
+        let length = crate::recording_edit::sound_length(&path)?;
+        assert!(length.as_millis().abs_diff(2000) < 100, "{length:?}");
         Ok(())
     }
 

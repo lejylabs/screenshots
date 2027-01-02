@@ -595,6 +595,7 @@ fn checked_link(link: &str) {
         url: link.into(),
         thumbnail: None,
         deletion: None,
+        remote: None,
     };
     if let Ok(accepted) = outcome.validate_links() {
         assert!(accepted.url.len() <= 2048);
@@ -710,6 +711,7 @@ fn structured_parser_fuzz_boundary_and_private_errors() {
         url: format!("https://{PRIVATE}:password@example.invalid/"),
         thumbnail: None,
         deletion: None,
+        remote: None,
     }
     .validate_links()
     .unwrap_err();

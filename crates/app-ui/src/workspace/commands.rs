@@ -35,6 +35,8 @@ pub(in crate::workspace) enum Cmd {
     #[cfg(target_os = "windows")]
     RecordGif,
     #[cfg(target_os = "windows")]
+    RecordSound,
+    #[cfg(target_os = "windows")]
     Series,
     QrCode,
     OpenImage,
@@ -84,6 +86,8 @@ impl Cmd {
         Self::RecordVideo,
         #[cfg(target_os = "windows")]
         Self::RecordGif,
+        #[cfg(target_os = "windows")]
+        Self::RecordSound,
         #[cfg(target_os = "windows")]
         Self::Series,
         Self::QrCode,
@@ -146,6 +150,8 @@ impl Cmd {
             #[cfg(target_os = "windows")]
             Self::RecordGif => "Record GIF".into(),
             #[cfg(target_os = "windows")]
+            Self::RecordSound => "Record sound only".into(),
+            #[cfg(target_os = "windows")]
             Self::Series => "Series of screenshots…".into(),
             Self::QrCode => "Create QR code…".into(),
             Self::OpenImage => "Open image in editor…".into(),
@@ -185,7 +191,7 @@ impl Cmd {
             #[cfg(target_os = "windows")]
             Self::ScrollCapture => "scroll-capture",
             #[cfg(target_os = "windows")]
-            Self::RecordVideo | Self::RecordGif => "record-screen",
+            Self::RecordVideo | Self::RecordGif | Self::RecordSound => "record-screen",
             #[cfg(target_os = "windows")]
             Self::Series => "delayed-region",
             Self::OpenImage => "edit-history-file",
@@ -231,6 +237,8 @@ impl Cmd {
             Self::RecordVideo => &["mp4", "screen recording", "movie"],
             #[cfg(target_os = "windows")]
             Self::RecordGif => &["animation", "screen recording"],
+            #[cfg(target_os = "windows")]
+            Self::RecordSound => &["audio", "microphone", "voice", "m4a"],
             #[cfg(target_os = "windows")]
             Self::Series => &["interval", "timer", "automatic", "time lapse"],
             Self::AddImages => &["import"],
@@ -300,6 +308,7 @@ impl Cmd {
             | Self::ScrollCapture
             | Self::RecordVideo
             | Self::RecordGif
+            | Self::RecordSound
             | Self::Series => screen,
             Self::QrCode => {
                 !app.image_input_busy() && tools::installed() && app.output_directory.is_some()
@@ -359,6 +368,8 @@ impl Cmd {
             Self::RecordVideo => app.start_screen_tool(ScreenTool::Video, cx),
             #[cfg(target_os = "windows")]
             Self::RecordGif => app.start_screen_tool(ScreenTool::Gif, cx),
+            #[cfg(target_os = "windows")]
+            Self::RecordSound => app.start_sound_recording(cx),
             #[cfg(target_os = "windows")]
             Self::Series => app.start_screen_tool(ScreenTool::Series, cx),
             Self::QrCode => app.open_qr_dialog(None, cx),

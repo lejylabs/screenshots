@@ -34,6 +34,8 @@ impl TrayActivity {
             Self::Working => "Working…".into(),
             Self::Recording => "Recording…".into(),
             Self::Paused => "Recording paused".into(),
+            // Nothing is known yet, or the first step is not done.
+            Self::Uploading(0) => "Uploading…".into(),
             Self::Uploading(step) => {
                 format!("Uploading {} %", u64::from(step) * 100 / UPLOAD_STEPS)
             }
@@ -170,6 +172,7 @@ mod tests {
         assert_eq!(step(49, 1000), TrayActivity::Uploading(0));
         assert_eq!(step(50, 1000), TrayActivity::Uploading(1));
         assert_eq!(step(u64::MAX, u64::MAX), TrayActivity::Uploading(20));
+        assert_eq!(step(0, 0).text().unwrap(), "Uploading…");
         assert_eq!(step(450, 1000).text().unwrap(), "Uploading 45 %");
     }
 

@@ -651,6 +651,7 @@ mod tests {
                     url: "https://example.invalid/final".into(),
                     thumbnail: Some("https://example.invalid/thumb".into()),
                     deletion: Some("https://example.invalid/delete".into()),
+                    remote: None,
                 })
             },
         )
@@ -734,6 +735,7 @@ mod tests {
                     url: "https://example.invalid/final".into(),
                     thumbnail: None,
                     deletion: None,
+                    remote: None,
                 })
             },
         )
@@ -765,6 +767,7 @@ mod tests {
                     url: "https://example.invalid/image".into(),
                     thumbnail: None,
                     deletion: None,
+                    remote: None,
                 })
             },
         )

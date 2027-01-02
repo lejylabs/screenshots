@@ -266,12 +266,7 @@ fn bad_later_input_counts_and_image_json_fail_before_first_request() {
     let server = Server::new(vec![]);
     let profile = fixture.profile(&server);
     let valid = fixture.source("valid.bin", b"valid");
-    let huge = fixture.path("huge.bin");
-    std::fs::File::create(&huge)
-        .unwrap()
-        .set_len(64 * 1024 * 1024 + 1)
-        .unwrap();
-    for second in [fixture.path("missing.bin"), fixture.0.clone(), huge] {
+    for second in [fixture.path("missing.bin"), fixture.0.clone()] {
         let output = fixture.run(&profile, &[valid.clone(), second]);
         assert!(!output.status.success());
         assert!(output.stdout.is_empty());

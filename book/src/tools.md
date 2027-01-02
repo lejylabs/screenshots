@@ -25,9 +25,11 @@ Choose an area; recording starts at once or after the delay you set. A red line 
 | Pictures per second | 30, or 60 with **Smooth recording** | 30, or 50 with **Smooth recording** |
 | Longest recording | 60 minutes | 60 seconds |
 
-**Settings → Videos and GIFs** has switches for the sound of the computer, your microphone, your camera in a corner of your choice, the mouse pointer and **Highlight the mouse**, which marks the pointer and every click with a circle, one for **Smooth recording** with 60 instead of 30 pictures per second (50 in a GIF), and choices for a delay and a fixed length. Sound and camera are off by default.
+**Settings → Videos and GIFs** has switches for the sound of the computer, your microphone, your camera in a corner of your choice, which microphone and camera to use, the mouse pointer and **Highlight the mouse**, which marks the pointer and every click with a circle, one for **Smooth recording** with 60 instead of 30 pictures per second (50 in a GIF), and choices for a delay and a fixed length. Sound and camera are off by default.
 
 **Video quality** chooses between a small file, normal and high. **Video format** offers H.265 if your graphics card can write it and Windows can play it; its files are smaller, but some programs and websites cannot play them. If H.265 does not work for an area, the video becomes H.264 and the message about it says so. **Camera shape** is a rectangle, rounded or a circle.
+
+**Record sound only** in the menu saves the sound of the computer, your microphone or both as an M4A file, without a picture. Choose which ones with the same switches; if both are off, Shotlet asks you to choose. The same command ends it.
 
 Trimming always writes H.264, with the quality you chose.
 

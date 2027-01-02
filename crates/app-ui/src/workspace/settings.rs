@@ -617,6 +617,67 @@ impl CaptureWorkspace {
         )
     }
 
+    fn render_link_format(&self, cx: &mut Context<Self>) -> gpui::Div {
+        use app_core::LinkFormat;
+        let blocked = self.settings_loading || self.settings_saving;
+        let chosen = self.preferences.link_format;
+        row(
+            cx,
+            "Link format",
+            "How the link is copied. Your own format can contain {url} and {name}.",
+        )
+        .child(choice_menu(
+            cx,
+            ("link-format", 0),
+            "Link format".into(),
+            LinkFormat::ALL.map(|format| format.label().into()).to_vec(),
+            LinkFormat::ALL.iter().position(|format| *format == chosen).unwrap_or(0),
+            blocked || !self.preferences.copy_upload_link,
+            |this, index, cx| match LinkFormat::ALL.get(index) {
+                Some(LinkFormat::Own) => this.save_own_link_format(cx),
+                Some(format) => {
+                    this.change_preferences(|preferences| preferences.link_format = *format, cx)
+                }
+                None => {}
+            },
+        ))
+        .children(self.link_format_input.iter().map(|input| {
+            div().w(px(190.)).child(
+                Input::new(input)
+                    .id("own-link-format")
+                    .aria_label(tr("Own format"))
+                    .disabled(blocked),
+            )
+        }))
+        .child(ui_button(
+            cx,
+            "save-own-link-format",
+            "Use own format",
+            blocked,
+            false,
+            cx.listener(|this, _, _, cx| this.save_own_link_format(cx)),
+        ))
+    }
+
+    fn save_own_link_format(&mut self, cx: &mut Context<Self>) {
+        let Some(input) = &self.link_format_input else {
+            return;
+        };
+        let own = input.read(cx).value().trim().to_owned();
+        if !app_core::LinkFormat::own_is_valid(&own) {
+            self.settings_status = "Your own link format must contain {url}".into();
+            cx.notify();
+            return;
+        }
+        self.change_preferences(
+            |preferences| {
+                preferences.link_format = app_core::LinkFormat::Own;
+                preferences.own_link_format = own;
+            },
+            cx,
+        );
+    }
+
     fn render_desktop_message(&self, cx: &mut Context<Self>) -> gpui::Div {
         self.preference(
             "desktop-message",
@@ -772,6 +833,78 @@ impl CaptureWorkspace {
     }
 
     #[cfg(target_os = "windows")]
+    fn render_device(&self, camera: bool, cx: &mut Context<Self>) -> gpui::Div {
+        use crate::screen_jobs::Devices;
+        if matches!(self.recording_devices, Devices::Unknown) {
+            // After this frame; nothing may change while it is drawn.
+            let owner = cx.entity().downgrade();
+            cx.defer(move |cx| {
+                owner.update(cx, |this, cx| this.ask_for_devices(cx)).ok();
+            });
+        }
+        let recording = &self.preferences.recording;
+        let (id, title, first, chosen, used) = if camera {
+            let chosen = &recording.camera_device;
+            ("camera-device", "Which camera", "First camera", chosen, recording.camera)
+        } else {
+            let chosen = &recording.microphone_device;
+            let used = recording.microphone;
+            ("microphone-device", "Which microphone", "Default of Windows", chosen, used)
+        };
+        let known = match &self.recording_devices {
+            Devices::Known(devices) if camera => devices.cameras.clone(),
+            Devices::Known(devices) => devices.microphones.clone(),
+            _ => Vec::new(),
+        };
+        let asked = matches!(self.recording_devices, Devices::Known(_));
+        let mut labels = vec![gpui::SharedString::from(first)];
+        labels.extend(known.iter().map(|device| device.name.clone().into()));
+        let mut selected = 0;
+        if let Some(chosen) = chosen {
+            selected = match known.iter().position(|device| device.id == chosen.id) {
+                Some(index) => index + 1,
+                None => {
+                    labels.push(if asked {
+                        format!("{} (not connected)", chosen.name).into()
+                    } else {
+                        chosen.name.clone().into()
+                    });
+                    labels.len() - 1
+                }
+            };
+        }
+        row(cx, title, "").child(choice_menu(
+            cx,
+            (id, 0),
+            title.into(),
+            labels,
+            selected,
+            !used || !asked || self.settings_loading || self.settings_saving,
+            move |this, index, cx| {
+                let device = match index.checked_sub(1) {
+                    None => None,
+                    Some(index) => match known.get(index) {
+                        Some(device) => Some(device.clone()),
+                        // The one that is not connected stays chosen.
+                        None => return,
+                    },
+                };
+                this.change_preferences(
+                    |preferences| {
+                        let recording = &mut preferences.recording;
+                        if camera {
+                            recording.camera_device = device;
+                        } else {
+                            recording.microphone_device = device;
+                        }
+                    },
+                    cx,
+                );
+            },
+        ))
+    }
+
+    #[cfg(target_os = "windows")]
     fn render_camera_corner(&self, cx: &mut Context<Self>) -> gpui::Div {
         self.preference_choice(
             "camera-corner",
@@ -910,12 +1043,12 @@ impl CaptureWorkspace {
 
     #[cfg(target_os = "windows")]
     fn recording_switch(&self, index: usize, cx: &mut Context<Self>) -> gpui::Div {
-        let recording = self.preferences.recording;
+        let recording = &self.preferences.recording;
         match index {
             0 => self.preference(
                 "record-computer-sound",
                 "Computer sound",
-                "Records what you hear. Videos only, a GIF has no sound.",
+                "Records what you hear. A GIF has no sound.",
                 recording.computer_sound,
                 |preferences, on| preferences.recording.computer_sound = on,
                 cx,
@@ -923,7 +1056,7 @@ impl CaptureWorkspace {
             1 => self.preference(
                 "record-microphone",
                 "Microphone",
-                "Records your default microphone. Videos only.",
+                "Records your voice. A GIF has no sound.",
                 recording.microphone,
                 |preferences, on| preferences.recording.microphone = on,
                 cx,
@@ -966,7 +1099,7 @@ impl CaptureWorkspace {
     #[cfg(target_os = "windows")]
     fn render_recording_start(&self, cx: &mut Context<Self>) -> gpui::Div {
         const WAIT: [u8; 4] = [0, 3, 5, 10];
-        let recording = self.preferences.recording;
+        let recording = &self.preferences.recording;
         let blocked = self.settings_loading || self.settings_saving;
         row(cx, "Start", "Time to get ready after choosing the area.").child(choice_menu(
             cx,
@@ -999,7 +1132,7 @@ impl CaptureWorkspace {
             ("15 minutes", 900),
             ("30 minutes", 1800),
         ];
-        let recording = self.preferences.recording;
+        let recording = &self.preferences.recording;
         let blocked = self.settings_loading || self.settings_saving;
         row(
             cx,
@@ -1683,6 +1816,11 @@ fn section_groups(
                     owner,
                     &["Microphone", "audio", "voice"],
                     |this, _, cx| this.recording_switch(1, cx),
+                ))
+                .item(item(
+                    owner,
+                    &["Which microphone", "audio", "voice", "device"],
+                    |this, _, cx| this.render_device(false, cx),
                 )),
             group("Picture")
                 .item(item(
@@ -1699,6 +1837,11 @@ fn section_groups(
                     owner,
                     &["Camera", "webcam"],
                     |this, _, cx| this.recording_switch(2, cx),
+                ))
+                .item(item(
+                    owner,
+                    &["Which camera", "webcam", "device"],
+                    |this, _, cx| this.render_device(true, cx),
                 ))
                 .item(item(
                     owner,
@@ -1852,6 +1995,11 @@ fn section_groups(
                     owner,
                     &["Copy the link", "copy link", "clipboard"],
                     |this, _, cx| this.render_copy_link(cx),
+                ))
+                .item(item(
+                    owner,
+                    &["Link format", "markdown", "html", "bbcode", "forum"],
+                    |this, _, cx| this.render_link_format(cx),
                 ))
                 .item(item(
                     owner,

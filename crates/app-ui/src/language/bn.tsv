@@ -524,9 +524,7 @@ Position	অবস্থান
 Corner of the primary display.	প্রধান স্ক্রিনের কোণ।
 Include the mouse pointer	মাউস পয়েন্টারসহ
 Computer sound	কম্পিউটারের শব্দ
-Records what you hear. Videos only, a GIF has no sound.	আপনি যা শোনেন তা রেকর্ড করে। শুধু ভিডিওতে, GIF-এ শব্দ থাকে না।
 Microphone	মাইক্রোফোন
-Records your default microphone. Videos only.	আপনার ডিফল্ট মাইক্রোফোন রেকর্ড করে। শুধু ভিডিওতে।
 Camera	ক্যামেরা
 Mouse pointer	মাউস পয়েন্টার
 Smooth recording	মসৃণ রেকর্ডিং
@@ -1156,7 +1154,6 @@ Upload history storage unavailable	আপলোড ইতিহাসের স�
 Loading upload history…	আপলোডের ইতিহাস লোড হচ্ছে…
 No successful uploads yet	এখনো কোনো সফল আপলোড নেই
 Successful uploads	সফল আপলোড
-Removing entries does not delete remote files	এন্ট্রি সরালে সার্ভারের ফাইল মোছে না
 Could not load upload history: {}	আপলোডের ইতিহাস লোড করা যায়নি: {}
 Could not remove entry: {}	এন্ট্রি সরানো যায়নি: {}
 No screenshot since the app started	অ্যাপ চালু হওয়ার পর কোনো স্ক্রিনশট নেই
@@ -1165,8 +1162,6 @@ Uploading {} without metadata via {} to {}…	{} মেটাডেটা ছা
 PNG data prepared	PNG ডেটা প্রস্তুত
 Data prepared	ডেটা প্রস্তুত
 Awaiting server response	সার্ভারের উত্তরের অপেক্ষা
-Upload request: {} / {} PNG bytes	আপলোডের অনুরোধ: {} / {} PNG বাইট
-Upload request: {} / {} bytes	আপলোডের অনুরোধ: {} / {} বাইট
 Uploaded {} · {}	{} আপলোড হয়েছে · {}
 Uploaded {}	{} আপলোড হয়েছে
 History not saved: {}	ইতিহাস সেভ হয়নি: {}
@@ -1228,7 +1223,6 @@ Choose a part of at least 0.1 seconds	কমপক্ষে 0.1 সেকেন�
 Enter only the server name, for example files.example.com	শুধু সার্ভারের নাম লিখুন, যেমন files.example.com
 The folder must start with /	ফোল্ডার / দিয়ে শুরু হতে হবে
 The public address must start with https:// and end with /	পাবলিক ঠিকানা https:// দিয়ে শুরু ও / দিয়ে শেষ হতে হবে
-The cloud takes files of up to 64 MiB	ক্লাউড 64 MiB পর্যন্ত ফাইল নেয়
 The cloud returned a link to another server	ক্লাউড অন্য সার্ভারের লিংক দিয়েছে
 The cloud answer is too long	ক্লাউডের উত্তর বেশি লম্বা
 The proxy address is too long	প্রক্সির ঠিকানা বেশি লম্বা
@@ -1495,7 +1489,6 @@ The local address for the sign-in is in use	সাইন ইনের লোক�
 {} did not accept this app. Check its client ID, redirect address and permissions	{} এই অ্যাপ গ্রহণ করেনি। ক্লায়েন্ট ID, রিডাইরেক্ট ঠিকানা ও অনুমতি দেখে নিন
 The sign-in returned no lasting login	সাইন ইনে স্থায়ী লগইন পাওয়া যায়নি
 {} did not renew the login. If this happens again, set up the destination again	{} লগইন নবায়ন করেনি। আবার এমন হলে গন্তব্য আবার সেট করুন
-Cloud drives take files of up to 64 MiB here	ক্লাউড ড্রাইভ এখানে 64 MiB পর্যন্ত ফাইল নেয়
 Upload canceled. The file may already be in your drive.	আপলোড বাতিল হয়েছে। ফাইলটি হয়তো আগেই আপনার ড্রাইভে পৌঁছে গেছে।
 Google Drive named no address for the file	Google Drive ফাইলের কোনো ঠিকানা দেয়নি
 Google Drive named an address on another server	Google Drive অন্য সার্ভারের ঠিকানা দিয়েছে
@@ -1664,3 +1657,73 @@ The sign-in took too long. Try again.	সাইন ইনে বেশি সম
 The sign-in has expired. Try again.	সাইন ইনের মেয়াদ শেষ। আবার চেষ্টা করুন।
 Shotlet Cloud refused the sign-in (HTTP {})	Shotlet Cloud সাইন ইন প্রত্যাখ্যান করেছে (HTTP {})
 Shotlet Cloud refused the request (HTTP {})	Shotlet Cloud অনুরোধ প্রত্যাখ্যান করেছে (HTTP {})
+Record sound only	শুধু শব্দ রেকর্ড করুন
+Record sound only (again to stop)	শুধু শব্দ রেকর্ড করুন (থামাতে আবার)
+Sound saved	শব্দ সংরক্ষিত হয়েছে
+Which microphone	কোন মাইক্রোফোন
+Which camera	কোন ক্যামেরা
+Default of Windows	Windows-এর ডিফল্ট
+First camera	প্রথম ক্যামেরা
+{} (not connected)	{} (সংযুক্ত নয়)
+Records what you hear. A GIF has no sound.	আপনি যা শোনেন তা রেকর্ড করে। GIF-এ শব্দ থাকে না।
+Records your voice. A GIF has no sound.	আপনার কণ্ঠ রেকর্ড করে। GIF-এ শব্দ থাকে না।
+Choose what to record: sound or microphone	কী রেকর্ড করবেন বেছে নিন: শব্দ বা মাইক্রোফোন
+The chosen microphone is not available. Connect it or choose another one	নির্বাচিত মাইক্রোফোন পাওয়া যাচ্ছে না। সেটি সংযুক্ত করুন বা অন্যটি বেছে নিন
+The chosen camera is not connected. Connect it or choose another one	নির্বাচিত ক্যামেরা সংযুক্ত নয়। সেটি সংযুক্ত করুন বা অন্যটি বেছে নিন
+Only videos and GIFs can be cut	শুধু ভিডিও ও GIF কাটা যায়
+Shotlet Cloud takes only pictures, videos and sound	Shotlet Cloud শুধু ছবি, ভিডিও ও শব্দ নেয়
+Shotlet Cloud does not take this file	Shotlet Cloud এই ফাইল নেয় না
+The file is empty or larger than 5 GiB	ফাইলটি খালি বা ৫ GiB-এর চেয়ে বড়
+Upload file exceeds the 5 GiB limit or is not a regular file	ফাইলটি ৫ GiB ছাড়িয়েছে বা সাধারণ ফাইল নয়
+The file is empty or too large for this cloud drive	ফাইলটি খালি বা এই ক্লাউড ড্রাইভের জন্য খুব বড়
+Upload stopped because nothing was sent for a minute; the server may have received the file	এক মিনিট কিছু না পাঠানোয় আপলোড থেমে গেছে; সার্ভার হয়তো ফাইলটি পেয়েছে
+The cloud did not answer; the file may already be there	ক্লাউড উত্তর দেয়নি; ফাইলটি হয়তো সেখানে আছে
+The upload to the cloud was interrupted	ক্লাউডে আপলোড বাধাগ্রস্ত হয়েছে
+Sent: {} of {}	পাঠানো হয়েছে: {2}-এর মধ্যে {1}
+Move to the Recycle Bin	রিসাইকেল বিনে সরান
+Move to the Recycle Bin…	রিসাইকেল বিনে সরান…
+Move	সরান
+The file goes to the Recycle Bin of Windows and leaves the library.	ফাইলটি Windows-এর রিসাইকেল বিনে যাবে এবং লাইব্রেরি থেকে সরে যাবে।
+{} files go to the Recycle Bin of Windows and leave the library.	{}টি ফাইল Windows-এর রিসাইকেল বিনে যাবে এবং লাইব্রেরি থেকে সরে যাবে।
+Moving to the Recycle Bin…	রিসাইকেল বিনে সরানো হচ্ছে…
+Moved to the Recycle Bin	রিসাইকেল বিনে সরানো হয়েছে
+Not everything was moved: {}	সবকিছু সরানো হয়নি: {}
+Delete from the server	সার্ভার থেকে মুছুন
+Delete from the server…	সার্ভার থেকে মুছুন…
+The link stops working for everyone. This cannot be undone.	লিংকটি সবার জন্য কাজ করা বন্ধ করবে। এটি ফেরানো যাবে না।
+Delete for good	চিরতরে মুছুন
+Not deleted	মোছা হয়নি
+Choose the destination of this file first	আগে এই ফাইলের গন্তব্য বেছে নিন
+Deleting from the server…	সার্ভার থেকে মোছা হচ্ছে…
+Deleted from the server	সার্ভার থেকে মোছা হয়েছে
+This account has no such file	এই অ্যাকাউন্টে এমন ফাইল নেই
+It may be deleted already	হয়তো এটি আগেই মোছা হয়েছে
+Not deleted: {}	মোছা হয়নি: {}
+The access key of this storage may not delete files	এই স্টোরেজের অ্যাক্সেস কী ফাইল মুছতে পারে না
+The storage did not answer; the file may still be there	স্টোরেজ উত্তর দেয়নি; ফাইলটি হয়তো এখনও আছে
+The storage refused to delete the file (HTTP {})	স্টোরেজ ফাইল মুছতে অস্বীকার করেছে (HTTP {})
+Remove keeps the file on the server	তালিকা থেকে সরালেও ফাইল সার্ভারে থাকে
+Copy as	যেভাবে কপি করবেন
+Link format	লিংকের ধরন
+How the link is copied. Your own format can contain {url} and {name}.	লিংক কীভাবে কপি হবে। নিজের ধরনে {url} ও {name} থাকতে পারে।
+Only the link	শুধু লিংক
+Forum (BBCode)	ফোরাম (BBCode)
+Own format	নিজের ধরন
+Use own format	নিজের ধরন ব্যবহার করুন
+Your own link format must contain {url}	আপনার লিংকের ধরনে {url} থাকতে হবে
+Solid line	নিরবচ্ছিন্ন রেখা
+Dashed line	ড্যাশ রেখা
+Dotted line	ডট রেখা
+Simple arrow	সাধারণ তীর
+Arrow with a cut-in head	খাঁজকাটা মাথার তীর
+Arrow in both directions	দুই দিকের তীর
+Arrow with an open head	খোলা মাথার তীর
+Line with a bar at both ends	দুই প্রান্তে দাগযুক্ত রেখা
+Square corners	চৌকো কোণ
+Very round corners	খুব গোল কোণ
+Shadow under the mark	চিহ্নের নিচে ছায়া
+Numbers	সংখ্যা
+Capital letters	বড় হাতের অক্ষর
+Small letters	ছোট হাতের অক্ষর
+Capital Roman numbers	বড় হাতের রোমান সংখ্যা
+Small Roman numbers	ছোট হাতের রোমান সংখ্যা

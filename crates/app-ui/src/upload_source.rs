@@ -138,6 +138,7 @@ pub(super) fn send(
             return Ok((outcome, "test.png".into()));
         }
         UploadSource::Folder(folder) => {
+            destination.accepts("zip")?;
             let zip = app_core::zip_folder(&folder, || cancel.is_canceled())?;
             let name = name.stem(|| stem(zip.path()));
             let outcome =

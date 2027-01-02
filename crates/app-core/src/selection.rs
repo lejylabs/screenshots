@@ -18,29 +18,31 @@ pub struct FrameAnnotation {
     pub color: u32,
     pub width: u8,
     pub filled: bool,
+    pub style: crate::MarkStyle,
 }
 
 impl FrameAnnotation {
     pub fn ellipse_contours(self) -> Vec<Vec<[f32; 2]>> {
+        let mut contours = vec![self.ellipse_contour(0.0)];
+        let width = f32::from(self.width);
+        if !self.filled && self.area.width.min(self.area.height) as f32 / 2.0 > width {
+            let mut inner = self.ellipse_contour(width);
+            inner.reverse();
+            contours.push(inner);
+        }
+        contours
+    }
+    pub(crate) fn ellipse_contour(self, inset: f32) -> Vec<[f32; 2]> {
         let rx = self.area.width as f32 / 2.0;
         let ry = self.area.height as f32 / 2.0;
         let center = [self.area.x as f32 + rx, self.area.y as f32 + ry];
         let steps = ((rx.max(ry).sqrt() * 8.0).ceil() as usize).clamp(32, 256);
-        let contour = |x: f32, y: f32, reverse: bool| {
-            (0..steps)
-                .map(|index| {
-                    let index = if reverse { steps - 1 - index } else { index };
-                    let angle = index as f32 * std::f32::consts::TAU / steps as f32;
-                    [center[0] + angle.cos() * x, center[1] + angle.sin() * y]
-                })
-                .collect::<Vec<_>>()
-        };
-        let mut contours = vec![contour(rx, ry, false)];
-        let width = f32::from(self.width);
-        if !self.filled && rx > width && ry > width {
-            contours.push(contour(rx - width, ry - width, true));
-        }
-        contours
+        (0..steps)
+            .map(|index| {
+                let angle = index as f32 * std::f32::consts::TAU / steps as f32;
+                [center[0] + angle.cos() * (rx - inset), center[1] + angle.sin() * (ry - inset)]
+            })
+            .collect()
     }
     /// Shared preview/export geometry: an inset border or filled rectangle in source pixels.
     pub fn segments(self) -> [PixelRegion; 4] {
@@ -820,6 +822,7 @@ mod tests {
             display_geometry: None,
         };
         let frame = FrameAnnotation {
+            style: Default::default(),
             filled: false,
             width: 3,
             area: PixelRegion {

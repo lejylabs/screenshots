@@ -1,5 +1,4 @@
-use crate::PixelRegion;
-use anyhow::{Context, Result};
+use crate::ArrowKind;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ArrowAnnotation {
@@ -7,6 +6,7 @@ pub struct ArrowAnnotation {
     pub end: [u32; 2],
     pub color: u32,
     pub width: u8,
+    pub style: crate::MarkStyle,
 }
 
 impl ArrowAnnotation {
@@ -76,6 +76,7 @@ impl ArrowAnnotation {
             })
         };
         let arrow = Self {
+            style: Default::default(),
             start: map(start),
             end: map(end),
             color,
@@ -84,32 +85,41 @@ impl ArrowAnnotation {
         (arrow.start != arrow.end).then_some(arrow)
     }
 
-    /// Shared source-pixel polygon for GPU preview and raster export.
-    pub fn vertices(self) -> [[f32; 2]; 7] {
+    pub(crate) fn shape(self) -> ArrowShape {
         let dx = (i64::from(self.end[0]) - i64::from(self.start[0])) as f32;
         let dy = (i64::from(self.end[1]) - i64::from(self.start[1])) as f32;
         let length = dx.hypot(dy).max(1.0);
-        let unit = [dx / length, dy / length];
-        let normal = [-unit[1], unit[0]];
-        let tip = [self.end[0] as f32 + 0.5, self.end[1] as f32 + 0.5];
-        let start = [self.start[0] as f32 + 0.5, self.start[1] as f32 + 0.5];
         let width = f32::from(self.width);
         let head = (6.0 * width).min(length * 0.4);
         let half_head = (7.0 * width / 3.0).min(head * 0.5);
-        let half_shaft = (width / 2.0).min(half_head * 0.5);
-        let base = [tip[0] - unit[0] * head, tip[1] - unit[1] * head];
-        let offset = |point: [f32; 2], amount: f32| {
-            [point[0] + normal[0] * amount, point[1] + normal[1] * amount]
+        ArrowShape {
+            start: [self.start[0] as f32 + 0.5, self.start[1] as f32 + 0.5],
+            unit: [dx / length, dy / length],
+            length,
+            head,
+            half_head,
+            half_shaft: (width / 2.0).min(half_head * 0.5),
+        }
+    }
+    /// Shared source-pixel polygon for GPU preview, raster export and picking with the pointer.
+    pub fn vertices(self) -> Vec<[f32; 2]> {
+        let shape = self.shape();
+        let ArrowShape { length, half_head, half_shaft, .. } = shape;
+        let base = length - shape.head;
+        let mut side = match self.style.arrow {
+            ArrowKind::Double => vec![[0.0, 0.0], [shape.head, half_head], [shape.head, half_shaft]],
+            _ => vec![[0.0, half_shaft]],
         };
-        [
-            offset(start, half_shaft),
-            offset(base, half_shaft),
-            offset(base, half_head),
-            tip,
-            offset(base, -half_head),
-            offset(base, -half_shaft),
-            offset(start, -half_shaft),
-        ]
+        let neck = if self.style.arrow == ArrowKind::Modern { shape.notch() } else { base };
+        side.extend([[neck, half_shaft], [base, half_head]]);
+        // The same points on the other side, without the two that lie on the line itself.
+        let back = side.iter().rev().filter(|point| point[1] != 0.0).map(|point| [point[0], -point[1]]);
+        side.iter()
+            .copied()
+            .chain([[length, 0.0]])
+            .chain(back)
+            .map(|[along, aside]| shape.at(along, aside))
+            .collect()
     }
     pub fn hit_test(self, point: [f32; 2], tolerance: f32) -> bool {
         if point.iter().any(|v| !v.is_finite()) || !tolerance.is_finite() || tolerance < 0.0 {
@@ -143,75 +153,32 @@ impl ArrowAnnotation {
     }
 }
 
-pub(crate) fn paint_shapes(
-    layer: &mut tiny_skia::Pixmap,
-    area: PixelRegion,
-    arrows: &[ArrowAnnotation],
-    ellipses: &[crate::FrameAnnotation],
-) -> Result<()> {
-    if arrows.is_empty() && ellipses.is_empty() {
-        return Ok(());
+/// An arrow along its own line, in source pixels.
+pub(crate) struct ArrowShape {
+    start: [f32; 2],
+    unit: [f32; 2],
+    pub length: f32,
+    pub head: f32,
+    pub half_head: f32,
+    pub half_shaft: f32,
+}
+impl ArrowShape {
+    pub fn at(&self, along: f32, aside: f32) -> [f32; 2] {
+        [
+            self.start[0] + self.unit[0] * along - self.unit[1] * aside,
+            self.start[1] + self.unit[1] * along + self.unit[0] * aside,
+        ]
     }
-    for ellipse in ellipses {
-        let mut builder = tiny_skia::PathBuilder::new();
-        for contour in ellipse.ellipse_contours() {
-            builder.move_to(contour[0][0] - area.x as f32, contour[0][1] - area.y as f32);
-            for point in &contour[1..] {
-                builder.line_to(point[0] - area.x as f32, point[1] - area.y as f32);
-            }
-            builder.close();
-        }
-        let path = builder.finish().context("Invalid ellipse geometry")?;
-        let mut paint = tiny_skia::Paint::default();
-        paint.set_color_rgba8(
-            (ellipse.color >> 16) as u8,
-            (ellipse.color >> 8) as u8,
-            ellipse.color as u8,
-            255,
-        );
-        paint.anti_alias = true;
-        layer.fill_path(
-            &path,
-            &paint,
-            tiny_skia::FillRule::Winding,
-            tiny_skia::Transform::identity(),
-            None,
-        );
+    /// Where the line meets a head that is cut in at its back.
+    pub fn notch(&self) -> f32 {
+        self.length - self.head * 0.7
     }
-    for arrow in arrows {
-        let vertices = arrow.vertices();
-        let mut builder = tiny_skia::PathBuilder::new();
-        builder.move_to(
-            vertices[0][0] - area.x as f32,
-            vertices[0][1] - area.y as f32,
-        );
-        for vertex in &vertices[1..] {
-            builder.line_to(vertex[0] - area.x as f32, vertex[1] - area.y as f32);
-        }
-        builder.close();
-        let path = builder.finish().context("Invalid arrow geometry")?;
-        let mut paint = tiny_skia::Paint::default();
-        paint.set_color_rgba8(
-            (arrow.color >> 16) as u8,
-            (arrow.color >> 8) as u8,
-            arrow.color as u8,
-            255,
-        );
-        paint.anti_alias = true;
-        layer.fill_path(
-            &path,
-            &paint,
-            tiny_skia::FillRule::Winding,
-            tiny_skia::Transform::identity(),
-            None,
-        );
-    }
-    Ok(())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::PixelRegion;
     #[test]
     fn constrained_arrows_snap_in_source_pixels_and_stay_in_image() {
         let horizontal = ArrowAnnotation::from_drag_constrained(
@@ -304,6 +271,7 @@ mod tests {
                 [129, 64],
             ] {
                 let arrow = ArrowAnnotation {
+                    style: Default::default(),
                     start: [128, 64],
                     end,
                     color: 0,
@@ -321,6 +289,7 @@ mod tests {
             }
         }
         let arrow = ArrowAnnotation {
+            style: Default::default(),
             start: [10, 64],
             end: [220, 64],
             color: 0,
@@ -334,7 +303,7 @@ mod tests {
         assert!(!arrow.hit_test([50.0, 64.5], -1.0));
     }
     #[test]
-    fn ellipse_outline_keeps_center_and_respects_crop_and_redaction() -> Result<()> {
+    fn ellipse_outline_keeps_center_and_respects_crop_and_redaction() -> anyhow::Result<()> {
         let original = image::RgbaImage::from_pixel(48, 40, image::Rgba([80, 120, 200, 17]));
         let source = crate::CapturedImage {
             desktop_layout: None,
@@ -349,6 +318,7 @@ mod tests {
             display_geometry: None,
         };
         let ellipse = crate::FrameAnnotation {
+            style: Default::default(),
             filled: false,
             width: 3,
             area: PixelRegion {
@@ -416,7 +386,7 @@ mod tests {
     }
 
     #[test]
-    fn arrow_export_preserves_unpainted_alpha_and_redaction_wins() -> Result<()> {
+    fn arrow_export_preserves_unpainted_alpha_and_redaction_wins() -> anyhow::Result<()> {
         let original = image::RgbaImage::from_pixel(64, 32, image::Rgba([80, 120, 200, 17]));
         let source = crate::CapturedImage {
             desktop_layout: None,
@@ -431,6 +401,7 @@ mod tests {
             display_geometry: None,
         };
         let arrow = ArrowAnnotation {
+            style: Default::default(),
             width: 3,
             start: [5, 16],
             end: [48, 16],

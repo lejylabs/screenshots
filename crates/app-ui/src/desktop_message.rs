@@ -51,6 +51,9 @@ pub(super) struct Messages {
     /// Hidden before a capture so it never appears in the picture; removed afterwards.
     hidden: Option<WindowHandle<DesktopMessage>>,
     timer: Option<gpui::Task<()>>,
+    /// The picture of an uploaded file is being made; its message follows with it.
+    #[cfg(target_os = "windows")]
+    file_picture: Option<gpui::Task<()>>,
 }
 
 pub(super) struct FollowUp {
@@ -85,10 +88,20 @@ impl Messages {
         self.open.is_none() && self.pending.is_none()
     }
 
+    /// Size of the picture in the open message.
+    #[cfg(all(test, target_os = "windows"))]
+    pub(super) fn shown_picture(&self, cx: &App) -> Option<Option<[u32; 2]>> {
+        Some(self.open?.read(cx).ok()?.content.picture_pixels())
+    }
+
     pub(super) fn drain(&mut self) -> impl Iterator<Item = AnyWindowHandle> {
         self.timer = None;
         self.pending = None;
         self.picture = None;
+        #[cfg(target_os = "windows")]
+        {
+            self.file_picture = None;
+        }
         self.open
             .take()
             .into_iter()
@@ -112,7 +125,58 @@ fn done_title(profile: CaptureOutputProfile) -> &'static str {
     }
 }
 
+/// A small picture of a file that is uploaded; other kinds of files have none. Call on a worker.
+#[cfg(target_os = "windows")]
+fn file_picture(path: &std::path::Path) -> Option<image::RgbaImage> {
+    let made = match app_core::upload_extension(path).as_str() {
+        "png" | "jpg" | "jpeg" | "webp" => app_core::load_image_thumbnail(path, || false),
+        // Without a limit the video keeps its own size.
+        "mp4" | "m4v" | "mov" | "gif" | "m4a" => {
+            app_core::load_recording_preview(path, u32::MAX, u32::MAX, || false)
+                .map(|(picture, _)| picture)
+        }
+        _ => return None,
+    };
+    made.inspect_err(|error| tracing::debug!(%error, "no picture for an upload")).ok()
+}
+
 impl CaptureWorkspace {
+    /// Shows an upload that was started outside the app window while it runs.
+    #[cfg(target_os = "windows")]
+    pub(super) fn show_upload_start(&mut self, path: Option<PathBuf>, cx: &mut Context<Self>) {
+        if !self.preferences.desktop_message {
+            return;
+        }
+        let path =
+            path.filter(|_| self.preferences.message_preview != app_core::MessagePreview::Off);
+        // Replacing the task drops what the upload before this one still waited for.
+        self.messages.file_picture = Some(cx.spawn(async move |this, cx| {
+            let picture = match path {
+                Some(path) => cx.background_spawn(async move { file_picture(&path) }).await,
+                None => None,
+            };
+            this.update(cx, |this, cx| {
+                this.messages.file_picture = None;
+                if this.quitting {
+                    return;
+                }
+                let plain = picture.is_none()
+                    && this.messages.open.is_some_and(|open| {
+                        open.read(cx).is_ok_and(|open| {
+                            open.content.upload && open.content.picture.is_none()
+                        })
+                    });
+                if plain {
+                    // The open message already follows whatever is uploaded.
+                    this.restart_message_timer(cx);
+                } else {
+                    this.show_content("Upload", true, picture.map(thumbnail_render_image), cx);
+                }
+            })
+            .ok();
+        }));
+    }
+
     pub(super) fn expect_follow_up(&mut self, profile: CaptureOutputProfile, images: usize) {
         let task = self.shortcut_task.take();
         self.messages.follow_up = Some(FollowUp {
@@ -196,6 +260,10 @@ impl CaptureWorkspace {
         {
             open_link(&link, cx);
         }
+        #[cfg(target_os = "windows")]
+        if self.messages.file_picture.is_some() {
+            return;
+        }
         if self.messages.idle() {
             self.show_message("Upload", true, cx);
         } else {
@@ -228,6 +296,17 @@ impl CaptureWorkspace {
 
     fn show_message(&mut self, title: &'static str, upload: bool, cx: &mut Context<Self>) {
         let picture = self.messages.picture.take().or_else(|| self.last_render.clone());
+        let picture = picture.filter(|_| !upload || !self.upload_other);
+        self.show_content(title, upload, picture, cx);
+    }
+
+    fn show_content(
+        &mut self,
+        title: &'static str,
+        upload: bool,
+        picture: Option<Arc<gpui::RenderImage>>,
+        cx: &mut Context<Self>,
+    ) {
         if !self.preferences.desktop_message
             || self.shows_results(cx)
             || (self.switching_graphics && cfg!(not(target_os = "windows")))
@@ -240,7 +319,7 @@ impl CaptureWorkspace {
         let content = Content {
             title,
             upload,
-            picture: picture.filter(|_| !upload || !self.upload_other),
+            picture,
             file: None,
         };
         if cfg!(not(target_os = "windows")) {
@@ -801,7 +880,7 @@ mod tests {
                 assert!(this.link_clipboard().is_none());
             })
             .unwrap();
-        assert!(copy_link(None, "https://kept.invalid/a").contains("Clipboard unchanged"));
+        assert!(copy_link(None, "https://kept.invalid/a", std::path::Path::new("a.png")).contains("Clipboard unchanged"));
     }
 
     #[cfg(target_os = "windows")]

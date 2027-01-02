@@ -181,11 +181,13 @@ fn image_menu(
         .history_entries
         .iter()
         .any(|entry| entry.id == id && entry.is_recording());
+    #[cfg(target_os = "windows")]
+    let sound = app.history_entries.iter().any(|entry| entry.id == id && entry.is_sound());
     let recording_groups: [&[(&'static str, HistoryCommand, bool)]; 4] = [
         &[
             ("Open in default app", HistoryCommand::Open, false),
             #[cfg(target_os = "windows")]
-            ("Trim or convert…", HistoryCommand::Trim, blocked || app.cutting.is_some()),
+            ("Trim or convert…", HistoryCommand::Trim, blocked || sound || app.cutting.is_some()),
             ("Upload file", HistoryCommand::Upload, upload_blocked),
         ],
         &[("Copy SHA-256", HistoryCommand::Hash, tools_blocked)],
@@ -195,7 +197,11 @@ fn image_menu(
             ("Copy file", HistoryCommand::CopyFile, blocked),
             ("Copy file path", HistoryCommand::CopyPath, blocked),
         ],
-        &[("Remove from library", HistoryCommand::Remove, blocked)],
+        &[
+            ("Remove from library", HistoryCommand::Remove, blocked),
+            #[cfg(target_os = "windows")]
+            ("Move to the Recycle Bin…", HistoryCommand::Recycle, blocked),
+        ],
     ];
     let image_groups: [&[(&'static str, HistoryCommand, bool)]; 4] = [
         &[
@@ -221,6 +227,8 @@ fn image_menu(
         &[
             ("Relink image…", HistoryCommand::Relink, blocked),
             ("Remove from library", HistoryCommand::Remove, blocked),
+            #[cfg(target_os = "windows")]
+            ("Move to the Recycle Bin…", HistoryCommand::Recycle, blocked),
         ],
     ];
     let groups = if recording { recording_groups } else { image_groups };
@@ -1105,6 +1113,21 @@ impl CaptureWorkspace {
         let colors = cx.theme().colors;
         let revision = self.history_revision;
         let blocked = page.busy || self.history_loading;
+        #[cfg(target_os = "windows")]
+        let recycle = Some(quiet_button(
+            cx,
+            "recycle-history-selection",
+            "Move to the Recycle Bin…",
+            blocked,
+            false,
+            cx.listener(move |this, _, _, cx| {
+                if this.history_revision == revision {
+                    this.ask_to_recycle(this.history_selected.clone(), cx);
+                }
+            }),
+        ));
+        #[cfg(not(target_os = "windows"))]
+        let recycle: Option<Button> = None;
         div()
             .px_2()
             .py_1()
@@ -1183,6 +1206,7 @@ impl CaptureWorkspace {
                     }
                 }),
             ))
+            .children(recycle)
             .child(quiet_button(
                 cx,
                 "clear-history-selection",
@@ -1248,7 +1272,7 @@ impl CaptureWorkspace {
                     // Unless the title above is the name already.
                     Some(file_name(&entry.path)).filter(|name| *name != card_texts(entry).0),
                     self.history_lengths.get(&entry.id).map(|length| clock(*length)),
-                    Some(format!("{} × {}", entry.width, entry.height)),
+                    (!entry.is_sound()).then(|| format!("{} × {}", entry.width, entry.height)),
                     Some(entry.format_name().to_owned()),
                     Some(file_size(entry.bytes)),
                     Some(age(&entry.created_at)),
@@ -1602,6 +1626,9 @@ impl CaptureWorkspace {
 }
 
 fn size_facts(entry: &app_core::HistoryEntry) -> String {
+    if entry.is_sound() {
+        return file_size(entry.bytes);
+    }
     format!("{} × {}", entry.width, entry.height)
 }
 

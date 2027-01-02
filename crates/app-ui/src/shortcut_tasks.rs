@@ -55,6 +55,12 @@ impl CaptureWorkspace {
                 self.toggle_shortcuts(cx);
                 return;
             }
+            // It has no picture, so nothing of the shortcut applies to it.
+            Action::RecordSound => {
+                #[cfg(target_os = "windows")]
+                self.start_sound_recording(cx);
+                return;
+            }
             Action::Series if self.end_series(cx) => return,
             _ => {}
         }
@@ -88,7 +94,7 @@ impl CaptureWorkspace {
             Action::UploadClipboard => self.upload_clipboard(cx),
             Action::Series => self.start_screen_tool(tools::ScreenTool::Series, cx),
             Action::Preset => self.capture_preset(&preset, cx),
-            Action::OpenApp | Action::PauseShortcuts => {}
+            Action::OpenApp | Action::PauseShortcuts | Action::RecordSound => {}
         }
         // Without graphics the capture starts after they are attached.
         if !self.capturing && !self.switching_graphics {

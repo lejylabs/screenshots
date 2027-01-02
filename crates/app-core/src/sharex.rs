@@ -1,5 +1,5 @@
 //! Explicit official SXCU execution. The legacy native importer remains separate.
-use crate::upload::upload_source::{TrackedUploadReader, UploadSourceGuard, verify_transfer};
+use crate::upload::upload_source::{TrackedUploadReader, UploadSourceGuard, verify_transfer, while_moving};
 use anyhow::{Context, Result, ensure};
 use base64::Engine;
 use serde::{
@@ -1453,6 +1453,7 @@ fn link(text: &str, secrets: &SecretMask) -> Result<Option<String>> {
         url: text.to_owned(),
         thumbnail: None,
         deletion: None,
+        remote: None,
     }
     .validate_links()?;
     ensure!(
@@ -1582,7 +1583,7 @@ impl ShareXPrepared {
         let limit = if kind == ShareXInputKind::Image {
             crate::MAX_CAPTURE_BYTES + 16 * 1024 * 1024
         } else if kind.is_file() {
-            64 * 1024 * 1024
+            crate::MAX_UPLOAD_BYTES
         } else {
             65536
         };
@@ -1820,10 +1821,11 @@ impl ShareXPrepared {
             .enable_all()
             .max_blocking_threads(1)
             .build()?;
+        let moved = Arc::new(std::sync::atomic::AtomicU64::new(0));
         let response=runtime.block_on(async{
             tokio::select!{biased;
                 _=cancel.wait()=>anyhow::bail!("SXCU upload canceled; a remote object may remain and no retry was attempted"),
-                value=tokio::time::timeout(Duration::from_secs(60),http(&request,url,headers,payload,data,&name,source_guard,cancel.clone()))=>value.context("SXCU request exceeded sixty seconds; a remote object may remain and no retry was attempted")?,
+                value=while_moving(&moved,http(&request,url,headers,payload,data,&name,source_guard,cancel.clone(),moved.clone()))=>value,
             }
         }).context("SXCU transfer could not be confirmed; a remote object may remain and no retry was attempted")?;
         drop(runtime);
@@ -1941,12 +1943,12 @@ async fn http(
     filename: &str,
     source_guard: Option<UploadSourceGuard>,
     cancel: crate::UploadCancellation,
+    transferred: Arc<std::sync::atomic::AtomicU64>,
 ) -> Result<HttpResponse> {
     let client = crate::network::through_proxy(reqwest::Client::builder())?
         .redirect(reqwest::redirect::Policy::none())
         .retry(reqwest::retry::never())
         .connect_timeout(Duration::from_secs(5))
-        .timeout(Duration::from_secs(60))
         .http1_only()
         .pool_max_idle_per_host(0)
         .no_gzip()
@@ -1959,7 +1961,6 @@ async fn http(
     let method = reqwest::Method::from_bytes(request.method.as_bytes())
         .map_err(|_| anyhow::anyhow!("Invalid admitted SXCU HTTP method"))?;
     let mut builder = client.request(method, url);
-    let transferred = Arc::new(std::sync::atomic::AtomicU64::new(0));
     let mut expected = None;
     let mut argument_counts = Vec::with_capacity(request.arguments.0.len());
     match request.body.as_str() {
@@ -3044,6 +3045,7 @@ mod tests {
                         "public.bin",
                         Some(guard),
                         cancel,
+                        Default::default(),
                     ));
                     worker.join().unwrap();
                     if mutation == 0 {
@@ -3198,7 +3200,7 @@ mod tests {
                     Zeroizing::new(Vec::new()),
                     "public.bin",
                     None,
-                    crate::UploadCancellation::default(),
+                    crate::UploadCancellation::default(), Default::default(),
                 ));
                 drop(runtime);
                 let body = worker.join().unwrap();

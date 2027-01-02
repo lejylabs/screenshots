@@ -14,6 +14,7 @@ pub enum TrayCommand {
     Scroll,
     RecordVideo,
     RecordGif,
+    RecordSound,
     StopRecording,
     PauseRecording,
     EditLatest,

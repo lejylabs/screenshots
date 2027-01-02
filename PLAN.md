@@ -1323,6 +1323,16 @@ Decided on 2026-12-31 after a comparison with [ShareX-GPUI](https://github.com/S
 5. **Tools:** a window to correct recognized text, opacity and border for pinned images, RGB, HSL and more color formats, a more exact ruler.
 6. **Recording:** H.265 only where the computer can do it, a choice of quality, the shape of the camera picture.
 
+### After 0.1.10 – Uploads, recording and editor
+
+Decided and built on 2027-01-02. Not released yet; real uploads, deletions and devices still need a try in the app.
+
+1. **Uploads:** files of up to 5 GiB with progress for every destination, ended only when nothing moves for a minute. Shotlet Cloud: retry by itself, a check of the plan before sending, and sound.
+2. **Deleting:** uploads from the server (Shotlet Cloud and S3), library files to the Recycle Bin (Windows).
+3. **Links:** Markdown, HTML, BBCode or an own format.
+4. **Recording:** which microphone and camera, and sound only.
+5. **Editor:** line styles, kinds of arrows, corner radius, shadow, steps as letters and Roman numbers.
+
 ### 0.2.0 – Linux and macOS
 
 - Text recognition first, then recording inside the app: macOS, Linux with X11, Linux with Wayland.
@@ -1334,6 +1344,12 @@ Decided on 2026-12-31 after a comparison with [ShareX-GPUI](https://github.com/S
 
 ### Later
 
+- Library: search for text inside pictures, favorites.
+- Upload several files at once by dragging them in.
+- Print a picture from the app.
+- Make a GIF from several pictures.
+- Open points from ShareX: a shortcut for a fixed window or display, ellipse and freehand regions, JPEG by itself for large pictures, showing metadata, choosing what clicks on the tray icon do, leaving out the taskbar.
+- Delete uploads at Dropbox too; choose the resolution of the camera.
 - URL shortener, off by default: is.gd needs no account, but it learns every link, and its short links are permanent.
 - Browser extension.
 - JPEG XL as an export format, only after a measurement against lossless WebP.

@@ -488,6 +488,7 @@ fn empty_horizontal_intersections_preserve_pixels_without_unchecked_height_loops
             mask: Arc::from([255]),
         }),
         crate::DrawAnnotation::Frame(crate::FrameAnnotation {
+            style: Default::default(),
             area: outside,
             color: 0x00ff00,
             width: 1,
@@ -540,6 +541,7 @@ fn vector_cancellation_is_checked_after_rasterization_before_any_layer_flush() {
         height: 8,
     };
     let shape = crate::DrawAnnotation::Ellipse(crate::FrameAnnotation {
+        style: Default::default(),
         area: crate::PixelRegion {
             x: 1,
             y: 1,

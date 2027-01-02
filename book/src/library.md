@@ -13,6 +13,7 @@
 - **Change a copy** in the menu of a picture can **resize** it, **convert** it to another format, **split** it into up to 64 parts or add a **watermark** made of text or a picture. For several chosen pictures, **Change copies** does the same with up to 20 at once, except for splitting. JPEG has no transparency, so transparent areas become white.
 - Choose two pictures and **Compare two images…** to see what is different, marked in red. The result can be copied or saved.
 - **Remove from library** takes a picture out of the list and keeps its file. **Undo** in the message brings it back.
+- **Move to the Recycle Bin…** takes one or more pictures or recordings out of the list and moves their files to the Recycle Bin of Windows, from where you can restore them. Windows only.
 - **Add** lists existing PNG, JPEG or WebP files without moving them.
 - **Export a copy…** writes a copy to another folder.
 

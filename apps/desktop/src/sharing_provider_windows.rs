@@ -9,7 +9,7 @@ use std::{
         ffi::OsStrExt,
         io::{AsHandle, AsRawHandle, FromRawHandle, OwnedHandle},
     },
-    time::{Duration, Instant},
+    time::Instant,
 };
 use windows_sys::Win32::{
     Foundation::{
@@ -235,13 +235,14 @@ pub(super) fn transfer(
     length: u64,
     check: &impl Fn() -> Result<()>,
     native_sftp: bool,
+    progress: Option<app_core::UploadProgressReporter>,
 ) -> Result<Vec<u8>> {
     check()?;
     ensure!(
         configuration.len() <= 8192,
         "Provider configuration exceeds 8 KiB"
     );
-    let deadline = Instant::now() + Duration::from_secs(60);
+    let deadline = Instant::now() + provider::STALL_LIMIT;
     let pipe = ConfigPipe::new()?;
     let job = crate::ocr_windows::job_object().context("Could not isolate provider engine")?;
     let mut command = if native_sftp {
@@ -287,14 +288,14 @@ pub(super) fn transfer(
         .child
         .resume(deadline)
         .context("Could not start isolated provider engine")?;
-    provider::execute(process, source, length, deadline, check)
+    provider::execute(process, source, length, check, progress)
         .context("Provider upload failed; a remote object may remain and no retry was attempted")
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::io::Read;
+    use std::{io::Read, time::Duration};
 
     #[test]
     fn private_nonblocking_config_pipe_preserves_all_bytes_and_eof() {

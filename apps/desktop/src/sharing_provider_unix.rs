@@ -7,7 +7,6 @@ use std::{
     io::{PipeWriter, Write},
     os::{fd::AsRawFd, unix::process::CommandExt},
     process::{Child, Command, Stdio},
-    time::{Duration, Instant},
 };
 use zeroize::{Zeroize, Zeroizing};
 
@@ -64,13 +63,13 @@ pub(super) fn transfer(
     length: u64,
     check: &impl Fn() -> Result<()>,
     native_sftp: bool,
+    progress: Option<app_core::UploadProgressReporter>,
 ) -> Result<Vec<u8>> {
     ensure!(
         configuration.len() <= 8192,
         "Provider configuration exceeds 8 KiB"
     );
     check()?;
-    let deadline = Instant::now() + Duration::from_secs(60);
     let (reader, writer) =
         std::io::pipe().context("Could not create provider configuration pipe")?;
     let descriptor = reader.as_raw_fd();
@@ -148,6 +147,6 @@ pub(super) fn transfer(
         writer: Some(writer),
         stopped: false,
     };
-    provider::execute(process, source, length, deadline, check)
+    provider::execute(process, source, length, check, progress)
         .context("Provider upload failed; a remote object may remain and no retry was attempted")
 }

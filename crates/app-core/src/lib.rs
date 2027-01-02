@@ -10,6 +10,7 @@ pub use image_print::{PrintPaper, print_fit, write_print_postscript};
 pub mod windows_child;
 
 mod arrows;
+mod mark_style;
 pub mod editor_document;
 mod callouts;
 mod layers;
@@ -97,6 +98,10 @@ pub use portal_capture::{
 mod capture_options;
 mod image_cancel;
 mod raster_ops;
+#[cfg(target_os = "windows")]
+mod recycle_bin;
+#[cfg(target_os = "windows")]
+pub use recycle_bin::move_to_recycle_bin;
 pub use capture_catalog::{
     CaptureCatalog, CaptureMonitorBinding, CaptureMonitorIdentity, CaptureRegionTemplate,
     CaptureTemplateGeometry, PreparedRegionTemplate, capture_monitor_identities,
@@ -122,7 +127,10 @@ mod combine;
 pub use combine::{MAX_COMBINED_IMAGES, combine_image_files};
 mod filenames;
 mod last_region;
+mod link_format;
+pub use link_format::LinkFormat;
 pub use arrows::ArrowAnnotation;
+pub use mark_style::{ArrowKind, LineStyle, MarkPath, MarkStyle, NumberStyle};
 pub use filenames::{
     CaptureNaming, MAX_NAME_TEMPLATE, NAME_PLACEHOLDERS, NameDetails, capture_number, cuid2, local_time,
     restart_capture_number, validate_capture_folder_template, validate_capture_name_template,
@@ -297,11 +305,11 @@ pub use history::{
 };
 pub use s3_credentials::{read_s3_credentials, remove_s3_credentials, save_s3_credentials};
 pub use s3_upload::{
-    S3Credentials, S3Outcome, S3Profile, upload_s3_file, upload_s3_file_with_cancellation,
+    S3Credentials, S3Outcome, S3Profile, delete_s3_object, upload_s3_file, upload_s3_file_with_cancellation,
     upload_s3_object,
 };
 pub use storage_target::{
-    FtpProtocol, StorageBackend, StorageTarget, install_storage_backend, storage_backend,
+    FtpProtocol, MAX_UPLOAD_BYTES, StorageBackend, StorageTarget, StorageUpload, install_storage_backend, storage_backend,
     upload_extension, valid_extension,
 };
 pub use selection::{
@@ -312,7 +320,7 @@ pub use selection::{
 };
 pub use settings::{
     CameraShape, CaptureHotkeys, CaptureOutputProfile, CapturePreferences, CaptureSettings, CustomShortcut,
-    DEFAULT_JPEG_QUALITY, Language, MessagePreview, RecordingPreferences, RegionPreset,
+    DEFAULT_JPEG_QUALITY, Language, MessagePreview, RecordingDevice, RecordingPreferences, RegionPreset,
     ScreenCorner, SeriesPreferences, ShortcutAction, UploadName, VideoQuality, parse_system_language,
     system_language,
 };
@@ -440,7 +448,13 @@ mod recording_pointer;
 #[cfg(target_os = "windows")]
 mod recording_process;
 #[cfg(target_os = "windows")]
-pub use recording_process::{can_record_h265, install_recording_process, try_recording_child};
+pub use recording_process::{
+    can_record_h265, install_recording_process, recording_devices, try_recording_child,
+};
+#[cfg(target_os = "windows")]
+mod recording_devices;
+#[cfg(target_os = "windows")]
+pub use recording_devices::RecordingDevices;
 #[cfg(target_os = "windows")]
 mod recording_sound;
 #[cfg(target_os = "windows")]

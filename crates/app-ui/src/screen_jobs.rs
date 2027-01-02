@@ -26,7 +26,33 @@ pub(super) enum H265 {
     Known(bool),
 }
 
+/// The microphones and cameras, known while the settings are open.
+pub(super) enum Devices {
+    Unknown,
+    Asking,
+    Known(app_core::RecordingDevices),
+}
+
 impl CaptureWorkspace {
+    pub(super) fn ask_for_devices(&mut self, cx: &mut Context<Self>) {
+        if !matches!(self.recording_devices, Devices::Unknown) {
+            return;
+        }
+        self.recording_devices = Devices::Asking;
+        let asked = cx.background_spawn(async { app_core::recording_devices() });
+        cx.spawn(async move |this, cx| {
+            let known = asked.await;
+            this.update(cx, |this, cx| {
+                if matches!(this.recording_devices, Devices::Asking) {
+                    this.recording_devices = Devices::Known(known);
+                    cx.notify();
+                }
+            })
+            .ok();
+        })
+        .detach();
+    }
+
     /// Starts a short process at most once per start of the app.
     pub(super) fn ask_for_h265(&mut self, cx: &mut Context<Self>) {
         if self.h265 != H265::Unknown {
@@ -48,6 +74,9 @@ impl CaptureWorkspace {
 
 /// What the message about a finished recording says.
 fn recording_detail(file: &app_core::FinishedRecording) -> String {
+    if file.width == 0 {
+        return format!("{} · {}", clock(file.length), file_size(file.bytes));
+    }
     let mut detail = format!(
         "{} × {} · {} · {}",
         file.width,
@@ -287,6 +316,43 @@ impl CaptureWorkspace {
             }
         };
         self.note_selection(&source, region);
+        let bar = bar_options(&source, region, BAR[0], cx);
+        self.record(area, folder, format, bar, cx);
+    }
+
+    /// Starts at once, because there is no area to choose. The same command ends it.
+    pub(super) fn start_sound_recording(&mut self, cx: &mut Context<Self>) {
+        if self.recording() {
+            self.end_recording();
+            return;
+        }
+        if self.capture_input_busy() || self.tool_busy || self.capture_waits_for_output(cx) {
+            return;
+        }
+        let Some(folder) = self.output_directory.clone() else {
+            self.screen_job_failed("Not recorded", "No folder is chosen".into(), cx);
+            return;
+        };
+        if !self.graphics {
+            self.attach_ui(UiRequest::Sound, cx);
+            return;
+        }
+        self.capture_origin = CaptureOrigin::Unknown;
+        let bar = cx
+            .primary_display()
+            .map(|display| bar_window(&*display, display.visible_bounds(), BAR[0]));
+        let nothing = ScreenArea { x: 0, y: 0, width: 0, height: 0 };
+        self.record(nothing, folder, RecordingFormat::Sound, bar, cx);
+    }
+
+    fn record(
+        &mut self,
+        area: ScreenArea,
+        folder: PathBuf,
+        format: RecordingFormat,
+        bar: Option<WindowOptions>,
+        cx: &mut Context<Self>,
+    ) {
         let origin = self.capture_origin.clone();
         let remember_window = self.preferences.remember_window;
         let backend = self.backend.clone();
@@ -298,13 +364,17 @@ impl CaptureWorkspace {
         });
         self.follow_fullscreen(cx);
         self.capture_status = "Recording…".into();
-        let choice = self.preferences.recording;
+        let choice = self.preferences.recording.clone();
         let options = RecordingOptions {
             format,
             pointer: choice.pointer,
-            computer_sound: choice.computer_sound,
+            // A recording of sound needs at least one of the two.
+            computer_sound: choice.computer_sound
+                || (format == RecordingFormat::Sound && !choice.microphone),
             microphone: choice.microphone,
+            microphone_device: choice.microphone_device.map(|device| device.id),
             camera: choice.camera,
+            camera_device: choice.camera_device.map(|device| device.id),
             camera_corner: choice.camera_corner,
             camera_shape: choice.camera_shape,
             highlight_pointer: choice.highlight_pointer,
@@ -315,7 +385,7 @@ impl CaptureWorkspace {
             length: (choice.length_seconds > 0)
                 .then(|| std::time::Duration::from_secs(choice.length_seconds.into())),
         };
-        self.open_recording_bar(&source, region, options, cx);
+        self.open_recording_bar(bar, options.clone(), cx);
         let naming = self.naming();
         let database = self.history_database.clone();
         cx.spawn(async move |this, cx| {
@@ -333,8 +403,8 @@ impl CaptureWorkspace {
                         let details = app_core::NameDetails {
                             app,
                             title,
-                            width: region.width,
-                            height: region.height,
+                            width: area.width,
+                            height: area.height,
                             recording: true,
                         };
                         let path =
@@ -375,6 +445,7 @@ impl CaptureWorkspace {
                             let title = match format {
                                 RecordingFormat::Video => "Video saved",
                                 RecordingFormat::Gif => "GIF saved",
+                                RecordingFormat::Sound => "Sound saved",
                             };
                             this.capture_status = format!("{title} · {detail}");
                             this.show_file_message(title, file.path, detail, cx);
@@ -410,8 +481,7 @@ impl CaptureWorkspace {
 
     fn open_recording_bar(
         &mut self,
-        source: &CapturedImage,
-        region: app_core::PixelRegion,
+        bar: Option<WindowOptions>,
         recording: RecordingOptions,
         cx: &mut Context<Self>,
     ) {
@@ -419,7 +489,7 @@ impl CaptureWorkspace {
         else {
             return;
         };
-        let Some(options) = bar_options(source, region, BAR[0], cx) else {
+        let Some(options) = bar else {
             return;
         };
         let owner = cx.entity().downgrade();
@@ -473,8 +543,16 @@ pub(super) fn bar_options(
         screen.origin + point(units(region.x), units(region.y)),
         size(units(region.width), units(region.height)),
     );
+    Some(bar_window(&*display, area, width))
+}
+
+fn bar_window(
+    display: &dyn gpui::PlatformDisplay,
+    area: Bounds<Pixels>,
+    width: f32,
+) -> WindowOptions {
     let place = bar_place(area, display.visible_bounds(), width);
-    Some(WindowOptions {
+    WindowOptions {
         window_bounds: Some(WindowBounds::Windowed(place)),
         display_id: Some(display.id()),
         titlebar: None,
@@ -485,7 +563,7 @@ pub(super) fn bar_options(
         is_resizable: false,
         is_minimizable: false,
         ..Default::default()
-    })
+    }
 }
 
 /// Below the area, above it, or inside its lower edge.
@@ -551,6 +629,7 @@ impl Render for RecordingBar {
                 (true, _) => "Paused",
                 (false, RecordingFormat::Video) => "Video",
                 (false, RecordingFormat::Gif) => "GIF",
+                (false, RecordingFormat::Sound) => "Sound",
             };
             format!("{kind} {} / {}", clock(recorded), clock(self.options.longest()))
         } else {

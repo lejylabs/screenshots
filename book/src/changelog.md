@@ -7,6 +7,13 @@ Downloads for every version are on the [releases page](https://github.com/lejyla
 - The interface is now also available in **Spanish** (Español), **French** (Français), **Portuguese** (Português), **Simplified Chinese** (简体中文), **Hindi** (हिन्दी), **Russian** (Русский), **Indonesian** (Bahasa Indonesia), **Bengali** (বাংলা), **Japanese** (日本語) and **Korean** (한국어), selectable under **Settings → General → Language and start** or via **Like the system**.
 - **Shotlet Cloud**: sign in with the browser under **Settings → Uploads**. The cloud is optional and not open to everyone yet.
 - **Name on the server** now also applies to Shotlet Cloud, and new installations send a random name.
+- Uploads can be up to **5 GiB** instead of 64 MiB, show their progress for every destination and have no time limit while something moves. Shotlet Cloud also takes sound, checks your plan before sending and tries again if the connection breaks.
+- **Upload with Shotlet** in the Windows Explorer shows a message with a small picture and the progress as soon as it starts.
+- **Delete from the server…** in the upload history, for Shotlet Cloud and S3 storage.
+- **Move to the Recycle Bin…** in the library.
+- **Link format**: copy links as Markdown, HTML, BBCode or in your own format.
+- Recordings: choose **which microphone and camera** to use, and **record sound only**.
+- Editor: **dashed and dotted lines**, five kinds of **arrows**, **round corners**, **shadows**, and steps with letters or Roman numbers.
 
 ## 0.1.10
 

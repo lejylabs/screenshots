@@ -524,9 +524,7 @@ Position	位置
 Corner of the primary display.	主显示器的角落。
 Include the mouse pointer	包含鼠标指针
 Computer sound	系统声音
-Records what you hear. Videos only, a GIF has no sound.	录制你听到的声音。仅限视频，GIF 无声音。
 Microphone	麦克风
-Records your default microphone. Videos only.	录制默认麦克风。仅限视频。
 Camera	摄像头
 Mouse pointer	鼠标指针
 Smooth recording	高帧率录制
@@ -1156,7 +1154,6 @@ Upload history storage unavailable	上传历史存储不可用
 Loading upload history…	正在加载上传历史…
 No successful uploads yet	还没有成功上传的记录
 Successful uploads	成功上传
-Removing entries does not delete remote files	移除记录不会删除服务器上的文件
 Could not load upload history: {}	无法加载上传历史：{}
 Could not remove entry: {}	无法移除记录：{}
 No screenshot since the app started	自应用启动以来还没有截图
@@ -1165,8 +1162,6 @@ Uploading {} without metadata via {} to {}…	正在通过 {2} 将 {1}（不含�
 PNG data prepared	PNG 数据已准备
 Data prepared	数据已准备
 Awaiting server response	正在等待服务器响应
-Upload request: {} / {} PNG bytes	已发送：{} / {} 字节 (PNG)
-Upload request: {} / {} bytes	已发送：{} / {} 字节
 Uploaded {} · {}	已上传 {} · {}
 Uploaded {}	已上传 {}
 History not saved: {}	历史未保存：{}
@@ -1228,7 +1223,6 @@ Choose a part of at least 0.1 seconds	请选择至少 0.1 秒的片段
 Enter only the server name, for example files.example.com	请只输入服务器名，例如 files.example.com
 The folder must start with /	文件夹路径必须以 / 开头
 The public address must start with https:// and end with /	公开地址必须以 https:// 开头并以 / 结尾
-The cloud takes files of up to 64 MiB	云端最大支持 64 MiB 文件
 The cloud returned a link to another server	云端返回了指向其他服务器的链接
 The cloud answer is too long	云端响应过长
 The proxy address is too long	代理地址过长
@@ -1495,7 +1489,6 @@ The local address for the sign-in is in use	用于登录的本地地址已被占
 {} did not accept this app. Check its client ID, redirect address and permissions	{} 未接受此应用，请检查客户端 ID、重定向地址和权限
 The sign-in returned no lasting login	登录未返回持久凭据
 {} did not renew the login. If this happens again, set up the destination again	{} 未能续期登录凭据。如再次发生，请重新设置上传目标
-Cloud drives take files of up to 64 MiB here	云盘在此最大支持 64 MiB 文件
 Upload canceled. The file may already be in your drive.	上传已取消，文件可能已上传到云盘。
 Google Drive named no address for the file	Google Drive 未返回文件地址
 Google Drive named an address on another server	Google Drive 返回了其他服务器的地址
@@ -1664,3 +1657,73 @@ The sign-in took too long. Try again.	登录耗时过长，请重试。
 The sign-in has expired. Try again.	登录已过期，请重试。
 Shotlet Cloud refused the sign-in (HTTP {})	Shotlet Cloud 拒绝了登录（HTTP {}）
 Shotlet Cloud refused the request (HTTP {})	Shotlet Cloud 拒绝了请求（HTTP {}）
+Record sound only	仅录制声音
+Record sound only (again to stop)	仅录制声音（再按一次停止）
+Sound saved	声音已保存
+Which microphone	使用哪个麦克风
+Which camera	使用哪个摄像头
+Default of Windows	Windows 默认
+First camera	第一个摄像头
+{} (not connected)	{}（未连接）
+Records what you hear. A GIF has no sound.	录制你听到的声音。GIF 没有声音。
+Records your voice. A GIF has no sound.	录制你的声音。GIF 没有声音。
+Choose what to record: sound or microphone	请选择要录制的内容：声音或麦克风
+The chosen microphone is not available. Connect it or choose another one	所选麦克风不可用。请连接它或选择其他麦克风
+The chosen camera is not connected. Connect it or choose another one	所选摄像头未连接。请连接它或选择其他摄像头
+Only videos and GIFs can be cut	只能剪辑视频和 GIF
+Shotlet Cloud takes only pictures, videos and sound	Shotlet Cloud 仅接受图片、视频和声音
+Shotlet Cloud does not take this file	Shotlet Cloud 不接受此文件
+The file is empty or larger than 5 GiB	文件为空或大于 5 GiB
+Upload file exceeds the 5 GiB limit or is not a regular file	文件超过 5 GiB 或不是普通文件
+The file is empty or too large for this cloud drive	文件为空或对此网盘来说太大
+Upload stopped because nothing was sent for a minute; the server may have received the file	上传已停止，因为一分钟内没有发送任何数据；服务器可能已收到文件
+The cloud did not answer; the file may already be there	云端没有响应；文件可能已在那里
+The upload to the cloud was interrupted	上传到云端时中断
+Sent: {} of {}	已发送：{} / {}
+Move to the Recycle Bin	移到回收站
+Move to the Recycle Bin…	移到回收站…
+Move	移动
+The file goes to the Recycle Bin of Windows and leaves the library.	文件会移到 Windows 回收站并从媒体库中移除。
+{} files go to the Recycle Bin of Windows and leave the library.	{} 个文件会移到 Windows 回收站并从媒体库中移除。
+Moving to the Recycle Bin…	正在移到回收站…
+Moved to the Recycle Bin	已移到回收站
+Not everything was moved: {}	并非全部都已移动：{}
+Delete from the server	从服务器删除
+Delete from the server…	从服务器删除…
+The link stops working for everyone. This cannot be undone.	链接将对所有人失效。此操作无法撤销。
+Delete for good	永久删除
+Not deleted	未删除
+Choose the destination of this file first	请先选择此文件的上传目标
+Deleting from the server…	正在从服务器删除…
+Deleted from the server	已从服务器删除
+This account has no such file	此账户中没有该文件
+It may be deleted already	可能已被删除
+Not deleted: {}	未删除：{}
+The access key of this storage may not delete files	此存储的访问密钥无权删除文件
+The storage did not answer; the file may still be there	存储没有响应；文件可能仍在那里
+The storage refused to delete the file (HTTP {})	存储拒绝删除文件（HTTP {}）
+Remove keeps the file on the server	“移除”会保留服务器上的文件
+Copy as	复制为
+Link format	链接格式
+How the link is copied. Your own format can contain {url} and {name}.	链接的复制方式。自定义格式可包含 {url} 和 {name}。
+Only the link	仅链接
+Forum (BBCode)	论坛 (BBCode)
+Own format	自定义格式
+Use own format	使用自定义格式
+Your own link format must contain {url}	自定义链接格式必须包含 {url}
+Solid line	实线
+Dashed line	虚线
+Dotted line	点线
+Simple arrow	普通箭头
+Arrow with a cut-in head	凹底箭头
+Arrow in both directions	双向箭头
+Arrow with an open head	开口箭头
+Line with a bar at both ends	两端带短线的线条
+Square corners	直角
+Very round corners	大圆角
+Shadow under the mark	标记下的阴影
+Numbers	数字
+Capital letters	大写字母
+Small letters	小写字母
+Capital Roman numbers	大写罗马数字
+Small Roman numbers	小写罗马数字

@@ -1,7 +1,10 @@
 use crate::language::tr;
 use crate::caption::{CaptionFonts, CaptionInput, TextAsset};
 use crate::{CaptureWorkspace, CloseOverlay, capture_button};
-use app_core::{ArrowAnnotation, CaptureOutputProfile, CapturedImage, FrameAnnotation, HighlightAnnotation, LensAnnotation, PixelRegion};
+use app_core::{
+    ArrowAnnotation, CaptureOutputProfile, CapturedImage, FrameAnnotation, HighlightAnnotation,
+    LensAnnotation, MarkPath, MarkStyle, NumberStyle, PixelRegion,
+};
 use crate::ui::{
     ActiveTheme as _, Button, Disableable as _, Selectable as _, Sizable as _, TITLE_BAR_HEIGHT,
     TitleBar,
@@ -84,11 +87,50 @@ fn pen_path(
             line_join: if pen.round() { gpui::LineJoin::Round } else { gpui::LineJoin::Miter },
         }),
     );
+    if let Some(dash) = pen.style.line.dash(pen.width) {
+        builder = builder.dash_array(&dash.map(|length| px(length * scale)));
+    }
     builder.move_to(map(first));
     for point in positions {
         builder.line_to(map(point));
     }
     builder.build().ok()
+}
+
+/// Shows a mark as the exported image will have it, its shadow first.
+fn paint_mark(
+    paths: &[MarkPath],
+    color: u32,
+    shadow: Option<(u32, f32)>,
+    origin: gpui::Point<gpui::Pixels>,
+    scale: f32,
+    window: &mut Window,
+) {
+    for (color, distance) in shadow.into_iter().chain([(color << 8 | 0xff, 0.)]) {
+        let map = |point: [f32; 2]| {
+            origin + gpui::point(px((point[0] + distance) * scale), px((point[1] + distance) * scale))
+        };
+        for path in paths {
+            let mut builder = match path.stroke {
+                Some(width) => gpui::PathBuilder::stroke(px(width * scale)),
+                None => gpui::PathBuilder::fill(),
+            };
+            if let Some(dash) = path.dash {
+                builder = builder.dash_array(&dash.map(|length| px(length * scale)));
+            }
+            for contour in &path.contours {
+                for (index, point) in contour.iter().enumerate() {
+                    if index == 0 { builder.move_to(map(*point)) } else { builder.line_to(map(*point)) }
+                }
+                if path.closed {
+                    builder.close();
+                }
+            }
+            if let Ok(path) = builder.build() {
+                window.paint_path(path, rgba(color));
+            }
+        }
+    }
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -336,6 +378,17 @@ impl EditState {
                 .pictures
                 .get(i)
                 .map(|picture| picture.asset.pixels.dimensions().into()),
+            _ => None,
+        }
+    }
+    /// Only the parts of a style that its kind of mark shows can be changed.
+    fn style(&self, selected: Selected) -> Option<MarkStyle> {
+        match selected {
+            // An erased place stays a plain stroke.
+            Selected::Pen(i) => self.pens.get(i).filter(|pen| !pen.round()).map(|pen| pen.style),
+            Selected::Frame(i) => self.frames.get(i).map(|mark| mark.style),
+            Selected::Ellipse(i) => self.ellipses.get(i).map(|mark| mark.style),
+            Selected::Arrow(i) => self.arrows.get(i).map(|mark| mark.style),
             _ => None,
         }
     }
@@ -958,6 +1011,19 @@ impl RectEdits {
             _ => unreachable!(),
         }
     }
+    fn set_style(&mut self, selected: Selected, style: MarkStyle) {
+        if self.style(selected).is_none_or(|previous| previous == style) {
+            return;
+        }
+        self.checkpoint();
+        match selected {
+            Selected::Pen(i) => self.pens[i].style = style,
+            Selected::Frame(i) => self.frames[i].style = style,
+            Selected::Ellipse(i) => self.ellipses[i].style = style,
+            Selected::Arrow(i) => self.arrows[i].style = style,
+            _ => unreachable!(),
+        }
+    }
     fn set_stroke_width(&mut self, selected: Selected, width: u8) {
         let most = if matches!(selected, Selected::Pen(_)) { app_core::MAX_PEN_WIDTH } else { 12 };
         if !(1..=most).contains(&width)
@@ -1408,6 +1474,8 @@ pub(super) struct ToolState {
     spotlight_opacity: u8,
     stroke_width: u8,
     shape_filled: bool,
+    mark_style: MarkStyle,
+    number_style: NumberStyle,
     eraser_width: u8,
     sticker: usize,
     text_font: Option<gpui::SharedString>,
@@ -1465,6 +1533,8 @@ pub(super) struct RedactionEditor {
     spotlight_opacity: u8,
     stroke_width: u8,
     shape_filled: bool,
+    mark_style: MarkStyle,
+    number_style: NumberStyle,
     zoom: Option<f32>,
     pan: [f32; 2],
     pixelation: Option<(Arc<app_core::PixelationGrid>, Arc<gpui::RenderImage>)>,
@@ -1855,6 +1925,7 @@ impl RedactionEditor {
                 (PixelRegion { x: 270, y: 135, width: 920, height: 120 }, [480., 370.], [300., 220.])
             };
             self.edits.add_frame(FrameAnnotation {
+                style: Default::default(),
                 area,
                 color: 0xef4444,
                 width: 3,
@@ -2038,6 +2109,9 @@ impl RedactionEditor {
         };
         let mut pen = app_core::PenAnnotation::from_trace(&self.pen_trace, color)?;
         pen.width = width;
+        if self.tool != Tool::Eraser {
+            pen.style = self.mark_style;
+        }
         Some(pen)
     }
     fn finish_pen(
@@ -2172,7 +2246,7 @@ impl RedactionEditor {
         }
         self.tool = Tool::Number;
         self.drag = None;
-        self.prepare_text(format!("{number}."), position, None, window, cx);
+        self.prepare_text(format!("{}.", self.number_style.label(number)), position, None, window, cx);
     }
     fn prepare_text(
         &mut self,
@@ -2389,12 +2463,14 @@ impl RedactionEditor {
                 height: self.source.height.min(64),
             };
             self.edits.add_frame(FrameAnnotation {
+                style: Default::default(),
                 filled: false,
                 width: 3,
                 area,
                 color: 0x22c55e,
             });
             self.edits.add_ellipse(FrameAnnotation {
+                style: Default::default(),
                 filled: false,
                 width: 3,
                 area,
@@ -2437,6 +2513,7 @@ impl RedactionEditor {
                 return Err("Highlight did not move below text".into());
             }
             self.edits.add_arrow(ArrowAnnotation {
+                style: Default::default(),
                 start: [0, 0],
                 end: [
                     self.source.width.min(128) - 1,
@@ -3218,6 +3295,8 @@ impl RedactionEditor {
             spotlight_opacity: self.spotlight_opacity,
             stroke_width: self.stroke_width,
             shape_filled: self.shape_filled,
+            mark_style: self.mark_style,
+            number_style: self.number_style,
             eraser_width: self.eraser_width,
             sticker: self.sticker,
             text_font: self.text_font.clone(),
@@ -3246,6 +3325,8 @@ impl RedactionEditor {
         self.spotlight_opacity = tools.spotlight_opacity;
         self.stroke_width = tools.stroke_width;
         self.shape_filled = tools.shape_filled;
+        self.mark_style = tools.mark_style;
+        self.number_style = tools.number_style;
         self.eraser_width = tools.eraser_width;
         self.sticker = tools.sticker;
         self.text_font = tools.text_font;
@@ -3354,6 +3435,8 @@ impl RedactionEditor {
             spotlight_opacity: 191,
             stroke_width: 3,
             shape_filled: false,
+            mark_style: MarkStyle::default(),
+            number_style: NumberStyle::default(),
             selected: None,
             resize_handle: None,
             zoom: None,
@@ -3932,7 +4015,7 @@ impl Render for RedactionEditor {
                     pen_preview.push(pen);
                 }
             } else if self.tool == Tool::Line {
-                if let Some(line) = line_from_drag(
+                if let Some(mut line) = line_from_drag(
                     start,
                     self.end,
                     size,
@@ -3941,6 +4024,7 @@ impl Render for RedactionEditor {
                     self.stroke_width,
                     window.modifiers().shift,
                 ) {
+                    line.style = self.mark_style;
                     paint_order.push(Selected::Pen(pen_preview.len()));
                     pen_preview.push(line);
                 }
@@ -3954,6 +4038,7 @@ impl Render for RedactionEditor {
                     window.modifiers().shift,
                 ) {
                     arrow.width = self.stroke_width;
+                    arrow.style = self.mark_style;
                     paint_order.push(Selected::Arrow(arrow_preview.len()));
                     arrow_preview.push(arrow);
                 }
@@ -3996,6 +4081,7 @@ impl Render for RedactionEditor {
                 } else if self.tool == Tool::Frame {
                     paint_order.push(Selected::Frame(frame_preview.len()));
                     frame_preview.push(FrameAnnotation {
+                        style: self.mark_style,
                         filled: self.shape_filled,
                         width: self.stroke_width,
                         area: region,
@@ -4021,6 +4107,7 @@ impl Render for RedactionEditor {
                     if self.tool == Tool::Ellipse {
                         paint_order.push(Selected::Ellipse(ellipse_preview.len()));
                         ellipse_preview.push(FrameAnnotation {
+                            style: self.mark_style,
                             filled: self.shape_filled,
                             width: self.stroke_width,
                             area: region,
@@ -4420,7 +4507,7 @@ impl Render for RedactionEditor {
                                             f32::from(event.position.y) - origin[1],
                                         ];
                                         if this.tool == Tool::Line {
-                                            if let Some(line)=line_from_drag(start,end,size,[dimensions.0,dimensions.1],this.frame_color,this.stroke_width,event.modifiers.shift) {this.pen_limit_hit = !this.edits.add_pen(line);}
+                                            if let Some(mut line)=line_from_drag(start,end,size,[dimensions.0,dimensions.1],this.frame_color,this.stroke_width,event.modifiers.shift) {line.style = this.mark_style;this.pen_limit_hit = !this.edits.add_pen(line);}
                                         } else if this.tool == Tool::Arrow {
                                             if let Some(mut arrow) = ArrowAnnotation::from_drag_constrained(
                                                 start,
@@ -4431,6 +4518,7 @@ impl Render for RedactionEditor {
                                                 event.modifiers.shift,
                                             ) {
                                                 arrow.width = this.stroke_width;
+                                                arrow.style = this.mark_style;
                                                 this.edits.add_arrow(arrow);
                                             }
                                         } else if this.tool == Tool::Balloon {
@@ -4460,6 +4548,7 @@ impl Render for RedactionEditor {
                                                 this.edits.add_lens(this.lens(region));
                                             } else if this.tool == Tool::Frame {
                                                 this.edits.add_frame(FrameAnnotation {
+    style: this.mark_style,
     filled: this.shape_filled,
     width: this.stroke_width,
                                                     area: region,
@@ -4475,6 +4564,7 @@ impl Render for RedactionEditor {
                                             } else {
                                                 if this.tool == Tool::Ellipse {
                                                     this.edits.add_ellipse(FrameAnnotation {
+    style: this.mark_style,
     filled: this.shape_filled,
     width: this.stroke_width,
                                                         area: region,
@@ -4516,11 +4606,12 @@ impl Render for RedactionEditor {
                                 let rect=|area:PixelRegion|gpui::Bounds{origin:map([area.x as f32,area.y as f32]),size:gpui::size(px(area.width as f32*scale),px(area.height as f32*scale))};
                                 for item in &paint_order {
                                     match *item {
-                                        Selected::Pen(i)=>{let pen=&pen_preview[i];if pen.points.len()==1{let p=pen.positions().next().unwrap();let width=f32::from(pen.width);window.paint_quad(gpui::fill(gpui::Bounds{origin:map([p[0]-width/2.0,p[1]-width/2.0]),size:gpui::size(px(width*scale),px(width*scale))},rgb(pen.color)));}else if let Some(path)=pen_path(pen,bounds.origin,scale){window.paint_path(path,rgb(pen.color));}}
+                                        Selected::Pen(i)=>{let pen=&pen_preview[i];if pen.points.len()==1{let p=pen.positions().next().unwrap();let width=f32::from(pen.width);window.paint_quad(gpui::fill(gpui::Bounds{origin:map([p[0]-width/2.0,p[1]-width/2.0]),size:gpui::size(px(width*scale),px(width*scale))},rgb(pen.color)));}else if let Some((color,distance))=pen.style.shadow(pen.width) && let Some(path)=pen_path(pen,bounds.origin+gpui::point(px(distance*scale),px(distance*scale)),scale){window.paint_path(path,rgba(color));}
+                                            if let Some(path)=pen_path(pen,bounds.origin,scale){window.paint_path(path,rgb(pen.color));}}
                                         Selected::Highlight(i)=>{let highlight=highlight_preview[i];for area in highlight.segments(PixelRegion{x:0,y:0,width:dimensions.0,height:dimensions.1}){if area.width>0 && area.height>0 {window.paint_quad(gpui::fill(rect(area),rgba((highlight.color<<8)|u32::from(highlight.opacity))));}}}
-                                        Selected::Frame(i)=>{let frame=frame_preview[i];for area in frame.segments(){if area.width>0 && area.height>0 {window.paint_quad(gpui::fill(rect(area),rgb(frame.color)));}}}
-                                        Selected::Arrow(i)=>{let arrow=arrow_preview[i];let vertices=arrow.vertices();let mut path=gpui::PathBuilder::fill();path.move_to(map(vertices[0]));for point in &vertices[1..]{path.line_to(map(*point));}path.line_to(map(vertices[0]));if let Ok(path)=path.build(){window.paint_path(path,rgb(arrow.color));}}
-                                        Selected::Ellipse(i)=>{let ellipse=ellipse_preview[i];let mut path=gpui::PathBuilder::fill();for contour in ellipse.ellipse_contours(){path.move_to(map(contour[0]));for point in &contour[1..]{path.line_to(map(*point));}path.line_to(map(contour[0]));}if let Ok(path)=path.build(){window.paint_path(path,rgb(ellipse.color));}}
+                                        Selected::Frame(i)=>{let frame=frame_preview[i];if !frame.plain(){paint_mark(&frame.frame_paths(),frame.color,frame.style.shadow(frame.width),bounds.origin,scale,window);continue;}for area in frame.segments(){if area.width>0 && area.height>0 {window.paint_quad(gpui::fill(rect(area),rgb(frame.color)));}}}
+                                        Selected::Arrow(i)=>{let arrow=arrow_preview[i];paint_mark(&arrow.paths(),arrow.color,arrow.style.shadow(arrow.width),bounds.origin,scale,window);}
+                                        Selected::Ellipse(i)=>{let ellipse=ellipse_preview[i];paint_mark(&ellipse.ellipse_paths(),ellipse.color,ellipse.style.shadow(ellipse.width),bounds.origin,scale,window);}
                                         Selected::Text(i)=>{let text=&text_preview[i];if let Some(balloon)=text.balloon(){paint_balloon(&balloon,bounds.origin,scale,window);}let area=rect(text.area);window.paint_image(area,area,Default::default(),text.asset.preview.clone(),0,false).ok();}
                                         Selected::Lens(i) => {
                                             let lens = lens_preview[i];
@@ -5677,6 +5768,7 @@ mod tests {
     #[test]
     fn filled_shapes_share_selection_style_duplication_and_undo() {
         let shape = FrameAnnotation {
+            style: Default::default(),
             area: PixelRegion {
                 x: 10,
                 y: 10,
@@ -5907,6 +5999,7 @@ mod tests {
             pen.width = 6;
             let points = pen.points.clone();
             let shape = FrameAnnotation {
+                style: Default::default(),
                 filled: false,
                 area,
                 color: 0x22c55e,
@@ -5921,6 +6014,7 @@ mod tests {
                 }
                 Selected::Frame(_) => edits.add_frame(shape),
                 Selected::Arrow(_) => edits.add_arrow(ArrowAnnotation {
+                    style: Default::default(),
                     start: [29, 29],
                     end: [10, 10],
                     color: 0x22c55e,
@@ -6114,6 +6208,7 @@ mod tests {
             let mut edits = RectEdits::default();
             for _ in 0..count {
                 edits.add_frame(FrameAnnotation {
+                    style: Default::default(),
                     filled: false,
                     area: PixelRegion {
                         x: 10,
@@ -6156,6 +6251,7 @@ mod tests {
         ] {
             let mut edits = RectEdits::default();
             let shape = FrameAnnotation {
+                style: Default::default(),
                 filled: false,
                 area,
                 color: 0xef4444,
@@ -6165,6 +6261,7 @@ mod tests {
                 Selected::Frame(_) => edits.add_frame(shape),
                 Selected::Ellipse(_) => edits.add_ellipse(shape),
                 Selected::Arrow(_) => edits.add_arrow(ArrowAnnotation {
+                    style: Default::default(),
                     start: [10, 64],
                     end: [220, 64],
                     color: 0xef4444,
@@ -6283,6 +6380,31 @@ mod tests {
         assert!(edits.texts.is_empty());
         edits.restart_numbers();
         assert!(edits.add_number(caption("1.")));
+    }
+    #[test]
+    fn a_style_belongs_to_drawn_marks_and_can_be_undone() {
+        let style = MarkStyle { shadow: true, radius: 8, ..Default::default() };
+        let area = PixelRegion { x: 4, y: 4, width: 40, height: 30 };
+        let mut edits = RectEdits::default();
+        edits.add_frame(FrameAnnotation {
+            area,
+            color: 0xef4444,
+            width: 3,
+            filled: false,
+            style: MarkStyle::default(),
+        });
+        edits.set_style(Selected::Frame(0), style);
+        assert_eq!(edits.style(Selected::Frame(0)), Some(style));
+        edits.undo();
+        assert_eq!(edits.style(Selected::Frame(0)), Some(MarkStyle::default()));
+        edits.redo();
+        assert_eq!(edits.style(Selected::Frame(0)), Some(style));
+        // An erased place stays a plain stroke.
+        let mut pen = app_core::PenAnnotation::from_trace(&[[1, 1], [30, 1]], 0).unwrap();
+        pen.width = app_core::MAX_PEN_WIDTH;
+        edits.add_pen(pen);
+        edits.set_style(Selected::Pen(0), style);
+        assert_eq!(edits.style(Selected::Pen(0)), None);
     }
     #[test]
     fn stroke_width_selection_and_undo_share_points_and_reject_invalid_changes() {
@@ -6468,6 +6590,7 @@ mod tests {
         edits.undo();
         assert_eq!(edits.bounds(selected), Some(area));
         edits.add_frame(FrameAnnotation {
+            style: Default::default(),
             filled: false,
             width: 3,
             area,
@@ -6514,6 +6637,7 @@ mod tests {
             height: 40,
         };
         let shape = FrameAnnotation {
+            style: Default::default(),
             filled: false,
             width: 3,
             area,
@@ -6719,6 +6843,7 @@ mod tests {
             height: 40,
         };
         let mark = FrameAnnotation {
+            style: Default::default(),
             filled: false,
             width: 3,
             area,
@@ -6728,6 +6853,7 @@ mod tests {
         edits.add_frame(mark);
         edits.add_ellipse(mark);
         edits.add_arrow(ArrowAnnotation {
+            style: Default::default(),
             width: 3,
             start: [10, 20],
             end: [39, 59],
@@ -6828,6 +6954,7 @@ mod tests {
             height: 40,
         };
         let frame = FrameAnnotation {
+            style: Default::default(),
             filled: false,
             width: 3,
             area: original,
@@ -6922,6 +7049,7 @@ mod tests {
             Some(ResizeHandle::Corner([true, true]))
         );
         edits.add_arrow(ArrowAnnotation {
+            style: Default::default(),
             width: 3,
             start: [10, 20],
             end: [40, 60],
@@ -6963,6 +7091,7 @@ mod tests {
             height: 40,
         };
         let shape = FrameAnnotation {
+            style: Default::default(),
             filled: false,
             width: 3,
             area,
@@ -6973,6 +7102,7 @@ mod tests {
         edits.add_frame(shape);
         edits.add_ellipse(shape);
         edits.add_arrow(ArrowAnnotation {
+            style: Default::default(),
             width: 3,
             start: [10, 20],
             end: [39, 59],
@@ -7022,6 +7152,7 @@ mod tests {
             height: 40,
         };
         edits.add_frame(FrameAnnotation {
+            style: Default::default(),
             filled: false,
             width: 3,
             area,
@@ -7030,6 +7161,7 @@ mod tests {
         assert_eq!(edits.pick([30.0, 30.0], 1.0), None);
         assert_eq!(edits.pick([10.0, 30.0], 1.0), Some(Selected::Frame(0)));
         edits.add_ellipse(FrameAnnotation {
+            style: Default::default(),
             filled: false,
             width: 3,
             area,
@@ -7038,6 +7170,7 @@ mod tests {
         assert_eq!(edits.pick([30.0, 30.0], 1.0), None);
         assert_eq!(edits.pick([30.0, 10.0], 1.0), Some(Selected::Ellipse(0)));
         edits.add_arrow(ArrowAnnotation {
+            style: Default::default(),
             width: 3,
             start: [10, 30],
             end: [49, 30],
@@ -7056,6 +7189,7 @@ mod tests {
             let mut edits = RectEdits::default();
             for _ in 0..100 {
                 edits.add_frame(FrameAnnotation {
+                    style: Default::default(),
                     filled: false,
                     width: 3,
                     area: PixelRegion {
@@ -7136,6 +7270,7 @@ mod tests {
     #[test]
     fn ellipses_share_undo_and_annotation_admission() {
         let ellipse = FrameAnnotation {
+            style: Default::default(),
             filled: false,
             width: 3,
             area: PixelRegion {
@@ -7199,6 +7334,7 @@ mod tests {
     #[test]
     fn arrows_share_undo_and_combined_annotation_limit() {
         let arrow = ArrowAnnotation {
+            style: Default::default(),
             width: 3,
             start: [4, 5],
             end: [40, 5],
@@ -7233,6 +7369,7 @@ mod tests {
             height: 8,
         };
         let frame = FrameAnnotation {
+            style: Default::default(),
             filled: false,
             width: 3,
             area: region,

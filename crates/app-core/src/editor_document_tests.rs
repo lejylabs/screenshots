@@ -528,6 +528,7 @@ fn large_canvas_small_crop_refuses_before_raster_work_and_cancellation_never_mut
 fn legacy_import_matches_drawing_and_overlapping_original_effect_oracles() -> Result<()> {
     let input = source(64, 48);
     let frame = crate::FrameAnnotation {
+        style: Default::default(),
         area: crate::PixelRegion {
             x: 8,
             y: 6,
@@ -541,6 +542,7 @@ fn legacy_import_matches_drawing_and_overlapping_original_effect_oracles() -> Re
     let draws = vec![
         crate::DrawAnnotation::Frame(frame),
         crate::DrawAnnotation::Arrow(crate::ArrowAnnotation {
+            style: Default::default(),
             start: [0, 0],
             end: [60, 40],
             color: 0xef4444,
@@ -627,6 +629,7 @@ fn legacy_affine_pixels_and_cross_bank_mask_reservations() -> Result<()> {
     let mut input = source(32, 24);
     input.pixels = Arc::new(RgbaImage::new(32, 24));
     let draw = crate::DrawAnnotation::Frame(crate::FrameAnnotation {
+        style: Default::default(),
         area: crate::PixelRegion {
             x: 0,
             y: 0,

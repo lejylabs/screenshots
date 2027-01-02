@@ -463,6 +463,8 @@ fn upload_row(row: &Row<'_>) -> Result<UploadHistoryEntry> {
         origin: row.get(2)?,
         url: row.get(3)?,
         created_at: row.get(4)?,
+        // Opened read-only, and an older version may have made the file without this table.
+        remote: None,
     };
     ensure!(
         entry.id > 0

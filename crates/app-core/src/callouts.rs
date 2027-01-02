@@ -181,6 +181,7 @@ impl LensAnnotation {
     /// Outline of the original place, then of the enlarged view.
     pub fn frames(&self) -> [FrameAnnotation; 2] {
         [self.source, self.area].map(|area| FrameAnnotation {
+            style: Default::default(),
             area,
             color: self.color,
             width: self.width,

@@ -524,9 +524,7 @@ Position	स्थान
 Corner of the primary display.	मुख्य स्क्रीन का कोना।
 Include the mouse pointer	माउस पॉइंटर शामिल करें
 Computer sound	कंप्यूटर की आवाज़
-Records what you hear. Videos only, a GIF has no sound.	जो आप सुनते हैं उसे रिकॉर्ड करता है। केवल वीडियो में, GIF में आवाज़ नहीं होती।
 Microphone	माइक्रोफ़ोन
-Records your default microphone. Videos only.	आपका डिफ़ॉल्ट माइक्रोफ़ोन रिकॉर्ड करता है। केवल वीडियो में।
 Camera	कैमरा
 Mouse pointer	माउस पॉइंटर
 Smooth recording	स्मूथ रिकॉर्डिंग
@@ -1156,7 +1154,6 @@ Upload history storage unavailable	अपलोड इतिहास स्ट�
 Loading upload history…	अपलोड इतिहास लोड हो रहा है…
 No successful uploads yet	अभी तक कोई सफल अपलोड नहीं है
 Successful uploads	सफल अपलोड
-Removing entries does not delete remote files	प्रविष्टियाँ हटाने से सर्वर की फ़ाइलें नहीं हटतीं
 Could not load upload history: {}	अपलोड इतिहास लोड नहीं हो सका: {}
 Could not remove entry: {}	प्रविष्टि नहीं हटाई जा सकी: {}
 No screenshot since the app started	ऐप शुरू होने के बाद कोई स्क्रीनशॉट नहीं लिया गया
@@ -1165,8 +1162,6 @@ Uploading {} without metadata via {} to {}…	{2} के ज़रिए {1} (�
 PNG data prepared	PNG डेटा तैयार है
 Data prepared	डेटा तैयार है
 Awaiting server response	सर्वर के उत्तर की प्रतीक्षा
-Upload request: {} / {} PNG bytes	भेजा गया: {} / {} PNG बाइट्स
-Upload request: {} / {} bytes	भेजा गया: {} / {} बाइट्स
 Uploaded {} · {}	{} अपलोड हुआ · {}
 Uploaded {}	{} अपलोड हुआ
 History not saved: {}	इतिहास सेव नहीं हुआ: {}
@@ -1228,7 +1223,6 @@ Choose a part of at least 0.1 seconds	कम से कम 0.1 सेकंड �
 Enter only the server name, for example files.example.com	केवल सर्वर का नाम डालें, जैसे files.example.com
 The folder must start with /	फ़ोल्डर / से शुरू होना चाहिए
 The public address must start with https:// and end with /	सार्वजनिक पता https:// से शुरू और / पर समाप्त होना चाहिए
-The cloud takes files of up to 64 MiB	क्लाउड अधिकतम 64 MiB तक की फ़ाइलें लेता है
 The cloud returned a link to another server	क्लाउड ने किसी अन्य सर्वर का लिंक दिया
 The cloud answer is too long	क्लाउड का उत्तर बहुत लंबा है
 The proxy address is too long	प्रॉक्सी का पता बहुत लंबा है
@@ -1495,7 +1489,6 @@ The local address for the sign-in is in use	साइन इन का लोक
 {} did not accept this app. Check its client ID, redirect address and permissions	{} ने इस ऐप को स्वीकार नहीं किया। इसकी क्लाइंट ID, रीडायरेक्ट पता और अनुमतियाँ जाँचें
 The sign-in returned no lasting login	साइन इन से स्थायी लॉगिन नहीं मिला
 {} did not renew the login. If this happens again, set up the destination again	{} ने लॉगिन नवीनीकृत नहीं किया। यदि यह फिर हो तो गंतव्य दोबारा सेट करें
-Cloud drives take files of up to 64 MiB here	क्लाउड ड्राइव यहाँ अधिकतम 64 MiB तक की फ़ाइलें लेते हैं
 Upload canceled. The file may already be in your drive.	अपलोड रद्द किया गया। हो सकता है फ़ाइल आपकी ड्राइव में पहले से पहुँच गई हो।
 Google Drive named no address for the file	Google Drive ने फ़ाइल का कोई पता नहीं दिया
 Google Drive named an address on another server	Google Drive ने किसी अन्य सर्वर का पता दिया
@@ -1664,3 +1657,73 @@ The sign-in took too long. Try again.	साइन इन में बहुत
 The sign-in has expired. Try again.	साइन इन की समय सीमा समाप्त हो गई। फिर से कोशिश करें।
 Shotlet Cloud refused the sign-in (HTTP {})	Shotlet Cloud ने साइन इन अस्वीकार किया (HTTP {})
 Shotlet Cloud refused the request (HTTP {})	Shotlet Cloud ने अनुरोध अस्वीकार किया (HTTP {})
+Record sound only	केवल ध्वनि रिकॉर्ड करें
+Record sound only (again to stop)	केवल ध्वनि रिकॉर्ड करें (रोकने के लिए फिर से)
+Sound saved	ध्वनि सहेजी गई
+Which microphone	कौन सा माइक्रोफ़ोन
+Which camera	कौन सा कैमरा
+Default of Windows	Windows का डिफ़ॉल्ट
+First camera	पहला कैमरा
+{} (not connected)	{} (कनेक्ट नहीं है)
+Records what you hear. A GIF has no sound.	जो आप सुनते हैं उसे रिकॉर्ड करता है। GIF में ध्वनि नहीं होती।
+Records your voice. A GIF has no sound.	आपकी आवाज़ रिकॉर्ड करता है। GIF में ध्वनि नहीं होती।
+Choose what to record: sound or microphone	चुनें कि क्या रिकॉर्ड करना है: ध्वनि या माइक्रोफ़ोन
+The chosen microphone is not available. Connect it or choose another one	चुना गया माइक्रोफ़ोन उपलब्ध नहीं है। उसे कनेक्ट करें या दूसरा चुनें
+The chosen camera is not connected. Connect it or choose another one	चुना गया कैमरा कनेक्ट नहीं है। उसे कनेक्ट करें या दूसरा चुनें
+Only videos and GIFs can be cut	केवल वीडियो और GIF काटे जा सकते हैं
+Shotlet Cloud takes only pictures, videos and sound	Shotlet Cloud केवल चित्र, वीडियो और ध्वनि लेता है
+Shotlet Cloud does not take this file	Shotlet Cloud यह फ़ाइल नहीं लेता
+The file is empty or larger than 5 GiB	फ़ाइल खाली है या 5 GiB से बड़ी है
+Upload file exceeds the 5 GiB limit or is not a regular file	फ़ाइल 5 GiB से बड़ी है या सामान्य फ़ाइल नहीं है
+The file is empty or too large for this cloud drive	फ़ाइल खाली है या इस क्लाउड ड्राइव के लिए बहुत बड़ी है
+Upload stopped because nothing was sent for a minute; the server may have received the file	अपलोड रुक गया क्योंकि एक मिनट तक कुछ नहीं भेजा गया; सर्वर को फ़ाइल मिल चुकी हो सकती है
+The cloud did not answer; the file may already be there	क्लाउड ने उत्तर नहीं दिया; फ़ाइल वहाँ पहले से हो सकती है
+The upload to the cloud was interrupted	क्लाउड पर अपलोड बीच में रुक गया
+Sent: {} of {}	भेजा गया: {2} में से {1}
+Move to the Recycle Bin	रीसायकल बिन में ले जाएँ
+Move to the Recycle Bin…	रीसायकल बिन में ले जाएँ…
+Move	ले जाएँ
+The file goes to the Recycle Bin of Windows and leaves the library.	फ़ाइल Windows के रीसायकल बिन में जाएगी और लाइब्रेरी से हट जाएगी।
+{} files go to the Recycle Bin of Windows and leave the library.	{} फ़ाइलें Windows के रीसायकल बिन में जाएँगी और लाइब्रेरी से हट जाएँगी।
+Moving to the Recycle Bin…	रीसायकल बिन में ले जाया जा रहा है…
+Moved to the Recycle Bin	रीसायकल बिन में ले जाया गया
+Not everything was moved: {}	सब कुछ नहीं ले जाया गया: {}
+Delete from the server	सर्वर से हटाएँ
+Delete from the server…	सर्वर से हटाएँ…
+The link stops working for everyone. This cannot be undone.	लिंक सबके लिए काम करना बंद कर देगा। इसे वापस नहीं किया जा सकता।
+Delete for good	हमेशा के लिए हटाएँ
+Not deleted	नहीं हटाया गया
+Choose the destination of this file first	पहले इस फ़ाइल का गंतव्य चुनें
+Deleting from the server…	सर्वर से हटाया जा रहा है…
+Deleted from the server	सर्वर से हटाया गया
+This account has no such file	इस खाते में ऐसी फ़ाइल नहीं है
+It may be deleted already	शायद वह पहले ही हटाई जा चुकी है
+Not deleted: {}	नहीं हटाया गया: {}
+The access key of this storage may not delete files	इस स्टोरेज की एक्सेस कुंजी फ़ाइलें नहीं हटा सकती
+The storage did not answer; the file may still be there	स्टोरेज ने उत्तर नहीं दिया; फ़ाइल अभी भी वहाँ हो सकती है
+The storage refused to delete the file (HTTP {})	स्टोरेज ने फ़ाइल हटाने से मना किया (HTTP {})
+Remove keeps the file on the server	हटाने पर भी फ़ाइल सर्वर पर रहती है
+Copy as	इस रूप में कॉपी करें
+Link format	लिंक का प्रारूप
+How the link is copied. Your own format can contain {url} and {name}.	लिंक कैसे कॉपी होता है। आपके अपने प्रारूप में {url} और {name} हो सकते हैं।
+Only the link	केवल लिंक
+Forum (BBCode)	फ़ोरम (BBCode)
+Own format	अपना प्रारूप
+Use own format	अपना प्रारूप इस्तेमाल करें
+Your own link format must contain {url}	आपके लिंक प्रारूप में {url} होना चाहिए
+Solid line	ठोस रेखा
+Dashed line	टूटी रेखा
+Dotted line	बिंदीदार रेखा
+Simple arrow	साधारण तीर
+Arrow with a cut-in head	कटे सिरे वाला तीर
+Arrow in both directions	दोनों दिशाओं का तीर
+Arrow with an open head	खुले सिरे वाला तीर
+Line with a bar at both ends	दोनों सिरों पर पट्टी वाली रेखा
+Square corners	नुकीले कोने
+Very round corners	बहुत गोल कोने
+Shadow under the mark	निशान के नीचे छाया
+Numbers	संख्याएँ
+Capital letters	बड़े अक्षर
+Small letters	छोटे अक्षर
+Capital Roman numbers	बड़ी रोमन संख्याएँ
+Small Roman numbers	छोटी रोमन संख्याएँ

@@ -810,12 +810,12 @@ impl Task {
                             check()?;
                             Ok(())
                         },if raw_source.as_deref()==Some(source){self.source_identity.as_ref()}else{None})?;
-                        upload = result.get("url").and_then(serde_json::Value::as_str).map(|url| UploadOutcome{url:url.into(),thumbnail:None,deletion:None}.validate_links()).transpose()?;
+                        upload = result.get("url").and_then(serde_json::Value::as_str).map(|url| UploadOutcome{url:url.into(),thumbnail:None,deletion:None, remote: None}.validate_links()).transpose()?;
                         serde_json::json!({"action":"provider_upload","upload":result})
                     }
                     Ready::S3Upload(prepared) => {
                         let result = crate::s3::upload_prepared_with_cancellation(&prepared,last_output.as_deref().or(raw_source.as_deref()).context("S3 upload requires a local artifact")?,if last_output.is_none() && raw_source.is_some(){raw_upload_cancel.clone()}else{upload_cancel.clone()})?;
-                        upload = result.get("url").and_then(serde_json::Value::as_str).map(|url| UploadOutcome{url:url.into(),thumbnail:None,deletion:None}.validate_links()).transpose()?;
+                        upload = result.get("url").and_then(serde_json::Value::as_str).map(|url| UploadOutcome{url:url.into(),thumbnail:None,deletion:None, remote: None}.validate_links()).transpose()?;
                         serde_json::json!({"action":"s3_upload","upload":result})
                     }
                     Ready::Link(format, label) => serde_json::json!({"action":"link","format":format,"text":crate::upload_results::format_link(&format,&label,&upload.as_ref().context("Task upload returned no shareable link")?.url)?}),
@@ -947,6 +947,7 @@ fn task_upload_link(value: &serde_json::Value) -> Result<Option<UploadOutcome>> 
                     .get("deletion")
                     .and_then(serde_json::Value::as_str)
                     .map(str::to_owned),
+                remote: None,
             }
             .validate_links()
         })

@@ -57,9 +57,14 @@ pub struct HistoryEntry {
 }
 
 impl HistoryEntry {
-    /// A video or GIF of the screen; image actions do not apply to it.
+    /// A video or GIF of the screen, or only sound; image actions do not apply to it.
     pub fn is_recording(&self) -> bool {
-        matches!(&*self.mime_type, "video/mp4" | "image/gif")
+        matches!(&*self.mime_type, "video/mp4" | "image/gif") || self.is_sound()
+    }
+
+    /// A recording without a picture; its size says nothing.
+    pub fn is_sound(&self) -> bool {
+        &*self.mime_type == "audio/mp4"
     }
 
     pub fn format_name(&self) -> &'static str {
@@ -69,6 +74,7 @@ impl HistoryEntry {
             "image/webp" => "WebP",
             "image/gif" => "GIF",
             "video/mp4" => "MP4",
+            "audio/mp4" => "M4A",
             _ => "File",
         }
     }
@@ -336,6 +342,7 @@ fn open(path: &Path) -> Result<Connection> {
     migrations().to_latest(&mut connection)?;
     details::ensure_table(&connection)?;
     thumbnails::ensure_table(&connection)?;
+    connection.execute_batch(UPLOAD_REMOTES)?;
     Ok(connection)
 }
 
@@ -364,6 +371,7 @@ pub(crate) fn open_existing(path: &Path) -> Result<Connection> {
     migrations().to_latest(&mut connection)?;
     details::ensure_table(&connection)?;
     thumbnails::ensure_table(&connection)?;
+    connection.execute_batch(UPLOAD_REMOTES)?;
     Ok(connection)
 }
 
@@ -384,9 +392,23 @@ pub struct UploadHistoryEntry {
     pub origin: Box<str>,
     pub url: Box<str>,
     pub created_at: Box<str>,
+    /// What the destination calls the file, if the app can delete it there.
+    pub remote: Option<Box<str>>,
 }
 
-pub fn record_uploaded_png(database: &Path, source: &Path, origin: &str, url: &str) -> Result<()> {
+/// Its own table outside the numbered schema, so that older versions keep working.
+const UPLOAD_REMOTES: &str = "CREATE TABLE IF NOT EXISTS upload_remotes(
+        upload_id INTEGER PRIMARY KEY, remote TEXT NOT NULL);
+    CREATE TRIGGER IF NOT EXISTS upload_remotes_delete AFTER DELETE ON uploads
+        BEGIN DELETE FROM upload_remotes WHERE upload_id=old.id; END;";
+
+pub fn record_uploaded_png(
+    database: &Path,
+    source: &Path,
+    origin: &str,
+    url: &str,
+    remote: Option<&str>,
+) -> Result<()> {
     let filename = source
         .file_name()
         .context("Invalid upload filename")?
@@ -413,6 +435,13 @@ pub fn record_uploaded_png(database: &Path, source: &Path, origin: &str, url: &s
             shared::timestamp::utc_seconds(jiff::Timestamp::now())
         ],
     )?;
+    if let Some(remote) = remote {
+        ensure!(remote.len() <= 2048, "Upload metadata exceeds its size limit");
+        transaction.execute(
+            "INSERT INTO upload_remotes(upload_id,remote) VALUES(?1,?2)",
+            params![transaction.last_insert_rowid(), remote],
+        )?;
+    }
     transaction.commit()?;
     Ok(())
 }
@@ -425,7 +454,11 @@ pub fn upload_history_page(
     ensure!(!cancelled(), "Upload history request canceled");
     let connection = open(database)?;
     ensure!(!cancelled(), "Upload history request canceled");
-    let mut statement = connection.prepare("SELECT id,filename,origin,url,created_at FROM uploads WHERE id < ?1 ORDER BY id DESC LIMIT 21")?;
+    let mut statement = connection.prepare(
+        "SELECT id,filename,origin,url,created_at,
+                (SELECT remote FROM upload_remotes WHERE upload_id=uploads.id)
+         FROM uploads WHERE id < ?1 ORDER BY id DESC LIMIT 21",
+    )?;
     let rows = statement.query_map([before.unwrap_or(i64::MAX)], |row| {
         Ok(UploadHistoryEntry {
             id: row.get(0)?,
@@ -433,6 +466,7 @@ pub fn upload_history_page(
             origin: row.get(2)?,
             url: row.get(3)?,
             created_at: row.get(4)?,
+            remote: row.get(5)?,
         })
     })?;
     let mut entries = Vec::with_capacity(21);
@@ -483,8 +517,11 @@ pub fn record_saved_recording(
     let mime = match path.extension().and_then(|extension| extension.to_str()) {
         Some("mp4") => "video/mp4",
         Some("gif") => "image/gif",
-        _ => anyhow::bail!("Recordings are MP4 or GIF files"),
+        Some("m4a") => "audio/mp4",
+        _ => anyhow::bail!("Recordings are MP4, GIF or M4A files"),
     };
+    // Every entry needs a size, also for older versions that read the list.
+    let (width, height) = if mime == "audio/mp4" { (1, 1) } else { (width, height) };
     crate::validate_image_size(width, height)?;
     let mut connection = open(database)?;
     let transaction = connection.transaction()?;
@@ -838,7 +875,8 @@ mod tests {
                 &database,
                 Path::new("private.png"),
                 "https://example.invalid",
-                "javascript:bad"
+                "javascript:bad",
+                None,
             )
             .is_err()
         );
@@ -857,6 +895,7 @@ mod tests {
                     .join(format!("image-{index}.png")),
                 "https://example.invalid",
                 &format!("https://example.invalid/share/{index}"),
+                None,
             )?;
         }
         eprintln!(
@@ -878,8 +917,11 @@ mod tests {
             Path::new("new.png"),
             "https://example.invalid",
             "https://example.invalid/new",
+            Some("file-1"),
         )?;
-        assert!(upload_history_page(&database, None, || false)?[0].id > highest);
+        let newest = upload_history_page(&database, None, || false)?.remove(0);
+        assert!(newest.id > highest);
+        assert_eq!(newest.remote.as_deref(), Some("file-1"));
         assert!(!root.join("private-folder").exists());
         let connection = open(&database)?;
         let plan=connection.prepare("EXPLAIN QUERY PLAN SELECT id,filename,origin,url,created_at FROM uploads WHERE id < ?1 ORDER BY id DESC LIMIT 21")?.query_map([i64::MAX],|row|row.get::<_,String>(3))?.collect::<rusqlite::Result<Vec<_>>>()?.join(" ");
