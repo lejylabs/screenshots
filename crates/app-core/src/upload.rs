@@ -2271,7 +2271,7 @@ fn run_named_upload(
     cancel.check()?;
     let url = destination.validate()?;
     if let Some(storage) = &destination.storage {
-        return run_storage_upload(destination, storage, url, source, cancel);
+        return run_storage_upload(destination, storage, url, source, name, cancel);
     }
     ensure!(
         !matches!(&source, UploadPng::FilePath(_)) || destination.json.is_empty(),
@@ -2362,8 +2362,13 @@ fn run_storage_upload(
     storage: &crate::StorageTarget,
     url: reqwest::Url,
     source: UploadPng,
+    name: Option<String>,
     cancel: UploadCancellation,
 ) -> Result<UploadOutcome> {
+    let neutral = match &source {
+        UploadPng::FilePath(_) => "file",
+        _ => "screenshot",
+    };
     let mut temporary = Temporary(None);
     let (path, extension) = match source {
         UploadPng::ImagePath(path) => {
@@ -2405,6 +2410,7 @@ fn run_storage_upload(
                 )
             })
             .transpose()?;
+        let filename = format!("{}.{extension}", name.as_deref().unwrap_or(neutral));
         let runtime = tokio::runtime::Builder::new_current_thread()
             .enable_all()
             .max_blocking_threads(1)
@@ -2415,7 +2421,7 @@ fn run_storage_upload(
                 _ = cancel.wait() => anyhow::bail!("Upload canceled. The server may already have received the file."),
                 result = tokio::time::timeout(
                     Duration::from_secs(60),
-                    crate::storage_target::upload_to_cloud(url, login, file, format!("file.{extension}")),
+                    crate::storage_target::upload_to_cloud(url, login, file, filename),
                 ) => result.context("Upload exceeded its 60 second deadline; the server may have received the file")?
             }
         })?
@@ -6305,6 +6311,37 @@ mod tests {
         assert!(!request.contains("name=\"file\""));
         assert!(!lower.contains("api_key"));
         std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn the_cloud_is_told_the_chosen_name() {
+        for (name, file, sent) in [
+            (Some("Firefox-News"), false, "Firefox-News.png"),
+            (Some("notes"), true, "notes.png"),
+            (None, false, "screenshot.png"),
+            (None, true, "file.png"),
+        ] {
+            let (root, path) = fixture();
+            let (url, server) = server(response("{}"), None, Duration::ZERO);
+            let source = if file {
+                UploadPng::FilePath(path)
+            } else {
+                UploadPng::Path(path)
+            };
+            // The answer names no file, so the upload ends after the first request.
+            run_storage_upload(
+                &destination(url.clone()),
+                &crate::StorageTarget::Cloud {},
+                url.parse().unwrap(),
+                source,
+                name.map(Into::into),
+                UploadCancellation::default(),
+            )
+            .unwrap_err();
+            let request = String::from_utf8_lossy(&server.join().unwrap()).into_owned();
+            assert!(request.contains(&format!("x-file-name: {sent}\r\n")), "{request}");
+            std::fs::remove_dir_all(root).unwrap();
+        }
     }
 
     #[test]

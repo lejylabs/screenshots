@@ -484,7 +484,7 @@ Height in pixels	Высота в пикселях
 Random characters	Случайные символы
 Random ID (cuid2)	Случайный ID (cuid2)
 Name on the server	Имя на сервере
-“Like the file” may reveal a window title. Cloud storage, S3 and FTP always get a random name.	«Как у файла» может раскрыть заголовок окна. Облако, S3 и FTP всегда получают случайное имя.
+“Like the file” may reveal a window title. Other clouds, S3 and FTP always get a random name.	«Как у файла» может раскрыть заголовок окна. Другие облака, S3 и FTP всегда получают случайное имя.
 Always the same	Всегда одинаковое
 Like the file	Как у файла
 Random	Случайное

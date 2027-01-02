@@ -484,7 +484,7 @@ Height in pixels	पिक्सेल में ऊँचाई
 Random characters	यादृच्छिक अक्षर
 Random ID (cuid2)	यादृच्छिक ID (cuid2)
 Name on the server	सर्वर पर नाम
-“Like the file” may reveal a window title. Cloud storage, S3 and FTP always get a random name.	“फ़ाइल जैसा” से विंडो का शीर्षक दिख सकता है। क्लाउड स्टोरेज, S3 और FTP को हमेशा यादृच्छिक नाम मिलता है।
+“Like the file” may reveal a window title. Other clouds, S3 and FTP always get a random name.	“फ़ाइल जैसा” से विंडो का शीर्षक दिख सकता है। दूसरे क्लाउड, S3 और FTP को हमेशा यादृच्छिक नाम मिलता है।
 Always the same	हमेशा एक जैसा
 Like the file	फ़ाइल जैसा
 Random	यादृच्छिक

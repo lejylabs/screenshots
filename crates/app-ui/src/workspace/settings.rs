@@ -507,7 +507,7 @@ impl CaptureWorkspace {
         row(
             cx,
             "Name on the server",
-            "“Like the file” may reveal a window title. Cloud storage, S3 and FTP always get a random name.",
+            "“Like the file” may reveal a window title. Other clouds, S3 and FTP always get a random name.",
         )
         .child(super::choice_menu(
             cx,

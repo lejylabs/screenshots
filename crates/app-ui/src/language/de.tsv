@@ -484,7 +484,7 @@ Height in pixels	Höhe in Pixeln
 Random characters	Zufällige Zeichen
 Random ID (cuid2)	Zufällige ID (cuid2)
 Name on the server	Name auf dem Server
-“Like the file” may reveal a window title. Cloud storage, S3 and FTP always get a random name.	„Wie die Datei“ kann einen Fenstertitel verraten. Cloud-Speicher, S3 und FTP bekommen immer einen zufälligen Namen.
+“Like the file” may reveal a window title. Other clouds, S3 and FTP always get a random name.	„Wie die Datei“ kann einen Fenstertitel verraten. Andere Clouds, S3 und FTP bekommen immer einen zufälligen Namen.
 Always the same	Immer gleich
 Like the file	Wie die Datei
 Random	Zufällig

@@ -65,7 +65,7 @@ Tokens and passwords are stored in the Windows Credential Manager, never in the 
 
 ## Before you upload
 
-- A web server is told the neutral name `screenshot.png`. **Settings → Uploads → Name on the server** can send the name of the file or a random one instead. The name of the file may contain a window title. Copied text always keeps a neutral name.
+- A web server and Shotlet Cloud are told a random name. **Settings → Uploads → Name on the server** can send the name of the file or always the neutral name `screenshot.png` instead. The name of the file may contain a window title. Copied text always keeps a neutral name.
 - **Remove metadata** sends saved images as PNG without embedded metadata. It is off by default.
 - Canceling stops sending, but a server may already have received the picture.
 - **Open the link** shows every finished upload in your browser. It is off by default.

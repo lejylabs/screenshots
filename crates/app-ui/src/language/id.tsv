@@ -484,7 +484,7 @@ Height in pixels	Tinggi dalam piksel
 Random characters	Karakter acak
 Random ID (cuid2)	ID acak (cuid2)
 Name on the server	Nama di server
-“Like the file” may reveal a window title. Cloud storage, S3 and FTP always get a random name.	“Seperti file” bisa mengungkap judul jendela. Penyimpanan cloud, S3, dan FTP selalu mendapat nama acak.
+“Like the file” may reveal a window title. Other clouds, S3 and FTP always get a random name.	“Seperti file” bisa mengungkap judul jendela. Cloud lain, S3, dan FTP selalu mendapat nama acak.
 Always the same	Selalu sama
 Like the file	Seperti file
 Random	Acak

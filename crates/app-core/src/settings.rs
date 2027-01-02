@@ -759,9 +759,9 @@ impl Default for SeriesPreferences {
 #[serde(rename_all = "snake_case")]
 pub enum UploadName {
     /// `screenshot.png`; tells nothing about the picture.
-    #[default]
     Neutral,
     File,
+    #[default]
     Random,
 }
 
@@ -2396,7 +2396,7 @@ mod tests {
             upload_after_capture: true,
             folder_template: "{app}/{year}".into(),
             window_name_template: "{app} {counter:4}".into(),
-            upload_name: UploadName::Random,
+            upload_name: UploadName::File,
             text_language: "de-DE".into(),
             shortcuts: vec![CustomShortcut {
                 keys: "Ctrl+Alt+T".into(),

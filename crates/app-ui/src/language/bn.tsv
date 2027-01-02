@@ -484,7 +484,7 @@ Height in pixels	উচ্চতা (পিক্সেল)
 Random characters	এলোমেলো অক্ষর
 Random ID (cuid2)	এলোমেলো ID (cuid2)
 Name on the server	সার্ভারে নাম
-“Like the file” may reveal a window title. Cloud storage, S3 and FTP always get a random name.	“ফাইলের মতো” বাছলে উইন্ডোর শিরোনাম প্রকাশ পেতে পারে। ক্লাউড, S3 ও FTP সবসময় এলোমেলো নাম পায়।
+“Like the file” may reveal a window title. Other clouds, S3 and FTP always get a random name.	“ফাইলের মতো” বাছলে উইন্ডোর শিরোনাম প্রকাশ পেতে পারে। অন্যান্য ক্লাউড, S3 ও FTP সবসময় এলোমেলো নাম পায়।
 Always the same	সবসময় একই
 Like the file	ফাইলের মতো
 Random	এলোমেলো

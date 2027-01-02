@@ -484,7 +484,7 @@ Height in pixels	高さ (ピクセル)
 Random characters	ランダムな文字
 Random ID (cuid2)	ランダムな ID (cuid2)
 Name on the server	サーバー上の名前
-“Like the file” may reveal a window title. Cloud storage, S3 and FTP always get a random name.	「ファイルと同じ」ではウィンドウのタイトルが知られることがあります。クラウド、S3、FTP では常にランダムな名前になります。
+“Like the file” may reveal a window title. Other clouds, S3 and FTP always get a random name.	「ファイルと同じ」ではウィンドウのタイトルが知られることがあります。ほかのクラウド、S3、FTP では常にランダムな名前になります。
 Always the same	常に同じ
 Like the file	ファイルと同じ
 Random	ランダム

@@ -484,7 +484,7 @@ Height in pixels	높이(픽셀)
 Random characters	임의 문자
 Random ID (cuid2)	임의 ID (cuid2)
 Name on the server	서버에서의 이름
-“Like the file” may reveal a window title. Cloud storage, S3 and FTP always get a random name.	‘파일과 같게’는 창 제목을 드러낼 수 있습니다. 클라우드, S3, FTP에는 항상 임의의 이름이 사용됩니다.
+“Like the file” may reveal a window title. Other clouds, S3 and FTP always get a random name.	‘파일과 같게’는 창 제목을 드러낼 수 있습니다. 다른 클라우드, S3, FTP에는 항상 임의의 이름이 사용됩니다.
 Always the same	항상 같게
 Like the file	파일과 같게
 Random	임의

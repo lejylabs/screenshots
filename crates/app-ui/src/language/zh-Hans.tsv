@@ -484,7 +484,7 @@ Height in pixels	高度（像素）
 Random characters	随机字符
 Random ID (cuid2)	随机 ID (cuid2)
 Name on the server	服务器上的文件名
-“Like the file” may reveal a window title. Cloud storage, S3 and FTP always get a random name.	“与文件相同”可能会暴露窗口标题。云盘、S3 和 FTP 始终使用随机名称。
+“Like the file” may reveal a window title. Other clouds, S3 and FTP always get a random name.	“与文件相同”可能会暴露窗口标题。其他云盘、S3 和 FTP 始终使用随机名称。
 Always the same	始终相同
 Like the file	与文件相同
 Random	随机
