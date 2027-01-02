@@ -2,7 +2,7 @@
 
 Downloads for every version are on the [releases page](https://github.com/lejylabs/shotlet/releases).
 
-## Unreleased
+## 0.1.11
 
 - The interface is now also available in **Spanish** (Español), **French** (Français), **Portuguese** (Português), **Simplified Chinese** (简体中文), **Hindi** (हिन्दी), **Russian** (Русский), **Indonesian** (Bahasa Indonesia), **Bengali** (বাংলা), **Japanese** (日本語) and **Korean** (한국어), selectable under **Settings → General → Language and start** or via **Like the system**.
 - **Shotlet Cloud**: sign in with the browser under **Settings → Uploads**. The cloud is optional and not open to everyone yet.

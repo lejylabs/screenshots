@@ -1323,9 +1323,9 @@ Decided on 2026-12-31 after a comparison with [ShareX-GPUI](https://github.com/S
 5. **Tools:** a window to correct recognized text, opacity and border for pinned images, RGB, HSL and more color formats, a more exact ruler.
 6. **Recording:** H.265 only where the computer can do it, a choice of quality, the shape of the camera picture.
 
-### After 0.1.10 – Uploads, recording and editor
+### 0.1.11 – Uploads, recording and editor
 
-Decided and built on 2027-01-02. Not released yet; real uploads, deletions and devices still need a try in the app.
+Decided and built on 2027-01-02. Real uploads, deletions and devices still need a try in the app.
 
 1. **Uploads:** files of up to 5 GiB with progress for every destination, ended only when nothing moves for a minute. Shotlet Cloud: retry by itself, a check of the plan before sending, and sound.
 2. **Deleting:** uploads from the server (Shotlet Cloud and S3), library files to the Recycle Bin (Windows).

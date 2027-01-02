@@ -45,7 +45,7 @@ Every file gets a random name here. FTP without encryption sends your password a
 
 ## Shotlet Cloud
 
-Coming soon; sign-up is not open to everyone yet. From the next version on, press **Sign in with the browser…** beside **Shotlet Cloud** in **Settings → Uploads** and confirm once on [shotlet.me](https://shotlet.me). Your uploads then go there, and the settings show your plan and the used storage. **Everyone with the link can open the file** until you delete it. The cloud takes pictures, videos and sound, as large as your plan allows; Shotlet checks that before it sends anything. **Sign out** removes the login from your computer and ends it on the server.
+Coming soon; sign-up is not open to everyone yet. From version 0.1.11 on, press **Sign in with the browser…** beside **Shotlet Cloud** in **Settings → Uploads** and confirm once on [shotlet.me](https://shotlet.me). Your uploads then go there, and the settings show your plan and the used storage. **Everyone with the link can open the file** until you delete it. The cloud takes pictures, videos and sound, as large as your plan allows; Shotlet checks that before it sends anything. **Sign out** removes the login from your computer and ends it on the server.
 
 ## Dropbox
 
@@ -69,7 +69,7 @@ Files can have up to 5 GiB, if your server takes them. The status shows how much
 
 ## Delete from the server
 
-**Delete from the server…** in the upload history deletes the file at Shotlet Cloud or in your S3 storage after a question. The link stops working for everyone. This works for files uploaded from the next version on, while their destination is chosen. Other destinations do not offer it.
+**Delete from the server…** in the upload history deletes the file at Shotlet Cloud or in your S3 storage after a question. The link stops working for everyone. This works for files uploaded from version 0.1.11 on, while their destination is chosen. Other destinations do not offer it.
 
 ## Logins
 
