@@ -34,6 +34,8 @@ jobs:
           gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null || skip "$TAG is not published"
           gh api repos/microsoft/winget-pkgs/contents/manifests/l/lejylabs/Shotlet > /dev/null ||
             skip "winget does not list Shotlet yet"
+          fork_user=$(GH_TOKEN="$WINGET_TOKEN" gh api user --jq .login)
+          echo "fork_user=$fork_user" >> "$GITHUB_OUTPUT"
           echo "submit=true" >> "$GITHUB_OUTPUT"
 
       - if: steps.check.outputs.submit == 'true'
@@ -42,4 +44,5 @@ jobs:
           identifier: lejylabs.Shotlet
           installers-regex: '^shotlet-windows-x64-setup\.exe$'
           release-tag: ${{ env.TAG }}
+          fork-user: ${{ steps.check.outputs.fork_user }}
           token: ${{ secrets.WINGET_GITHUB_TOKEN }}
